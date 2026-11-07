@@ -688,11 +688,42 @@ for (let i = 0; i < ATMO_N; i++) {
   atmoPos[i * 3 + 2] = z0;
   atmoSeed[i] = 0.4 + slRand() * 0.6;                      // 个体速度差
 }
-const _dotM = new THREE.Matrix4();   // 粒子 instance 矩阵复用（每帧 ~1700 次 makeScale+setPosition，开销可忽略）
-const atmoMat = new THREE.SpriteNodeMaterial({ map: dotTexture(), transparent: true, opacity: 0.5,
-  depthWrite: false, blending: THREE.AdditiveBlending, color: '#bfe9ff' });
-const atmo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), atmoMat, ATMO_N);   // WebGPU point-list 固定 1px，粒子一律 quad billboard
-atmo.frustumCulled = false;
+/* CPU 手工 billboard 粒子云：SpriteNodeMaterial+InstancedMesh 在 WebGPU 下实例矩阵被吞（850 实例全坍缩到 mesh 原点=整体不可见，2026-11-08 实测钉 2m 大 quad 于相机正前方仍不渲染，单 Mesh+同材质正常）——改合并 quad 几何+每帧 CPU 写角点，与 posts 同走 MeshBasicMaterial 普通路径保证渲染 */
+const _cr = new THREE.Vector3(), _cu = new THREE.Vector3();
+function quadCloud(n, mat) {   // n 个 1×1 quad 合并成单 Mesh；position 每帧 CPU 重写，uv/索引静态
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = new Uint16Array(n * 6);
+  for (let i = 0; i < n; i++) {
+    const v = i * 8, q = i * 4, o = i * 6;
+    uv[v] = 0; uv[v + 1] = 0; uv[v + 2] = 1; uv[v + 3] = 0; uv[v + 4] = 0; uv[v + 5] = 1; uv[v + 6] = 1; uv[v + 7] = 1;
+    idx[o] = q; idx[o + 1] = q + 1; idx[o + 2] = q + 2; idx[o + 3] = q + 2; idx[o + 4] = q + 1; idx[o + 5] = q + 3;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+function writeQuads(mesh, p, n, halfWOf, halfHOf) {   // 每帧按相机 right/up 把粒子中心展成 4 角（相机朝向取上帧值，粒子无感）；halfWOf/halfHOf 返回半宽/半高（雨丝竖拉伸靠 halfH>halfW）
+  _cr.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  _cu.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const arr = mesh.geometry.attributes.position.array;
+  for (let i = 0; i < n; i++) {
+    const j = i * 3, o = i * 12;
+    const hx = _cr.x * halfWOf(i), hy = _cr.y * halfWOf(i), hz = _cr.z * halfWOf(i);
+    const ux = _cu.x * halfHOf(i), uy = _cu.y * halfHOf(i), uz = _cu.z * halfHOf(i);
+    const x = p[j], y = p[j + 1], z = p[j + 2];
+    arr[o] = x - hx - ux; arr[o + 1] = y - hy - uy; arr[o + 2] = z - hz - uz;
+    arr[o + 3] = x + hx - ux; arr[o + 4] = y + hy - uy; arr[o + 5] = z + hz - uz;
+    arr[o + 6] = x - hx + ux; arr[o + 7] = y - hy + uy; arr[o + 8] = z - hz + uz;
+    arr[o + 9] = x + hx + ux; arr[o + 10] = y + hy + uy; arr[o + 11] = z + hz + uz;
+  }
+  mesh.geometry.attributes.position.needsUpdate = true;
+}
+const atmoMat = new THREE.MeshBasicMaterial({ map: dotTexture(), transparent: true, opacity: 0.5,
+  depthWrite: false, blending: THREE.AdditiveBlending, color: '#bfe9ff', side: THREE.DoubleSide });
+const atmo = quadCloud(ATMO_N, atmoMat);
 scene.add(atmo);
 
 /* 近景掠过尘埃：贴身 3-40m 的大颗光点=「风压层」，速度感靠它（远层 atmo 只管氛围） */
@@ -704,10 +735,9 @@ for (let i = 0; i < NEAR_N; i++) {
   nearPos[i * 3 + 1] = laneY(z0) + 0.4 + slRand() * 3.2;
   nearPos[i * 3 + 2] = z0;
 }
-const nearMat = new THREE.SpriteNodeMaterial({ map: dotTexture(), transparent: true, opacity: 0.3,
-  depthWrite: false, blending: THREE.AdditiveBlending });
-const nearDust = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), nearMat, NEAR_N);
-nearDust.frustumCulled = false;
+const nearMat = new THREE.MeshBasicMaterial({ map: dotTexture(), transparent: true, opacity: 0.3,
+  depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const nearDust = quadCloud(NEAR_N, nearMat);
 scene.add(nearDust);
 
 // 频闪护栏柱：路两侧每 15m 一对的恒亮小柱=高频掠过参考物（大件道具间隔太远，100+ 的速度感知全靠它）
@@ -733,13 +763,13 @@ function updatePosts(camS) {          // 柱位=纯函数(里程)：网格对齐
 /* ---------- 天气正交层：独立于场景伪随机叠加（雨/雪/灰烬），按里程窗切换、指数逼近过渡 ---------- */
 const WN = 850, W_DEPTH = 560, WEATHER_LEN = 1800;   // 窗长 1800m 与场景段 1000m 错拍：天气×场景组合循环周期远超单次骑行
 const WEATHERS = [
-  { name: '',     color: '#ffffff', size: 0.4,  opacity: 0,    vy: 0,    vx: 0,   expoMul: 1,    fogMul: 1 },
-  { name: '雨',   color: '#9fc8e8', size: 0.3,  opacity: 0.8,  vy: -58,  vx: 0.5, expoMul: 0.88, fogMul: 0.72 },   // 小点急落：径向模糊把点拉成雨丝；收雾压视野
-  { name: '雪',   color: '#eef4ff', size: 0.55, opacity: 0.6,  vy: -4.5, vx: 2.2, expoMul: 1.05, fogMul: 0.6 },    // 大点慢落横摆；雾收最紧=雪幕
-  { name: '灰烬', color: '#ff8a4a', size: 0.42, opacity: 0.65, vy: 3.8,  vx: 1.0, expoMul: 0.95, fogMul: 0.8 },    // 火星上浮：熔岩/残阳世界的通配天气
-  { name: '雾',   color: '#dfe8ee', size: 1.4,  opacity: 0.1,  vy: 0.3,  vx: 0.6, expoMul: 0.82, fogMul: 0.38 },   // 大粒近飘+雾距收至 38%=浓雾盲区，神秘感最强档
-  { name: '花瓣', color: '#ffd0e0', size: 0.9, opacity: 0.85, vy: -1.6, vx: 3.2, expoMul: 1,    fogMul: 0.95, blend: 'normal' },   // 粉瓣慢落横摆：漫反射粒子走 normal（additive 撞亮背景零对比）
-  { name: '雷暴', color: '#9fc8e8', size: 0.28, opacity: 0.85, vy: -75,  vx: 1.2, expoMul: 0.78, fogMul: 0.6 },    // 急雨压顶+闪电脉冲（flash 泛化到任意场景）
+  { name: '',     color: '#ffffff', size: 0.4,  opacity: 0,    vy: 0,    vx: 0,   expoMul: 1,    fogMul: 1,    streak: 1 },
+  { name: '雨',   color: '#9fc8e8', size: 0.32, opacity: 0.8,  vy: -58,  vx: 0.5, expoMul: 0.88, fogMul: 0.72, streak: 3.6 },   // 竖拉伸 quad 自带雨丝形态（不靠径向模糊拉丝）；收雾压视野
+  { name: '雪',   color: '#eef4ff', size: 0.55, opacity: 0.6,  vy: -4.5, vx: 2.2, expoMul: 1.05, fogMul: 0.6,  streak: 1 },    // 大点慢落横摆；雾收最紧=雪幕
+  { name: '灰烬', color: '#ff8a4a', size: 0.42, opacity: 0.65, vy: 3.8,  vx: 1.0, expoMul: 0.95, fogMul: 0.8,  streak: 1 },    // 火星上浮：熔岩/残阳世界的通配天气
+  { name: '雾',   color: '#dfe8ee', size: 1.4,  opacity: 0.1,  vy: 0.3,  vx: 0.6, expoMul: 0.82, fogMul: 0.38, streak: 1 },    // 大粒近飘+雾距收至 38%=浓雾盲区，神秘感最强档
+  { name: '花瓣', color: '#ffd0e0', size: 0.9, opacity: 0.85, vy: -1.6, vx: 3.2, expoMul: 1,    fogMul: 0.95, streak: 1.25, blend: 'normal' },   // 粉瓣慢落横摆：漫反射粒子走 normal（additive 撞亮背景零对比）
+  { name: '雷暴', color: '#9fc8e8', size: 0.28, opacity: 0.85, vy: -75,  vx: 1.2, expoMul: 0.78, fogMul: 0.6,  streak: 4.2 },    // 急雨压顶+闪电脉冲（flash 泛化到任意场景）
 ];
 const weatherPos = new Float32Array(WN * 3), weatherSeed = new Float32Array(WN);
 for (let i = 0; i < WN; i++) {
@@ -749,12 +779,14 @@ for (let i = 0; i < WN; i++) {
   weatherPos[i * 3 + 2] = z0;
   weatherSeed[i] = 0.5 + slRand() * 0.5;                   // 个体速度差 + 横摆相位
 }
-const weatherMat = new THREE.SpriteNodeMaterial({ map: dotTexture(), transparent: true, opacity: 0,
-  depthWrite: false, blending: THREE.AdditiveBlending });
-const weather = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), weatherMat, WN);   // 同 atmo：quad billboard 替代 1px 点原语
-weather.frustumCulled = false;
+const weatherTex = dotTexture();
+const weatherMat = new THREE.MeshBasicMaterial({ map: weatherTex, transparent: true, opacity: 0,
+  depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const weatherMatN = new THREE.MeshBasicMaterial({ map: weatherTex, transparent: true, opacity: 0,
+  depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide });   // 花瓣用：预建第二材质换引用（运行时改 blending+needsUpdate 会毒化材质/触发渲染循环崩溃）
+const weather = quadCloud(WN, weatherMat);
 scene.add(weather);
-const weatherNow = { i: 0, name: '', op: 0, size: 0.4, vy: 0, vx: 0, color: new THREE.Color(), expoMul: 1, fogMul: 1 };
+const weatherNow = { i: 0, name: '', op: 0, size: 0.4, vy: 0, vx: 0, streak: 1, color: new THREE.Color(), expoMul: 1, fogMul: 1 };
 let weatherForce = -1;   // 调试口：>=0 强制天气索引，-1 恢复伪随机
 const weatherBio = biomeShell();
 function weatherIndexAt(s) {   // 场景亲和加权：每场景 weather 表权重抽取（雪不入熔岩、花瓣专属暖世界），同窗稳定跨窗跳变
@@ -985,7 +1017,7 @@ function renderMirror() {
   const bl = Math.hypot(_mirDir.x, _mirDir.z) || 1;
   const nx = -_mirDir.x / bl, nz = -_mirDir.z / bl;                  // 正后方水平单位向量
   for (let i = 0; i < 2; i++) {
-    const ang = (i === 0 ? -1 : 1) * 0.52;                           // 左/右镜各朝自己侧后方偏 30°
+    const ang = (i === 0 ? 1 : -1) * 0.52;                           // i=0=左镜 RT→朝后左（+X 侧），i=1=右镜→朝后右；骑行朝 +Z 时右手=+X（right=up×forward），旧 ± 反着写=左右镜瞄准侧互换（左镜看到后右视图、黄线贴画面左缘=「右镜看到的全是线左边」抱怨的真凶，2026-11-08 直道双镜截图对调实锤）
     const ca = Math.cos(ang), sa = Math.sin(ang);
     mirCams[i].position.copy(camera.position);
     _mirLook.set(camera.position.x + (nx * ca + nz * sa) * 50, camera.position.y - 9, camera.position.z + (-nx * sa + nz * ca) * 50);
@@ -1037,8 +1069,7 @@ function renderMirror() {
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
     const mirGeo = new THREE.CircleGeometry(0.042, 18);
-    for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理 x/y 约定与 GL 双双相反（=180° 旋转）：翻 v 修上下颠倒（地平线沉底），翻 u 修左右镜像（右镜错拍黄中线在画面右侧，实测）；当年「只翻 v 手性天然正确」是误判
-      mirGeo.attributes.uv.setX(k, 1 - mirGeo.attributes.uv.getX(k));
+    for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理仅 Y 轴约定与 GL 相反（origin 顶左 vs 底左），翻 v 修上下颠倒即可；u 绝不能翻——u 翻转=水平镜像，右镜图像左右反（黄中线被翻到画面右缘、主体变成左侧路面=「右镜看到的全是线左边」）。右镜瞄后右 30°，中线本就应贴画面左缘（瞄准轴左偏 30°，62°FOV 半宽 31°）；当年「右镜错拍黄中线在画面右侧」的实测被弯道 laneX 偏移污染，误翻 u
       mirGeo.attributes.uv.setY(k, 1 - mirGeo.attributes.uv.getY(k));
     }
     const mirFace = new THREE.Mesh(mirGeo,
@@ -1379,7 +1410,7 @@ function animate() {
   }
   const s = state.camS;
   const speedNorm = state.speed / MAX_SPEED;
-  const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 100) / 200);   // 拉丝专用阈值：100km/h 以下=0，100..300 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
+  const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 140) / 360);   // 拉丝专用阈值：140km/h 以下=0，140..500 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
   updateAudio(speedNorm);
   syncAudio();                     // 暂停/静音状态每帧收敛（暂停时整颗 ctx suspend，BGM 车声全停）
 
@@ -1447,10 +1478,10 @@ function animate() {
       p[j + 3] = x; p[j + 4] = y; p[j + 5] = z - L;
     }
     slGeo.attributes.position.needsUpdate = true;
-    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.14 + blurT * 0.45, 0.35);   // 速度线跟随拉丝阈值但封顶 0.35：260 条高透白线本身就会把屏幕漂白（300 时旧公式 0.74=白屏帮凶）
+    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.12 + blurT * 0.30, 0.28);   // 速度线跟随拉丝阈值但封顶 0.28：高透白线堆多会把屏幕漂白；近场尘埃（粒子修复后真实可见）分担速度感，线不必再扛主责
   }
 
-  /* 氛围粒子：每帧漂移 + 里程向回收（700 粒 CPU 更新 + instance 矩阵写入，开销可忽略） */
+  /* 氛围粒子：每帧漂移 + 里程向回收（700 粒 CPU 更新 + quad 角点重写，开销可忽略） */
   {
     const A = biomeNow.atmo;
     atmoMat.color.copy(A.color); atmoMat.opacity = A.opacity;
@@ -1462,11 +1493,8 @@ function animate() {
       if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
       if (p[j + 1] > baseY + 47) p[j + 1] = baseY - 8; else if (p[j + 1] < baseY - 8) p[j + 1] = baseY + 47;
       if (p[j + 2] < s - 20) p[j + 2] += ATMO_DEPTH; else if (p[j + 2] > s + ATMO_DEPTH - 20) p[j + 2] -= ATMO_DEPTH;
-      const sz = A.size * (0.6 + atmoSeed[i] * 0.8);   // 尺寸随个体 seed 抖动，避免等大呆板
-      _dotM.makeScale(sz, sz, 1); _dotM.setPosition(p[j], p[j + 1], p[j + 2]);
-      atmo.setMatrixAt(i, _dotM);
     }
-    atmo.instanceMatrix.needsUpdate = true;
+    writeQuads(atmo, p, ATMO_N, i => A.size * (0.6 + atmoSeed[i] * 0.8) * 0.5, i => A.size * (0.6 + atmoSeed[i] * 0.8) * 0.5);   // 尺寸随个体 seed 抖动，避免等大呆板
   }
 
   /* 天气层：里程窗伪随机选型，参数指数逼近=跨窗平滑过渡；近无天气时零粒子开销 */
@@ -1478,13 +1506,13 @@ function animate() {
     weatherNow.size += (W.size - weatherNow.size) * k;
     weatherNow.vy += (W.vy - weatherNow.vy) * k;
     weatherNow.vx += (W.vx - weatherNow.vx) * k;
+    weatherNow.streak += (W.streak - weatherNow.streak) * k;
     weatherNow.expoMul += (W.expoMul - weatherNow.expoMul) * k;
     weatherNow.fogMul += (W.fogMul - weatherNow.fogMul) * k;
     weatherNow.color.lerp(_tmpB.set(W.color), k);
-    weatherMat.color.copy(weatherNow.color);
-    weatherMat.opacity = weatherNow.op;
-    const blending = W.blend === 'normal' ? THREE.NormalBlending : THREE.AdditiveBlending;   // 花瓣=漫反射粒子走 normal（additive 撞亮背景零对比）
-    if (weatherMat.blending !== blending) { weatherMat.blending = blending; weatherMat.needsUpdate = true; }
+    const wm = W.blend === 'normal' ? weatherMatN : weatherMat;   // 花瓣=漫反射粒子走 normal（additive 撞亮背景零对比）；只换引用不碰材质内部状态
+    if (weather.material !== wm) weather.material = wm;
+    wm.color.copy(weatherNow.color); wm.opacity = weatherNow.op;
     weather.visible = weatherNow.op > 0.02;
     if (weather.visible && !state.paused) {
       const adt = state.paused ? 0 : dt, baseY = laneY(s);
@@ -1496,11 +1524,8 @@ function animate() {
         if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
         if (p[j + 1] > baseY + 47) p[j + 1] = baseY - 8; else if (p[j + 1] < baseY - 8) p[j + 1] = baseY + 47;
         if (p[j + 2] < s - 20) p[j + 2] += W_DEPTH; else if (p[j + 2] > s + W_DEPTH - 20) p[j + 2] -= W_DEPTH;
-        const sz = weatherNow.size * (0.7 + sd * 0.6);
-        _dotM.makeScale(sz, sz, 1); _dotM.setPosition(p[j], p[j + 1], p[j + 2]);
-        weather.setMatrixAt(i, _dotM);
       }
-      weather.instanceMatrix.needsUpdate = true;
+      writeQuads(weather, p, WN, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5 * weatherNow.streak);   // 雨/雷暴竖拉伸成雨丝，不依赖径向模糊
     }
   }
 
@@ -1593,10 +1618,8 @@ function animate() {
       if (p[j + 2] < s - 6) p[j + 2] += NEAR_DEPTH; else if (p[j + 2] > s + NEAR_DEPTH - 6) p[j + 2] -= NEAR_DEPTH;
       const ly = laneY(p[j + 2]);
       if (p[j + 1] > ly + 4.2) p[j + 1] = ly + 0.3;
-      _dotM.makeScale(0.32, 0.32, 1); _dotM.setPosition(p[j], p[j + 1], p[j + 2]);
-      nearDust.setMatrixAt(i, _dotM);
     }
-    nearDust.instanceMatrix.needsUpdate = true;
+    writeQuads(nearDust, p, NEAR_N, () => 0.16, () => 0.16);
   }
   updatePosts(s);   // 频闪柱随里程重排（纯函数，240 次矩阵写入开销可忽略）
 
@@ -1645,7 +1668,7 @@ function animate() {
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
     lastDom = now;
   }
-  blurStrength.value = Math.min(blurT * 0.55, 0.30) * biomeNow.blurMul;   // 阈值型+硬封顶 0.30：blurT 在 300km/h 实为 1.0（(300-100)/200），旧公式 strength=0.55=把半屏外内容拖进每像素=全屏漂白；0.30 是径向采样不糊穿帮的物理上限。中段手感不变（122≈0.06、200≈0.28）
+  blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
   renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）
   pipeline.render();
 }
@@ -1657,14 +1680,14 @@ window.ride = {
   get s() { return state.camS; },
   get speed() { return state.speed; },
   setSpeed(v) { state.targetSpeed = clamp(v, MIN_SPEED, MAX_SPEED); },
-  setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); },   // 验证跳场景用：强制重铺路面与道具
+  setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: audio.bgmGain.gain.value, bgmReady: !!audio.bgmReady, car: +audio.carGain.gain.value.toFixed(3), eng: audio.engSrc.playbackRate.value.toFixed(2), engReady: !!audio.engSrc.buffer } : null; },
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
   unlockAudio, setMuted,
   get biome() { return biomeNow.name; },
   get weather() { return { i: weatherNow.i, name: weatherNow.name, op: +weatherNow.op.toFixed(2), fogMul: +weatherNow.fogMul.toFixed(2), expoMul: +weatherNow.expoMul.toFixed(2) }; },
-  get weatherDbg() { const p = weatherPos; let near = 0, mid = 0, zmin = 1e9, zmax = -1e9; for (let i = 0; i < WN; i++) { const dz = p[i * 3 + 2] - state.camS; if (dz < zmin) zmin = dz; if (dz > zmax) zmax = dz; if (dz > 0 && dz < 60) near++; else if (dz >= 60 && dz < 200) mid++; } return { visible: weather.visible, matOpacity: +weatherMat.opacity.toFixed(2), matSize: +weatherNow.size.toFixed(2), blending: weatherMat.blending, near, mid, zmin: Math.round(zmin), zmax: Math.round(zmax) }; },
+  get weatherDbg() { const p = weatherPos; let near = 0, mid = 0, zmin = 1e9, zmax = -1e9; for (let i = 0; i < WN; i++) { const dz = p[i * 3 + 2] - state.camS; if (dz < zmin) zmin = dz; if (dz > zmax) zmax = dz; if (dz > 0 && dz < 60) near++; else if (dz >= 60 && dz < 200) mid++; } return { visible: weather.visible, matOpacity: +weather.material.opacity.toFixed(2), matSize: +weatherNow.size.toFixed(2), blending: weather.material.blending, near, mid, zmin: Math.round(zmin), zmax: Math.round(zmax) }; },
   setWeather(n) { weatherForce = n; },   // 0 晴 1 雨 2 雪 3 灰烬 4 雾 5 花瓣 6 雷暴，-1 恢复伪随机
   get light() { return { i: lightNow.i, name: lightNow.name, dark: +lightNow.dark.toFixed(2), expoK: +lightNow.expoK.toFixed(2) }; },
   setLight(n) { lightForce = n; },   // 0 默认 1 晨昏 2 月夜 3 阴天 4 血月 5 日蚀，-1 恢复伪随机
