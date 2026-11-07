@@ -601,16 +601,21 @@ hudSun.position.set(0.3, 1, 0.4);
 hudScene.add(hudSun);
 const hudCam = new THREE.PerspectiveCamera(62, 1, 0.05, 6);   // fov/aspect 每帧跟主相机同步
 const hud = new THREE.Group();
-const mirRT = new THREE.WebGLRenderTarget(256, 128); mirRT.texture.colorSpace = THREE.SRGBColorSpace;  // 后视镜真反射：每帧把主场景朝后渲到这张 RT（须顶层——animate 调 renderMirror）
-const mirCam = new THREE.PerspectiveCamera(60, 2, 0.5, 1600);                                          // 镜相机=从骑手头部朝后看
+const mirRTs = [0, 1].map(() => { const rt = new THREE.WebGLRenderTarget(256, 128); rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; });  // 左右镜各一张 RT：真摩托两镜各看自己侧后方，内容必须不同（须顶层——animate 调 renderMirror）
+const mirCams = [0, 1].map(() => new THREE.PerspectiveCamera(62, 2, 0.5, 1600));   // 镜相机=从骑手头部朝后偏外侧看
 const _mirDir = new THREE.Vector3(), _mirLook = new THREE.Vector3();
 function renderMirror() {
   camera.getWorldDirection(_mirDir);
-  _mirDir.y -= 0.18;                                            // 微俯：镜里天与路兼有
-  mirCam.position.copy(camera.position);
-  _mirLook.copy(camera.position).addScaledVector(_mirDir.normalize(), -50);   // 朝正后方 50m
-  mirCam.lookAt(_mirLook);
-  renderer.setRenderTarget(mirRT); renderer.render(scene, mirCam);
+  const bl = Math.hypot(_mirDir.x, _mirDir.z) || 1;
+  const nx = -_mirDir.x / bl, nz = -_mirDir.z / bl;                  // 正后方水平单位向量
+  for (let i = 0; i < 2; i++) {
+    const ang = (i === 0 ? -1 : 1) * 0.52;                           // 左/右镜各朝自己侧后方偏 30°
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    mirCams[i].position.copy(camera.position);
+    _mirLook.set(camera.position.x + (nx * ca + nz * sa) * 50, camera.position.y - 9, camera.position.z + (-nx * sa + nz * ca) * 50);
+    mirCams[i].lookAt(_mirLook);
+    renderer.setRenderTarget(mirRTs[i]); renderer.render(scene, mirCams[i]);
+  }
   renderer.setRenderTarget(null);
 }
 {
@@ -654,7 +659,7 @@ function renderMirror() {
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
     const mirFace = new THREE.Mesh(new THREE.CircleGeometry(0.042, 18),
-      new THREE.MeshBasicMaterial({ map: mirRT.texture }));   // 镜面=实时反射贴图（每帧朝后渲染主场景）
+      new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
     const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.038, 0.046, 24),                      // 细银包边：镜面金属工艺圈
@@ -968,13 +973,13 @@ function animate() {
       const lz = slData[k * 4 + 2];
       if (lz < s - 10 || lz > s + 620)                                     // 掉出视野前后皆回收
         respawnLine(k, s + 60 + slRand() * 480);                           // 永远重生在视觉前方（车头朝 +s，与行进方向无关）
-      const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 9);
+      const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 5);
       const j = k * 6;
       p[j] = x; p[j + 1] = y; p[j + 2] = z;
       p[j + 3] = x; p[j + 4] = y; p[j + 5] = z - L;
     }
     slGeo.attributes.position.needsUpdate = true;
-    slMat.opacity = blurT < 0.02 ? 0 : 0.14 + blurT * 0.6;   // 速度线跟随拉丝阈值：100km/h 以下不撒白线
+    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.14 + blurT * 0.45, 0.35);   // 速度线跟随拉丝阈值但封顶 0.35：260 条高透白线本身就会把屏幕漂白（300 时旧公式 0.74=白屏帮凶）
   }
 
   /* 氛围粒子：每帧漂移 + 里程向回收（709 粒 CPU 更新，开销可忽略） */
@@ -1049,7 +1054,7 @@ function animate() {
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
     lastDom = now;
   }
-  speedBlur.uniforms.strength.value = blurT * 0.55 * biomeNow.blurMul;   // 阈值型：60km/h=0 无拉丝，122≈0.26，300≈0.47；夜城 ×1.2 迷离，浮岛 ×0.85 清爽
+  speedBlur.uniforms.strength.value = Math.min(blurT * 0.55, 0.30) * biomeNow.blurMul;   // 阈值型+硬封顶 0.30：blurT 在 300km/h 实为 1.0（(300-100)/200），旧公式 strength=0.55=把半屏外内容拖进每像素=全屏漂白；0.30 是径向采样不糊穿帮的物理上限。中段手感不变（122≈0.06、200≈0.28）
   renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）
   composer.render();
   renderer.autoClear = false;                          // HUD 覆层叠画：只清深度不清颜色
