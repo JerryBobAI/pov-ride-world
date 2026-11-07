@@ -591,6 +591,15 @@ const hud = new THREE.Group();
   const gloveMat = new THREE.MeshStandardMaterial({ color: '#5a6474', roughness: 0.7 }); // 手套提亮：太暗与路面融成一片
   const cuffMat = new THREE.MeshStandardMaterial({ color: '#7e1220', roughness: 0.6 });
   const dashMat = new THREE.MeshStandardMaterial({ color: '#101318', roughness: 0.45, metalness: 0.2 }); // 哑黑仪表面板
+  const mirCv = document.createElement('canvas'); mirCv.width = 128; mirCv.height = 128;    // 后视镜假反射贴图（共享一份）
+  const mx = mirCv.getContext('2d');
+  const mg = mx.createLinearGradient(0, 0, 0, 128);
+  mg.addColorStop(0, '#7fa8cc');     // 反射的天顶
+  mg.addColorStop(0.5, '#d9e5ef');   // 地平线亮带（镜子里最抓眼的一条）
+  mg.addColorStop(0.55, '#39424f');  // 地平线分界
+  mg.addColorStop(1, '#181e28');     // 路面暗反射
+  mx.fillStyle = mg; mx.fillRect(0, 0, 128, 128);
+  const mirTex = new THREE.CanvasTexture(mirCv); mirTex.colorSpace = THREE.SRGBColorSpace;
   for (const side of [-1, 1]) {
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.15, 12), gripMat);
     grip.rotation.z = Math.PI / 2;
@@ -615,13 +624,14 @@ const hud = new THREE.Group();
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.07, 12), cuffMat); // 袖口环在臂根
     cuff.position.copy(hand.position).addScaledVector(dir, 0.30);
     cuff.quaternion.copy(arm.quaternion);
-    const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.12, 8), barMat);    // 镜柄：从车把根短斜上（长棒孤悬=天线感）
-    mirStem.position.set(side * 0.185, -0.262, -0.60); mirStem.rotation.z = side * 0.55; mirStem.rotation.x = -0.15;
-    const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.036, 18, 12), barMat);             // 镜壳缩小贴车把：大白椭球=两只卡通眼
-    mirShell.scale.set(1.25, 0.8, 0.32); mirShell.position.set(side * 0.265, -0.185, -0.565); mirShell.rotation.y = side * -0.35;
-    const mirFace = new THREE.Mesh(new THREE.CircleGeometry(0.03, 18),
-      new THREE.MeshStandardMaterial({ color: '#6d7a88', roughness: 0.2, metalness: 0.25 }));     // 镜面暗银反光（不照天空，不再白圈）
-    mirFace.position.set(side * 0.262, -0.183, -0.539); mirFace.rotation.y = side * -0.35;
+    const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.017, 0.24, 8), barMat);    // 镜臂：从把根斜上外连镜壳（两端藏进把和壳体内）
+    mirStem.position.set(side * 0.268, -0.215, -0.585); mirStem.rotation.z = side * 0.62; mirStem.rotation.x = -0.45;
+    const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), gripMat);            // 镜壳扁横椭圆片：POV 里看到的是镜的背面
+    mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
+    const mirFace = new THREE.Mesh(new THREE.CircleGeometry(0.042, 18),
+      new THREE.MeshBasicMaterial({ map: mirTex }));     // 镜面假反射：纯色椭圆读作色块，有天空渐变+地平线才读作镜子
+    mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
+    mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
     hud.add(grip, barEnd, lever, hand, thumb, arm, cuff, mirStem, mirShell, mirFace);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 12), barMat); // 横贯直把：街车布局（两段斜把读作自行车）
@@ -654,26 +664,21 @@ hud.add(gauge.mesh, tacho.mesh, lcd.mesh);
 const hudPivot = new THREE.Group();   // 车头随道路不随头：扭头时整车头绕视线滑开，不再钉在画面中央跟着转
 hudPivot.add(hud);
 hudScene.add(hudPivot);
-function dialFace(x, C) {         // 黑芯+银表圈画进贴图：3D 无外浮环（表壳外再套一圈=廉价感）
+function dialFace(x, C) {         // 只留黑芯+银圈：刻度点让表盘显空（数字才是主角）
   x.clearRect(0, 0, 256, 256);
   x.fillStyle = 'rgba(10,12,16,0.96)'; x.beginPath(); x.arc(C, C, 126, 0, Math.PI * 2); x.fill();
   x.strokeStyle = 'rgba(185,196,210,0.85)'; x.lineWidth = 6;
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
-  x.fillStyle = 'rgba(235,240,246,0.8)';
-  for (let v = 0; v <= 8; v++) {
-    const a = Math.PI * (0.75 + 1.5 * v / 8);
-    x.beginPath(); x.arc(C + Math.cos(a) * 106, C + Math.sin(a) * 106, 3, 0, Math.PI * 2); x.fill();
-  }
 }
-function drawGauge(kmh) {         // 左表：速度 0..340
+function drawGauge(kmh) {         // 左表：速度 0..340，大数字填满表盘
   const x = gauge.cx, C = 128;
   dialFace(x, C);
   x.strokeStyle = 'rgba(255,61,71,0.9)'; x.lineWidth = 5;               // 红色进度弧贴内缘
   x.beginPath(); x.arc(C, C, 96, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * clamp(kmh / 340, 0, 1))); x.stroke();
-  x.fillStyle = '#f2f6fa'; x.font = '600 60px "SF Pro", sans-serif'; x.textAlign = 'center';
-  x.fillText(String(Math.round(kmh)), C, C + 20);
-  x.fillStyle = 'rgba(160,225,255,0.6)'; x.font = '300 17px sans-serif';
-  x.fillText('km/h', C, C + 46);
+  x.fillStyle = '#f2f6fa'; x.font = '600 92px "SF Pro", sans-serif'; x.textAlign = 'center';
+  x.fillText(String(Math.round(kmh)), C, C + 32);
+  x.fillStyle = 'rgba(160,225,255,0.6)'; x.font = '300 20px sans-serif';
+  x.fillText('km/h', C, C + 62);
   gauge.tex.needsUpdate = true;
 }
 function drawTacho(rpm) {         // 右表：转速 0..9 千转，蓝指针+红区（参考图配色）
@@ -685,10 +690,10 @@ function drawTacho(rpm) {         // 右表：转速 0..9 千转，蓝指针+红
   x.strokeStyle = '#4fc3ff'; x.lineWidth = 5; x.lineCap = 'round';      // 蓝色指针
   x.beginPath(); x.moveTo(C - Math.cos(a) * 14, C - Math.sin(a) * 14);
   x.lineTo(C + Math.cos(a) * 92, C + Math.sin(a) * 92); x.stroke();
-  x.fillStyle = '#dfe8f2'; x.font = '600 30px "SF Pro", sans-serif'; x.textAlign = 'center';
-  x.fillText(rpm.toFixed(1), C, C + 34);
-  x.fillStyle = 'rgba(160,225,255,0.6)'; x.font = '300 15px sans-serif';
-  x.fillText('x1000 r/min', C, C + 54);
+  x.fillStyle = '#dfe8f2'; x.font = '600 44px "SF Pro", sans-serif'; x.textAlign = 'center';
+  x.fillText(rpm.toFixed(1), C, C + 40);
+  x.fillStyle = 'rgba(160,225,255,0.6)'; x.font = '300 14px sans-serif';
+  x.fillText('x1000 r/min', C, C + 62);
   tacho.tex.needsUpdate = true;
 }
 function drawLCD(sec, km) {       // 中央小屏：青蓝信息(温度/时长/TRIP)
