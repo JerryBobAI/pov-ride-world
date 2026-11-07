@@ -175,19 +175,23 @@ const BIOMES = [
     events: { eruption: 0, whale: 0.15, aurora: 1, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.05 },// 极光主导
     weather: [0.15, 0.3, 0.15, 0, 0.1, 0, 0.3], // 雷暴主场
     atmo: { color: '#c8dce8', size: 0.45, opacity: 0.6, vy: -6, vx: 9 } },            // 雨丝横扫
-  { name: '潘多拉荧光林', top: '#141842', bot: '#3d6a8a', fog: '#22456a', hemiSky: '#54d8e8', hemiGnd: '#12203a',
-    sun: '#c8ffe0', glow: '#3affbe', rock: '#3a5870', ground: '#12222e',
-    blurMul: 1.0, fogFar: 780, expo: 0.88, roadW: 4.6,
+  { name: '潘多拉荧光林', top: '#3a86c8', bot: '#93c9dd', fog: '#5f9cbd', hemiSky: '#bfe9f2', hemiGnd: '#1e3a2e',
+    islandBoost: 1, treeBoost: 1,   // 签名加成：悬浮巨岛（哈利路亚）+圣树尺度——place() 按此放大，无字段场景零影响
+    bright: 1,   // 明亮基调：光照伪随机禁月夜/血月/日蚀（晴天异星是本场景身份，随机压黑=身份被吃掉）
+    sun: '#c8ffe0', glow: '#3affbe', rock: '#3a5870', ground: '#14292e',
+    blurMul: 1.0, fogFar: 860, expo: 1.02, roadW: 4.6,
     road: { x1: [0.0014, 190], x2: [0.005, 34], y1: [0.005, 16], y2: [0.017, 3] },    // 荧光林间蜿蜒弯
-    props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.85, monolith: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树
+    props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.55, monolith: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树；锯齿远山退场让位悬浮山
     events: { eruption: 0, whale: 0.2, aurora: 1, fireflies: 0.85, migration: 0.1, meteor: 0, ring: 0.04 },   // 极光+萤火主导：圣树夜感
     weather: [0.3, 0.1, 0.1, 0, 0.25, 0.25, 0],   // 晴/雾/花瓣三均：花瓣=荧光絮
     atmo: { color: '#5affce', size: 0.5, opacity: 0.62, vy: 2.2, vx: 0.9 } },         // 荧光孢子上升
-  { name: '泰坦巨构', top: '#1c2838', bot: '#d8b078', fog: '#9a8258', hemiSky: '#ffe8b8', hemiGnd: '#2c2418',
-    sun: '#ffd98e', glow: '#ffc86e', rock: '#46424c', ground: '#26221c',
-    blurMul: 0.9, fogFar: 850, expo: 1.02, roadW: 6.0,
+  { name: '泰坦巨构', top: '#6fa8d8', bot: '#ecd2a0', fog: '#bda684', hemiSky: '#fff0cc', hemiGnd: '#54452c',
+    monolithBoost: 1,   // 签名加成：通天巨塔拉高加宽——塔群天际线是本场景唯一记忆点
+    bright: 1,   // 明亮基调：禁月夜/血月/日蚀（明亮透彻看得远是用户口径的本场景身份）
+    sun: '#ffd98e', glow: '#ffc86e', rock: '#4a3c28', ground: '#3a3226',
+    blurMul: 0.9, fogFar: 980, expo: 1.1, roadW: 6.0,
     road: { x1: [0.0004, 80], x2: [0.002, 18], y1: [0.003, 24], y2: [0.012, 3] },     // 通天大道：史诗直道+长缓坡
-    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 1, monolith: 1 },  // 通天巨塔主导+巨型环门+远景巨山（倒悬楼是倒悬之城签名道具禁入：emissive 亮窗会穿雾提前两段可见）
+    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1 },  // 通天巨塔主导+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0.6, meteor: 0.2, ring: 0.08 },   // 迁徙巨群掠巨构+莫比乌斯环
     weather: [0.5, 0, 0, 0.25, 0.15, 0, 0.1],   // 晴+金灰烬（史诗金尘）+雾
     atmo: { color: '#ffd9a0', size: 0.55, opacity: 0.4, vy: 1.6, vx: 3.5 } },         // 金尘缓升
@@ -461,13 +465,28 @@ class PropField {
     }
     const pos = this.pose(this.s[i], this.rand[i], this._v, this._e, this._sc);
     if (!pos) { this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001)); return; }
+    {   // 签名道具场景加成：boost 字段=该场景对此道具的专属放大（潘多拉悬浮巨岛/圣树、泰坦通天塔），无字段场景零影响——
+        // 通用道具共享几何，场景辨识度靠「同一道具在本场景被刻意夸大」拉开（浮岛之海 vs 倒悬之城式的强对比）
+      const ba = BIOMES[bio.a], bb = BIOMES[bio.b];
+      const bw = this.isIsland ? ((ba.islandBoost || 0) * (1 - bio.t) + (bb.islandBoost || 0) * bio.t)
+        : this.isTree ? ((ba.treeBoost || 0) * (1 - bio.t) + (bb.treeBoost || 0) * bio.t)
+        : this.isMonolith ? ((ba.monolithBoost || 0) * (1 - bio.t) + (bb.monolithBoost || 0) * bio.t) : 0;
+      if (bw > 0) {
+        if (this.isIsland) {   // 悬浮山脉：宽扁岩石轮廓（山不是塔）+高悬半空——潘多拉段独有
+          this._sc.x *= 1 + bw * 2.2; this._sc.z *= 1 + bw * 1.6; this._sc.y *= 1 + bw * 0.6;
+          this._v.y += bw * 55;
+        }
+        else if (this.isTree) this._sc.multiplyScalar(1 + bw * 0.7);                          // 家园树：圣树尺度
+        else { this._sc.y *= 1 + bw * 0.5; this._sc.x *= 1 + bw * 0.3; this._sc.z *= 1 + bw * 0.3; }   // 通天塔：拉高加宽
+      }
+    }
     this._q.setFromEuler(this._e);
     this._m.compose(this._v, this._q, this._sc);
     this.mesh.setMatrixAt(i, this._m);
     if (this.isHill) this._col.set(0xffffff);            // 远山：instanceColor 白，色相每帧由 hillMat 跟 biomeNow（融入光照层）
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
-    else if (this.isIsland) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.3); // 浮岛：偏荧光染（潘多拉夜感世界里读作发光浮山，默认染色在暗天上=黑剪影不可见）
+    else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
   }
@@ -482,10 +501,10 @@ function sidePoint(s, lateral, out) {
 const groundY = s => laneY(s) - 6 + 0.01;
 
 /* 各类景物 pose：位置/朝向/缩放 全部由 (s, rand) 纯函数决定 —— 05 的场驱动摆放 */
-function poseIsland(s, r, v, e, sc) {                  // 浮空倒锥巨岛
+function poseIsland(s, r, v, e, sc) {                  // 浮空倒锥巨岛（尖朝下=哈利路亚悬浮山剪影；正锥细高会读成楼群）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (36 + r * 110), v);
   v.y = laneY(s) + 22 + ihash(s | 0, 71) * 90;
-  e.set(r * 0.6 - 0.3, r * 6.28, 0);
+  e.set(Math.PI + (r * 0.6 - 0.3), r * 6.28, 0);       // 倒置：宽顶朝天、锥尖垂地，悬浮山轮廓
   const k = 0.8 + r * 2.6; sc.set(k, k * (0.8 + r), k);
   return v;
 }
@@ -584,7 +603,7 @@ function makeProps() {
   const cf = mk(96, 20, new THREE.OctahedronGeometry(3.2, 0), crystalMat, poseCrystal, 303, 'crystal');                 // 晶体
   cf.isCrystal = true; cf.mesh.castShadow = true;
   const tf = mk(56, 34, treeGeo, rockMat, poseTree, 404, 'tree');                                                    // 巨树（三层锥）
-  tf.mesh.castShadow = true;
+  tf.isTree = true; tf.mesh.castShadow = true;
   mk(26, 92, new THREE.TorusGeometry(24, 1.6, 6, 28), glowMat, poseArch, 505, 'arch').mesh.castShadow = true;        // 巨拱
   const pillarGeo = (() => {                     // 玄武岩柱群：4 根错位六棱柱合并=一次摆放出一片小石林（熔岩裂谷专属主导）
     const parts = []; const rr = mulberry32(SEED ^ 0x62a1);
@@ -622,7 +641,7 @@ function makeProps() {
   monoTex.colorSpace = THREE.SRGBColorSpace;
   const monoMat = std({ emissive: '#ffffff', emissiveIntensity: 0.8, emissiveMap: monoTex, roughness: 0.7 });
   const mf = mk(16, 130, monoGeo, monoMat, poseMonolith, 808, 'monolith');   // 通天巨塔（专属稀疏灯带窗；稀疏大间隔=巨物呼吸感）
-  mf.mesh.castShadow = true;
+  mf.isMonolith = true; mf.mesh.castShadow = true;
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
@@ -761,11 +780,15 @@ const LIGHTS = [
 ];
 const lightNow = { i: 0, name: '', tint: new THREE.Color(), dark: 1, sunTint: new THREE.Color(), sunMix: 0, expoK: 1 };
 let lightForce = -1;   // 调试口：>=0 强制光照索引，-1 恢复伪随机
-function lightIndexAt(s) {   // sin-hash：权重 默认 40 / 晨昏 18 / 月夜 16 / 阴天 16 / 血月 5 / 日蚀 5
+function lightIndexAt(s) {   // sin-hash：权重 默认 46 / 晨昏 18 / 月夜 12 / 阴天 16 / 血月 4 / 日蚀 4（暗档整体让位给默认——「整体偏黑」的系统性修正）
   if (lightForce >= 0) return lightForce;
   const v = Math.sin(Math.floor(s / LIGHT_LEN) * 311.7) * 27183.3;
   const h = v - Math.floor(v);
-  if (h < 0.40) return 0; if (h < 0.58) return 1; if (h < 0.74) return 2; if (h < 0.90) return 3; if (h < 0.95) return 4; return 5;
+  let i = 0;
+  if (h >= 0.46 && h < 0.64) i = 1; else if (h >= 0.64 && h < 0.76) i = 2; else if (h >= 0.76 && h < 0.92) i = 3; else if (h >= 0.92 && h < 0.96) i = 4; else if (h >= 0.96) i = 5;
+  const bi = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
+  if (BIOMES[bi] && BIOMES[bi].bright && (i === 2 || i === 4 || i === 5)) i = 0;   // 明亮基调场景亲和：月夜/血月/日蚀退回默认（晨昏/阴天温和保留，金橙晨昏配亮场景也成立）
+  return i;
 }
 const _lc = new THREE.Color();
 function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏色+压暗；灯光色（sun/hemiSky/hemiGnd）向 sunTint 偏移；道具身份色（glow/rock）不动
@@ -1337,6 +1360,7 @@ resize();
 
 /* ---------- 主循环 ---------- */
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
+let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elSpeed = document.querySelector('#speed');
 const elTime = document.querySelector('#time'), elDist = document.querySelector('#dist');
@@ -1396,11 +1420,19 @@ function animate() {
   /* 景物回收（倒骑时窗口方向翻转，倒放所见与正骑完全一致——放置是 (s,rand) 纯函数） */
   for (const f of fields) f.update(s, state.reverse);
 
-  /* 常驻巨物跟随（只跟位置与偏航，天空巨物不随俯仰翻滚） */
-  camera.getWorldDirection(_dir);
+  /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
+     弯道瞬时摆头不注入（否则和景物横扫反向=月亮「漂来漂去」，开车看月亮其实不怎么动），
+     用户扭头保持真实视差（巨物不跟头部转向），路面起伏的俯仰也不随（天体不翻滚） */
+  const glowAhead = 90 + speedNorm * 60;   // 巨物朝向前瞻 90-150m：比相机视线远得多，弯道摆动天然平缓
+  roadCenter(s + glowAhead, _dir);
+  const tYaw = Math.atan2(_dir.x - camera.position.x, _dir.z - camera.position.z) + Math.PI;
+  let dyw = tYaw - giantYaw;
+  dyw = ((dyw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;   // 角度差 wrap 到 [-π,π]
+  giantYaw += dyw * Math.min(1, dt * 0.8);   // 时间常数 ~1.25s：转弯中月亮迟缓漂移有「惯性」，停止后缓缓归位
   giantGroup.position.copy(camera.position);
-  giantGroup.rotation.y = Math.atan2(_dir.x, _dir.z) + Math.PI;
+  giantGroup.rotation.y = giantYaw;
   giantRing.rotation.z = state.time * 0.02;
+  sky.position.copy(camera.position);   // 天空球跟相机（半径 2600 钉死原点时，里程 >2600m 相机出球=视野大半露黑背景——「潘多拉/泰坦黑天顶」的真凶；黑幕还把 hill/岩柱衬成黑剪影）
 
   /* 速度线：身后回收 → 前方重生，线尾随速度拉长 */
   {
