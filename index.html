@@ -705,7 +705,7 @@ const LIGHTS = [
   { name: '',     tint: '#ffffff', dark: 1,    sunTint: '#ffffff', sunMix: 0,    expoK: 1 },
   { name: '晨昏', tint: '#c87a3a', dark: 0.78, sunTint: '#ffb040', sunMix: 0.65, expoK: 1.06 },   // 金橙化+天空压暗+灯光暖移
   { name: '月夜', tint: '#2a4a80', dark: 0.5,  sunTint: '#8fb2ff', sunMix: 0.6,  expoK: 0.68 },   // 蓝移+大幅压暗+冷光
-  { name: '阴天', tint: '#8a94a0', dark: 0.85, sunTint: '#c8ccd4', sunMix: 0.4,  expoK: 0.88 },   // 灰化+轻压暗+灯光去饱和：晴与雨雪之间的天空遮蔽档
+  { name: '阴天', tint: '#b6bcc6', dark: 0.92, sunTint: '#d8dce2', sunMix: 0.4,  expoK: 0.96 },   // 亮灰遮蔽（原 #8a94a0/0.85/0.88 三层朝暗叠，暗场景或叠雾直接变「黑夜」——阴天物理上是均匀亮灰光，不是压暗档）
   { name: '血月', tint: '#4a140e', dark: 0.42, sunTint: '#ff6a4a', sunMix: 0.55, expoK: 0.6 },    // 暗红移：熔岩/倒悬之城绝配
   { name: '日蚀', tint: '#10141e', dark: 0.34, sunTint: '#dfe8ff', sunMix: 0.2,  expoK: 0.5 },    // 极暗蓝黑+灯光冷白
 ];
@@ -1181,11 +1181,11 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   const rpm = engineRpm();
   const tc = rpm < updateAudio.lastRpm - 0.1 ? 0.04 : 0.15;                   // 换档瞬间(RPM 骤落)快速收敛=换挡「咔」，档内爬升慢收敛
   updateAudio.lastRpm = rpm;
-  audio.engSrc.playbackRate.setTargetAtTime(0.50 + rpm * 1.10, t, tc);        // 变速播放=档内 RPM 爬升：0.50x 低转低吼 → 1.6x 红区嘶吼（音高 3.2 倍跨度，速度感拉满）
-  audio.engFilter.frequency.setTargetAtTime(240 + rpm * 1600, t, tc);         // 高转滤开：排气细节与机械感进来
-  audio.windGain.gain.setTargetAtTime(norm * norm * 0.45, t, 0.15);
-  audio.windFilter.frequency.setTargetAtTime(300 + norm * 700, t, 0.15);
-  audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.18, t, 0.2);              // 真实采样干净耐听；RPM 越高越响（仍低于 BGM 0.5）
+  audio.engSrc.playbackRate.setTargetAtTime(0.50 + rpm * 0.92, t, tc);        // 变速播放=档内 RPM 爬升：0.50x 低转低吼 → 1.42x 顶转（原 1.6x 恒定尖啸「嗡嗡」听感差；顶转略降+音量让风声接管，音高跨度 2.8 倍仍够）
+  audio.engFilter.frequency.setTargetAtTime(240 + rpm * 1050, t, tc);         // 高转收敛：原全开 1840Hz 把高频嗡鸣全放进来，极速匀速时尤其刺——压到 1290 保机械感去蜂鸣
+  audio.windGain.gain.setTargetAtTime(norm * norm * 0.58, t, 0.15);           // 极速速度感主载=宽带风噪（不嗡不腻），引擎退为衬底
+  audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
+  audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
 const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
