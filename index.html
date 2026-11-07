@@ -937,8 +937,19 @@ function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化
 function drawTacho(rpm) {         // 右：转速小圆 0..9 千转，蓝指针+红区
   const x = tacho.cx, C = 128;
   dialFace(x, C);
-  x.strokeStyle = 'rgba(255,96,72,0.9)'; x.lineWidth = 7; x.lineCap = 'round';   // 红区 7..9（唯一真红，危险语义）
+  x.lineWidth = 7; x.lineCap = 'round';
+  x.strokeStyle = 'rgba(255,96,72,0.32)';                                        // 红区 7..9 固定刻度（淡化做底）
   x.beginPath(); x.arc(C, C, 112, Math.PI * (0.75 + 1.5 * 7 / 9), Math.PI * 2.25); x.stroke();
+  const t = clamp(rpm, 0, 9) / 9, tRed = 7 / 9;                                  // 跟随弧：弧长=转速值，进红区段变珊瑚红+光晕警报
+  if (t > 0) {
+    x.strokeStyle = 'rgba(216,226,238,0.55)';
+    x.beginPath(); x.arc(C, C, 112, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.min(t, tRed))); x.stroke();
+    if (t > tRed) {
+      x.strokeStyle = 'rgba(255,96,72,0.95)'; x.shadowColor = 'rgba(255,96,72,0.5)'; x.shadowBlur = 8;
+      x.beginPath(); x.arc(C, C, 112, Math.PI * (0.75 + 1.5 * tRed), Math.PI * (0.75 + 1.5 * t)); x.stroke();
+      x.shadowBlur = 0;
+    }
+  }
   const a = Math.PI * (0.75 + 1.5 * clamp(rpm, 0, 9) / 9);
   x.strokeStyle = '#f2f6fa'; x.lineWidth = 5; x.lineCap = 'round';      // 指针=主数字暖白（与速度弧琥珀区分职能：白=读数，琥珀=速度能量）
   x.beginPath(); x.moveTo(C - Math.cos(a) * 16, C - Math.sin(a) * 16);
