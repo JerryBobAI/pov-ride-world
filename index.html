@@ -113,32 +113,32 @@ const BIOME_LEN = 1000, BIOME_BLEND = 150;
 const BIOMES = [
   { name: '浮岛之海', top: '#6fc3de', bot: '#eef7ee', fog: '#cfe6e0', hemiSky: '#dff5ff', hemiGnd: '#3e5a52',
     sun: '#fff3d8', glow: '#2fd7bd', rock: '#4d6a66', ground: '#2c4440',
-    blurMul: 0.85, fogFar: 900, expo: 1.15,
+    blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2,
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
     atmo: { color: '#bfe9ff', size: 0.55, opacity: 0.45, vy: 1.8, vx: 1.5 } },        // 上升光尘
   { name: '倒悬之城', top: '#181230', bot: '#4b3d7e', fog: '#302a58', hemiSky: '#7a6cc0', hemiGnd: '#141024',
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
-    blurMul: 1.2, fogFar: 620, expo: 0.95,
+    blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4,
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
     atmo: { color: '#ff7ad9', size: 0.45, opacity: 0.6, vy: -2.4, vx: 1.0 } },        // 霓虹屑下落
   { name: '晶簇荒原', top: '#0a1c38', bot: '#3f6fa8', fog: '#22405e', hemiSky: '#8fc6e8', hemiGnd: '#16283e',
     sun: '#dff2ff', glow: '#4fd8ff', rock: '#2a4460', ground: '#16283e',
-    blurMul: 1.0, fogFar: 700, expo: 1.05,
+    blurMul: 1.0, fogFar: 700, expo: 1.05, roadW: 4.8,
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
-    blurMul: 1.1, fogFar: 800, expo: 0.98,
+    blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
     atmo: { color: '#ffe89a', size: 0.5, opacity: 0.5, vy: 1.3, vx: -1.6 } },         // 萤火游动
   { name: '巨拱残阳', top: '#4a2c1a', bot: '#ffbe62', fog: '#b07046', hemiSky: '#ffc98e', hemiGnd: '#4a2c18',
     sun: '#ffc44d', glow: '#ffc968', rock: '#5c3a2c', ground: '#42291c',
-    blurMul: 0.9, fogFar: 760, expo: 1.18,
+    blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4,
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
-    blurMul: 1.3, fogFar: 550, expo: 0.9,
+    blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6,
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     atmo: { color: '#ff7a3a', size: 0.5, opacity: 0.7, vy: 3.5, vx: 1.2 } },          // 火星上飘
 ];
@@ -357,9 +357,11 @@ function rewriteRoad(headIndex) {
   for (let i = 0; i <= ROAD_SEG; i++) {
     const worldS = (headIndex + i) * ROAD_STEP;
     roadCenter(worldS, _rp);
+    roadBlend(worldS, _rb);
+    const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;   // 路宽随场景性格插值（窄谷 3.6 ↔ 阔野 6.4）
     const j = i * 6;
-    pos[j] = _rp.x - ROAD_HALF; pos[j + 1] = _rp.y; pos[j + 2] = _rp.z;
-    pos[j + 3] = _rp.x + ROAD_HALF; pos[j + 4] = _rp.y; pos[j + 5] = _rp.z;
+    pos[j] = _rp.x - hw; pos[j + 1] = _rp.y; pos[j + 2] = _rp.z;
+    pos[j + 3] = _rp.x + hw; pos[j + 4] = _rp.y; pos[j + 5] = _rp.z;
     uv[i * 4 + 1] = worldS * 0.18;   // 虚线加密 0.12→0.18：路面标线掠过频率×1.5=速度信号
     uv[i * 4 + 3] = worldS * 0.18;
   }
@@ -1142,6 +1144,7 @@ function animate() {
   hemi.color.copy(biomeNow.hemiSky); hemi.groundColor.copy(biomeNow.hemiGnd);
   sun.color.copy(biomeNow.sun);
   ground.material.color.copy(biomeNow.ground);
+  roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
   const topLum = biomeNow.top.r + biomeNow.top.g + biomeNow.top.b;
   starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
