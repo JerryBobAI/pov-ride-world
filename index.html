@@ -626,6 +626,79 @@ function weatherIndexAt(s) {   // sin-hash 伪随机：同窗稳定、跨窗跳�
   if (h < 0.52) return 0; if (h < 0.70) return 1; if (h < 0.85) return 2; return 3;
 }
 
+/* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
+const EV_LEN = 3000, EV_SPAN = 800;
+const eventRoll = s => {   // 65% 无事件；事件里程=窗内 300..2100m，±400m 区间驱动演出进度
+  if (eventForce >= 0) return { type: eventForce, evS: eventAnchor, side: 1 };
+  const w = Math.floor(s / EV_LEN);
+  const v = Math.sin(w * 269.7) * 15347.7, h = v - Math.floor(v);
+  if (h < 0.65) return null;
+  const type = Math.min(2, Math.floor((h - 0.65) / 0.35 * 3));   // 0 喷发柱 1 巨鲸 2 极光
+  const v2 = Math.sin(w * 761.3) * 9913.7, h2 = v2 - Math.floor(v2);
+  const v3 = Math.sin(w * 911.9) * 7801.1, h3 = v3 - Math.floor(v3);
+  return { type, evS: w * EV_LEN + 300 + h2 * 1800, side: h3 < 0.5 ? -1 : 1 };
+};
+let eventForce = -1, eventAnchor = 0;   // 调试口：eventForce>=0 强制事件类型，eventAnchor=触发里程锚点（setEvent 时钉在当前里程+600，防每帧漂移永远追不上）
+const glowTex = (() => {   // 128px 径向光斑：事件物共用
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.3, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* 熔岩喷发柱：三层堆叠锥柱（岩芯亮橙 opaque 保底可见——additive 壳在亮背景零对比）+ 外壳 additive + 顶部光球，升起=scale.y */
+const eruption = new THREE.Group();
+{
+  const coreMat = new THREE.MeshBasicMaterial({ color: '#ff7a3a', fog: false });   // fog:false：稀有事件不被场景雾掩埋（420m 外雾会把橙吃成雾色）
+  const shellMat = new THREE.MeshBasicMaterial({ color: '#ff6a2a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const cone = (r, h, y, mat) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), mat); m.position.y = y; return m; };
+  eruption.add(cone(13, 46, 24, coreMat), cone(17, 38, 26, shellMat), cone(10, 28, 54, shellMat), cone(6, 18, 70, shellMat));
+  const top = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb35e', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  top.scale.set(90, 90, 1); top.position.y = 86;
+  eruption.add(top);
+  eruption.userData.top = top;
+}
+eruption.visible = false; eruption.frustumCulled = false;
+scene.add(eruption);
+
+/* 深海巨鲸：暗体低模（沿运动轴摆放，yaw 由游向决定）+ 背部双 glow，横掠路侧上空 */
+const whale = new THREE.Group();
+{
+  const bodyMat = new THREE.MeshBasicMaterial({ color: '#16323e' });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), bodyMat);
+  body.scale.set(9, 10, 30);   // 长轴沿 z（运动轴），yaw=side*π/2 把 -z(头) 对到运动方向
+  whale.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(7, 16, 8), bodyMat);
+  tail.rotation.x = Math.PI / 2; tail.position.z = 34;   // 局部 +z=尾，锥尖朝运动后方
+  whale.add(tail);
+  const mkGlow = (sc, y, z, col, op) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); g.scale.set(sc, sc, 1); g.position.set(0, y, z); return g; };
+  whale.add(mkGlow(70, 12, 4, '#4ac8ff', 0.8), mkGlow(34, 9, -22, '#4ac8ff', 0.6));
+  whale.userData.glows = whale.children.filter(c => c.isSprite);
+}
+whale.visible = false; whale.frustumCulled = false;
+scene.add(whale);
+
+/* 云海极光：双层渐变幕布横跨天空，颜色青→紫缓慢流动（雾外元素 fog:false 保持鲜艳） */
+const aurora = new THREE.Group();
+{
+  const mkCurtain = () => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    return new THREE.Mesh(new THREE.PlaneGeometry(560, 170),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#6affc8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  };
+  const c1 = mkCurtain(), c2 = mkCurtain();
+  c2.position.set(60, 12, -18);
+  aurora.add(c1, c2);
+  aurora.userData.c1 = c1; aurora.userData.c2 = c2;
+}
+aurora.visible = false; aurora.frustumCulled = false;
+scene.add(aurora);
+
 /* ============================================================
    PART 3 — HUD 车把仪表 / 主循环 / 输入 / 调试 API
    ============================================================ */
@@ -1096,6 +1169,38 @@ function animate() {
     }
   }
 
+  /* 稀有事件：事件窗 3000m 伪随机（65% 无），事件点 ±400m 区间驱动进度 u=纯函数(里程)，淡入-演出-淡出自动回收 */
+  {
+    const roll = eventRoll(s);
+    const u = roll ? (s - (roll.evS - 400)) / EV_SPAN : -1;
+    const env = u > 0 && u < 1 ? (smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u))) : 0;   // 淡入-保持-淡出包络
+    eruption.visible = whale.visible = aurora.visible = false;
+    if (roll && env > 0.01) {
+      const pos = _pos.set(laneX(roll.evS), 0, 0);   // 事件里程处路中心 x
+      if (roll.type === 0) {   // 喷发柱：路侧升起，scale.y=包络×1.3 拉高，顶球随柱高+脉动；前方 420m 贴路轴 95m=方位 12.7°，避开路侧拱环/楼群遮挡带
+        eruption.visible = true;
+        eruption.position.set(pos.x + roll.side * 95, laneY(roll.evS) + 2, roll.evS + 420);
+        eruption.scale.y = Math.max(env, 0.02) * 1.3;
+        eruption.userData.top.position.y = 86 * Math.max(env, 0.02) + Math.sin(state.time * 7) * 3;
+        eruption.userData.top.material.opacity = env * 0.95;
+      } else if (roll.type === 1) {   // 巨鲸：横掠路侧上空，正弦起伏，游向=side
+        whale.visible = true;
+        whale.position.set(pos.x + roll.side * (190 - u * 380), laneY(roll.evS) + 22 + Math.sin(u * Math.PI * 3) * 5, roll.evS + 160);
+        whale.rotation.y = roll.side * Math.PI / 2;
+        for (const g of whale.userData.glows) g.material.opacity = (0.6 + Math.sin(state.time * 2.3) * 0.2) * env;
+        whale.userData.glows[0].material.opacity = (0.8 + Math.sin(state.time * 1.7) * 0.2) * env;
+      } else {   // 极光：天空幕布，颜色青→紫流动
+        aurora.visible = true;
+        aurora.position.set(pos.x, laneY(roll.evS) + 130, roll.evS + 380);
+        const hue = Math.sin(state.time * 0.35);
+        aurora.userData.c1.material.opacity = env * 0.75;
+        aurora.userData.c2.material.opacity = env * 0.55;
+        aurora.userData.c1.material.color.set('#6affc8').lerp(_tmpA.set('#8a5aff'), (hue + 1) / 2);
+        aurora.userData.c2.material.color.set('#8a5aff').lerp(_tmpA.set('#6affc8'), (hue + 1) / 2);
+      }
+    }
+  }
+
   /* 近景尘埃：跟 camS 里程 wrap，贴身掠过 */
   {
     nearMat.color.copy(biomeNow.atmo.color); nearMat.opacity = biomeNow.atmo.opacity * 0.55;
@@ -1175,6 +1280,8 @@ window.ride = {
   get biome() { return biomeNow.name; },
   get weather() { return { i: weatherNow.i, name: weatherNow.name, op: +weatherNow.op.toFixed(2), fogMul: +weatherNow.fogMul.toFixed(2), expoMul: +weatherNow.expoMul.toFixed(2) }; },
   setWeather(n) { weatherForce = n; },   // 0 晴 1 雨 2 雪 3 灰烬，-1 恢复伪随机
+  get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
+  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
   reset,
   seed: SEED,
