@@ -626,6 +626,32 @@ function weatherIndexAt(s) {   // sin-hash 伪随机：同窗稳定、跨窗跳�
   if (h < 0.52) return 0; if (h < 0.70) return 1; if (h < 0.85) return 2; return 3;
 }
 
+/* ---------- 光照时段层：全局修正（偏色+压暗+曝光）与场景配色正交——晨昏/月夜叠在任意场景上 ---------- */
+const LIGHT_LEN = 2400;   // 窗长 2400m：与场景 1000 / 天气 1800 / 事件 3000 全错拍，组合循环周期超长
+const LIGHTS = [
+  { name: '',     tint: '#ffffff', dark: 1,    sunTint: '#ffffff', sunMix: 0,    expoK: 1 },
+  { name: '晨昏', tint: '#c87a3a', dark: 0.78, sunTint: '#ffb040', sunMix: 0.65, expoK: 1.06 },   // 金橙化+天空压暗+灯光暖移
+  { name: '月夜', tint: '#2a4a80', dark: 0.5,  sunTint: '#8fb2ff', sunMix: 0.6,  expoK: 0.68 },   // 蓝移+大幅压暗+冷光
+];
+const lightNow = { i: 0, name: '', tint: new THREE.Color(), dark: 1, sunTint: new THREE.Color(), sunMix: 0, expoK: 1 };
+let lightForce = -1;   // 调试口：>=0 强制光照索引，-1 恢复伪随机
+function lightIndexAt(s) {   // sin-hash：权重 默认 55% / 晨昏 25% / 月夜 20%
+  if (lightForce >= 0) return lightForce;
+  const v = Math.sin(Math.floor(s / LIGHT_LEN) * 311.7) * 27183.3;
+  const h = v - Math.floor(v);
+  if (h < 0.55) return 0; if (h < 0.80) return 1; return 2;
+}
+const _lc = new THREE.Color();
+function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏色+压暗；灯光色（sun/hemiSky/hemiGnd）向 sunTint 偏移；道具身份色（glow/rock）不动
+  if (lightNow.i === 0) return;
+  _lc.set(lightNow.tint);
+  for (const k of ['top', 'bot', 'fog', 'ground']) b[k].lerp(_lc, 0.55).multiplyScalar(lightNow.dark);
+  b.sun.lerp(_tmpB.set(lightNow.sunTint), lightNow.sunMix);
+  b.hemiSky.lerp(_tmpB.set(lightNow.sunTint), lightNow.sunMix * 0.8);
+  b.hemiGnd.multiplyScalar(lightNow.dark);
+  b.expo *= lightNow.expoK;
+}
+
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
 const eventRoll = s => {   // 65% 无事件；事件里程=窗内 300..2100m，±400m 区间驱动演出进度
@@ -1077,6 +1103,7 @@ function animate() {
 
   /* biome 驱动氛围（雾/天/灯/地面全部每帧插值） */
   biomeAt(s, biomeNow);
+  applyLight(biomeNow);   // 光照时段修正：偏色+压暗+曝光，叠在场景配色之上（默认变体零修正直通）
   scene.fog.color.copy(biomeNow.fog);
   scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
   renderer.toneMappingExposure = biomeNow.expo * weatherNow.expoMul;   // 曝光：场景分级 × 天气修正（雨暗雪亮）
@@ -1169,6 +1196,18 @@ function animate() {
     }
   }
 
+  /* 光照时段层：里程窗伪随机选型，参数指数逼近=跨窗平滑过渡；默认变体零修正零开销 */
+  {
+    const li = lightIndexAt(s), L = LIGHTS[li];
+    lightNow.i = li; lightNow.name = L.name;
+    const k = 1 - Math.exp(-dt * 0.5);   // 同天气 ~2s 时间常数
+    lightNow.dark += (L.dark - lightNow.dark) * k;
+    lightNow.sunMix += (L.sunMix - lightNow.sunMix) * k;
+    lightNow.expoK += (L.expoK - lightNow.expoK) * k;
+    lightNow.tint.lerp(_tmpB.set(L.tint), k);
+    lightNow.sunTint.lerp(_tmpB.set(L.sunTint), k);
+  }
+
   /* 稀有事件：事件窗 3000m 伪随机（65% 无），事件点 ±400m 区间驱动进度 u=纯函数(里程)，淡入-演出-淡出自动回收 */
   {
     const roll = eventRoll(s);
@@ -1254,7 +1293,7 @@ function animate() {
   }
   if (now - lastDom > 120) {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
-    elBiome.textContent = biomeNow.name + (weatherNow.name ? ' · ' + weatherNow.name : '') + (state.reverse ? ' · 倒骑' : '') + (state.paused ? ' · 已暂停' : '');
+    elBiome.textContent = biomeNow.name + (weatherNow.name ? ' · ' + weatherNow.name : '') + (lightNow.name ? ' · ' + lightNow.name : '') + (state.reverse ? ' · 倒骑' : '') + (state.paused ? ' · 已暂停' : '');
     const sec = state.time | 0;
     elTime.textContent = `${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
@@ -1280,6 +1319,8 @@ window.ride = {
   get biome() { return biomeNow.name; },
   get weather() { return { i: weatherNow.i, name: weatherNow.name, op: +weatherNow.op.toFixed(2), fogMul: +weatherNow.fogMul.toFixed(2), expoMul: +weatherNow.expoMul.toFixed(2) }; },
   setWeather(n) { weatherForce = n; },   // 0 晴 1 雨 2 雪 3 灰烬，-1 恢复伪随机
+  get light() { return { i: lightNow.i, name: lightNow.name, dark: +lightNow.dark.toFixed(2), expoK: +lightNow.expoK.toFixed(2) }; },
+  setLight(n) { lightForce = n; },   // 0 默认 1 晨昏 2 月夜，-1 恢复伪随机
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
   setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
