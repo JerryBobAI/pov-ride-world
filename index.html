@@ -924,7 +924,7 @@ function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化
   const ar = Math.round(255), ag = Math.round(178 - hot * 88), ab = Math.round(84 - hot * 24);
   x.strokeStyle = `rgba(${ar},${ag},${ab},0.95)`; x.lineWidth = 6; x.lineCap = 'round';
   x.shadowColor = `rgba(${ar},${ag},${ab},0.5)`; x.shadowBlur = 10;      // 弧微光晕（同色系）
-  x.beginPath(); x.arc(C, C, 98, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * clamp(kmh / 500, 0, 1))); x.stroke();
+  x.beginPath(); x.arc(C, C, 104, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * clamp(kmh / 500, 0, 1))); x.stroke();
   x.shadowBlur = 0;
   x.shadowColor = 'rgba(242,246,250,0.4)'; x.shadowBlur = 14;            // 数字微光
   x.fillStyle = '#f2f6fa'; x.font = '700 96px "SF Pro", sans-serif'; x.textAlign = 'center';
@@ -938,15 +938,16 @@ function drawTacho(rpm) {         // 右：转速小圆——无指针，大数�
   const x = tacho.cx, C = 128;
   dialFace(x, C);
   x.lineWidth = 7; x.lineCap = 'round';
-  x.strokeStyle = 'rgba(255,96,72,0.32)';                                        // 红区 7..9 固定刻度（淡化做底）
-  x.beginPath(); x.arc(C, C, 112, Math.PI * (0.75 + 1.5 * 7 / 9), Math.PI * 2.25); x.stroke();
-  const t = clamp(rpm, 0, 9) / 9, tRed = 7 / 9;                                  // 跟随弧：弧长=转速值，进红区段变珊瑚红+光晕警报
+  x.strokeStyle = 'rgba(255,96,72,0.42)';                                        // 红区 7..9 固定刻度（做底）
+  x.beginPath(); x.arc(C, C, 104, Math.PI * (0.75 + 1.5 * 7 / 9), Math.PI * 2.25); x.stroke();
+  const t = clamp(rpm, 0, 9) / 9, tRed = 7 / 9;                                  // 跟随弧：琥珀能量色呼应速度表，进红区段变珊瑚红+光晕警报
   if (t > 0) {
-    x.strokeStyle = 'rgba(216,226,238,0.55)';
-    x.beginPath(); x.arc(C, C, 112, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.min(t, tRed))); x.stroke();
+    x.strokeStyle = 'rgba(255,196,110,0.95)'; x.shadowColor = 'rgba(255,180,90,0.4)'; x.shadowBlur = 9;
+    x.beginPath(); x.arc(C, C, 104, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.min(t, tRed))); x.stroke();
+    x.shadowBlur = 0;
     if (t > tRed) {
       x.strokeStyle = 'rgba(255,96,72,0.95)'; x.shadowColor = 'rgba(255,96,72,0.5)'; x.shadowBlur = 8;
-      x.beginPath(); x.arc(C, C, 112, Math.PI * (0.75 + 1.5 * tRed), Math.PI * (0.75 + 1.5 * t)); x.stroke();
+      x.beginPath(); x.arc(C, C, 104, Math.PI * (0.75 + 1.5 * tRed), Math.PI * (0.75 + 1.5 * t)); x.stroke();
       x.shadowBlur = 0;
     }
   }
@@ -956,15 +957,16 @@ function drawTacho(rpm) {         // 右：转速小圆——无指针，大数�
   x.fillText('r/min', C, C + 46);
   tacho.tex.needsUpdate = true;
 }
-function drawLCD(sec, km) {       // 左：信息小圆——时长与里程同大（无天气显示）
+function drawLCD(sec, km) {       // 左：信息小圆——里程主读数（大），时长辅助（小）
   const x = lcd.cx, C = 128;
   dialFace(x, C);
   x.textAlign = 'center';
-  x.fillStyle = '#dce4ee'; x.font = '600 44px "SF Pro", sans-serif';        // 时长/里程同字号同级
-  x.fillText(`${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, C, 112);
-  x.fillText(km.toFixed(1), C, 168);
+  x.fillStyle = 'rgba(148,162,180,0.9)'; x.font = '400 30px "SF Pro", sans-serif';        // 时长：冷灰辅助
+  x.fillText(`${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, C, 96);
+  x.fillStyle = '#eef3f9'; x.font = '600 54px "SF Pro", sans-serif';        // 里程：亮白主读数
+  x.fillText(km.toFixed(1), C, 158);
   x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 16px sans-serif';
-  x.fillText('km', C, 192);
+  x.fillText('km', C, 184);
   lcd.tex.needsUpdate = true;
 }
 drawGauge(0); drawTacho(0.8); drawLCD(0, 0);
