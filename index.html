@@ -270,16 +270,17 @@ giantGroup.add(giantRing, giantMoon);
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.22, 'rgba(255,242,214,0.34)');
-  g.addColorStop(0.55, 'rgba(255,232,196,0.10)');
-  g.addColorStop(1, 'rgba(255,230,190,0)');
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.08, 'rgba(255,246,224,0.85)');
+  g.addColorStop(0.2, 'rgba(255,240,210,0.30)');
+  g.addColorStop(0.5, 'rgba(255,232,196,0.07)');
+  g.addColorStop(1, 'rgba(255,230,190,0)');   // 实核+快速衰减：大而弥散的柔光会被感知成「贴眼前」，小而亮才读作远处天体
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: new THREE.CanvasTexture(c), color: '#ffd9a8', transparent: true, opacity: 0.7,
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false }));   // depthTest 开：山体/建筑可自然遮挡太阳（此前 false=穿前景漂浮眼前）
-  sunGlow.scale.set(760, 760, 1);
-  sunGlow.position.set(0, 850, -2400);   // 仰角 ~19°，真正挂在天上（此前 (0,200,-1500) 仰角 7.6°=「浮在眼前」观感）
+  sunGlow.scale.set(320, 320, 1);
+  sunGlow.position.set(0, 900, -3000);   // 仰角 ~17° + 小视直径：远处天体的关键是「小而亮」（此前 760 尺寸大光晕=贴脸雾感）
   giantGroup.add(sunGlow);
   giantGroup.userData.sunGlow = sunGlow;
 }
@@ -1020,11 +1021,12 @@ function initAudio() {
   audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, windFilter, windGain };
 }
 let audioReadyNotified = false;
+const TIPS_DEFAULT = document.getElementById('tips').textContent;
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
-  const tips = document.getElementById('tips'), old = tips.textContent;
+  const tips = document.getElementById('tips');
   tips.textContent = '♪ 声音已开启';
-  setTimeout(() => { tips.textContent = old; }, 2200);
+  setTimeout(() => { tips.textContent = TIPS_DEFAULT; }, 2200);
 }
 function unlockAudio() {          // 首次用户手势调用：浏览器自动播放策略要求
   initAudio();
@@ -1036,7 +1038,11 @@ function unlockAudio() {          // 首次用户手势调用：浏览器自动�
    政策拒绝时 ctx 停在 suspended，回落到手势解锁(pointerdown/任意按键) */
 initAudio();
 if (audio && audio.ctx.state === 'suspended') {
-  audio.ctx.resume().then(() => { if (audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn(); }).catch(() => {});
+  audio.ctx.resume().then(() => {
+    if (audio.ctx.state === 'running') { if (!audioReadyNotified) notifySoundOn(); return; }
+    const tips = document.getElementById('tips');   // 政策拒绝：给明确指引（骑车的第一个按键/滚轮/点击都会即刻出声）
+    tips.textContent = '♪ 点击 / 按任意键 / 滚轮 开启声音';
+  }).catch(() => {});
 } else if (audio && audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();
 function setMuted(m) {            // 只改标志；ctx 状态由 animate 每帧 syncAudio 收敛
   audioMuted = m;
