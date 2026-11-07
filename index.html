@@ -352,8 +352,8 @@ function rewriteRoad(headIndex) {
     const j = i * 6;
     pos[j] = _rp.x - ROAD_HALF; pos[j + 1] = _rp.y; pos[j + 2] = _rp.z;
     pos[j + 3] = _rp.x + ROAD_HALF; pos[j + 4] = _rp.y; pos[j + 5] = _rp.z;
-    uv[i * 4 + 1] = worldS * 0.12;
-    uv[i * 4 + 3] = worldS * 0.12;
+    uv[i * 4 + 1] = worldS * 0.18;   // 虚线加密 0.12→0.18：路面标线掠过频率×1.5=速度信号
+    uv[i * 4 + 3] = worldS * 0.18;
   }
   roadGeo.attributes.position.needsUpdate = true;
   roadGeo.attributes.uv.needsUpdate = true;
@@ -550,7 +550,7 @@ atmo.frustumCulled = false;
 scene.add(atmo);
 
 /* 近景掠过尘埃：贴身 3-40m 的大颗光点=「风压层」，速度感靠它（远层 atmo 只管氛围） */
-const NEAR_N = 90, NEAR_DEPTH = 46;
+const NEAR_N = 130, NEAR_DEPTH = 34;   // 贴身密尘：近处参考物掠过频率=速度感主信号
 const nearPos = new Float32Array(NEAR_N * 3);
 for (let i = 0; i < NEAR_N; i++) {
   const z0 = slRand() * NEAR_DEPTH;
@@ -565,6 +565,26 @@ const nearMat = new THREE.PointsMaterial({ size: 0.32, map: dotTexture(), transp
 const nearDust = new THREE.Points(nearGeo, nearMat);
 nearDust.frustumCulled = false;
 scene.add(nearDust);
+
+// 频闪护栏柱：路两侧每 15m 一对的恒亮小柱=高频掠过参考物（大件道具间隔太远，100+ 的速度感知全靠它）
+const POST_N = 240, POST_GAP = 15;
+const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.95, 0.14),
+  new THREE.MeshBasicMaterial({ color: '#9fb4c4', transparent: true, opacity: 0.8 }), POST_N);
+posts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+posts.frustumCulled = false;
+scene.add(posts);
+const _pm = new THREE.Matrix4();
+function updatePosts(camS) {          // 柱位=纯函数(里程)：网格对齐跨间隔重排，恒亮读作反光柱
+  const base = Math.floor(camS / POST_GAP) * POST_GAP;
+  for (let i = 0; i < POST_N; i++) {
+    const ps = base + (i >> 1) * POST_GAP - POST_GAP * 2;
+    const side = (i & 1 ? 1 : -1) * 5.9;
+    const lx = laneX(ps);
+    _pm.makeTranslation(lx + side, laneY(ps) + 0.42, ps);
+    posts.setMatrixAt(i, _pm);
+  }
+  posts.instanceMatrix.needsUpdate = true;
+}
 
 /* ============================================================
    PART 3 — HUD 车把仪表 / 主循环 / 输入 / 调试 API
@@ -936,13 +956,13 @@ function animate() {
       const lz = slData[k * 4 + 2];
       if (lz < s - 10 || lz > s + 620)                                     // 掉出视野前后皆回收
         respawnLine(k, s + 60 + slRand() * 480);                           // 永远重生在视觉前方（车头朝 +s，与行进方向无关）
-      const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 7);
+      const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 9);
       const j = k * 6;
       p[j] = x; p[j + 1] = y; p[j + 2] = z;
       p[j + 3] = x; p[j + 4] = y; p[j + 5] = z - L;
     }
     slGeo.attributes.position.needsUpdate = true;
-    slMat.opacity = speedNorm < 0.06 ? 0 : 0.16 + speedNorm * 0.45;   // 近乎静止时不撒白线
+    slMat.opacity = speedNorm < 0.06 ? 0 : 0.2 + speedNorm * 0.55;   // 近乎静止时不撒白线
   }
 
   /* 氛围粒子：每帧漂移 + 里程向回收（709 粒 CPU 更新，开销可忽略） */
@@ -973,12 +993,13 @@ function animate() {
     }
     nearGeo.attributes.position.needsUpdate = true;
   }
+  updatePosts(s);   // 频闪柱随里程重排（纯函数，240 次矩阵写入开销可忽略）
 
   /* 相机：贴路推进 + 高频微震 + 弯道侧倾 + 视角偏航 */
   roadCenter(s, _pos);
   camera.position.set(_pos.x, _pos.y + 1.55, _pos.z);
   if (!state.paused) {
-    const shake = 0.03 + speedNorm * 0.05;
+    const shake = 0.035 + speedNorm * 0.08;
     camera.position.x += (n1(state.time * 13, 555) - 0.5) * shake;
     camera.position.y += (n1(state.time * 17, 666) - 0.5) * shake;
   }
@@ -990,7 +1011,7 @@ function animate() {
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
   camera.rotateZ(-steerAt(s) * 0.5);                       // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）
-  const targetFov = 60 + speedNorm * 16;
+  const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
     hudCam.fov = camera.fov; hudCam.updateProjectionMatrix();   // HUD 视野跟主镜头，车把永远钉在同一画面位置
@@ -1016,7 +1037,7 @@ function animate() {
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
     lastDom = now;
   }
-  speedBlur.uniforms.strength.value = speedNorm * 0.30 * biomeNow.blurMul;   // 线性化：100km/h 即有微拉丝；夜城 ×1.2 更迷离，浮岛 ×0.85 清爽
+  speedBlur.uniforms.strength.value = (0.05 + speedNorm * 0.52) * biomeNow.blurMul;   // 基底+斜率倍增：122km/h≈0.24 明显拉丝，340≈0.54 强；夜城 ×1.2 迷离，浮岛 ×0.85 清爽
   composer.render();
   renderer.autoClear = false;                          // HUD 覆层叠画：只清深度不清颜色
   renderer.clearDepth();
