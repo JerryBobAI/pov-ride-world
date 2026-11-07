@@ -920,30 +920,32 @@ function dialFace(x, C) {         // 黑芯+双层银圈：亮银主圈+内暗�
 function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
   const x = gauge.cx, C = 128;
   dialFace(x, C);
-  x.strokeStyle = 'rgba(255,61,71,0.92)'; x.lineWidth = 6; x.lineCap = 'round';
-  x.shadowColor = 'rgba(255,61,71,0.55)'; x.shadowBlur = 10;             // 红弧微光晕
+  const hot = clamp((kmh - 250) / 250, 0, 1);                            // 强调色随速升温：巡航琥珀 → 极速珊瑚红（单一色系，速度语义）
+  const ar = Math.round(255), ag = Math.round(178 - hot * 88), ab = Math.round(84 - hot * 24);
+  x.strokeStyle = `rgba(${ar},${ag},${ab},0.95)`; x.lineWidth = 6; x.lineCap = 'round';
+  x.shadowColor = `rgba(${ar},${ag},${ab},0.5)`; x.shadowBlur = 10;      // 弧微光晕（同色系）
   x.beginPath(); x.arc(C, C, 98, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * clamp(kmh / 500, 0, 1))); x.stroke();
   x.shadowBlur = 0;
   x.shadowColor = 'rgba(242,246,250,0.4)'; x.shadowBlur = 14;            // 数字微光
   x.fillStyle = '#f2f6fa'; x.font = '700 96px "SF Pro", sans-serif'; x.textAlign = 'center';
   x.fillText(String(Math.round(kmh)), C, C + 34);
   x.shadowBlur = 0;
-  x.fillStyle = 'rgba(160,225,255,0.65)'; x.font = '300 19px sans-serif';
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 19px sans-serif';   // 标签统一冷灰（彩色标签是廉价感主因之一）
   x.fillText('km/h', C, C + 64);
   gauge.tex.needsUpdate = true;
 }
 function drawTacho(rpm) {         // 右：转速小圆 0..9 千转，蓝指针+红区
   const x = tacho.cx, C = 128;
   dialFace(x, C);
-  x.strokeStyle = 'rgba(255,70,80,0.85)'; x.lineWidth = 7; x.lineCap = 'round';  // 红区 7..9
+  x.strokeStyle = 'rgba(255,96,72,0.9)'; x.lineWidth = 7; x.lineCap = 'round';   // 红区 7..9（唯一真红，危险语义）
   x.beginPath(); x.arc(C, C, 112, Math.PI * (0.75 + 1.5 * 7 / 9), Math.PI * 2.25); x.stroke();
   const a = Math.PI * (0.75 + 1.5 * clamp(rpm, 0, 9) / 9);
-  x.strokeStyle = '#4fc3ff'; x.lineWidth = 5; x.lineCap = 'round';      // 蓝色指针
+  x.strokeStyle = '#f2f6fa'; x.lineWidth = 5; x.lineCap = 'round';      // 指针=主数字暖白（与速度弧琥珀区分职能：白=读数，琥珀=速度能量）
   x.beginPath(); x.moveTo(C - Math.cos(a) * 16, C - Math.sin(a) * 16);
   x.lineTo(C + Math.cos(a) * 84, C + Math.sin(a) * 84); x.stroke();
   x.fillStyle = '#dfe8f2'; x.font = '600 36px "SF Pro", sans-serif'; x.textAlign = 'center';
   x.fillText(rpm.toFixed(1), C, C + 38);
-  x.fillStyle = 'rgba(160,225,255,0.6)'; x.font = '300 12px sans-serif';
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 12px sans-serif';
   x.fillText('x1000 r/min', C, C + 60);
   tacho.tex.needsUpdate = true;
 }
@@ -951,11 +953,11 @@ function drawLCD(sec, km) {       // 左：信息小圆(时长/温度/TRIP)，�
   const x = lcd.cx, C = 128;
   dialFace(x, C);
   x.textAlign = 'center';
-  x.fillStyle = 'rgba(120,225,255,0.6)'; x.font = '300 20px sans-serif';
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 20px sans-serif';   // 与 km/h 标签同一冷灰
   x.fillText('24°C', C, 86);
-  x.fillStyle = '#9fe8ff'; x.font = '600 44px "SF Pro", sans-serif';
+  x.fillStyle = '#dce4ee'; x.font = '600 44px "SF Pro", sans-serif';        // 数字暖白降一级（从表：不抢主表风头）
   x.fillText(`${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, C, C + 16);
-  x.fillStyle = 'rgba(120,225,255,0.6)'; x.font = '300 18px sans-serif';
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 18px sans-serif';
   x.fillText(`TRIP ${km.toFixed(1)} km`, C, 182);
   lcd.tex.needsUpdate = true;
 }
