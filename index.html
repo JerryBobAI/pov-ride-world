@@ -666,7 +666,9 @@ function renderMirror() {
     mirStem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mDir.clone().normalize());
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
-    const mirFace = new THREE.Mesh(new THREE.CircleGeometry(0.042, 18),
+    const mirGeo = new THREE.CircleGeometry(0.042, 18);
+    for (let k = 0; k < mirGeo.attributes.uv.count; k++) mirGeo.attributes.uv.setY(k, 1 - mirGeo.attributes.uv.getY(k));   // WebGPU 后端 RT 纹理 y 约定与 GL 相反：不翻 v 则镜中地平线沉底、路面朝天（实测）
+    const mirFace = new THREE.Mesh(mirGeo,
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
