@@ -115,31 +115,37 @@ const BIOMES = [
     sun: '#fff3d8', glow: '#2fd7bd', rock: '#4d6a66', ground: '#2c4440',
     blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2,
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
+    props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.85, pillar: 0, hill: 1 },   // 道具亲和：浮岛主导
     atmo: { color: '#bfe9ff', size: 0.55, opacity: 0.45, vy: 1.8, vx: 1.5 } },        // 上升光尘
   { name: '倒悬之城', top: '#181230', bot: '#4b3d7e', fog: '#302a58', hemiSky: '#7a6cc0', hemiGnd: '#141024',
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
     blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4,
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
+    props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35 },  // 倒悬楼主导
     atmo: { color: '#ff7ad9', size: 0.45, opacity: 0.6, vy: -2.4, vx: 1.0 } },        // 霓虹屑下落
   { name: '晶簇荒原', top: '#0a1c38', bot: '#3f6fa8', fog: '#22405e', hemiSky: '#8fc6e8', hemiGnd: '#16283e',
     sun: '#dff2ff', glow: '#4fd8ff', rock: '#2a4460', ground: '#16283e',
     blurMul: 1.0, fogFar: 700, expo: 1.05, roadW: 4.8,
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
+    props: { island: 0.08, tower: 0.08, crystal: 1, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9 },// 晶簇主导
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
     blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
+    props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, arch: 0.6, pillar: 0, hill: 0.7 },   // 巨树主导
     atmo: { color: '#ffe89a', size: 0.5, opacity: 0.5, vy: 1.3, vx: -1.6 } },         // 萤火游动
   { name: '巨拱残阳', top: '#4a2c1a', bot: '#ffbe62', fog: '#b07046', hemiSky: '#ffc98e', hemiGnd: '#4a2c18',
     sun: '#ffc44d', glow: '#ffc968', rock: '#5c3a2c', ground: '#42291c',
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4,
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
+    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1 },   // 远山主导的空旷戈壁
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
     blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6,
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
+    props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
     atmo: { color: '#ff7a3a', size: 0.5, opacity: 0.7, vy: 3.5, vx: 1.2 } },          // 火星上飘
 ];
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
@@ -397,14 +403,23 @@ class PropField {
     if (dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; }
   }
   place(i) {
+    const bio = biomeAt(this.s[i], fieldOut);           // 颜色/权重 = 放置时 biome（边界自然共存混色）；勿写 biomeOut，会覆盖左上角场景名
+    if (this.propKey) {                                  // 道具亲和：按所在段权重放行，场景=专属道具组合（熔岩谷不再串出绿浮岛）
+      const w = BIOMES[bio.a].props[this.propKey] * (1 - bio.t) + BIOMES[bio.b].props[this.propKey] * bio.t;
+      if (ihash(this.s[i] | 0, this.kindSalt() * 17 + 5) > w) {   // 隐藏：染色照走（首次 setColorAt 才会创建 instanceColor buffer，跳过会让 update() 里 needsUpdate 撞 null）
+        this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001));
+        this.mesh.setColorAt(i, this._col.set(0));
+        return;
+      }
+    }
     const pos = this.pose(this.s[i], this.rand[i], this._v, this._e, this._sc);
     if (!pos) { this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001)); return; }
     this._q.setFromEuler(this._e);
     this._m.compose(this._v, this._q, this._sc);
     this.mesh.setMatrixAt(i, this._m);
-    const bio = biomeAt(this.s[i], fieldOut);           // 颜色 = 放置时 biome 的发光色（边界自然共存混色）；勿写 biomeOut，会覆盖左上角场景名
-    if (this.isHill) this._col.copy(bio.fog).lerp(bio.rock, 0.42).multiplyScalar(0.9);   // 远山：雾色与岩石色之间
+    if (this.isHill) this._col.set(0xffffff);            // 远山：instanceColor 白，色相每帧由 hillMat 跟 biomeNow（融入光照层）
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
+    else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
   }
@@ -465,13 +480,20 @@ function poseHill(s, r, v, e, sc) {                    // 远景剪影巨山（�
   const k = 1.4 + r * 2.6; sc.set(k, k * (1 + r * 1.2), k);
   return v;
 }
+function posePillar(s, r, v, e, sc) {                  // 玄武岩柱群：谷壁散布，微外倾+高低错落（多数 30-120m 少数巨柱）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (20 + r * 70), v);
+  v.y = groundY(s);
+  e.set(r * 0.08 - 0.04, r * 6.28, r * 0.1 - 0.05);
+  const k = 0.9 + r * 1.3; sc.set(k, k * (0.7 + r * 1.1), k);
+  return v;
+}
 
 function makeProps() {
   const std = (extra) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0.05 }, extra));
   const fields = [];
-  const mk = (count, gap, geo, mat, pose, salt) => {
+  const mk = (count, gap, geo, mat, pose, salt, propKey) => {
     const f = new PropField(count, gap, geo, mat, pose);
-    f.kindSalt = () => salt;
+    f.kindSalt = () => salt; if (propKey) f.propKey = propKey;
     for (let i = 0; i < count; i++) f.rand[i] = ihash(i * 131 + salt, SEED);
     fields.push(f); scene.add(f.mesh); return f;
   };
@@ -492,6 +514,7 @@ function makeProps() {
   // emissive 用 instanceColor 乘不上 → 晶体类单独用 emissive 白 + instanceColor 控制色相
   const crystalMat = std({ emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.3 });
   const glowMat = std({ emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.6 });
+  window.__crystalMat = crystalMat; window.__glowMat = glowMat;   // emissive 每帧跟 biomeNow.glow（自发光并入 9 色）
   const rockMat = std();
   const treeGeo = (() => {                       // 三层锥+树干：一眼可读的巨树剪影
     const trunk = new THREE.CylinderGeometry(0.6, 1.1, 14, 6); trunk.translate(0, 7, 0);
@@ -500,15 +523,29 @@ function makeProps() {
     const l3 = new THREE.ConeGeometry(3.8, 12, 6); l3.translate(0, 33, 0);
     return mergeGeometries([trunk, l1, l2, l3]);
   })();
-  mk(42, 58, new THREE.CylinderGeometry(0.4, 3.2, 1, 7), rockMat, poseIsland, 101).mesh.castShadow = true;   // 浮岛（倒锥）
-  mk(64, 38, new THREE.BoxGeometry(9, 42, 9), towerMat, poseTower, 202).mesh.castShadow = true;              // 倒悬楼（亮窗点阵）
-  const cf = mk(96, 20, new THREE.OctahedronGeometry(3.2, 0), crystalMat, poseCrystal, 303);                 // 晶体
+  mk(42, 58, new THREE.CylinderGeometry(0.4, 3.2, 1, 7), rockMat, poseIsland, 101, 'island').mesh.castShadow = true;   // 浮岛（倒锥）
+  mk(64, 38, new THREE.BoxGeometry(9, 42, 9), towerMat, poseTower, 202, 'tower').mesh.castShadow = true;              // 倒悬楼（亮窗点阵）
+  const cf = mk(96, 20, new THREE.OctahedronGeometry(3.2, 0), crystalMat, poseCrystal, 303, 'crystal');                 // 晶体
   cf.isCrystal = true; cf.mesh.castShadow = true;
-  const tf = mk(56, 34, treeGeo, rockMat, poseTree, 404);                                                    // 巨树（三层锥）
+  const tf = mk(56, 34, treeGeo, rockMat, poseTree, 404, 'tree');                                                    // 巨树（三层锥）
   tf.mesh.castShadow = true;
-  mk(26, 92, new THREE.TorusGeometry(24, 1.6, 6, 28), glowMat, poseArch, 505).mesh.castShadow = true;        // 巨拱
-  const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), new THREE.MeshBasicMaterial({ fog: false }), poseHill, 606); // 远山剪影（不投影）
+  mk(26, 92, new THREE.TorusGeometry(24, 1.6, 6, 28), glowMat, poseArch, 505, 'arch').mesh.castShadow = true;        // 巨拱
+  const pillarGeo = (() => {                     // 玄武岩柱群：4 根错位六棱柱合并=一次摆放出一片小石林（熔岩裂谷专属主导）
+    const parts = []; const rr = mulberry32(SEED ^ 0x62a1);
+    for (let i = 0; i < 4; i++) {
+      const h = 26 + rr() * 44, rad = 1.6 + rr() * 1.4;
+      const g = new THREE.CylinderGeometry(rad * 0.82, rad, h, 6);
+      g.translate((rr() - 0.5) * 7, h / 2 - 3, (rr() - 0.5) * 7);
+      parts.push(g);
+    }
+    return mergeGeometries(parts);
+  })();
+  const pf = mk(26, 34, pillarGeo, rockMat, posePillar, 707, 'pillar');   // 岩柱石林
+  pf.isPillar = true; pf.mesh.castShadow = true;
+  const hillMat = new THREE.MeshBasicMaterial({ fog: false });
+  const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
+  window.__hillMat = hillMat;
   for (const f of fields) f.mesh.receiveShadow = true;
   return fields;
 }
@@ -1145,6 +1182,9 @@ function animate() {
   sun.color.copy(biomeNow.sun);
   ground.material.color.copy(biomeNow.ground);
   roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
+  __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
+  __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
+  __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
   const topLum = biomeNow.top.r + biomeNow.top.g + biomeNow.top.b;
   starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
