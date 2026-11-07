@@ -21,8 +21,10 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
 } }
 </script>
 </head>
@@ -37,9 +39,8 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Fn, Loop, abs, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, step, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ============================================================
@@ -178,12 +179,13 @@ function biomeAt(s, out = biomeOut) {
 
 /* ---------- 渲染器 / 场景 / 相机 ---------- */
 const canvas = document.querySelector('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });   // WebGPU backend(WebGPU 不可用时自动回退 WebGL2)
+await renderer.init();                                // WebGPURenderer 必须显式 init（node 管线编译）
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;                    // 近景投影：所有道具落地感的关键
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;         // WebGPU backend 无 PCFSoft，参考站同款 PCF
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffffff, 60, 780);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 4200);
@@ -203,24 +205,26 @@ sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
 scene.add(hemi, sun, sun.target);
 
-/* ---------- 天球：顶点渐变，不受雾（02「环境保中间调」思路） ---------- */
-const skyMat = new THREE.ShaderMaterial({
-  uniforms: { topC: { value: new THREE.Color('#6fc3de') }, botC: { value: new THREE.Color('#eef7ee') },
-    fogC: { value: new THREE.Color('#cfe6e0') }, starStr: { value: 0 } },
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  vertexShader: `varying vec3 vP; void main(){ vP = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform vec3 topC; uniform vec3 botC; uniform vec3 fogC; uniform float starStr; varying vec3 vP;
-    float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0;
-      return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-    void main(){ vec3 d = normalize(vP);
-      float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-      vec3 col = mix(botC, topC, pow(h, 0.7));
-      col = mix(col, fogC, exp(-abs(d.y) * 9.0) * 0.92);   // 地平线雾带：天与雾无缝衔接，消远处「天墙分界」
-      float star = step(0.9982, hash3(floor(d * 620.0))) * starStr * smoothstep(0.06, 0.3, d.y);
-      col += vec3(star * 0.85);                       // 夜世界天空的程序化星点（亮度驱动，白昼自动归零）
-      gl_FragColor = vec4(col, 1.0); }`,
+/* ---------- 天球：顶点渐变（TSL 节点材质，参考站同款着色语言），不受雾（02「环境保中间调」思路） ---------- */
+const skyTop = uniform(new THREE.Color('#6fc3de'));
+const skyBot = uniform(new THREE.Color('#eef7ee'));
+const skyFog = uniform(new THREE.Color('#cfe6e0'));
+const starStr = uniform(0);
+const hash3 = Fn(([p]) => {
+  const q = p.mul(0.3183099).add(0.1).fract().mul(17.0).toVar();
+  return fract(q.x.mul(q.y).mul(q.z).mul(q.x.add(q.y).add(q.z)));
 });
+const skyMat = new THREE.MeshBasicNodeMaterial();
+skyMat.side = THREE.BackSide; skyMat.depthWrite = false; skyMat.fog = false;
+skyMat.colorNode = Fn(() => {
+  const d = normalize(positionLocal).toVar();
+  const h = tslClamp(d.y.mul(0.5).add(0.5), 0.0, 1.0);
+  const col = mix(skyBot, skyTop, pow(h, 0.7)).toVar();
+  col.assign(mix(col, skyFog, exp(abs(d.y).mul(-9.0)).mul(0.92)));   // 地平线雾带：天与雾无缝衔接，消远处「天墙分界」
+  const star = step(0.9982, hash3(d.mul(620.0).floor())).mul(starStr).mul(smoothstep(0.06, 0.3, d.y));
+  col.addAssign(star.mul(0.85));                       // 夜世界天空的程序化星点（亮度驱动，白昼自动归零）
+  return col;
+})();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 24, 14), skyMat);
 scene.add(sky);
 
@@ -310,7 +314,7 @@ function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // 斜视远端路面不再糊成一片
+  tex.anisotropy = 8;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
   return tex;
 }
 const roadGeo = new THREE.BufferGeometry();
@@ -889,30 +893,32 @@ function reset() {
   for (const f of fields) f.seedAll(-40);
 }
 
-/* ---------- 后处理：径向速度模糊（速度越快边缘向中心采样拉丝越重，画面中心保持锐利） ---------- */
-const SpeedBlurShader = {
-  uniforms: { tDiffuse: { value: null }, strength: { value: 0 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float strength; varying vec2 vUv;
-    void main(){
-      vec2 dir = vUv - 0.5;
-      float d = length(dir);
-      vec4 sum = texture2D(tDiffuse, vUv);
-      float total = 1.0;
-      for (int i = 1; i <= 8; i++) {                       // 8 tap 径向采样：偏移 ∝ 距中心距离，中心零扰动
-        float t = float(i) / 8.0;
-        float w = 1.0 - t * 0.72;
-        vec2 uv = vUv - dir * t * strength * d;
-        sum += texture2D(tDiffuse, uv) * w;
-        total += w;
-      }
-      gl_FragColor = sum / total;
-    }`,
-};
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE.HalfFloatType }));
-composer.addPass(new RenderPass(scene, camera));
-const speedBlur = new ShaderPass(SpeedBlurShader);
-composer.addPass(speedBlur);
+/* ---------- 后处理：参考站同款 RenderPipeline + TSL——径向速度模糊（HDR 域）→ renderOutput（ACES+输出色彩）→ fxaa ---------- */
+const blurStrength = uniform(0);
+const speedBlurFn = Fn(([src]) => {
+  const c = uv().toVar();
+  const dir = c.sub(0.5).toVar();
+  const d = length(dir);
+  const sum = vec4(0).toVar();
+  const total = float(1.0).toVar();
+  sum.addAssign(src);                                  // 中心 tap：零扰动保持锐利
+  Loop(8, ({ i }) => {                                 // 8 tap 径向采样：偏移 ∝ 距中心距离，中心零扰动
+    const t = i.add(1).toFloat().div(8.0);
+    const w = float(1.0).sub(t.mul(0.72));
+    sum.addAssign(src.sample(c.sub(dir.mul(t).mul(blurStrength).mul(d))).mul(w));   // 0.187: TextureNode 无 .uv(),采样用 .sample(uv)
+    total.addAssign(w);
+  });
+  return sum.div(total);
+});
+const scenePass = pass(scene, camera, { samples: 0 }); // 参考站同款 samples:0+fxaa；多采样 RTT 实测黑屏
+const beauty = scenePass.getTextureNode('output');
+const hudPass = pass(hudScene, hudCam);                // HUD 也进 node 图：WebGPU 下 pipeline.render 与 renderer.render 混用互毁帧（实测），一切合成进 outputNode 一次 submit
+const hudSrgb = renderOutput(hudPass);                 // HUD 与主画面同过 ACES+输出转换，观感与旧直绘一致
+const graded = renderOutput(speedBlurFn(beauty));      // 主画面 sRGB 域
+const colorRTT = rtt(mix(graded, hudSrgb, hudSrgb.a), null, null, { type: THREE.UnsignedByteType, depthBuffer: false });
+const pipeline = new THREE.RenderPipeline(renderer);
+pipeline.outputColorTransform = false;                 // 输出转换已由 renderOutput 完成（参考站同款口径）
+pipeline.outputNode = fxaa(colorRTT);
 
 /* ---------- resize：竖直 62° / 水平 76° 双约束，取大者（偷 01 main.js） ---------- */
 function resize() {
@@ -924,7 +930,7 @@ function resize() {
   camera.updateProjectionMatrix();
   hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.updateProjectionMatrix();
   renderer.setSize(w, h, false);
-  composer.setSize(w, h);
+  scenePass.setSize(w, h);                             // pass 跟随窗口；rtt 尺寸 null=自适应 renderer
 }
 addEventListener('resize', resize);
 resize();
@@ -958,15 +964,15 @@ function animate() {
   scene.fog.color.copy(biomeNow.fog);
   scene.fog.far = biomeNow.fogFar;   // 每场景雾距：夜城近雾压抑、浮岛通透远望
   renderer.toneMappingExposure = biomeNow.expo;   // 每场景曝光分级：夜收昼放，ACES 下的场景性格
-  skyMat.uniforms.topC.value.copy(biomeNow.top);
-  skyMat.uniforms.botC.value.copy(biomeNow.bot);
-  skyMat.uniforms.fogC.value.copy(biomeNow.fog);
+  skyTop.value.copy(biomeNow.top);
+  skyBot.value.copy(biomeNow.bot);
+  skyFog.value.copy(biomeNow.fog);
   hemi.color.copy(biomeNow.hemiSky); hemi.groundColor.copy(biomeNow.hemiGnd);
   sun.color.copy(biomeNow.sun);
   ground.material.color.copy(biomeNow.ground);
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
   const topLum = biomeNow.top.r + biomeNow.top.g + biomeNow.top.b;
-  skyMat.uniforms.starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
+  starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
   giantGroup.userData.sunGlow.material.opacity = 0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1);   // 白昼淡光晕，夜/残阳浓落日
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
@@ -1076,13 +1082,9 @@ function animate() {
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
     lastDom = now;
   }
-  speedBlur.uniforms.strength.value = Math.min(blurT * 0.55, 0.30) * biomeNow.blurMul;   // 阈值型+硬封顶 0.30：blurT 在 300km/h 实为 1.0（(300-100)/200），旧公式 strength=0.55=把半屏外内容拖进每像素=全屏漂白；0.30 是径向采样不糊穿帮的物理上限。中段手感不变（122≈0.06、200≈0.28）
+  blurStrength.value = Math.min(blurT * 0.55, 0.30) * biomeNow.blurMul;   // 阈值型+硬封顶 0.30：blurT 在 300km/h 实为 1.0（(300-100)/200），旧公式 strength=0.55=把半屏外内容拖进每像素=全屏漂白；0.30 是径向采样不糊穿帮的物理上限。中段手感不变（122≈0.06、200≈0.28）
   renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）
-  composer.render();
-  renderer.autoClear = false;                          // HUD 覆层叠画：只清深度不清颜色
-  renderer.clearDepth();
-  renderer.render(hudScene, hudCam);
-  renderer.autoClear = true;
+  pipeline.render();
 }
 for (const f of fields) f.seedAll(-40);
 renderer.setAnimationLoop(animate);
@@ -1094,7 +1096,7 @@ window.ride = {
   setSpeed(v) { state.targetSpeed = clamp(v, MIN_SPEED, MAX_SPEED); },
   setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); },   // 验证跳场景用：强制重铺路面与道具
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: audio.bgmGain.gain.value, bgmReady: !!audio.bgmReady, car: +audio.carGain.gain.value.toFixed(3), eng: audio.engSrc.playbackRate.value.toFixed(2), engReady: !!audio.engSrc.buffer } : null; },
-  get blur() { return +speedBlur.uniforms.strength.value.toFixed(3); },
+  get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
   unlockAudio, setMuted,
   get biome() { return biomeNow.name; },
