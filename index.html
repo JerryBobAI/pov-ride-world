@@ -817,19 +817,29 @@ if (audio && audio.ctx.state === 'suspended') {
 function setMuted(m) {            // 只改标志；ctx 状态由 animate 每帧 syncAudio 收敛
   audioMuted = m;
 }
-function syncAudio() {            // 声音开关统一收敛：暂停或静音 → suspend，其余 → running
+function syncAudio() {            // 声音开关统一收敛：暂停/静音/切后台 → suspend，其余 → running
   if (!audio || audio.ctx.state === 'closed') return;
-  const want = (!state.paused && !audioMuted) ? 'running' : 'suspended';
+  const want = (!state.paused && !audioMuted && !document.hidden) ? 'running' : 'suspended';
   if (audio.ctx.state !== want) (want === 'running' ? audio.ctx.resume().catch(() => {}) : audio.ctx.suspend());
+}
+document.addEventListener('visibilitychange', () => { if (audio) syncAudio(); });   // 切后台/回前台即时收敛：rAF 已停，animate 里的每帧 syncAudio 不可依赖
+function engineRpm() {            // 伪档位 RPM 0..1：档内爬升、换档回落——「随速度变化」的机车感核心（平缓变速听着还是同一条声，只有换挡才像机车）
+  const kmh = state.speed * 3.6;
+  const gear = Math.min(5, Math.floor(kmh / 50));                             // 6 档，每 50km/h 一档
+  const inGear = (kmh - gear * 50) / 50;
+  return 0.30 + inGear * 0.70;
 }
 function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速度；车声恒低于 BGM(0.5)
   if (!audio || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
-  audio.engSrc.playbackRate.setTargetAtTime(0.62 + norm * 0.78, t, 0.12);     // 变速播放=RPM 爬升：0.62x 低转低吼 → 1.4x 高转嘶吼
-  audio.engFilter.frequency.setTargetAtTime(240 + norm * 1500, t, 0.15);      // 高转滤开：排气细节与机械感进来
+  const rpm = engineRpm();
+  const tc = rpm < updateAudio.lastRpm - 0.1 ? 0.04 : 0.15;                   // 换档瞬间(RPM 骤落)快速收敛=换挡「咔」，档内爬升慢收敛
+  updateAudio.lastRpm = rpm;
+  audio.engSrc.playbackRate.setTargetAtTime(0.55 + rpm * 0.95, t, tc);        // 变速播放=档内 RPM 爬升：0.55x 低转低吼 → 1.5x 红区嘶吼
+  audio.engFilter.frequency.setTargetAtTime(240 + rpm * 1600, t, tc);         // 高转滤开：排气细节与机械感进来
   audio.windGain.gain.setTargetAtTime(norm * norm * 0.45, t, 0.15);
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 700, t, 0.15);
-  audio.carGain.gain.setTargetAtTime(0.30 + norm * 0.14, t, 0.2);             // 真实采样干净耐听，给回存在感（仍低于 BGM 0.5）
+  audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.18, t, 0.2);              // 真实采样干净耐听；RPM 越高越响（仍低于 BGM 0.5）
 }
 
 /* ---------- 输入 ---------- */
@@ -919,7 +929,7 @@ const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elSpeed = document.querySelector('#speed');
 const elTime = document.querySelector('#time'), elDist = document.querySelector('#dist');
-let lastDom = 0, lastGauge = 0, roadHead = -100;
+let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 
 function animate() {
   const now = performance.now();
@@ -934,7 +944,7 @@ function animate() {
   }
   const s = state.camS;
   const speedNorm = state.speed / MAX_SPEED;
-  const blurT = Math.max(0, (state.speed * 3.6 - 100) / 200);   // 拉丝专用阈值：100km/h 以下=0（低速没有拉丝才对），100..300 线性爬满
+  const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 100) / 200);   // 拉丝专用阈值：100km/h 以下=0，100..300 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
   updateAudio(speedNorm);
   syncAudio();                     // 暂停/静音状态每帧收敛（暂停时整颗 ctx suspend，BGM 车声全停）
 
@@ -1044,9 +1054,12 @@ function animate() {
   hud.position.y = (n1(state.time * 9, 777) - 0.5) * 0.012 * (0.3 + speedNorm);
 
   /* DOM / 仪表节流刷新 */
+  /* 仪表每帧重绘+显示值插值：200ms 节流曾让指针 5fps 跳变（「卡」的来源）；LCD 文字不需要流畅，保留节流 */
+  dispKmh += (state.speed * 3.6 - dispKmh) * Math.min(1, dt * 9);
+  dispRpm += (0.8 + engineRpm() * 8 - dispRpm) * Math.min(1, dt * 7);   // 表针与引擎声共用伪档位 RPM：换档时表针同步回落
+  drawGauge(dispKmh);
+  drawTacho(dispRpm);
   if (now - lastGauge > 200) {
-    drawGauge(state.speed * 3.6);
-    drawTacho(0.8 + speedNorm * 8);                       // 转速随速度：怠速 0.8 → 红区前 8.8 千转
     drawLCD(state.time | 0, state.camS / 1000);
     lastGauge = now;
   }
@@ -1075,7 +1088,7 @@ window.ride = {
   get speed() { return state.speed; },
   setSpeed(v) { state.targetSpeed = clamp(v, MIN_SPEED, MAX_SPEED); },
   setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); },   // 验证跳场景用：强制重铺路面与道具
-  audioState() { return audio ? { ctx: audio.ctx.state, bgm: audio.bgmGain.gain.value, bgmReady: !!audio.bgmReady, car: +audio.carGain.gain.value.toFixed(3), eng: audio.engSrc.playbackRate.value.toFixed(2) } : null; },
+  audioState() { return audio ? { ctx: audio.ctx.state, bgm: audio.bgmGain.gain.value, bgmReady: !!audio.bgmReady, car: +audio.carGain.gain.value.toFixed(3), eng: audio.engSrc.playbackRate.value.toFixed(2), engReady: !!audio.engSrc.buffer } : null; },
   get blur() { return +speedBlur.uniforms.strength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
   unlockAudio, setMuted,
