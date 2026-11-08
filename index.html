@@ -1150,14 +1150,20 @@ function renderMirror() {
     barEnd.position.set(side * 0.305, -0.331, -0.658);
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.11), darkSilver);            // 刹车手柄
     lever.position.set(side * 0.195, -0.312, -0.632); lever.rotation.y = side * 0.1;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 18, 14), gloveMat);     // 拳=压扁球（Box 方块感太假）
-    hand.scale.set(0.82, 0.68, 1.12);
-    hand.position.set(side * 0.245, -0.316, -0.655);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 22, 16), gloveMat);     // 手背=压扁球（Box 方块感太假）
+    hand.scale.set(0.82, 0.62, 1.05);
+    hand.position.set(side * 0.245, -0.318, -0.655);
     hand.rotation.y = side * -0.12;
-    const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), gloveMat);    // 拇指扣握把前上方
-    thumb.scale.set(1, 0.7, 1.4);
-    thumb.position.set(side * 0.222, -0.288, -0.607);
-    thumb.rotation.y = side * -0.12;
+    const knuckles = new THREE.Group();   // 四指节横列凸起在拳的上前缘=「握住把手」的轮廓签名（真握持四指绕握把远侧，POV 只见指节线）
+    for (let k = 0; k < 4; k++) {
+      const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.016, 4, 10), gloveMat);
+      kn.rotation.z = Math.PI / 2;   // 胶囊轴向沿 x=四指并排方向
+      kn.position.set(side * 0.245 + (k - 1.5) * 0.015, -0.294, -0.686);
+      knuckles.add(kn);
+    }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.032, 4, 10), gloveMat);   // 拇指斜扣握把前上（胶囊比压扁球读作指头）
+    thumb.position.set(side * 0.225, -0.292, -0.612);
+    thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.3, 0.35, -0.85).normalize());
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（朝镜头 +z 会被油箱吞掉=「手看不见」）
     const dir = new THREE.Vector3(side * 0.55, -0.5, 0.18).normalize();
     arm.position.copy(hand.position).addScaledVector(dir, 0.17);
@@ -1171,9 +1177,9 @@ function renderMirror() {
     const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, mDir.length() + 0.05, 10), barMat);
     mirStem.position.copy(mA).addScaledVector(mDir, 0.5);
     mirStem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mDir.clone().normalize());
-    const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面
+    const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 40, 24), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面（高分段：压扁后轮廓锯齿明显=「边缘锯齿」主诉，FXAA 救不了低分段多边形边）
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
-    const mirGeo = new THREE.CircleGeometry(0.042, 18);
+    const mirGeo = new THREE.CircleGeometry(0.042, 56);
     for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理仅 Y 轴约定与 GL 相反（origin 顶左 vs 底左），翻 v 修上下颠倒即可；u 绝不能翻——u 翻转=水平镜像，右镜图像左右反（黄中线被翻到画面右缘、主体变成左侧路面=「右镜看到的全是线左边」）。右镜瞄后右 30°，中线本就应贴画面左缘（瞄准轴左偏 30°，62°FOV 半宽 31°）；当年「右镜错拍黄中线在画面右侧」的实测被弯道 laneX 偏移污染，误翻 u
       mirGeo.attributes.uv.setY(k, 1 - mirGeo.attributes.uv.getY(k));
     }
@@ -1181,30 +1187,38 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
-    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.038, 0.046, 24),                      // 细银包边：镜面金属工艺圈
+    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.038, 0.046, 56),                      // 细银包边：镜面金属工艺圈（56 段抗椭圆轮廓锯齿）
       new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
     const bClamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.034, 0.046), darkSilver);          // 把夹座：横把与把联板的机械连接件
     bClamp.position.set(side * 0.205, -0.316, -0.649);
-    hud.add(grip, barEnd, lever, hand, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp);
+    const fA = new THREE.Vector3(side * 0.105, -0.32, -0.635);   // 前叉上端藏进上联板
+    const fB = new THREE.Vector3(side * 0.155, -0.85, -0.40);    // 下端伸出画面下缘（正立前叉：向下略前倾）
+    const fDir = fB.clone().sub(fA);
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, fDir.length(), 12), darkSilver);   // 前叉管：上联板→前轮（画面外），车头与车架的可见机械连接
+    fork.position.copy(fA).addScaledVector(fDir, 0.5);
+    fork.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fDir.clone().normalize());
+    hud.add(grip, barEnd, lever, hand, knuckles, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, fork);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 12), barMat); // 横贯直把：街车布局（两段斜把读作自行车）
   bar.rotation.z = Math.PI / 2; bar.position.set(0, -0.33, -0.65);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.07, 10), barMat); // 把联板：连横把与仪表面板（两端都藏进对方体内）
   stem.position.set(0, -0.305, -0.645);
+  const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.055), barMat);   // 上联板：横把+前叉的机械交汇件（把手悬空的真凶=缺这套车头连接，真摩托横把就装在它上面）
+  clamp.position.set(0, -0.30, -0.64);
   const dashPanel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.105, 0.025), dashMat);   // 横贯仪表面板：三圆表全嵌在它上面（单表+外浮环=廉价感）
   dashPanel.position.set(0, -0.235, -0.625); dashPanel.rotation.x = -0.2;
-  /* 纺锤油箱：Lathe 旋转成型的侧影（底宽→腰→前肩隆起→顶部收口），前后向压扁；整体缩小下移只露顶弧一条 */
+  /* 纺锤油箱：Lathe 旋转成型的侧影（底宽→腰→前肩隆起→顶部收口），前后向压扁；上移前倾让顶弧进画面（fov62 下缘 31°，原位顶弧 34° 全被裁=「油箱完全看不到」），露顶弧一条红漆 */
   const tPts = [[0.001, 0], [0.165, 0.012], [0.218, 0.07], [0.243, 0.13], [0.232, 0.19], [0.175, 0.235], [0.095, 0.252], [0.001, 0.258]]
     .map(v => new THREE.Vector2(v[0], v[1]));
   const tank = new THREE.Mesh(new THREE.LatheGeometry(tPts, 26), tankMat);
-  tank.scale.set(0.92, 1.0, 0.5); tank.position.set(0, -0.635, -0.558); tank.rotation.x = -0.14;
+  tank.scale.set(0.92, 1.0, 0.5); tank.position.set(0, -0.53, -0.515); tank.rotation.x = -0.18;
   const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.012, 16), darkSilver); // 银色油箱盖
-  tankCap.position.set(0, -0.385, -0.568); tankCap.rotation.x = -0.3;
+  tankCap.position.set(0, -0.282, -0.50); tankCap.rotation.x = -0.3;
   const tankKnee = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.07, 0.20), gripMat);             // 油箱下沿哑黑膝部
-  tankKnee.position.set(0, -0.60, -0.52); tankKnee.rotation.x = -0.18;
-  hud.add(bar, stem, dashPanel, tank, tankCap, tankKnee);   // 风挡试验过两版都翻车：透明件在暗景=黑弧压表、亮景=隐形，不稳定视觉元素，撤
+  tankKnee.position.set(0, -0.545, -0.50); tankKnee.rotation.x = -0.18;
+  hud.add(bar, stem, clamp, dashPanel, tank, tankCap, tankKnee);   // 风挡试验过两版都翻车：透明件在暗景=黑弧压表、亮景=隐形，不稳定视觉元素，撤
 }
 /* 仪表：canvas 纹理贴 3D 面板（覆层 pass 内渲染，数字永远清晰，不被速度模糊拖花） */
 function makeDial(geoW, geoH, cnvH) {   // 圆表/屏公共件：canvas+纹理+贴片(数字在覆层 pass 渲染，永不被速度模糊拖花)
