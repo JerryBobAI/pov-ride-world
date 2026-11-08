@@ -1343,12 +1343,33 @@ giantGroup.add(giantMoon);
 scene.add(giantGroup);
 
 /* ---------- 签名巨物实例化（组件在上方注册表；驱动在 animate 统一循环） ---------- */
+const giantFogC = new THREE.Color();   // 巨物远雾共用雾色（驱动处每帧 copy biomeNow.fog，所有注入材质共享此引用=一次 uniform 更新）
+const giantFogInject = m => {   // 巨物专用远雾（600-6000m 线性）+垂直梯度（贴地 ×1.5 浓/2600m 高空 ×0.55 清）：fog:false 满清晰压在 900m 雾断地面上=「贴纸感」根修——真大气的两层缺失（贴地气层浓+更远必更雾）一次性补上；封顶 0.85 保巨物可读
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uFogC = { value: giantFogC };
+    sh.uniforms.uNear = { value: 600 };
+    sh.uniforms.uFar = { value: 6000 };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vFogD2;\nvarying float vWy;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvFogD2 = -mvPosition.z;\nvWy = (modelMatrix * vec4(position, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFogD2;\nvarying float vWy;\nuniform vec3 uFogC;\nuniform float uNear;\nuniform float uFar;')
+      .replace('#include <fog_fragment>', [
+        'float gfk = clamp((vFogD2 - uNear) / (uFar - uNear), 0.0, 1.0);',
+        'gfk *= mix(1.5, 0.55, clamp(vWy / 2600.0, 0.0, 1.0));',
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, clamp(gfk, 0.0, 0.85));',
+      ].join('\n'));
+  };
+};
 const GIANTS = {};
 for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
   g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
   g.visible = false;
-  for (const [m] of g.userData.mats) m.userData.baseC = m.color.clone();   // 原色留底：每帧向雾色融合须从原色出发（在驱动处 lerp，直接累积会把材质漂成灰）
+  for (const [m] of g.userData.mats) {
+    m.userData.baseC = m.color.clone();   // 原色留底：远雾在 shader 里做，此处留底仅供驱动处重置色用
+    if (!m.isSpriteMaterial) giantFogInject(m);   // Sprite 光晕=发光体不吃雾；Mesh 一律注入（残阳盘也吃=苍茫感更真）
+  }
   scene.add(g); GIANTS[k] = g;
 }
 window.__giants = GIANTS;   // 调试口
@@ -2772,6 +2793,7 @@ function animate() {
   hexStr.value = biomeNow.hex;                          // skyPattern 玻璃穹顶随场景过渡淡入淡出
   skyTime.value = state.time;
   let giantSum = 0;   // 签名巨物总权重（≤1）：常驻光环天象按它连续让位——halo 与 ringPlanet 观感重复、交接窗里 halo+twinSun「三圆挤一屏」（2026-11-08 用户截图裁决）
+  giantFogC.copy(biomeNow.fog);   // 巨物远雾雾色同步（giantFogInject 的共享 uniform，一次 copy 全体生效）
   for (const k of GIANT_KEYS) giantSum += biomeNow.giantW[k];
   const giantClear = 1 - Math.min(1, giantSum);
   giantGroup.userData.sunGlow.material.opacity = (0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1)) * giantClear;   // 白昼淡光晕，夜/残阳浓落日；巨物在场整体让位
@@ -2819,12 +2841,9 @@ function animate() {
       const sp = g.userData.spin;
       g.rotation.z = sp >= 0.05 ? state.time * sp   // 真旋转机械（齿轮 35s/圈=运转感本体，转整圈无歪斜）保留无界转
         : 0.05 * Math.sin(state.time * sp * 20 + an.side);   // 方向性巨物（拱/门/沙漏/树）禁无界进动：绝对时间累积=页面跑久全体歪几十度（残阳歪拱/环门歪环实锤），改 sin 微摆 ±2.9° 保「活」感
-      const hd = Math.hypot(an.side, an.dist);   // 空气透视：超雾距巨物向雾色融合——fog:false 满饱和压在雾断路面上=贴纸感/悬空感根修（时碑悬空、量子多面体贴脸、白柱脏斑同源）
-      const fk = Math.min(1, Math.max(0, (hd - biomeNow.fogFar * 0.9) / (biomeNow.fogFar * 2.2))) * 0.5
-        * Math.min(1, Math.max(0.3, 1 - an.height / 2600));   // 高天体（巨月/双日）衰减少=雾是地平现象；贴地平巨物（残阳/时碑）融合最狠
       for (const [m, f] of g.userData.mats) {
         m.opacity = w * f;
-        if (m.userData.baseC) m.color.copy(m.userData.baseC).lerp(biomeNow.fog, fk);
+        if (m.userData.baseC) m.color.copy(m.userData.baseC);   // 远雾已移入 shader（giantFogInject：600-6000m+垂直梯度）——CPU 端只重置原色，不再 lerp（双重雾=过灰）
       }
     }
   }
