@@ -1164,7 +1164,7 @@ function renderMirror() {
   const darkSilver = new THREE.MeshStandardMaterial({ color: '#8b95a2', roughness: 0.35, metalness: 0.3 }); // 暗银：亮银件一多就成「三个白圆」
   const tankMat = new THREE.MeshPhysicalMaterial({ color: '#9e1622', roughness: 0.38, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.12 }); // 车漆红+clearcoat 清漆层（高光分两层：漆面+清漆，告别塑料感）
   const gripMat = new THREE.MeshStandardMaterial({ color: '#23272f', roughness: 0.9 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: '#5a6474', roughness: 0.7 }); // 手套提亮：太暗与路面融成一片
+  const gloveMat = new THREE.MeshStandardMaterial({ color: '#6e4f38', roughness: 0.75 }); // 深棕皮革手套：暖色与红油箱/暗红袖口成系，且与灰蓝路面区分（灰蓝旧色读作「跟车把一伙的塑料件」）
   const cuffMat = new THREE.MeshStandardMaterial({ color: '#7e1220', roughness: 0.6 });
   const dashMat = new THREE.MeshStandardMaterial({ color: '#101318', roughness: 0.45, metalness: 0.2 }); // 哑黑仪表面板
   for (const side of [-1, 1]) {
@@ -1176,14 +1176,14 @@ function renderMirror() {
     barEnd.position.set(side * 0.305, -0.331, -0.658);
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.11), darkSilver);            // 刹车手柄
     lever.position.set(side * 0.195, -0.312, -0.632); lever.rotation.y = side * 0.1;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 22, 16), gloveMat);     // 手背=压扁球盖在握把上方
-    hand.scale.set(0.85, 0.5, 1.1);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 22, 16), gloveMat);      // 手背=压扁球盖在握把上方
+    hand.scale.set(0.8, 0.46, 1.05);
     hand.position.set(side * 0.245, -0.295, -0.655);
     hand.rotation.y = side * -0.12;
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.02, 10, 26, Math.PI * 1.25), gloveMat);   // 四指=半环包住握把（真握持剪影：指从掌前缘绕「前→上→后」，开口朝下被握把挡；指节点阵太小读不出=「手部也不像」的败因）
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.014, 10, 26, Math.PI * 1.25), gloveMat);   // 四指=细半环包住握把（管径 0.02 曾读作粗管=「手太粗」）
     wrap.rotation.y = Math.PI / 2;   // 环轴向对齐握把（x）
     wrap.position.set(side * 0.24, -0.33, -0.655);
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.036, 4, 10), gloveMat);   // 拇指斜扣握把前上
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.034, 4, 10), gloveMat);   // 拇指斜扣握把前上
     thumb.position.set(side * 0.212, -0.298, -0.612);
     thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.32, 0.3, -0.85).normalize());
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（朝镜头 +z 会被油箱吞掉=「手看不见」）
