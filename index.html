@@ -10,10 +10,17 @@
   .ui { position: fixed; font-family: "SF Pro SC", "PingFang SC", sans-serif; color: rgba(255,255,255,.85);
         text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; user-select: none; z-index: 10; }
   #title { top: 18px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .75; }
-  #biome { top: 38px; left: 22px; font-size: 20px; letter-spacing: .5em; font-weight: 300; }
-  #biomeSub { top: 78px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .55; }   /* 13px/下行留呼吸：11px 贴着场景名=小气（用户实测两场景反馈） */
+  #biome { top: 44px; left: 22px; font-size: 20px; letter-spacing: .5em; font-weight: 300; }
+  #biomeSub { top: 72px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .55; }   /* 亲密性分组：场景名+状态小字成组（视觉间隙~5px），与上方品牌英文拉开（~13px）——组内近、组间远 */
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
+  #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
+  #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; }
+  #dbgTitle:hover { opacity: .85; }
+  #dbg.fold #dbgList { display: none; }
+  .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
+  .dbgItem:hover { opacity: .95; }
+  .dbgItem.on { opacity: .95; color: #ffd9a0; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
   #time { bottom: 40px; left: 22px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
   #dist { bottom: 40px; right: 26px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
@@ -35,7 +42,8 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声</div>
+<div class="ui" id="dbg"><div id="dbgTitle">DEBUG</div><div id="dbgList"></div></div>
+<div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声 · 数字键跳场景(Shift+数字=10+)</div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
 
@@ -225,6 +233,15 @@ const BIOMES = [
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0, meteor: 0.8, ring: 0.1, tunnel: 0 },
     weather: [0, 0, 0, 0, 0.3, 0, 0, 0],   // 深空无天气，只薄雾
     atmo: { color: '#8fb0e0', size: 0.35, opacity: 0.3, vy: 0.6, vx: 1.6 } },          // 稀薄星尘横飘
+  { name: '烬海平原', top: '#180f0c', bot: '#8a4a2e', fog: '#3a241a', hemiSky: '#8a6a4a', hemiGnd: '#160e0a',
+    sun: '#ffb070', glow: '#ff8a4a', rock: '#3a2a20', ground: '#160e0a',
+    night: 1,   // 签名：极夜锁定——烬海是暗场余烬微光世界（13 场景夜档全是冷色，本场景=夜×暖空白档）
+    blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0,
+    road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
+    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
+    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星
+    weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
+    atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
 ];
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
@@ -1471,7 +1488,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -1509,6 +1526,10 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
+  else if (e.code.startsWith('Digit')) {   // DEBUG 速切：数字键跳场景 0-9，Shift+数字跳 10-19（跳段中央+全伪随机重抽）
+    const n = (e.shiftKey ? 10 : 0) + +e.code.slice(5);
+    if (n < BIOMES.length) { ride.setS(n * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); }
+  }
   else keys[e.code] = true;
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -1875,6 +1896,7 @@ function animate() {
   if (now - lastDom > 120) {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
+    for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === biomeNow.a);   // DEBUG 面板高亮当前场景
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     const sec = state.time | 0;
     elTime.textContent = `${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -1913,6 +1935,17 @@ window.ride = {
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
   _dbg: { scene, sky, skyTop, skyBot, giantGroup, posts, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE },
 };
+
+/* ---------- DEBUG 场景速切面板（右上角时速下方；点击=跳段中央+天气/光照/事件恢复伪随机） ---------- */
+const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg');
+BIOMES.forEach((b, i) => {
+  const item = document.createElement('div');
+  item.className = 'dbgItem';
+  item.textContent = String(i).padStart(2, '0') + ' ' + b.name;
+  item.onclick = () => { ride.setS(i * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+  dbgList.appendChild(item);
+});
+document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 
 </script>
 </body>
