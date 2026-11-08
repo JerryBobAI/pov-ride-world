@@ -1209,15 +1209,15 @@ function renderMirror() {
   clamp.position.set(0, -0.30, -0.64);
   const dashPanel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.105, 0.025), dashMat);   // 横贯仪表面板：三圆表全嵌在它上面（单表+外浮环=廉价感）
   dashPanel.position.set(0, -0.235, -0.625); dashPanel.rotation.x = -0.2;
-  /* 纺锤油箱：Lathe 旋转成型的侧影（底宽→腰→前肩隆起→顶部收口），前后向压扁；上移前倾让顶弧进画面（fov62 下缘 31°，原位顶弧 34° 全被裁=「油箱完全看不到」），露顶弧一条红漆 */
-  const tPts = [[0.001, 0], [0.165, 0.012], [0.218, 0.07], [0.243, 0.13], [0.232, 0.19], [0.175, 0.235], [0.095, 0.252], [0.001, 0.258]]
+  /* 纺锤油箱：Lathe 旋转成型的侧影（底宽→腰→前肩隆起→顶部收口），前后向压扁+侧影收瘦；露顶弧一条且与仪表隔缝（怼着仪表=没支架过渡的假，真车仪表浮在油箱上方有空隙） */
+  const tPts = [[0.001, 0], [0.15, 0.012], [0.196, 0.07], [0.215, 0.13], [0.205, 0.19], [0.155, 0.235], [0.085, 0.252], [0.001, 0.258]]
     .map(v => new THREE.Vector2(v[0], v[1]));
   const tank = new THREE.Mesh(new THREE.LatheGeometry(tPts, 26), tankMat);
-  tank.scale.set(0.92, 1.0, 0.5); tank.position.set(0, -0.53, -0.515); tank.rotation.x = -0.18;
+  tank.scale.set(0.88, 1.0, 0.5); tank.position.set(0, -0.575, -0.53); tank.rotation.x = -0.18;
   const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.012, 16), darkSilver); // 银色油箱盖
-  tankCap.position.set(0, -0.282, -0.50); tankCap.rotation.x = -0.3;
-  const tankKnee = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.07, 0.20), gripMat);             // 油箱下沿哑黑膝部
-  tankKnee.position.set(0, -0.545, -0.50); tankKnee.rotation.x = -0.18;
+  tankCap.position.set(0, -0.325, -0.568); tankCap.rotation.x = -0.3;
+  const tankKnee = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.07, 0.20), gripMat);             // 油箱下沿哑黑膝部
+  tankKnee.position.set(0, -0.59, -0.515); tankKnee.rotation.x = -0.18;
   hud.add(bar, stem, clamp, dashPanel, tank, tankCap, tankKnee);   // 风挡试验过两版都翻车：透明件在暗景=黑弧压表、亮景=隐形，不稳定视觉元素，撤
 }
 /* 仪表：canvas 纹理贴 3D 面板（覆层 pass 内渲染，数字永远清晰，不被速度模糊拖花） */
