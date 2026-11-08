@@ -1197,7 +1197,7 @@ function renderMirror() {
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12), cuffMat); // 袖口环在臂根
     cuff.position.copy(hand.position).addScaledVector(dir, 0.30);
     cuff.quaternion.copy(arm.quaternion);
-    const mA = new THREE.Vector3(side * 0.308, -0.267, -0.648);   // 镜臂两端点：把端堵头外侧 → 镜壳背（随握把区上翘；锚点勿嵌拳体，拳缘 x≈0.285；两端各埋 0.025 杜绝悬空）
+    const mA = new THREE.Vector3(side * 0.15, -0.30, -0.642);   // 镜臂根在上联板外缘（内侧）：从把根向上外斜升到镜壳，镜在拳上方偏外的高处——真车布局（镜臂锚把端外侧=「把手在镜里面」的反布局，用户裁决）
     const mB = new THREE.Vector3(side * 0.332, -0.128, -0.528);
     const mDir = mB.clone().sub(mA);
     const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, mDir.length() + 0.05, 10), barMat);
