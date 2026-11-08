@@ -2391,7 +2391,8 @@ function initAudio() {
   const windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
   const windGain = ctx.createGain(); windGain.gain.value = 0;
   noise.connect(windFilter); windFilter.connect(windGain); windGain.connect(carGain); noise.start();
-  audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, windFilter, windGain };
+  const accentGain = ctx.createGain(); accentGain.gain.value = 0.9; accentGain.connect(ctx.destination);   // 点缀层总线：音量统一在此调
+  audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, windFilter, windGain, accentGain, noiseBuf: nb };
 }
 let audioReadyNotified = false;
 const TIPS_DEFAULT = document.getElementById('tips').textContent;
@@ -2456,6 +2457,94 @@ function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t �
     audio.ambGains[i].gain.setTargetAtTime(target * 0.9, t, 0.8);   // 慢时间常数=场景交接自然重叠
   }
   audio.bgmFilter.frequency.setTargetAtTime(BGM_TONE[biomeNow.a] * (1 - biomeNow.t) + BGM_TONE[biomeNow.b] * biomeNow.t, t, 1.2);
+}
+
+/* ---------- 音景点缀层：程序化 one-shot 合成（零音频资产），随场景稀疏触发 ---------- */
+/* 四个合成原语（when=ctx 时间轴绝对时刻，全部前置调度不出点击声）： */
+function accTone(when, f0, f1, dur, vol, type = 'sine', pan = 0) {   // 滑频音：鲸鸣/鸟啾/电子啾/风哨
+  const { ctx, accentGain } = audio;
+  const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
+  o.type = type; o.frequency.setValueAtTime(f0, when);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), when + dur);
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vol, when + dur * 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  p.pan.value = pan;
+  o.connect(g); g.connect(p); p.connect(accentGain);
+  o.start(when); o.stop(when + dur + 0.05);
+}
+function accNoise(when, dur, vol, f, q, sweepTo, type = 'lowpass', pan = 0) {   // 滤噪 burst：地鸣/远雷/风沙/冰裂
+  const { ctx, accentGain, noiseBuf } = audio;
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.setValueAtTime(f, when); flt.Q.value = q;
+  if (sweepTo) flt.frequency.exponentialRampToValueAtTime(sweepTo, when + dur);   // 扫频=风沙啸/雷滚
+  const g = ctx.createGain(), p = ctx.createStereoPanner();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vol, when + Math.min(dur * 0.3, 0.4));
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  p.pan.value = pan;
+  src.connect(flt); flt.connect(g); g.connect(p); p.connect(accentGain);
+  src.start(when); src.stop(when + dur + 0.05);
+}
+function accBell(when, f, dur, vol, pan = 0) {   // 正弦+×2.7 泛音指数衰减：铃/钟/声呐/水滴
+  const { ctx, accentGain } = audio;
+  for (const [mul, v] of [[1, vol], [2.7, vol * 0.4]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    o.frequency.value = f * mul;
+    g.gain.setValueAtTime(v, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur / (mul > 1 ? 2 : 1));
+    p.pan.value = pan;
+    o.connect(g); g.connect(p); p.connect(accentGain);
+    o.start(when); o.stop(when + dur + 0.05);
+  }
+}
+function accClick(when, n, f, vol, pan = 0) {   // 方波 click 群：齿轮咔哒/余烬噼啪
+  const { ctx, accentGain } = audio;
+  let t = when;
+  for (let i = 0; i < n; i++) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    o.type = 'square'; o.frequency.value = f * (0.9 + Math.random() * 0.2);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    p.pan.value = pan;
+    o.connect(g); g.connect(p); p.connect(accentGain);
+    o.start(t); o.stop(t + 0.05);
+    t += 0.06 + Math.random() * 0.09;
+  }
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const AMB_ACCENT = [   // 每场景一个点缀签名 {gap:[s,s] 随机间隔, fn(when)}；过渡带按 biomeNow.t 权重选 a/b
+  { gap: [9, 18], fn: w => { const p = rnd(-0.5, 0.5); accTone(w, 140, 240, 0.9, 0.05, 'sine', p); accTone(w + 0.9, 220, 85, 1.5, 0.04, 'sine', p); } },   // 00 浮岛：远方鲸鸣（升-降弧）
+  { gap: [6, 13], fn: w => { const p = rnd(-0.6, 0.6); for (let i = 0; i < 3; i++) accBell(w + i * rnd(0.25, 0.5), rnd(1400, 1900), 1.2, 0.03, p); } },   // 01 倒悬：高空金属风铃
+  { gap: [5, 11], fn: w => { const p = rnd(-0.5, 0.5); for (let i = 0; i < 4; i++) accBell(w + i * rnd(0.18, 0.4), rnd(2100, 2900), 0.8, 0.028, p); } },  // 02 晶簇：冰晶铃连响
+  { gap: [7, 14], fn: w => { const p = rnd(-0.4, 0.4); accTone(w, 320, 280, 1.2, 0.035, 'triangle', p); accBell(w + 0.6, 1180, 1.5, 0.03, p); } },        // 03 巨树：低吹管+木铃
+  { gap: [10, 20], fn: w => { accTone(w, 130, 108, 2.2, 0.06, 'sawtooth', rnd(-0.3, 0.3)); } },                                                            // 04 残阳：低沉号角（锯齿+天然暗）
+  { gap: [6, 12], fn: w => { accNoise(w, 3.0, 0.10, 65, 0.8, 0, 'lowpass', rnd(-0.5, 0.5)); } },                                                           // 05 熔岩：地鸣隆隆（65Hz 涌动）
+  { gap: [8, 16], fn: w => { const p = rnd(-0.4, 0.4); accBell(w, 880, 1.8, 0.03, p); accTone(w + 1.4, 120, 200, 1.0, 0.035, 'sine', p); } },             // 06 深海：声呐 ping+鲸应答
+  { gap: [7, 15], fn: w => { accNoise(w, 2.4, 0.09, 110, 0.7, 60, 'lowpass', rnd(-0.6, 0.6)); } },                                                         // 07 风暴：远雷滚（110→60Hz 下扫）
+  { gap: [4, 9], fn: w => { const p = rnd(-0.6, 0.6); const n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) accTone(w + i * rnd(0.12, 0.3), rnd(1200, 1600), rnd(2200, 2900), 0.14, 0.028, 'sine', p); } },   // 08 潘多拉：异星鸟啾连音
+  { gap: [12, 24], fn: w => { accBell(w, 130, 3.5, 0.07, rnd(-0.3, 0.3)); } },                                                                             // 09 泰坦：巨钟远响
+  { gap: [6, 13], fn: w => { const p = rnd(-0.4, 0.4); accTone(w, 860, 980, 0.8, 0.025, 'sine', p); accTone(w + 0.8, 960, 840, 1.0, 0.02, 'sine', p); } },  // 10 螺旋：风哨起伏
+  { gap: [5, 12], fn: w => { accNoise(w, 0.14, 0.05, 3200, 1.2, 0, 'highpass', rnd(-0.7, 0.7)); } },                                                       // 11 极光冰原：冰裂脆响
+  { gap: [9, 18], fn: w => { accTone(w, 55, 44, 2.5, 0.07, 'sine', 0); accBell(w + rnd(0.5, 1.5), 2400, 2.0, 0.02, rnd(-0.5, 0.5)); } },                   // 12 星环：深空亚音+冷铃
+  { gap: [4, 10], fn: w => { accClick(w, 8, rnd(2400, 3200), 0.02, rnd(-0.5, 0.5)); } },                                                                    // 13 烬海：余烬噼啪
+  { gap: [6, 14], fn: w => { accNoise(w, 2.2, 0.05, 700, 2.5, 1500, 'bandpass', rnd(-0.6, 0.6)); } },                                                       // 14 时之荒漠：风沙扫频啸
+  { gap: [7, 15], fn: w => { accTone(w, 95, 88, 1.8, 0.05, 'sawtooth', rnd(-0.3, 0.3)); } },                                                                // 15 双日：热浪低鸣
+  { gap: [4, 10], fn: w => { const p = rnd(-0.5, 0.5); accTone(w, 500, 1250, 0.28, 0.028, 'square', p); accTone(w + 0.34, 620, 1500, 0.26, 0.022, 'square', p); } },   // 16 量子：电子啾对
+  { gap: [7, 14], fn: w => { const p = rnd(-0.5, 0.5); for (let i = 0; i < 3; i++) accBell(w + i * rnd(0.3, 0.6), rnd(1500, 1750), 1.4, 0.025, p); } },    // 17 云上：晨光风铃
+  { gap: [5, 12], fn: w => { const p = rnd(-0.4, 0.4); accClick(w, 5, rnd(1500, 2200), 0.025, p); accBell(w + 0.5, 3100, 0.9, 0.02, p); } },               // 18 机械：齿轮咔哒+金属 ping
+  { gap: [5, 12], fn: w => { const p = rnd(-0.5, 0.5); accTone(w, 1600, 2650, 0.35, 0.028, 'sine', p); accBell(w + 0.4, 1000, 0.7, 0.025, p + 0.2); } },   // 19 翡翠湾：海豚啾+水滴
+];
+let accentTimer = 5;
+function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景签名音（过渡带按 t 权重选 a/b）
+  if (!audio || !audio.accentGain || audio.ctx.state !== 'running') return;
+  accentTimer -= dt;
+  if (accentTimer > 0) return;
+  const pick = Math.random() < biomeNow.t ? AMB_ACCENT[biomeNow.b] : AMB_ACCENT[biomeNow.a];
+  if (pick) {
+    pick.fn(audio.ctx.currentTime + 0.05);
+    accentTimer = rnd(pick.gap[0], pick.gap[1]);
+  } else accentTimer = 4;   // 表缺位兜底（新场景忘补不哑整个层）
 }
 
 /* ---------- 输入 ---------- */
@@ -2619,6 +2708,7 @@ function animate() {
     giantGroup.userData.giantCoreGlow.material.opacity = 0.65 * ringVis;   // 曾 0.85
   }
   updateAmbience();   // 环境音层：场景交叉淡化 + BGM 场景滤波（依赖本帧 biomeNow）
+  updateAccent(dt);   // 点缀层：随机间隔触发当前场景签名 one-shot（零资产程序化合成）
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
   const head = Math.floor(s / ROAD_STEP) - 24;
@@ -2913,7 +3003,8 @@ window.ride = {
   setWeather(n) { weatherForce = n; },   // 0 晴 1 雨 2 雪 3 灰烬 4 雾 5 花瓣 6 雷暴，-1 恢复伪随机
   get light() { return { i: lightNow.i, name: lightNow.name, dark: +lightNow.dark.toFixed(2), expoK: +lightNow.expoK.toFixed(2) }; },
   setLight(n) { lightForce = n; },   // 0 默认 1 晨昏 2 月夜 3 阴天 4 血月 5 日蚀，-1 恢复伪随机
-  audioState() { return audio ? { ctx: audio.ctx.state, bgm: !!audio.bgmReady, amb: audio.ambReady + '/' + audio.ambGains.length, ambGains: audio.ambGains.map(g => +g.gain.value.toFixed(2)), bgmHz: Math.round(audio.bgmFilter.frequency.value) } : null; },
+  audioState() { return audio ? { ctx: audio.ctx.state, bgm: !!audio.bgmReady, amb: audio.ambReady + '/' + audio.ambGains.length, ambGains: audio.ambGains.map(g => +g.gain.value.toFixed(2)), bgmHz: Math.round(audio.bgmFilter.frequency.value), accent: !!audio.accentGain } : null; },
+  accentNow() { if (audio && audio.accentGain && AMB_ACCENT[biomeNow.a]) { AMB_ACCENT[biomeNow.a].fn(audio.ctx.currentTime + 0.05); return biomeNow.name; } return null; },   // 调试：强制触发当前场景点缀音
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
   setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
