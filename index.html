@@ -42,7 +42,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle">DEBUG</div><div id="dbgList"></div></div>
+<div class="ui" id="dbg"><div id="dbgTitle">场景</div><div id="dbgList"></div></div>
 <div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声 · 两位编号跳场景(如 0→1=01，1→2=12)</div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
@@ -1996,7 +1996,7 @@ window.ride = {
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
 const dbgJump = n => { ride.setS(n * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
-const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? 'DEBUG' : 'DEBUG > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
+const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 BIOMES.forEach((b, i) => {
   const item = document.createElement('div');
   item.className = 'dbgItem';
