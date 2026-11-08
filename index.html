@@ -1249,9 +1249,9 @@ function renderMirror() {
   const tPts = [[0.001, 0], [0.15, 0.012], [0.196, 0.07], [0.215, 0.13], [0.205, 0.19], [0.155, 0.235], [0.085, 0.252], [0.001, 0.258]]
     .map(v => new THREE.Vector2(v[0], v[1]));
   const tank = new THREE.Mesh(new THREE.LatheGeometry(tPts, 26), tankMat);
-  tank.scale.set(0.50, 0.55, 0.5); tank.position.set(0, -0.391, -0.47); tank.rotation.x = -0.18;   // 顶弧下移与表底留缝：露出暗色短颈段（顶弧怼表=「直接怼了」，真车表→暗颈→油箱有距离）
+  tank.scale.set(0.50, 0.55, 0.5); tank.position.set(0, -0.406, -0.47); tank.rotation.x = -0.18;   // 顶弧下移与表底留缝：露出暗色短颈段（顶弧怼表=「直接怼了」，真车表→暗颈→油箱有距离）
   const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.020, 0.006, 16), gripMat);   // 油箱盖：哑黑小圆盖半嵌弧面（浮弧顶=黑斑；darkSilver 大灰圆=「灰灰的不好看」更早的坑）
-  tankCap.position.set(0, -0.251, -0.472); tankCap.rotation.x = -1.1;   // 盖面朝上前方露椭圆面（侧面朝相机=黑色横条读作凹槽）
+  tankCap.position.set(0, -0.266, -0.472); tankCap.rotation.x = -1.1;   // 盖面朝上前方露椭圆面（侧面朝相机=黑色横条读作凹槽）
   const tankKnee = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.07, 0.20), gripMat);             // 油箱下沿哑黑膝部（画面外底部，防穿帮件）
   tankKnee.position.set(0, -0.40, -0.46); tankKnee.rotation.x = -0.18;
   hud.add(bar, stem, clamp, dashBase, dashPanel, tank, tankCap, tankKnee);   // 风挡试验过两版都翻车：透明件在暗景=黑弧压表、亮景=隐形，不稳定视觉元素，撤
