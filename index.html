@@ -759,11 +759,25 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
   const rim = new THREE.Mesh(new THREE.TorusGeometry(320, 9, 6, 56, Math.PI), rimM);   // 内缘细环贴拱腹
   rim.position.z = 18;
   g.add(rim);
-  const sunM = new THREE.MeshBasicMaterial({ color: '#ffd25e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 残阳日核嵌拱心（薄盘发光体 depthTest:false 防 hill 深度剔除）
+  const sunTex = (() => {   // 临边昏暗日盘贴图（图 62「像纸片」根修）：中心白热→金橙→深橙红临边→窄羽化（limb darkening 本义=边缘更暗更红）。曾试 ShaderMaterial 径向渐变——WebGPURenderer 不执行手写 GLSL（node 管线只转 built-in 材质），像素实测恒定单色 RGB(201,136,82) 全盘无渐变；canvas 渐变纹理与 halo/glow 同构双后端稳
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    rg.addColorStop(0.00, 'rgba(255,247,219,1)');   // 白热核 (1.0,0.97,0.86)
+    rg.addColorStop(0.30, 'rgba(250,153,56,1)');    // 金橙 (0.98,0.6,0.22)——亮度压低段：亮段色带会被 ACES 压回同一平面（g 帧实锤），跨度到低亮段才有 tone mapping 后对比
+    rg.addColorStop(0.55, 'rgba(148,40,12,1)');     // 橙红过渡
+    rg.addColorStop(0.92, 'rgba(102,26,8,1)');      // 临边深橙红 (0.4,0.1,0.03)——边缘深于天色=球体轮廓+受光先验（additive 版被亮天 #ffbe62 clip 成白斑，e 帧实锤）
+    rg.addColorStop(1.00, 'rgba(102,26,8,0)');      // 窄羽化（8%）融入 halo：宽羽化会让天空透进来洗掉深色临边
+    x.fillStyle = rg; x.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  })();
+  const sunM = new THREE.MeshBasicMaterial({ map: sunTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  sunM.userData.noFog = 1;   // 发光天体不吃 giantFog（与 Sprite halo 同语义；注册循环按此标记跳过注入）
   const sun = new THREE.Mesh(new THREE.CircleGeometry(88, 40), sunM);
-  sun.position.set(0, 10, -60);   // 球心退到拱平面后 156m：z=22 时球横跨拱环且前突遮挡下弧=「残阳滚到拱门前」（实测）；负 z=嵌在拱门深处「落日穿门」
-  sun.renderOrder = -1;   // depthTest:false 使球永不入深度序，3200m 处 156m 深差视差 ~2.8° 排序不可靠——显式 renderOrder 压到拱环之下：拱环（默认 0，后画）像素混叠盖住球=「球在拱后」确定性成立（球盖拱环右上弧实锤）
-  g.add(sun);
+  sun.scale.setScalar(3.74);   // 拆出天体定位（dist+1400=4600m）后自撑大：2.6×(4600/3200)，4600m 处角径与原嵌拱 3200m 一致
+  sun.renderOrder = -1;   // 拱环（默认 0，后画）像素混叠盖住日盘=「日在拱后」确定性成立（depthTest:false 时显式 renderOrder 定序）
+  scene.add(sun);   // 天体件挂 scene 不进 g（图 60「残阳跟拱涨大」根修）：拱逼近涨大、日轮恒定=无穷远语义；position 由驱动按相机+固定方位重写
+  g.userData.sunDisk = sun;
   const haloTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d');
@@ -775,12 +789,13 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
     return new THREE.CanvasTexture(c);
   })();
   const haloM = new THREE.SpriteMaterial({ map: haloTex, color: '#ffb35e', transparent: true, opacity: 0, fog: false, depthWrite: false });
-  const halo = new THREE.Sprite(haloM); halo.scale.set(380, 380, 1); halo.position.set(0, 10, -58);   // 380：晕圈收在拱跨内，避免淹没拱体读成圆环；z 与 sun 同步退到拱平面后（halo 留在拱前+球在拱后=晕球分离穿帮）
+  const halo = new THREE.Sprite(haloM); halo.scale.set(1421, 1421, 1);   // 380×2.6×(4600/3200)：拆出天体定位后保持原角径（晕圈直径 2.6km@4600m，收在拱跨内不读成圆环）
   halo.renderOrder = -2;   // 最底层：晕圈中心被日核盖住、边缘露出=光晕包裹观感（且不得盖拱环）
-  g.add(halo);
-  g.userData.mats = [[archMat, 0.9], [rimM, 0.7], [sunM, 1], [haloM, 0.55]];
-  g.userData.scale0 = 2.6;   // 拱跨 692×2.6≈1800px@3200→屏 ~560px：跨天巨拱体量
-  g.userData.anchor = { side: 40, dist: 3200, height: 470 };   // 近正前：拱脚没入两侧地平、残阳悬于行进前方；height 330→470：球底缘仰角 1.1°→3.6° 脱离路灭点（330 时球底贴路灭点=「残阳在路上滚」实锤）
+  scene.add(halo);   // 天体件随 sun 拆出：辉光与日盘同锚（分离=晕球漂移穿帮）
+  g.userData.sunHalo = halo;
+  g.userData.mats = [[archMat, 0.9], [rimM, 0.7], [sunM, 1], [haloM, 0.3]];   // halo 0.55→0.3：normal 混合的 #ffb35e 光晕浮在盘外圈=「边缘略浅」+哑光罩壳（g 帧实测），减重让位给日盘自身渐变   // sunM/haloM 已拆出 g，MeshBasic opacity 权重驱动照走
+  g.userData.scale0 = 2.6;   // 拱跨 692×2.6≈1800：跨天巨拱体量
+  g.userData.anchor = { side: 40, dist: 3200, height: 0 };   // 拱脚落地（图 61「悬空」根修）：旧 470 是残阳嵌拱时代为「球底脱离路灭点」抬的，太阳拆出后无负担；巨门语义=门脚必须落地——地标制逼近 2200m 时悬空脚完全暴露
   g.userData.spin = 0.0004;   // 几乎凝滞=亘古之门
   return g;
 }
@@ -1372,9 +1387,10 @@ for (const k of GIANT_KEYS) {
     for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k) { g.userData.anchor.segA = a; break; }
   }
   g.visible = false;
+  if (g.userData.sunDisk) g.userData.sunDisk.visible = g.userData.sunHalo.visible = false;   // 拆出天体件同步初始隐藏（挂 scene，g.visible 不级联）
   for (const [m] of g.userData.mats) {
-    m.userData.baseC = m.color.clone();   // 原色留底：远雾在 shader 里做，此处留底仅供驱动处重置色用
-    if (!m.isSpriteMaterial) giantFogInject(m);   // Sprite 光晕=发光体不吃雾；Mesh 一律注入（残阳盘也吃=苍茫感更真）
+    if (m.color) m.userData.baseC = m.color.clone();   // 原色留底：远雾在 shader 里做，此处留底仅供驱动处重置色用
+    if (!m.isSpriteMaterial && !m.userData.noFog) giantFogInject(m);   // Sprite 光晕与残阳日盘等发光体（noFog 标记）不吃雾；其余 Mesh 一律注入
   }
   scene.add(g); GIANTS[k] = g;
 }
@@ -2836,6 +2852,7 @@ function animate() {
     for (const k of GIANT_KEYS) {
       const g = GIANTS[k], w = biomeNow.giantW[k];
       g.visible = w > 0.02;
+      if (g.userData.sunDisk) g.userData.sunDisk.visible = g.userData.sunHalo.visible = g.visible;   // 拆出天体件同步可见性（挂 scene，g.visible 不级联）
       if (!g.visible) continue;
       const an = g.userData.anchor;
       if (an.sky) {
@@ -2847,6 +2864,11 @@ function animate() {
         const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;
         const s0 = (wi + ((an.segA - wi) % nbi + nbi) % nbi) * BIOME_LEN + an.dist;   // ≥当前段的最近属段基点+dist：本段内锚恒定（全段逼近）、淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见
         g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
+      }
+      if (g.userData.sunDisk) {   // 残阳=拆出天体件（sunArch 专属）：固定世界方位跟相机平移+恒定高度 496（原嵌拱时代拱心高度 470+26），距离 an.dist+1400 比拱更远——拱逼近涨大、日轮角径恒定=「落日恰在拱门方向」的无穷远语义
+        const azS = Math.atan2(an.side, an.dist), dS = an.dist + 1400;
+        g.userData.sunDisk.position.set(camera.position.x + Math.sin(azS) * dS, camera.position.y + 496, camera.position.z + Math.cos(azS) * dS);
+        g.userData.sunHalo.position.copy(g.userData.sunDisk.position);
       }
       const sp = g.userData.spin;
       g.rotation.z = sp >= 0.05 ? state.time * sp   // 真旋转机械（齿轮 35s/圈=运转感本体，转整圈无歪斜）保留无界转
