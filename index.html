@@ -139,7 +139,7 @@ const BIOMES = [
     giant: 'hangCity',   // 签名：倒悬母城（GIANT_BUILDERS 注册表）——整座垂挂的天城
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
     props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0, spire: 0.5 },  // 倒悬楼主导+细尖塔群
-    events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0 },
+    events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0, rider: 0.5, beacon: 0 },
     weather: [0.4, 0.1, 0.1, 0.15, 0.15, 0.1, 0, 0],
     atmo: { color: '#ff7ad9', size: 0.45, opacity: 0.6, vy: -2.4, vx: 1.0 } },        // 霓虹屑下落
   { name: '晶簇荒原', top: '#0a1c38', bot: '#3f6fa8', fog: '#22405e', hemiSky: '#8fc6e8', hemiGnd: '#16283e',
@@ -148,7 +148,7 @@ const BIOMES = [
     giant: 'crystalPeak',   // 签名：晶柱圣山（GIANT_BUILDERS 注册表）——晶族的图腾
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
     props: { island: 0.08, tower: 0.08, crystal: 1, cluster: 0.9, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导+晶簇群
-    events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0 },   // 陨石雨主导
+    events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0, rider: 0.25, beacon: 0.3 },   // 陨石雨主导
     weather: [0.35, 0.15, 0.3, 0, 0.2, 0, 0, 0],
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
@@ -186,7 +186,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 520, expo: 0.72, roadW: 4.0, roadTint: '#8898b0', roadRough: 0.3,
     road: { x1: [0.0009, 200], x2: [0.004, 32], y1: [0.003, 30], y2: [0.012, 5] },    // 滑翔缓弯+深坡
     props: { island: 0, tower: 0.35, crystal: 0.55, arch: 0.55, pillar: 0.35, tree: 0, hill: 1, monolith: 0, hive: 0 }, // 沉没柱阵+发光晶簇+沉没拱门
-    events: { eruption: 0, whale: 1, aurora: 0.15, fireflies: 0.5, migration: 0, meteor: 0, ring: 0.04, tunnel: 0 },   // 巨鲸主导+发光浮游生物
+    events: { eruption: 0, whale: 1, aurora: 0.15, fireflies: 0.5, migration: 0, meteor: 0, ring: 0.04, tunnel: 0, rider: 0.3, beacon: 0 },   // 巨鲸主导+发光浮游生物
     weather: [0.4, 0.25, 0, 0, 0.35, 0, 0, 0],
     atmo: { color: '#7fd4ff', size: 0.5, opacity: 0.55, vy: 2.2, vx: 0.4 } },         // 气泡缓慢上浮
   { name: '风暴云海', top: '#46586c', bot: '#dfe8ee', fog: '#c8d4dc', hemiSky: '#dfe9f0', hemiGnd: '#5a6a78',
@@ -206,7 +206,7 @@ const BIOMES = [
     giant: 'homeTree',   // 签名：荧光伞盖母树（GIANT_BUILDERS 注册表）——家园树们的母体
     road: { x1: [0.0014, 190], x2: [0.005, 34], y1: [0.005, 16], y2: [0.017, 3] },    // 荧光林间蜿蜒弯
     props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.55, monolith: 0, hive: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树；锯齿远山退场让位悬浮山
-    events: { eruption: 0, whale: 0.2, aurora: 1, fireflies: 0.85, migration: 0.1, meteor: 0, ring: 0.04, tunnel: 0 },   // 极光+萤火主导：圣树夜感
+    events: { eruption: 0, whale: 0.2, aurora: 1, fireflies: 0.85, migration: 0.1, meteor: 0, ring: 0.04, tunnel: 0, rider: 0.3, beacon: 0 },   // 极光+萤火主导：圣树夜感
     weather: [0.3, 0.1, 0.1, 0, 0.25, 0.25, 0, 0],   // 晴/雾/花瓣三均：花瓣=荧光絮
     atmo: { color: '#5affce', size: 0.5, opacity: 0.62, vy: 2.2, vx: 0.9 } },         // 荧光孢子上升
   { name: '泰坦巨构', top: '#6fa8d8', bot: '#ecd2a0', fog: '#bda684', hemiSky: '#fff0cc', hemiGnd: '#54452c',
@@ -237,7 +237,7 @@ const BIOMES = [
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6, roadTint: '#c8dce8', roadRough: 0.22,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
     props: { island: 0, tower: 0, crystal: 0.8, cluster: 0.6, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘
-    events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0 },  // 极光拉满+冰原夜空流星
+    events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25 },  // 极光拉满+冰原夜空流星
     weather: [0.15, 0.15, 0.5, 0, 0.2, 0, 0, 0],   // 雪幕主场+雾
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
   { name: '星环虚空', top: '#060a18', bot: '#1a2a4e', fog: '#101c36', hemiSky: '#24365a', hemiGnd: '#0a1224',
@@ -247,7 +247,7 @@ const BIOMES = [
     blurMul: 0.92, fogFar: 1000, expo: 1.05, roadW: 5.2, roadTint: '#6a7488',
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
     props: { island: 0, tower: 0, crystal: 0.3, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.15, hive: 0 },   // monolith 低密：巨塔密了会把星环挡成脏斑（0.4 实测全遮）
-    events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0, meteor: 0.8, ring: 0.1, tunnel: 0 },
+    events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0, meteor: 0.8, ring: 0.1, tunnel: 0, rider: 0.4, beacon: 0 },
     weather: [0, 0, 0, 0, 0.3, 0, 0, 0],   // 深空无天气，只薄雾
     atmo: { color: '#8fb0e0', size: 0.35, opacity: 0.3, vy: 0.6, vx: 1.6 } },          // 稀薄星尘横飘
   { name: '烬海平原', top: '#180f0c', bot: '#8a4a2e', fog: '#3a241a', hemiSky: '#8a6a4a', hemiGnd: '#160e0a',
@@ -257,7 +257,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c',
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
-    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
+    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
   { name: '时之荒漠', top: '#d8b060', bot: '#e8d8a8', fog: '#c8a878', hemiSky: '#ffe8b0', hemiGnd: '#a89058',
@@ -287,7 +287,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 640, expo: 0.95, roadW: 5.4, roadTint: '#8878b8', roadRough: 0.3,
     road: { x1: [0.0009, 110], x2: [0.004, 24], y1: [0.004, 16], y2: [0.015, 2.8] },   // 洞道蜿蜒起伏
     props: { island: 0, tower: 0, crystal: 0.5, cluster: 0.5, tree: 0, arch: 0, pillar: 0.15, hill: 0, monolith: 0.1, hive: 0.8 },   // 悬空倒垂晶帘主导+贴地晶簇副+晶簇群+量子柱点缀
-    events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4, tornado: 0, fissure: 1.2 },   // 量子环隧道主打+量子萤光+紫夜极光+地脉裂隙（裂隙色跟 glow=晶洞紫）
+    events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4, tornado: 0, fissure: 1.2, rider: 0.5, beacon: 0 },   // 量子环隧道主打+量子萤光+紫夜极光+地脉裂隙（裂隙色跟 glow=晶洞紫）
     weather: [0, 0, 0.15, 0, 0.3, 0, 0, 0],   // 晶尘雪（白粒读作晶尘）+洞雾
     atmo: { color: '#a86aff', size: 0.4, opacity: 0.55, vy: 1.4, vx: 1.6 } },          // 紫光尘上浮
   { name: '云上高桥', top: '#5cb0e0', bot: '#ffd890', fog: '#e0c890', hemiSky: '#fff2d8', hemiGnd: '#e8ecd8',
@@ -296,7 +296,7 @@ const BIOMES = [
     blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0, roadTint: '#e8e2d4',
     road: { x1: [0.0005, 100], x2: [0.0025, 20], y1: [0.008, 30], y2: [0.014, 3] },    // 全场最大长坡=高架爬升感+开阔缓直（云上俯瞰）
     props: { island: 0.5, tower: 0.15, crystal: 0, tree: 0, arch: 0.4, pillar: 0, hill: 0, monolith: 0, hive: 0 },   // 浮空山远景+桥拱；hill 禁用（锯齿山尖是地上意象，云上世界山=雾海承担，首验实锤抢戏）
-    events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3 },   // 迁徙群掠云海+云中游鲸
+    events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3, rider: 0.25, beacon: 0.35 },   // 迁徙群掠云海+云中游鲸
     weather: [0.5, 0.15, 0, 0, 0.3, 0.05, 0, 0],   // 晴/晨雾
     atmo: { color: '#ffe8b8', size: 0.5, opacity: 0.4, vy: 1.5, vx: 1.2 } },           // 金白光尘缓升
   { name: '机械齿轮巨构', top: '#1a2430', bot: '#3a4a48', fog: '#2a3634', hemiSky: '#8aa890', hemiGnd: '#1a221e',
@@ -314,7 +314,7 @@ const BIOMES = [
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2, roadTint: '#9cc0a8', roadRough: 0.35,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
     road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
     props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）
-    events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0 },   // 发光浮游主导+游鲸呼应巨物
+    events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0, rider: 0.3, beacon: 0.3 },   // 发光浮游主导+游鲸呼应巨物
     weather: [0.35, 0.15, 0, 0, 0.2, 0.3, 0, 0],   // 晴/花瓣（荧光絮）/雾
     atmo: { color: '#6affc0', size: 0.48, opacity: 0.6, vy: 1.8, vx: 0.6 } },          // 荧光孢子上升
 ];
@@ -1898,7 +1898,7 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
-const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure'];   // type 顺序=数组序（8 龙卷/9 裂隙光脉动）；新事件键旧场景表未补也安全（||0 兜底）
+const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列）；新事件键旧场景表未补也安全（||0 兜底）
 const evBio = biomeShell();
 const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65% 无事件）；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），夜类光照下极光加成（层间联动）
   if (eventForce >= 0) return { type: eventForce, evS: eventAnchor, side: 1 };
@@ -2085,6 +2085,57 @@ const mring = new THREE.Group();
 }
 mring.visible = false; mring.frustumCulled = false;
 scene.add(mring);
+
+/* 光魂骑手：前方同向骑行的发光旅伴——玩家逐渐追上并超越（超越叙事）。形体=光构成（俯躯+臂线+轮光+尾迹），色每帧跟 biomeNow.glow；夜/昏场景专属（additive 在亮天零对比的教训） */
+const rider = new THREE.Group();
+{
+  const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1.1, 4, 10), m);
+  body.position.y = 1.45; body.rotation.x = 0.55;   // 俯躯骑行姿态
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), m);
+  head.position.set(0, 2.1, -0.28);
+  const armGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 6);
+  const armL = new THREE.Mesh(armGeo, m); armL.position.set(-0.6, 1.5, -0.42); armL.rotation.z = 0.55; armL.rotation.x = -0.2;
+  const armR = new THREE.Mesh(armGeo, m); armR.position.set(0.6, 1.5, -0.42); armR.rotation.z = -0.55; armR.rotation.x = -0.2;
+  const wheelGeo = new THREE.TorusGeometry(0.52, 0.1, 6, 18);
+  const wF = new THREE.Mesh(wheelGeo, m); wF.position.set(0, 0.52, -0.85);
+  const wB = new THREE.Mesh(wheelGeo, m); wB.position.set(0, 0.52, 0.75);
+  rider.add(body, head, armL, armR, wF, wB);
+  const trail = [];
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    g.scale.set(5 - i * 1.2, 5 - i * 1.2, 1);
+    g.position.set(0, 1.1, 1.3 + i * 1.1);   // 身后渐远渐小
+    trail.push(g); rider.add(g);
+  }
+  rider.userData = { mats: [m], trail };
+}
+rider.visible = false; rider.frustumCulled = false;
+scene.add(rider);
+
+/* 信标列：路侧两排悬浮光杆，玩家路过时序贯点亮（亮后渐灭残亮）——异世界「灯塔公路」，点亮机制全场独有；tip 球+glow 光晕双显（首验 180m 外 0.55m 球=小点不可读） */
+const beacon = new THREE.Group();
+{
+  const poleM = new THREE.MeshBasicMaterial({ color: '#3a4a58', transparent: true, opacity: 0, fog: false });
+  const poleGeo = new THREE.CylinderGeometry(0.18, 0.3, 8.5, 6);
+  const tipGeo = new THREE.SphereGeometry(1.1, 10, 8);
+  const tips = [];
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 ? 1 : -1, z0 = -150 + (i >> 1) * 100;
+    const pole = new THREE.Mesh(poleGeo, poleM);
+    pole.position.set(side * 9, 4.25, z0);
+    const tipM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const tip = new THREE.Mesh(tipGeo, tipM);
+    tip.position.set(side * 9, 9.2, z0);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    halo.scale.set(9, 9, 1); halo.position.set(side * 9, 9.2, z0);
+    tip.userData = { z0, halo };
+    tips.push(tip); beacon.add(pole, tip, halo);
+  }
+  beacon.userData = { mats: [poleM], tips };
+}
+beacon.visible = false; beacon.frustumCulled = false;
+scene.add(beacon);
 
 /* 同心巨环隧道（螺旋天穹签名）：5 环由大到小沿路排向涡心，骑行=穿环阵朝涡心不断深入 */
 const tunnel = new THREE.Group();
@@ -2830,7 +2881,7 @@ function animate() {
     const roll = eventRoll(s);
     const u = roll ? (s - (roll.evS - 400)) / EV_SPAN : -1;
     const env = u > 0 && u < 1 ? (smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u))) : 0;   // 淡入-保持-淡出包络
-    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = tornado.visible = fissure.visible = false;
+    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = tornado.visible = fissure.visible = rider.visible = beacon.visible = false;
     if (roll && env > 0.01) {
       const pos = _pos.set(laneX(roll.evS), 0, 0);   // 事件里程处路中心 x
       if (roll.type === 0) {   // 喷发柱：路侧升起，scale.y=包络×1.3 拉高，顶球随柱高+脉动；前方 420m 贴路轴 95m=方位 12.7°，避开路侧拱环/楼群遮挡带
@@ -2908,6 +2959,31 @@ function animate() {
           d.material.color.copy(biomeNow.glow);
           d.material.opacity = env * (0.5 + Math.sin(state.time * 3 + i * 1.4) * 0.35);
         });
+      } else if (roll.type === 10) {   // 光魂骑手：前方同向骑行，玩家逐渐追上超越（超车点 u≈0.38，之后从余光/后视镜里远去）；车道内游移+颠簸，尾迹渐隐，色跟场景 glow
+        rider.visible = true;
+        rider.scale.setScalar(1.4);   // 光魂略大于真人=异世界存在感（首验 200m 外 2.3m 剪影只有几个像素）
+        const ahead = 150 - u * 400;   // u=0.12 可见时 ≈102m 前方 → u=0.38 并线 → u=0.75 -150m 身后远去
+        const rs = s + ahead;
+        rider.position.set(laneX(rs) + Math.sin(state.time * 0.8) * 1.2, laneY(rs) + Math.sin(state.time * 11) * 0.06, rs);
+        rider.rotation.y = Math.sin(state.time * 0.8) * 0.06;
+        for (const m of rider.userData.mats) { m.color.copy(biomeNow.glow); m.opacity = env * 0.85; }
+        rider.userData.trail.forEach((g, i) => {
+          g.material.color.copy(biomeNow.glow);
+          g.material.opacity = env * (0.55 - i * 0.16);
+        });
+      } else if (roll.type === 11) {   // 信标列：路过点亮（220m 点亮域+亮后衰减残亮），色跟场景 glow
+        beacon.visible = true;
+        beacon.position.set(pos.x, laneY(roll.evS), roll.evS);
+        for (const m of beacon.userData.mats) m.opacity = env * 0.7;
+        for (const tip of beacon.userData.tips) {
+          const bz = beacon.position.z + tip.userData.z0;
+          const lit = clamp(1 - Math.abs(bz - s) / 220, 0, 1);   // 220m 半径点亮域：接近即亮
+          const pulse = lit > 0 ? Math.pow(lit, 1.5) * (0.75 + Math.sin(state.time * 4 + tip.userData.z0) * 0.25) : 0;
+          tip.material.opacity = Math.max(tip.material.opacity * 0.92, pulse * env * 0.95);   // 衰减残亮=亮过 2s 渐灭
+          tip.material.color.copy(biomeNow.glow);
+          tip.userData.halo.material.opacity = tip.material.opacity * 0.7;   // 光晕同步=远处可见
+          tip.userData.halo.material.color.copy(biomeNow.glow);
+        }
       } else {   // 莫比乌斯巨环（epic）：横跨天空的巨大双环缓慢自旋
         mring.visible = true;
         mring.position.set(pos.x + roll.side * 60, laneY(roll.evS) + 150, roll.evS + 420);
@@ -3006,7 +3082,7 @@ window.ride = {
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: !!audio.bgmReady, amb: audio.ambReady + '/' + audio.ambGains.length, ambGains: audio.ambGains.map(g => +g.gain.value.toFixed(2)), bgmHz: Math.round(audio.bgmFilter.frequency.value), accent: !!audio.accentGain } : null; },
   accentNow() { if (audio && audio.accentGain && AMB_ACCENT[biomeNow.a]) { AMB_ACCENT[biomeNow.a].fn(audio.ctx.currentTime + 0.05); return biomeNow.name; } return null; },   // 调试：强制触发当前场景点缀音
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
-  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
+  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
   reset,
   seed: SEED,
