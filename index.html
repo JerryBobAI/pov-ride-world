@@ -29,10 +29,10 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  "three": "./vendor/three/build/three.webgpu.js",
+  "three/webgpu": "./vendor/three/build/three.webgpu.js",
+  "three/tsl": "./vendor/three/build/three.tsl.js",
+  "three/addons/": "./vendor/three/addons/"
 } }
 </script>
 </head>
@@ -97,10 +97,13 @@ function laneYi(s, prof, ph) {
   return (n1(s * prof.y1[0] + ph.y1, 33) - 0.5) * prof.y1[1] + (n1(s * prof.y2[0] + ph.y2, 44) - 0.5) * prof.y2[1];
 }
 const _rb = { a: 0, b: 0, t: 0 };
-function roadBlend(s, out = _rb) {   // 当前里程所属场景对 + 混合系数（与 biomeAt 同款分段）
+function roadBlend(s, out = _rb) {   // 当前里程所属场景对 + 混合系数（与 biomeAt 同款分段，昼夜交接窗同步加倍）
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
   const n = BIOMES.length, a = ((i % n) + n) % n;
-  out.a = a; out.b = (a + 1) % n; out.t = smooth(1 - BIOME_BLEND / BIOME_LEN, 1, f);
+  const b = (a + 1) % n;
+  out.a = a; out.b = b;
+  const bw = BIOMES[a].night !== BIOMES[b].night ? BIOME_BLEND * 2 : BIOME_BLEND;
+  out.t = smooth(1 - bw / BIOME_LEN, 1, f);
   return out;
 }
 function laneX(s) {   // 左右弯曲：随场景性格变化（夜城急弯穿巷 / 穹谷连续 S 弯 / 残阳史诗直道）
@@ -346,10 +349,10 @@ const biomeOut = biomeShell();
 const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOut）隔离，防道具回收覆盖场景名
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
-  const blendStart = 1 - BIOME_BLEND / BIOME_LEN;
   const a = ((i % BIOMES.length) + BIOMES.length) % BIOMES.length;
   const b = (a + 1) % BIOMES.length;
-  const t = smooth(blendStart, 1, f);
+  const bw = BIOMES[a].night !== BIOMES[b].night ? BIOME_BLEND * 2 : BIOME_BLEND;   // 昼夜交接窗加倍（4.4s→8.8s）：明暗极性翻转是全库最大跨度过渡，150m 太陡读作「闪切」（双日荒漠→量子晶洞实测）
+  const t = smooth(1 - bw / BIOME_LEN, 1, f);
   out.a = a; out.b = b; out.t = t;
   out.name = t < 0.5 ? BIOMES[a].name : BIOMES[b].name;
   for (const k of ['top', 'bot', 'fog', 'hemiSky', 'hemiGnd', 'sun', 'glow', 'rock', 'ground']) {
