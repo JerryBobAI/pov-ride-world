@@ -11,6 +11,7 @@
         text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; user-select: none; z-index: 10; }
   #title { top: 18px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .75; }
   #biome { top: 38px; left: 22px; font-size: 20px; letter-spacing: .5em; font-weight: 300; }
+  #biomeSub { top: 66px; left: 22px; font-size: 11px; letter-spacing: .3em; opacity: .6; }
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
@@ -32,6 +33,7 @@
 <canvas id="view"></canvas>
 <div class="ui" id="title">OTHERWORLD RIDE</div>
 <div class="ui" id="biome"></div>
+<div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声</div>
 <div class="ui" id="time">00:00</div>
@@ -354,12 +356,12 @@ const giantGroup = new THREE.Group();
   const rc = document.createElement('canvas'); rc.width = rc.height = 256;
   const rx = rc.getContext('2d');
   const rg = rx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  rg.addColorStop(0, 'rgba(255,239,207,0)');
-  rg.addColorStop(0.34, 'rgba(255,239,207,0)');
-  rg.addColorStop(0.46, 'rgba(255,217,168,0.55)');
-  rg.addColorStop(0.52, 'rgba(255,225,185,0.8)');
-  rg.addColorStop(0.62, 'rgba(255,217,168,0.28)');
-  rg.addColorStop(0.85, 'rgba(255,217,168,0)');
+  rg.addColorStop(0, 'rgba(255,255,255,0)');
+  rg.addColorStop(0.30, 'rgba(255,255,255,0)');
+  rg.addColorStop(0.46, 'rgba(255,255,255,0.55)');
+  rg.addColorStop(0.52, 'rgba(255,255,255,0.8)');
+  rg.addColorStop(0.62, 'rgba(255,255,255,0.28)');
+  rg.addColorStop(0.95, 'rgba(255,255,255,0)');   // 纯白渐变：色温全交 material.color×biomeNow.sun（暖白写死在夜空=烛光烙印，2026-11-08 用户拍板方案 A）；外圈 0.85→0.95 才归零=羽化拉宽
   rx.fillStyle = rg; rx.fillRect(0, 0, 256, 256);
   const giantHalo = new THREE.Sprite(new THREE.SpriteMaterial({
     map: new THREE.CanvasTexture(rc), transparent: true, opacity: 0.9,
@@ -371,10 +373,10 @@ const giantGroup = new THREE.Group();
   const cc = document.createElement('canvas'); cc.width = cc.height = 128;
   const cx = cc.getContext('2d');
   const cg = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  cg.addColorStop(0, 'rgba(255,244,220,0.95)');
-  cg.addColorStop(0.25, 'rgba(255,239,207,0.5)');
-  cg.addColorStop(0.6, 'rgba(255,235,195,0.12)');
-  cg.addColorStop(1, 'rgba(255,230,190,0)');
+  cg.addColorStop(0, 'rgba(255,255,255,0.95)');
+  cg.addColorStop(0.25, 'rgba(255,255,255,0.5)');
+  cg.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+  cg.addColorStop(1, 'rgba(255,255,255,0)');   // 同 halo：纯白底，色温交给材质 color
   cx.fillStyle = cg; cx.fillRect(0, 0, 128, 128);
   const giantCoreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: new THREE.CanvasTexture(cc), transparent: true, opacity: 0.85,
@@ -1219,7 +1221,7 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
-    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.046, 0.060, 56), gripMat);            // 黑壳包边：与镜面同平面紧贴镜缘（扁椭球壳 z 半轴仅 12mm，斜视角投影兜不住镜缘=「灰圈外透空没黑边」）
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.046, 0.053, 56), gripMat);            // 黑壳包边：与镜面同平面紧贴镜缘（0.014 宽曾读作粗黑圈=廉价眼镜框感，收窄到 0.007≈细壳边）
     mirBezel.scale.set(1.5, 0.9, 1);
     mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
     mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
@@ -1556,7 +1558,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elSpeed = document.querySelector('#speed');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
 const elTime = document.querySelector('#time'), elDist = document.querySelector('#dist');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 
@@ -1599,6 +1601,8 @@ function animate() {
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
+  giantGroup.userData.giantHalo.material.color.copy(biomeNow.sun);       // 光环+柔核同语言：白天=暖金光环、夜里=冷月光（色温不换=夜空烛光烙印）
+  giantGroup.userData.giantCoreGlow.material.color.copy(biomeNow.sun);
   const topLum = biomeNow.top.r + biomeNow.top.g + biomeNow.top.b;
   starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
   spiralStr.value = biomeNow.spiral;                    // skyPattern 螺旋层随场景过渡淡入淡出
@@ -1607,8 +1611,8 @@ function animate() {
   giantGroup.userData.sunGlow.material.opacity = 0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1);   // 白昼淡光晕，夜/残阳浓落日
   {   // 光环行星随天顶亮度淡出：暗夜才是「发光光环行星」，亮白天上低对比光圈=雾圈（浮岛之海实测）
     const ringVis = clamp((0.9 - topLum) / 0.5, 0, 1);
-    giantGroup.userData.giantHalo.material.opacity = 0.9 * ringVis;
-    giantGroup.userData.giantCoreGlow.material.opacity = 0.85 * ringVis;
+    giantGroup.userData.giantHalo.material.opacity = 0.7 * ringVis;        // 曾 0.9：与柔核双层 additive 叠满 ACES 肩部=纯白烙印
+    giantGroup.userData.giantCoreGlow.material.opacity = 0.65 * ringVis;   // 曾 0.85
   }
   updateAmbience();   // 环境音层：场景交叉淡化 + BGM 场景滤波（依赖本帧 biomeNow）
 
@@ -1630,7 +1634,7 @@ function animate() {
   const tYaw = Math.atan2(_dir.x - camera.position.x, _dir.z - camera.position.z) + Math.PI;
   let dyw = tYaw - giantYaw;
   dyw = ((dyw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;   // 角度差 wrap 到 [-π,π]
-  giantYaw += dyw * Math.min(1, dt * 0.8);   // 时间常数 ~1.25s：转弯中月亮迟缓漂移有「惯性」，停止后缓缓归位
+  giantYaw += dyw * (state.paused ? 0 : Math.min(1, dt * 0.8));   // 时间常数 ~1.25s：转弯中月亮迟缓漂移有「惯性」，停止后缓缓归位；暂停时冻结（starRing 位置每帧按 giantYaw 重算=不冻结则暂停后天体仍在漂，2026-11-08 用户实测）
   giantGroup.position.copy(camera.position);
   giantGroup.rotation.y = giantYaw;
   {   // 星环虚空签名巨物：环带行星（锚 giantYaw 低通跟随=弯道迟缓漂移的天体惯性，与巨环行星同语言；曾世界恒定+视角偏 24°，直道稍摆头即出画）
@@ -1855,7 +1859,8 @@ function animate() {
   }
   if (now - lastDom > 120) {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
-    elBiome.textContent = biomeNow.name + (weatherNow.name ? ' · ' + weatherNow.name : '') + (lightNow.name ? ' · ' + lightNow.name : '') + (state.reverse ? ' · 倒骑' : '') + (state.paused ? ' · 已暂停' : '');
+    elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
+    elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     const sec = state.time | 0;
     elTime.textContent = `${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
     elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
