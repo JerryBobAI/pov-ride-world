@@ -251,6 +251,16 @@ const BIOMES = [
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴），migration 低配点缀
     weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
     atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
+  { name: '双日荒漠', top: '#e8c878', bot: '#f4e6b8', fog: '#dcbe88', hemiSky: '#fff2c8', hemiGnd: '#b49058',
+    sun: '#fff4dc', glow: '#ffb060', rock: '#c8a070', ground: '#e4ca92',
+    bright: 1,   // 签名：白天×双日天象（明亮基调亲和）
+    giant: 'twinSun',   // 双日巨物：主日暖白金+副日橙红互绕（GIANT_BUILDERS 注册表）
+    blurMul: 1.0, fogFar: 780, expo: 1.06, roadW: 6.0,
+    road: { x1: [0.0006, 120], x2: [0.0035, 20], y1: [0.0035, 15], y2: [0.013, 2.6] },   // 荒漠长直道：双日悬于行进前方=永远骑不到的天象
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2 },   // 沙丘主导+风蚀柱+石拱低密
+    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.1, tunnel: 0 },   // 白天档极光/巨鲸/喷发全禁；流星偶发划过双日
+    weather: [0, 0, 0, 0, 0.2, 0, 0, 0.15],   // 薄雾为主+沙尘暴低配（0.5 主打已属时之荒漠，这里只留热浪朦胧）
+    atmo: { color: '#e8c890', size: 0.45, opacity: 0.45, vy: 0.6, vx: 2.6 } },          // 热浪沙尘缓飘
 ];
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
@@ -277,7 +287,42 @@ function buildRingPlanet() {   // 环带行星（星环虚空签名）
   g.userData.spin = 0.008;   // 进动速率
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet };   // 双日荒漠阶段三在此注册 twinSun
+function buildTwinSun() {   // 双日（双日荒漠签名）：主日暖白金+副日橙红，组内偏移布局+整组慢进动=「双日互绕」天象
+  const g = new THREE.Group();
+  const glowTex = (() => {   // 径向渐变柔晕：太阳在亮天上靠柔光读作恒星——纯几何硬边圆盘=剪纸感（首轮实测同心白盘）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+    rg.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+    rg.addColorStop(0.7, 'rgba(255,255,255,0.08)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const mkGlow = (size, color) => {   // 柔晕 sprite（billboard 跟组变换；相对亮度在 mats 里配）
+    const m = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, fog: false, depthWrite: false });
+    const s = new THREE.Sprite(m); s.scale.set(size, size, 1);
+    return { m, s };
+  };
+  const mkCore = (r, color) => {   // 日核：清晰边界的亮盘（恒星核该有硬边，柔晕只负责外围）
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+    return { m, mesh: new THREE.Mesh(new THREE.CircleGeometry(r, 48), m) };
+  };
+  const halo1 = mkGlow(680, '#fff0c8');    // 主日柔晕（2.3 倍核径）
+  const sun1 = mkCore(150, '#fff6e2');     // 主日核（暖白）
+  const halo2 = mkGlow(310, '#ffb060');    // 副日柔晕（2.5 倍核径，橙红）
+  const sun2 = mkCore(62, '#ffbc80');      // 副日核
+  sun2.mesh.position.set(-290, 110, 0);    // 副日挂主日左上方：组内偏移=双日连线
+  halo2.s.position.set(-290, 110, -0.5);
+  g.add(halo1.s, sun1.mesh, halo2.s, sun2.mesh);
+  g.userData.mats = [[halo1.m, 0.5], [sun1.m, 1], [halo2.m, 0.55], [sun2.m, 1]];   // [材质, 相对亮度]：柔晕半透、日核全亮
+  g.userData.scale0 = 2.3;   // 主日核直径 150×2.3×2≈280px@3146，双日总跨度≈700px
+  g.userData.anchor = { side: 260, dist: 2800, height: 1050 };   // 近正前偏右+高位：双日悬在行进前方=「永远骑不到」
+  g.userData.spin = 0.004;   // 整组绕视线轴慢进动=双日连线缓缓互绕（天象感）
+  return g;
+}
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -1257,7 +1302,7 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
-    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.041, 0.0455, 56),                    // 细银包边：贴镜面外缘的发丝线（内缘 0.041<镜面 0.042 重叠式衔接：对接缝在黑灰高对比下=1px 透底，z 序灰圈盖住重叠区=无缝）
+    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0417, 0.0448, 56),                   // 细银包边：贴镜面外缘的发丝线（宽 0.0031 再细档；两端仍重叠式衔接：内缘<镜面 0.042、外缘>黑圈内缘 0.0445，对接缝在黑灰高对比下=1px 透底，z 序盖住重叠区=无缝）
       new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
@@ -1498,7 +1543,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
