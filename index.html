@@ -1164,7 +1164,7 @@ function renderMirror() {
   const darkSilver = new THREE.MeshStandardMaterial({ color: '#8b95a2', roughness: 0.35, metalness: 0.3 }); // 暗银：亮银件一多就成「三个白圆」
   const tankMat = new THREE.MeshPhysicalMaterial({ color: '#9e1622', roughness: 0.38, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.12 }); // 车漆红+clearcoat 清漆层（高光分两层：漆面+清漆，告别塑料感）
   const gripMat = new THREE.MeshStandardMaterial({ color: '#23272f', roughness: 0.9 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: '#6e4f38', roughness: 0.75 }); // 深棕皮革手套：暖色与红油箱/暗红袖口成系，且与灰蓝路面区分（灰蓝旧色读作「跟车把一伙的塑料件」）
+  const gloveMat = new THREE.MeshStandardMaterial({ color: '#c99876', roughness: 0.6 }); // 肉色裸手：肤色在暖色系（红油箱/暗红袖口）里读作「袖口以下是手」
   const cuffMat = new THREE.MeshStandardMaterial({ color: '#7e1220', roughness: 0.6 });
   const dashMat = new THREE.MeshStandardMaterial({ color: '#101318', roughness: 0.45, metalness: 0.2 }); // 哑黑仪表面板
   for (const side of [-1, 1]) {
@@ -1180,17 +1180,21 @@ function renderMirror() {
     hand.scale.set(0.8, 0.46, 1.05);
     hand.position.set(side * 0.245, -0.295, -0.655);
     hand.rotation.y = side * -0.12;
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.014, 10, 26, Math.PI * 1.25), gloveMat);   // 四指=细半环包住握把（管径 0.02 曾读作粗管=「手太粗」）
-    wrap.rotation.y = Math.PI / 2;   // 环轴向对齐握把（x）
-    wrap.position.set(side * 0.24, -0.33, -0.655);
+    const fingers = new THREE.Group();   // 四指=四根细弧管各自绕握把（指缝可读=「握住」的姿态；整环无指缝曾读作粗管）
+    for (let k = 0; k < 4; k++) {
+      const fg = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0105, 8, 18, Math.PI * 1.15), gloveMat);
+      fg.rotation.y = Math.PI / 2;   // 环轴向对齐握把（x），弧包「前→上→后」开口朝下被握把挡
+      fg.position.set(side * 0.24 + (k - 1.5) * 0.0125, -0.33, -0.655);
+      fingers.add(fg);
+    }
     const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.034, 4, 10), gloveMat);   // 拇指斜扣握把前上
     thumb.position.set(side * 0.212, -0.298, -0.612);
     thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.32, 0.3, -0.85).normalize());
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（朝镜头 +z 会被油箱吞掉=「手看不见」）
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（0.048/0.058 曾读作粗；朝镜头 +z 会被油箱吞掉=「手看不见」）
     const dir = new THREE.Vector3(side * 0.55, -0.5, 0.18).normalize();
     arm.position.copy(hand.position).addScaledVector(dir, 0.17);
     arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.07, 12), cuffMat); // 袖口环在臂根
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12), cuffMat); // 袖口环在臂根
     cuff.position.copy(hand.position).addScaledVector(dir, 0.30);
     cuff.quaternion.copy(arm.quaternion);
     const mA = new THREE.Vector3(side * 0.30, -0.318, -0.645);   // 镜臂两端点：把端上侧 → 镜壳背（两端各埋 0.025，杜绝悬空）
@@ -1221,7 +1225,7 @@ function renderMirror() {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, fDir.length(), 12), darkSilver);   // 前叉管：上联板→前轮（画面外），车头与车架的可见机械连接
     fork.position.copy(fA).addScaledVector(fDir, 0.5);
     fork.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fDir.clone().normalize());
-    hud.add(grip, barEnd, lever, hand, wrap, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, fork);
+    hud.add(grip, barEnd, lever, hand, fingers, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, fork);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 12), barMat); // 横贯直把：街车布局（两段斜把读作自行车）
   bar.rotation.z = Math.PI / 2; bar.position.set(0, -0.33, -0.65);
