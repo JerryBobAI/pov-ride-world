@@ -348,21 +348,47 @@ skyMat.colorNode = Fn(() => {
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 24, 14), skyMat);
 scene.add(sky);
 
-/* ---------- 常驻磅礴巨物：发光巨环行星 + 巨月（跟随相机方位，永不可达） ---------- */
+/* ---------- 常驻磅礴巨物：光环行星（全柔光 sprite，硬 Torus 环线条=「黄圈突兀」用户裁决） + 巨月（跟随相机方位，永不可达） ---------- */
 const giantGroup = new THREE.Group();
-const giantRing = new THREE.Mesh(
-  new THREE.TorusGeometry(240, 14, 10, 64),
-  new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0.85, fog: false }));
-const giantCore = new THREE.Mesh(
-  new THREE.CircleGeometry(150, 48),
-  new THREE.MeshBasicMaterial({ color: '#ffefcf', transparent: true, opacity: 0.5, fog: false }));
-giantCore.position.z = 1;
-giantRing.position.set(0, 900, -3000);   // 局部 -Z=相机前方 3000m 高 900，与 sunGlow 同位=「发光巨环行星」原设计；漏设此行=环贴在 group 原点（=相机脸），亮天上暖橙低对比看不出来，星环虚空暗天第一次显形成黑椭圆剪影（giantMoon 白膜同病根，见其注释）
+{   // 光环行星：canvas 环形径向渐变（环带发光、内外羽化）+中央柔核，additive 叠加读作「光晕天体」；局部 (0,900,-3000)=相机前方 3000m 高 900（漏 position=环贴相机脸，giantMoon 白膜同病根）
+  const rc = document.createElement('canvas'); rc.width = rc.height = 256;
+  const rx = rc.getContext('2d');
+  const rg = rx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  rg.addColorStop(0, 'rgba(255,239,207,0)');
+  rg.addColorStop(0.34, 'rgba(255,239,207,0)');
+  rg.addColorStop(0.46, 'rgba(255,217,168,0.55)');
+  rg.addColorStop(0.52, 'rgba(255,225,185,0.8)');
+  rg.addColorStop(0.62, 'rgba(255,217,168,0.28)');
+  rg.addColorStop(0.85, 'rgba(255,217,168,0)');
+  rx.fillStyle = rg; rx.fillRect(0, 0, 256, 256);
+  const giantHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(rc), transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false }));
+  giantHalo.scale.set(640, 640, 1);
+  giantHalo.position.set(0, 900, -2999);
+  giantGroup.add(giantHalo);
+  giantGroup.userData.giantHalo = giantHalo;
+  const cc = document.createElement('canvas'); cc.width = cc.height = 128;
+  const cx = cc.getContext('2d');
+  const cg = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  cg.addColorStop(0, 'rgba(255,244,220,0.95)');
+  cg.addColorStop(0.25, 'rgba(255,239,207,0.5)');
+  cg.addColorStop(0.6, 'rgba(255,235,195,0.12)');
+  cg.addColorStop(1, 'rgba(255,230,190,0)');
+  cx.fillStyle = cg; cx.fillRect(0, 0, 128, 128);
+  const giantCoreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(cc), transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false }));
+  giantCoreGlow.scale.set(420, 420, 1);
+  giantCoreGlow.position.set(0, 900, -2999);
+  giantGroup.add(giantCoreGlow);
+  giantGroup.userData.giantCoreGlow = giantCoreGlow;
+}
 const giantMoon = new THREE.Mesh(
   new THREE.CircleGeometry(110, 48),
   new THREE.MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0.75, fog: false, side: THREE.DoubleSide }));
 giantMoon.visible = false;   // 白膜根因：漏设天空 position，圆盘中心贴在相机原点（半径 110m），倒骑 pitch 使盘面斜切视锥=全屏白膜（隐藏后倒骑亮度 196→64 实测归位）；正骑恰好不可见。若日后启用巨月须先设远处天空 position
-giantGroup.add(giantRing, giantMoon);
+giantGroup.add(giantMoon);
 {   // 太阳辉光：径向渐变 sprite，挂在巨环行星上方（group 局部 -Z = 相机前方），颜色随 biome 每帧换
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
@@ -1150,20 +1176,16 @@ function renderMirror() {
     barEnd.position.set(side * 0.305, -0.331, -0.658);
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.11), darkSilver);            // 刹车手柄
     lever.position.set(side * 0.195, -0.312, -0.632); lever.rotation.y = side * 0.1;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 22, 16), gloveMat);     // 手背=压扁球（Box 方块感太假）
-    hand.scale.set(0.82, 0.62, 1.05);
-    hand.position.set(side * 0.245, -0.318, -0.655);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 22, 16), gloveMat);     // 手背=压扁球盖在握把上方
+    hand.scale.set(0.85, 0.5, 1.1);
+    hand.position.set(side * 0.245, -0.295, -0.655);
     hand.rotation.y = side * -0.12;
-    const knuckles = new THREE.Group();   // 四指节横列凸起在拳的上前缘=「握住把手」的轮廓签名（真握持四指绕握把远侧，POV 只见指节线）
-    for (let k = 0; k < 4; k++) {
-      const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.016, 4, 10), gloveMat);
-      kn.rotation.z = Math.PI / 2;   // 胶囊轴向沿 x=四指并排方向
-      kn.position.set(side * 0.245 + (k - 1.5) * 0.015, -0.294, -0.686);
-      knuckles.add(kn);
-    }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.032, 4, 10), gloveMat);   // 拇指斜扣握把前上（胶囊比压扁球读作指头）
-    thumb.position.set(side * 0.225, -0.292, -0.612);
-    thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.3, 0.35, -0.85).normalize());
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.02, 10, 26, Math.PI * 1.25), gloveMat);   // 四指=半环包住握把（真握持剪影：指从掌前缘绕「前→上→后」，开口朝下被握把挡；指节点阵太小读不出=「手部也不像」的败因）
+    wrap.rotation.y = Math.PI / 2;   // 环轴向对齐握把（x）
+    wrap.position.set(side * 0.24, -0.33, -0.655);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.036, 4, 10), gloveMat);   // 拇指斜扣握把前上
+    thumb.position.set(side * 0.212, -0.298, -0.612);
+    thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.32, 0.3, -0.85).normalize());
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（朝镜头 +z 会被油箱吞掉=「手看不见」）
     const dir = new THREE.Vector3(side * 0.55, -0.5, 0.18).normalize();
     arm.position.copy(hand.position).addScaledVector(dir, 0.17);
@@ -1174,7 +1196,7 @@ function renderMirror() {
     const mA = new THREE.Vector3(side * 0.30, -0.318, -0.645);   // 镜臂两端点：把端上侧 → 镜壳背（两端各埋 0.025，杜绝悬空）
     const mB = new THREE.Vector3(side * 0.332, -0.128, -0.528);
     const mDir = mB.clone().sub(mA);
-    const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, mDir.length() + 0.05, 10), barMat);
+    const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, mDir.length() + 0.05, 10), barMat);
     mirStem.position.copy(mA).addScaledVector(mDir, 0.5);
     mirStem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mDir.clone().normalize());
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 40, 24), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面（高分段：压扁后轮廓锯齿明显=「边缘锯齿」主诉，FXAA 救不了低分段多边形边）
@@ -1199,7 +1221,7 @@ function renderMirror() {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, fDir.length(), 12), darkSilver);   // 前叉管：上联板→前轮（画面外），车头与车架的可见机械连接
     fork.position.copy(fA).addScaledVector(fDir, 0.5);
     fork.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fDir.clone().normalize());
-    hud.add(grip, barEnd, lever, hand, knuckles, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, fork);
+    hud.add(grip, barEnd, lever, hand, wrap, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, fork);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 12), barMat); // 横贯直把：街车布局（两段斜把读作自行车）
   bar.rotation.z = Math.PI / 2; bar.position.set(0, -0.33, -0.65);
@@ -1214,7 +1236,7 @@ function renderMirror() {
     .map(v => new THREE.Vector2(v[0], v[1]));
   const tank = new THREE.Mesh(new THREE.LatheGeometry(tPts, 26), tankMat);
   tank.scale.set(0.88, 1.0, 0.5); tank.position.set(0, -0.575, -0.53); tank.rotation.x = -0.18;
-  const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.012, 16), darkSilver); // 银色油箱盖
+  const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.01, 16), gripMat);   // 油箱盖：哑黑小圆盖（darkSilver 大灰圆=「灰灰的不好看」，小一号同油箱色系才贴）
   tankCap.position.set(0, -0.325, -0.568); tankCap.rotation.x = -0.3;
   const tankKnee = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.07, 0.20), gripMat);             // 油箱下沿哑黑膝部
   tankKnee.position.set(0, -0.59, -0.515); tankKnee.rotation.x = -0.18;
@@ -1565,10 +1587,10 @@ function animate() {
   auroraStr.value = biomeNow.aurora;                    // skyPattern 常驻极光带随场景过渡淡入淡出
   skyTime.value = state.time;
   giantGroup.userData.sunGlow.material.opacity = 0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1);   // 白昼淡光晕，夜/残阳浓落日
-  {   // 巨环行星随天顶亮度淡出：暖橙低半透明环在亮白天上读作「褪色污渍圈」（浮岛之海实测），暗夜才是「发光巨环行星」
+  {   // 光环行星随天顶亮度淡出：暗夜才是「发光光环行星」，亮白天上低对比光圈=雾圈（浮岛之海实测）
     const ringVis = clamp((0.9 - topLum) / 0.5, 0, 1);
-    giantRing.material.opacity = 0.85 * ringVis;
-    giantCore.material.opacity = 0.5 * ringVis;
+    giantGroup.userData.giantHalo.material.opacity = 0.9 * ringVis;
+    giantGroup.userData.giantCoreGlow.material.opacity = 0.85 * ringVis;
   }
   updateAmbience();   // 环境音层：场景交叉淡化 + BGM 场景滤波（依赖本帧 biomeNow）
 
@@ -1607,7 +1629,6 @@ function animate() {
       for (const [m, f] of starRing.userData.mats) m.opacity = rw * f;
     }
   }
-  giantRing.rotation.z = state.time * 0.02;
   sky.position.copy(camera.position);   // 天空球跟相机（半径 2600 钉死原点时，里程 >2600m 相机出球=视野大半露黑背景——「潘多拉/泰坦黑天顶」的真凶；黑幕还把 hill/岩柱衬成黑剪影）
 
   /* 速度线：身后回收 → 前方重生，线尾随速度拉长 */
