@@ -1,2 +1,4 @@
 .DS_Store
 ref04-local/
+!vendor/three/build/
+!vendor/three/build/**
