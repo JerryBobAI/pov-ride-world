@@ -1551,6 +1551,11 @@ function animate() {
   auroraStr.value = biomeNow.aurora;                    // skyPattern 常驻极光带随场景过渡淡入淡出
   skyTime.value = state.time;
   giantGroup.userData.sunGlow.material.opacity = 0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1);   // 白昼淡光晕，夜/残阳浓落日
+  {   // 巨环行星随天顶亮度淡出：暖橙低半透明环在亮白天上读作「褪色污渍圈」（浮岛之海实测），暗夜才是「发光巨环行星」
+    const ringVis = clamp((0.9 - topLum) / 0.5, 0, 1);
+    giantRing.material.opacity = 0.85 * ringVis;
+    giantCore.material.opacity = 0.5 * ringVis;
+  }
   updateAmbience();   // 环境音层：场景交叉淡化 + BGM 场景滤波（依赖本帧 biomeNow）
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
