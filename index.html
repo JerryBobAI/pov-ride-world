@@ -1149,7 +1149,7 @@ function renderMirror() {
   const bl = Math.hypot(_mirDir.x, _mirDir.z) || 1;
   const nx = -_mirDir.x / bl, nz = -_mirDir.z / bl;                  // 正后方水平单位向量
   for (let i = 0; i < 2; i++) {
-    const ang = (i === 0 ? 1 : -1) * 0.52;                           // i=0=左镜 RT→朝后左（+X 侧），i=1=右镜→朝后右；骑行朝 +Z 时右手=+X（right=up×forward），旧 ± 反着写=左右镜瞄准侧互换（左镜看到后右视图、黄线贴画面左缘=「右镜看到的全是线左边」抱怨的真凶，2026-11-08 直道双镜截图对调实锤）
+    const ang = (i === 0 ? 1 : -1) * 0.52;                           // i=0=左镜 RT→朝后左（−X 侧），i=1=右镜→朝后右；骑行朝 +Z 时右手=+X（right=up×forward），旧 ± 反着写=左右镜瞄准侧互换（左镜看到后右视图、黄线贴画面左缘=「右镜看到的全是线左边」抱怨的真凶，2026-11-08 直道双镜截图对调实锤）
     const ca = Math.cos(ang), sa = Math.sin(ang);
     mirCams[i].position.copy(camera.position);
     _mirLook.set(camera.position.x + (nx * ca + nz * sa) * 50, camera.position.y - 9, camera.position.z + (-nx * sa + nz * ca) * 50);
@@ -1219,6 +1219,10 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.046, 0.060, 56), gripMat);            // 黑壳包边：与镜面同平面紧贴镜缘（扁椭球壳 z 半轴仅 12mm，斜视角投影兜不住镜缘=「灰圈外透空没黑边」）
+    mirBezel.scale.set(1.5, 0.9, 1);
+    mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
+    mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
     const bClamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.034, 0.046), darkSilver);          // 把夹座：riser 上翘段与握把的连接件
     bClamp.position.set(side * 0.212, -0.29, -0.65);
     const rA = new THREE.Vector3(side * 0.155, -0.33, -0.65);    // 后弯把 riser：中央平段端点上翘到握把区（参考真巡航把「中央低两端翘」）
@@ -1233,7 +1237,7 @@ function renderMirror() {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, fDir.length(), 12), darkSilver);   // 前叉管：上联板→前轮（画面外），车头与车架的可见机械连接
     fork.position.copy(fA).addScaledVector(fDir, 0.5);
     fork.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fDir.clone().normalize());
-    hud.add(grip, barEnd, lever, hand, fingers, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, bClamp, riser, fork);
+    hud.add(grip, barEnd, lever, hand, fingers, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, mirBezel, bClamp, riser, fork);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 12), barMat); // 横把中央平段：后弯把中央低段（两端接 riser 上翘到握把区）
   bar.rotation.z = Math.PI / 2; bar.position.set(0, -0.33, -0.65);
@@ -1541,7 +1545,7 @@ function resize() {
   const horizontal = Math.tan(THREE.MathUtils.degToRad(38));
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(vertical, horizontal / camera.aspect)));
   camera.updateProjectionMatrix();
-  hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.updateProjectionMatrix();
+  hudCam.aspect = camera.aspect; hudCam.updateProjectionMatrix();   // HUD fov 固定 62 不跟主镜头（跟随=广角把画面外车头拉入画，油箱随速度变大）
   renderer.setSize(w, h, false);
   scenePass.setSize(w, h);                             // pass 跟随窗口；rtt 尺寸 null=自适应 renderer
 }
@@ -1831,7 +1835,7 @@ function animate() {
   const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
-    hudCam.fov = camera.fov; hudCam.updateProjectionMatrix();   // HUD 视野跟主镜头，车把永远钉在同一画面位置
+    // hudCam 不跟主镜头 fov（固定 62）：跟随会让画面外的车头件随广角入画=「速度越快油箱露越多」（HUD 固定透视才钉得住构图）
   }
 
   /* HUD 微动：扭头时车头滑向画面边缘（车指着路没动，是头转了）；弯道反向侧倾制造「在操控」 */
