@@ -778,7 +778,7 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
   g.add(halo);
   g.userData.mats = [[archMat, 0.9], [rimM, 0.7], [sunM, 1], [haloM, 0.55]];
   g.userData.scale0 = 2.6;   // 拱跨 692×2.6≈1800px@3200→屏 ~560px：跨天巨拱体量
-  g.userData.anchor = { side: 40, dist: 3200, height: 330 };   // 近正前：拱脚没入两侧地平、残阳悬于行进前方
+  g.userData.anchor = { side: 40, dist: 3200, height: 470 };   // 近正前：拱脚没入两侧地平、残阳悬于行进前方；height 330→470：球底缘仰角 1.1°→3.6° 脱离路灭点（330 时球底贴路灭点=「残阳在路上滚」实锤）
   g.userData.spin = 0.0004;   // 几乎凝滞=亘古之门
   return g;
 }
@@ -1099,7 +1099,7 @@ function buildQuantumCore() {   // 量子晶洞签名：悬浮巨核——低 po
   inner.add(halo);
   g.userData.mats = [[coreM, 0.9], [wireM, 0.55], [shardM, 0.85], [boltM, 0.8], [haloM, 0.4]];
   g.userData.scale0 = 2.2;   // 核心直径 ~424×2.2≈933：护壳顶仰角 ~24°（height 60 悬浮）
-  g.userData.anchor = { side: -260, dist: 2600, height: 60 };   // 偏左悬浮：前面 10 个巨物 7 个偏右，16 反手偏左配平；中轴留给裂隙/隧道事件
+  g.userData.anchor = { side: -260, dist: 2600, height: 200 };   // 偏左悬浮：前面 10 个巨物 7 个偏右，16 反手偏左配平；中轴留给裂隙/隧道事件；height 60→200：核心中心仰角 1.3°→4.4° 脱离路灭点（60 时核心压在路正前上方=「漂浮在跟前」贴脸感实锤）
   g.userData.spin = 0.0006;   // 进动明显：量子活跃感
   return g;
 }
@@ -1346,6 +1346,7 @@ for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
   g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
   g.visible = false;
+  for (const [m] of g.userData.mats) m.userData.baseC = m.color.clone();   // 原色留底：每帧向雾色融合须从原色出发（在驱动处 lerp，直接累积会把材质漂成灰）
   scene.add(g); GIANTS[k] = g;
 }
 window.__giants = GIANTS;   // 调试口
@@ -1560,7 +1561,7 @@ function poseHiveCrystal(s, r, v, e, sc) {             // 悬空倒垂晶帘（�
   return v;
 }
 function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=geometry 原点）
-  sidePoint(s, (r < 0.5 ? -1 : 1) * (18 + r * 110), v);
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (26 + r * 110), v);   // ≥26m：极限冠半径 21m（l1 锥 7.5×scale 2.8）不再横跨路面上空（潘多拉绿伞压路实锤）
   v.y = groundY(s);
   e.set(0, r * 6.28, 0);
   const k = 1 + r * 1.8; sc.set(k, k * (1.4 + r), k);
@@ -2803,8 +2804,16 @@ function animate() {
         camera.position.x + rx * an.side + dx * an.dist,
         camera.position.y + an.height,
         camera.position.z + rz * an.side + dz * an.dist);
-      g.rotation.z = state.time * g.userData.spin;   // 进动速率各巨物自定
-      for (const [m, f] of g.userData.mats) m.opacity = w * f;
+      const sp = g.userData.spin;
+      g.rotation.z = sp >= 0.05 ? state.time * sp   // 真旋转机械（齿轮 35s/圈=运转感本体，转整圈无歪斜）保留无界转
+        : 0.05 * Math.sin(state.time * sp * 20 + an.side);   // 方向性巨物（拱/门/沙漏/树）禁无界进动：绝对时间累积=页面跑久全体歪几十度（残阳歪拱/环门歪环实锤），改 sin 微摆 ±2.9° 保「活」感
+      const hd = Math.hypot(an.side, an.dist);   // 空气透视：超雾距巨物向雾色融合——fog:false 满饱和压在雾断路面上=贴纸感/悬空感根修（时碑悬空、量子多面体贴脸、白柱脏斑同源）
+      const fk = Math.min(1, Math.max(0, (hd - biomeNow.fogFar * 0.9) / (biomeNow.fogFar * 2.2))) * 0.5
+        * Math.min(1, Math.max(0.3, 1 - an.height / 2600));   // 高天体（巨月/双日）衰减少=雾是地平现象；贴地平巨物（残阳/时碑）融合最狠
+      for (const [m, f] of g.userData.mats) {
+        m.opacity = w * f;
+        if (m.userData.baseC) m.color.copy(m.userData.baseC).lerp(biomeNow.fog, fk);
+      }
     }
   }
   sky.position.copy(camera.position);   // 天空球跟相机（半径 2600 钉死原点时，里程 >2600m 相机出球=视野大半露黑背景——「潘多拉/泰坦黑天顶」的真凶；黑幕还把 hill/岩柱衬成黑剪影）
