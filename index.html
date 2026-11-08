@@ -125,7 +125,7 @@ const BIOMES = [
     sun: '#fff3d8', glow: '#2fd7bd', rock: '#4d6a66', ground: '#2c4440',
     blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2,
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
-    props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.85, pillar: 0, hill: 1, monolith: 0 },   // 道具亲和：浮岛主导
+    props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.85, pillar: 0, hill: 1, monolith: 0, hive: 0 },   // 道具亲和：浮岛主导
     events: { eruption: 0, whale: 0.15, aurora: 0.9, fireflies: 0.2, migration: 1, meteor: 0, ring: 0.04, tunnel: 0 },   // 事件亲和：迁徙浮岛群主导
     weather: [0.45, 0.2, 0.15, 0, 0.1, 0.1, 0, 0],   // 天气亲和：晴/雨/雪/雾/花瓣
     atmo: { color: '#bfe9ff', size: 0.55, opacity: 0.45, vy: 1.8, vx: 1.5 } },        // 上升光尘
@@ -133,7 +133,7 @@ const BIOMES = [
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
     blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4,
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
-    props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0 },  // 倒悬楼主导
+    props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0 },  // 倒悬楼主导
     events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0 },
     weather: [0.4, 0.1, 0.1, 0.15, 0.15, 0.1, 0, 0],
     atmo: { color: '#ff7ad9', size: 0.45, opacity: 0.6, vy: -2.4, vx: 1.0 } },        // 霓虹屑下落
@@ -141,7 +141,7 @@ const BIOMES = [
     sun: '#dff2ff', glow: '#4fd8ff', rock: '#2a4460', ground: '#16283e',
     blurMul: 1.0, fogFar: 700, expo: 1.05, roadW: 4.8,
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
-    props: { island: 0.08, tower: 0.08, crystal: 1, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0 },// 晶簇主导
+    props: { island: 0.08, tower: 0.08, crystal: 1, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导
     events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0 },   // 陨石雨主导
     weather: [0.35, 0.15, 0.3, 0, 0.2, 0, 0, 0],
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
@@ -149,7 +149,7 @@ const BIOMES = [
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
     blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
-    props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, arch: 0.6, pillar: 0, hill: 0.7, monolith: 0 },   // 巨树主导
+    props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, arch: 0.6, pillar: 0, hill: 0.7, monolith: 0, hive: 0 },   // 巨树主导
     events: { eruption: 0, whale: 0, aurora: 0.3, fireflies: 1, migration: 0.3, meteor: 0, ring: 0.03, tunnel: 0 },    // 萤火群主导
     weather: [0.3, 0.15, 0, 0, 0.2, 0.35, 0, 0],   // 花瓣专属暖世界
     atmo: { color: '#ffe89a', size: 0.5, opacity: 0.5, vy: 1.3, vx: -1.6 } },         // 萤火游动
@@ -157,7 +157,7 @@ const BIOMES = [
     sun: '#ffc44d', glow: '#ffc968', rock: '#5c3a2c', ground: '#42291c',
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4,
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
-    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0 },   // 远山主导的空旷戈壁
+    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0 },   // 远山主导的空旷戈壁
     events: { eruption: 0.1, whale: 0, aurora: 0.3, fireflies: 0, migration: 0.2, meteor: 0.15, ring: 0.06, tunnel: 0 },
     weather: [0.45, 0, 0, 0.35, 0.1, 0, 0.1, 0],
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
@@ -165,7 +165,7 @@ const BIOMES = [
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
     blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6,
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
-    props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
+    props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
     events: { eruption: 1, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0.5, ring: 0.03, tunnel: 0 },    // 喷发柱主导
     weather: [0.3, 0, 0, 0.5, 0.1, 0, 0.1, 0],     // 雨雪禁入：熔岩世界只落灰烬
     atmo: { color: '#ff7a3a', size: 0.5, opacity: 0.7, vy: 3.5, vx: 1.2 } },          // 火星上飘
@@ -173,7 +173,7 @@ const BIOMES = [
     sun: '#9fd0f0', glow: '#3ac8ff', rock: '#16283e', ground: '#0a1826',
     blurMul: 1.0, fogFar: 520, expo: 0.72, roadW: 4.0,
     road: { x1: [0.0009, 200], x2: [0.004, 32], y1: [0.003, 30], y2: [0.012, 5] },    // 滑翔缓弯+深坡
-    props: { island: 0, tower: 0.35, crystal: 0.55, arch: 0.55, pillar: 0.35, tree: 0, hill: 1, monolith: 0 }, // 沉没柱阵+发光晶簇+沉没拱门
+    props: { island: 0, tower: 0.35, crystal: 0.55, arch: 0.55, pillar: 0.35, tree: 0, hill: 1, monolith: 0, hive: 0 }, // 沉没柱阵+发光晶簇+沉没拱门
     events: { eruption: 0, whale: 1, aurora: 0.15, fireflies: 0.5, migration: 0, meteor: 0, ring: 0.04, tunnel: 0 },   // 巨鲸主导+发光浮游生物
     weather: [0.4, 0.25, 0, 0, 0.35, 0, 0, 0],
     atmo: { color: '#7fd4ff', size: 0.5, opacity: 0.55, vy: 2.2, vx: 0.4 } },         // 气泡缓慢上浮
@@ -181,7 +181,7 @@ const BIOMES = [
     sun: '#fff0d0', glow: '#4ac8f0', rock: '#4a5a68', ground: '#3a4652',
     blurMul: 1.15, fogFar: 620, expo: 1.05, roadW: 5.6,
     road: { x1: [0.0012, 150], x2: [0.007, 40], y1: [0.006, 20], y2: [0.018, 4] },    // 云上突弯颠簸
-    props: { island: 0.06, tower: 0.12, crystal: 0.05, tree: 0, arch: 0.6, pillar: 0, hill: 1, monolith: 0 }, // 云中剪影巨构+能量拱
+    props: { island: 0.06, tower: 0.12, crystal: 0.05, tree: 0, arch: 0.6, pillar: 0, hill: 1, monolith: 0, hive: 0 }, // 云中剪影巨构+能量拱
     events: { eruption: 0, whale: 0.15, aurora: 1, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.05, tunnel: 0 },// 极光主导
     weather: [0.15, 0.3, 0.15, 0, 0.1, 0, 0.3, 0], // 雷暴主场
     atmo: { color: '#c8dce8', size: 0.45, opacity: 0.6, vy: -6, vx: 9 } },            // 雨丝横扫
@@ -191,7 +191,7 @@ const BIOMES = [
     sun: '#c8ffe0', glow: '#3affbe', rock: '#3a5870', ground: '#14292e',
     blurMul: 1.0, fogFar: 860, expo: 1.02, roadW: 4.6,
     road: { x1: [0.0014, 190], x2: [0.005, 34], y1: [0.005, 16], y2: [0.017, 3] },    // 荧光林间蜿蜒弯
-    props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.55, monolith: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树；锯齿远山退场让位悬浮山
+    props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.55, monolith: 0, hive: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树；锯齿远山退场让位悬浮山
     events: { eruption: 0, whale: 0.2, aurora: 1, fireflies: 0.85, migration: 0.1, meteor: 0, ring: 0.04, tunnel: 0 },   // 极光+萤火主导：圣树夜感
     weather: [0.3, 0.1, 0.1, 0, 0.25, 0.25, 0, 0],   // 晴/雾/花瓣三均：花瓣=荧光絮
     atmo: { color: '#5affce', size: 0.5, opacity: 0.62, vy: 2.2, vx: 0.9 } },         // 荧光孢子上升
@@ -201,7 +201,7 @@ const BIOMES = [
     sun: '#ffd98e', glow: '#ffc86e', rock: '#4a3c28', ground: '#3a3226',
     blurMul: 0.9, fogFar: 980, expo: 1.1, roadW: 6.0,
     road: { x1: [0.0004, 80], x2: [0.002, 18], y1: [0.003, 24], y2: [0.012, 3] },     // 通天大道：史诗直道+长缓坡
-    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1 },  // 通天巨塔主导+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
+    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1, hive: 0 },  // 通天巨塔主导+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0.6, meteor: 0.2, ring: 0.08, tunnel: 0 },   // 迁徙巨群掠巨构+莫比乌斯环
     weather: [0.5, 0, 0, 0.25, 0.15, 0, 0.1, 0],   // 晴+金灰烬（史诗金尘）+雾
     atmo: { color: '#ffd9a0', size: 0.55, opacity: 0.4, vy: 1.6, vx: 3.5 } },         // 金尘缓升
@@ -211,7 +211,7 @@ const BIOMES = [
     bright: 1,   // 明亮基调：禁月夜/血月/日蚀（蓝天白云绿地是参考图身份）
     blurMul: 0.9, fogFar: 940, expo: 1.08, roadW: 5.4,
     road: { x1: [0.0005, 110], x2: [0.003, 20], y1: [0.004, 12], y2: [0.015, 2.5] },  // 缓弯缓坡：深入感靠天不靠路，路要平顺
-    props: { island: 0.35, tower: 0, crystal: 0.1, tree: 0.4, arch: 0.4, pillar: 0.1, hill: 0.7, monolith: 0 },  // 绿地丘陵+树+浮岛远景（参考图草坡）
+    props: { island: 0.35, tower: 0, crystal: 0.1, tree: 0.4, arch: 0.4, pillar: 0.1, hill: 0.7, monolith: 0, hive: 0 },  // 绿地丘陵+树+浮岛远景（参考图草坡）
     events: { eruption: 0, whale: 0.1, aurora: 0.6, fireflies: 0.3, migration: 0.5, meteor: 0, ring: 0.15, tunnel: 1 },  // 同心巨环隧道主导=涡心具象化
     weather: [0.4, 0.15, 0, 0, 0.15, 0.3, 0, 0],   // 晴/雾/花瓣（花瓣=涡旋光絮）
     atmo: { color: '#dff3e0', size: 0.5, opacity: 0.5, vy: 2.0, vx: 0.8 } },          // 光絮缓升（朝涡心飘）
@@ -220,7 +220,7 @@ const BIOMES = [
     night: 1, aurora: 1, crystalBoost: 1,   // 签名：极夜锁定（亮档退月夜）+常驻极光带+冰晶巨塔=冰原纪念碑
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
-    props: { island: 0, tower: 0, crystal: 0.8, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0 },  // 冰晶簇主导+低矮丘
+    props: { island: 0, tower: 0, crystal: 0.8, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+低矮丘
     events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0 },  // 极光拉满+冰原夜空流星
     weather: [0.15, 0.15, 0.5, 0, 0.2, 0, 0, 0],   // 雪幕主场+雾
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
@@ -229,7 +229,7 @@ const BIOMES = [
     night: 1, giant: 'ringPlanet',   // 签名：极夜锁定+环带行星巨物（GIANT_BUILDERS 注册表，权重淡入）；深空唯一档
     blurMul: 0.92, fogFar: 1000, expo: 1.05, roadW: 5.2,
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
-    props: { island: 0, tower: 0, crystal: 0.3, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.15 },   // monolith 低密：巨塔密了会把星环挡成脏斑（0.4 实测全遮）
+    props: { island: 0, tower: 0, crystal: 0.3, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.15, hive: 0 },   // monolith 低密：巨塔密了会把星环挡成脏斑（0.4 实测全遮）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0, meteor: 0.8, ring: 0.1, tunnel: 0 },
     weather: [0, 0, 0, 0, 0.3, 0, 0, 0],   // 深空无天气，只薄雾
     atmo: { color: '#8fb0e0', size: 0.35, opacity: 0.3, vy: 0.6, vx: 1.6 } },          // 稀薄星尘横飘
@@ -238,7 +238,7 @@ const BIOMES = [
     night: 1,   // 签名：极夜锁定——烬海是暗场余烬微光世界（13 场景夜档全是冷色，本场景=夜×暖空白档）
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0,
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
-    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
+    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
@@ -247,7 +247,7 @@ const BIOMES = [
     bright: 1,   // 签名：白天金黄暖阳锁定（明亮基调亲和：月夜/血月/日蚀自动退回默认档）
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2,
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴），migration 低配点缀
     weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
     atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
@@ -257,10 +257,19 @@ const BIOMES = [
     giant: 'twinSun',   // 双日巨物：主日暖白金+副日橙红互绕（GIANT_BUILDERS 注册表）
     blurMul: 1.0, fogFar: 780, expo: 1.06, roadW: 6.0,
     road: { x1: [0.0006, 120], x2: [0.0035, 20], y1: [0.0035, 15], y2: [0.013, 2.6] },   // 荒漠长直道：双日悬于行进前方=永远骑不到的天象
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2 },   // 沙丘主导+风蚀柱+石拱低密
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2, hive: 0 },   // 沙丘主导+风蚀柱+石拱低密
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.1, tunnel: 0 },   // 白天档极光/巨鲸/喷发全禁；流星偶发划过双日
     weather: [0, 0, 0, 0, 0.2, 0, 0, 0.15],   // 薄雾为主+沙尘暴低配（0.5 主打已属时之荒漠，这里只留热浪朦胧）
     atmo: { color: '#e8c890', size: 0.45, opacity: 0.45, vy: 0.6, vx: 2.6 } },          // 热浪沙尘缓飘
+  { name: '量子晶洞', top: '#160a30', bot: '#2e1a5c', fog: '#241248', hemiSky: '#4a2a80', hemiGnd: '#120826',
+    sun: '#b888ff', glow: '#8a5aff', rock: '#2c1a50', ground: '#180c30',
+    night: 1, crystalBoost: 0.4,   // 签名：夜×青紫（晶簇荒原蓝调的紫青差异化）+晶帘/晶簇统体拉长
+    blurMul: 1.0, fogFar: 640, expo: 0.95, roadW: 5.4,
+    road: { x1: [0.0009, 110], x2: [0.004, 24], y1: [0.004, 16], y2: [0.015, 2.8] },   // 洞道蜿蜒起伏
+    props: { island: 0, tower: 0, crystal: 0.5, tree: 0, arch: 0, pillar: 0.15, hill: 0, monolith: 0.1, hive: 0.8 },   // 悬空倒垂晶帘主导+贴地晶簇副+量子柱点缀
+    events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4 },   // 量子环隧道主打+量子萤光+紫夜极光
+    weather: [0, 0, 0.15, 0, 0.3, 0, 0, 0],   // 晶尘雪（白粒读作晶尘）+洞雾
+    atmo: { color: '#a86aff', size: 0.4, opacity: 0.55, vy: 1.4, vx: 1.6 } },          // 紫光尘上浮
 ];
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
@@ -721,6 +730,13 @@ function poseCrystal(s, r, v, e, sc) {                 // 贴地发光晶体簇
   const k = 0.5 + r * 2.2; sc.set(k * 0.7, k * (1.5 + r * 2), k * 0.7);
   return v;
 }
+function poseHiveCrystal(s, r, v, e, sc) {             // 悬空倒垂晶帘（量子晶洞签名）：细长晶柱悬浮半空不落地=量子悬浮感+洞帘读感（与晶簇荒原贴地簇差异化）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (12 + r * 66), v);
+  v.y = groundY(s) + 26 + r * 72;
+  e.set(r * 0.3 - 0.15, r * 6.28, r * 0.3 - 0.15);
+  const k = 0.6 + r * 1.6; sc.set(k * 0.55, k * (3.2 + r * 3), k * 0.55);   // y 向 3.2-6.2 倍拉长=垂帘条
+  return v;
+}
 function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=geometry 原点）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (18 + r * 110), v);
   v.y = groundY(s);
@@ -801,6 +817,8 @@ function makeProps() {
   mk(64, 38, new THREE.BoxGeometry(9, 42, 9), towerMat, poseTower, 202, 'tower').mesh.castShadow = true;              // 倒悬楼（亮窗点阵）
   const cf = mk(96, 20, new THREE.OctahedronGeometry(3.2, 0), crystalMat, poseCrystal, 303, 'crystal');                 // 晶体
   cf.isCrystal = true; cf.mesh.castShadow = true;
+  const hv = mk(56, 30, new THREE.OctahedronGeometry(3.2, 0), crystalMat, poseHiveCrystal, 909, 'hive');                // 悬空倒垂晶帘（量子晶洞签名：复用晶体几何/材质/isCrystal 染色，零新资源）
+  hv.isCrystal = true; hv.mesh.castShadow = true;
   const tf = mk(56, 34, treeGeo, rockMat, poseTree, 404, 'tree');                                                    // 巨树（三层锥）
   tf.isTree = true; tf.mesh.castShadow = true;
   mk(26, 92, new THREE.TorusGeometry(24, 1.6, 6, 28), glowMat, poseArch, 505, 'arch').mesh.castShadow = true;        // 巨拱
@@ -1543,7 +1561,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
