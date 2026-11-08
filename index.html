@@ -761,7 +761,7 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
   g.add(rim);
   const sunM = new THREE.MeshBasicMaterial({ color: '#ffd25e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 残阳日核嵌拱心（薄盘发光体 depthTest:false 防 hill 深度剔除）
   const sun = new THREE.Mesh(new THREE.CircleGeometry(104, 40), sunM);
-  sun.position.set(0, 10, 22);
+  sun.position.set(0, 10, -60);   // 球心退到拱平面后 156m：z=22 时球横跨拱环且前突遮挡下弧=「残阳滚到拱门前」（实测）；负 z=嵌在拱门深处「落日穿门」
   g.add(sun);
   const haloTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -774,7 +774,7 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
     return new THREE.CanvasTexture(c);
   })();
   const haloM = new THREE.SpriteMaterial({ map: haloTex, color: '#ffb35e', transparent: true, opacity: 0, fog: false, depthWrite: false });
-  const halo = new THREE.Sprite(haloM); halo.scale.set(380, 380, 1); halo.position.set(0, 10, 6);   // 380：晕圈收在拱跨内，避免淹没拱体读成圆环
+  const halo = new THREE.Sprite(haloM); halo.scale.set(380, 380, 1); halo.position.set(0, 10, -58);   // 380：晕圈收在拱跨内，避免淹没拱体读成圆环；z 与 sun 同步退到拱平面后（halo 留在拱前+球在拱后=晕球分离穿帮）
   g.add(halo);
   g.userData.mats = [[archMat, 0.9], [rimM, 0.7], [sunM, 1], [haloM, 0.55]];
   g.userData.scale0 = 2.6;   // 拱跨 692×2.6≈1800px@3200→屏 ~560px：跨天巨拱体量
@@ -1503,10 +1503,18 @@ class PropField {
         : this.isMonolith ? ((ba.monolithBoost || 0) * (1 - bio.t) + (bb.monolithBoost || 0) * bio.t) : 0;
       if (bw > 0) {
         if (this.isIsland) {   // 悬浮山脉：宽扁岩石轮廓（山不是塔）+高悬半空——潘多拉段独有
+          const preX = this._sc.x;
           this._sc.x *= 1 + bw * 2.2; this._sc.z *= 1 + bw * 1.6; this._sc.y *= 1 + bw * 0.6;
           this._v.y += bw * 55;
+          const lx = laneX(this.s[i]);   // 岛缘随宽向放大外推（底锥半径 3.2，增量=3.2*preX*2.2bw）：岛体不再悬到路面上空（潘多拉悬浮山压路实锤）
+          this._v.x += Math.sign(this._v.x - lx) * 3.2 * preX * bw * 2.2;
         }
-        else if (this.isTree) this._sc.multiplyScalar(1 + bw * 0.7);                          // 家园树：圣树尺度
+        else if (this.isTree) {
+          const gr = 1 + bw * 0.7, preX = this._sc.x;
+          this._sc.multiplyScalar(gr);                                                                          // 家园树：圣树尺度
+          const lx = laneX(this.s[i]);   // 树冠随放大外推（底锥半径 7.5，增量=7.5*preX*(gr-1)）：boost 后冠径 35.7m 不再横跨路面（潘多拉冠压路实锤）
+          this._v.x += Math.sign(this._v.x - lx) * 7.5 * preX * (gr - 1);
+        }
         else if (this.isCrystal) { this._sc.y *= 1 + bw * 1.1; this._sc.x *= 1 + bw * 0.4; this._sc.z *= 1 + bw * 0.4; }   // 冰晶巨塔：拉高拉尖=冰原纪念碑
         else { this._sc.y *= 1 + bw * 0.5; this._sc.x *= 1 + bw * 0.3; this._sc.z *= 1 + bw * 0.3; }   // 通天塔：拉高加宽
       }
@@ -1540,7 +1548,7 @@ function poseIsland(s, r, v, e, sc) {                  // 浮空倒锥巨岛（�
   return v;
 }
 function poseTower(s, r, v, e, sc) {                   // 倒悬摩天楼（从天垂下，笔直细高；外缘避开巨拱扫描半径）
-  sidePoint(s, (r < 0.5 ? -1 : 1) * (44 + r * 140), v);
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (72 + r * 140), v);   // ≥72m：楼半宽极限 10.8m（Box 9×sc.x 2.4），44 时广角透视下贴路缘压迫=「白柱插路中央」（浮岛之海实锤）；内缘 61m 起步
   v.y = laneY(s) + 120 + ihash(s | 0, 81) * 130;
   e.set(0, 0, r * 0.16 - 0.08);
   sc.set(0.8 + r * 1.6, 2 + r * 3, 0.8 + r * 1.6);
@@ -1623,6 +1631,7 @@ function makeProps() {
   const towerTex = new THREE.CanvasTexture(tc);
   towerTex.colorSpace = THREE.SRGBColorSpace;
   const towerMat = std({ emissive: '#ffffff', emissiveIntensity: 0.8, emissiveMap: towerTex, roughness: 0.7 });
+  window.__towerMat = towerMat;   // 亮窗每帧按 lightNow.dark 调制（恒 0.8=白昼亮灯假感）
   // emissive 用 instanceColor 乘不上 → 晶体类单独用 emissive 白 + instanceColor 控制色相
   const crystalMat = std({ emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.3 });
   const glowMat = std({ emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.6 });
@@ -2747,6 +2756,7 @@ function animate() {
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
+  __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
   giantGroup.userData.giantHalo.material.color.copy(biomeNow.sun);       // 光环+柔核同语言：白天=暖金光环、夜里=冷月光（色温不换=夜空烛光烙印）
   giantGroup.userData.giantCoreGlow.material.color.copy(biomeNow.sun);
