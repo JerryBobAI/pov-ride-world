@@ -274,6 +274,33 @@ const BIOMES = [
     events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4, tornado: 0, fissure: 1.2 },   // 量子环隧道主打+量子萤光+紫夜极光+地脉裂隙（裂隙色跟 glow=晶洞紫）
     weather: [0, 0, 0.15, 0, 0.3, 0, 0, 0],   // 晶尘雪（白粒读作晶尘）+洞雾
     atmo: { color: '#a86aff', size: 0.4, opacity: 0.55, vy: 1.4, vx: 1.6 } },          // 紫光尘上浮
+  { name: '云上高桥', top: '#5cb0e0', bot: '#ffd890', fog: '#e0c890', hemiSky: '#fff2d8', hemiGnd: '#e8ecd8',
+    sun: '#fff6e0', glow: '#ffc878', rock: '#8aa0b0', ground: '#e4ecf2',
+    bright: 1, giant: 'skyCity',   // 签名：晨光锁定（亮系缺口）+悬空城邦剪影远挂云上（GIANT_BUILDERS 注册表）
+    blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0,
+    road: { x1: [0.0005, 100], x2: [0.0025, 20], y1: [0.008, 30], y2: [0.014, 3] },    // 全场最大长坡=高架爬升感+开阔缓直（云上俯瞰）
+    props: { island: 0.5, tower: 0.15, crystal: 0, tree: 0, arch: 0.4, pillar: 0, hill: 0, monolith: 0, hive: 0 },   // 浮空山远景+桥拱；hill 禁用（锯齿山尖是地上意象，云上世界山=雾海承担，首验实锤抢戏）
+    events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3 },   // 迁徙群掠云海+云中游鲸
+    weather: [0.5, 0.15, 0, 0, 0.3, 0.05, 0, 0],   // 晴/晨雾
+    atmo: { color: '#ffe8b8', size: 0.5, opacity: 0.4, vy: 1.5, vx: 1.2 } },           // 金白光尘缓升
+  { name: '机械齿轮巨构', top: '#1a2430', bot: '#3a4a48', fog: '#2a3634', hemiSky: '#8aa890', hemiGnd: '#1a221e',
+    sun: '#ffd890', glow: '#ffb860', rock: '#4a5548', ground: '#1e2622',
+    stripes: 1, giant: 'gearRing',   // 签名：黑金条纹机械天穹（skyPattern 第二层）+巨型运转齿轮环（GIANT_BUILDERS 注册表）
+    blurMul: 1.1, fogFar: 620, expo: 0.98, roadW: 4.8,
+    road: { x1: [0.0012, 150], x2: [0.006, 36], y1: [0.005, 18], y2: [0.018, 2.4] },   // 机械节奏短促弯（与熔岩窄谷区分：弯更密更碎）
+    props: { island: 0, tower: 0.3, crystal: 0, tree: 0, arch: 0.6, pillar: 0.9, hill: 0.4, monolith: 0.5, hive: 0 },   // 轴柱林主导+锅炉塔+管廊拱（铜锈岩色=工业质感）
+    events: { eruption: 0.5, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0, ring: 0.05, tunnel: 0.2, tornado: 0.3, fissure: 0.8 },   // 蒸汽地脉裂隙主导（裂隙色跟 glow=金铜）+蒸汽喷发+排风卷流
+    weather: [0.15, 0, 0, 0.35, 0.4, 0, 0, 0.1],   // 蒸汽雾主打+煤渣火星
+    atmo: { color: '#c8d8d0', size: 0.6, opacity: 0.5, vy: 2.6, vx: 0.8 } },           // 蒸汽上浮
+  { name: '翡翠发光生物湾', top: '#2e8860', bot: '#8ad0a0', fog: '#58a880', hemiSky: '#b8e8cc', hemiGnd: '#0e3022',
+    sun: '#f0ffe0', glow: '#3affa0', rock: '#2a6a50', ground: '#14402e',
+    giant: 'whaleAlive',   // 签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
+    blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
+    road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
+    props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）
+    events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0 },   // 发光浮游主导+游鲸呼应巨物
+    weather: [0.35, 0.15, 0, 0, 0.2, 0.3, 0, 0],   // 晴/花瓣（荧光絮）/雾
+    atmo: { color: '#6affc0', size: 0.48, opacity: 0.6, vy: 1.8, vx: 0.6 } },          // 荧光孢子上升
 ];
 // 事件率性格覆盖（默认 0.35，eventRoll 的 evRate ?? 0.35 兜底）：史诗场景加密、安静场景留白——事件密度本身是场景性格的一部分
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
@@ -403,14 +430,145 @@ function buildTwinSun() {   // 双日（双日荒漠签名）：主日暖白金+
   g.userData.spin = 0.004;   // 整组绕视线轴慢进动=双日连线缓缓互绕（天象感）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase };
+function buildSkyCity() {   // 悬空城邦（云上高桥签名）：中央主塔+错落楼群+塔尖锥顶+倒锥浮空基座，晨光雾霭里的远城剪影
+  const g = new THREE.Group();
+  const cityMat = new THREE.MeshBasicMaterial({ color: '#98b0cc', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 亮灰蓝剪影：比天色深一档才可读（'#c2d0e6' 贴亮天=隐形，首验实锤），又足够浅=空气透视远城感
+  const base = new THREE.Mesh(new THREE.ConeGeometry(190, 130, 7), cityMat);
+  base.rotation.x = Math.PI; base.position.y = -170;   // 倒锥朝下=浮空岛根
+  g.add(base);
+  const towers = [   // [x, z, 宽, 高]：中央主塔最高，错落楼群+各自锥形塔尖=城邦天际线
+    [0, 0, 46, 300], [-95, -20, 30, 190], [90, -10, 36, 230],
+    [-42, 14, 26, 150], [150, 4, 22, 120], [-168, -8, 20, 105], [58, 20, 18, 96],
+  ];
+  for (const [tx, tz, w, h] of towers) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.8), cityMat);
+    t.position.set(tx, -80 + h / 2, tz);
+    g.add(t);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(w * 0.35, h * 0.32, 5), cityMat);
+    spire.position.set(tx, -80 + h + h * 0.16, tz);
+    g.add(spire);
+  }
+  const glowTex = (() => {   // 晨雾柔晕衬底：城脚光雾把剪影托离天空（纯剪影贴亮天=纸片感）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.4)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#ffe8c0', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1400, 900, 1); glow.position.set(0, -200, -1);
+  g.add(glow);
+  g.userData.mats = [[cityMat, 0.85], [glowM, 0.35]];   // 剪影主体略暗+晨雾光弱衬
+  g.userData.scale0 = 3.0;   // 楼群跨度 ~340×3.0≈1000px@2900：远城大而不压 HUD（2.6 首验偏小难读）
+  g.userData.anchor = { side: 560, dist: 2900, height: 560 };   // 右前半空：城邦完整入画（1080 顶部被裁只剩倒锥基座=「垂挂水晶」观感，首验实锤）
+  g.userData.spin = 0.001;   // 极缓进动：浮空城的悠然漂移
+  return g;
+}
+function buildGearRing() {   // 巨型运转齿轮（机械齿轮巨构签名）：大轮（环+轮毂+6 辐条+24 齿）+右下啮合小轮，金铜色缓转=机械内壁的心脏
+  const g = new THREE.Group();
+  const gearMat = new THREE.MeshBasicMaterial({ color: '#d8a860', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+  const gear2Mat = new THREE.MeshBasicMaterial({ color: '#b89058', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+  const rim = new THREE.Mesh(new THREE.RingGeometry(120, 138, 64), gearMat);
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(26, 32), gearMat);
+  g.add(rim, hub);
+  for (let i = 0; i < 6; i++) {   // 辐条：转动时最直观的运转信号
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(110, 9, 1), gearMat);
+    sp.rotation.z = i * Math.PI / 3;
+    g.add(sp);
+  }
+  for (let i = 0; i < 24; i++) {   // 齿块绕环：齿轮身份的最低保障件
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(13, 20, 1), gearMat);
+    const a = i / 24 * Math.PI * 2;
+    tooth.position.set(Math.cos(a) * 132, Math.sin(a) * 132, 0);
+    tooth.rotation.z = a + Math.PI / 2;
+    g.add(tooth);
+  }
+  const rim2 = new THREE.Mesh(new THREE.RingGeometry(42, 54, 40), gear2Mat);   // 啮合小轮：外切于大轮右下（静态陪衬，主运转感由大轮自转承担）
+  rim2.position.set(178, -96, -0.5);
+  g.add(rim2);
+  for (let i = 0; i < 10; i++) {
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(7, 12, 1), gear2Mat);
+    const a = i / 10 * Math.PI * 2;
+    tooth.position.set(178 + Math.cos(a) * 52, -96 + Math.sin(a) * 52, -0.5);
+    tooth.rotation.z = a + Math.PI / 2;
+    g.add(tooth);
+  }
+  g.userData.mats = [[gearMat, 1], [gear2Mat, 0.8]];
+  g.userData.scale0 = 4.2;   // 大轮直径 284×4.2≈1200 单位：巨物心脏（3.2 首验仅 200px，机械世界的运转核心该占画面 1/4）
+  g.userData.anchor = { side: -700, dist: 2600, height: 760 };   // 左前高空：与金环隧道事件带拉开横纵距离
+  g.userData.spin = 0.18;   // 缓转一圈约 35s：辐条+齿块转动=机械运转感（静止齿轮=雕塑，转动才是机械）
+  return g;
+}
+function buildWhaleAlive() {   // 活体发光鲸（翡翠发光生物湾签名）：流线躯体+尾鳍胸鳍背鳍+身侧荧光斑+青绿辉光——深海之渊死寂骨架的白昼生机对照版
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshBasicMaterial({ color: '#5ad8ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 荧光蓝躯体：绿湾的补色方向（首版 '#4ae8b0' 青绿贴绿雾=同族糊掉，骨架版成立条件是异色强对比）
+  const bellyMat = new THREE.MeshBasicMaterial({ color: '#f0ffff', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(42, 24, 16), bodyMat);
+  body.scale.set(3.6, 1.25, 1.4);   // 拉长流线鲸身（x 头尾向）
+  body.rotation.z = 0.06;           // 微俯冲姿态=巡游动感
+  g.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(34, 20, 14), bellyMat);
+  belly.scale.set(3.1, 0.9, 1.15); belly.position.set(6, -16, 0); belly.rotation.z = 0.06;   // 亮腹：贴身下侧读作受光腹白
+  g.add(belly);
+  const finGeo = new THREE.ConeGeometry(1, 1, 4);
+  const mkFin = (w, l, x, y, z, rz, ry) => {   // 鳍：扁三角（cone 压扁），参数=宽/长/位置/俯仰/偏航
+    const f = new THREE.Mesh(finGeo, bodyMat);
+    f.scale.set(w, l, 0.18);
+    f.position.set(x, y, z); f.rotation.z = rz; f.rotation.y = ry;
+    return f;
+  };
+  const tail = mkFin(72, 58, 172, -6, 0, Math.PI / 2 - 0.12, 0);   // 尾鳍水平大三角（尾端上翘 0.12=下潜姿态）
+  tail.scale.z = 30;   // 尾鳍水平铺开（z 拉宽=鲸尾剪影）
+  const fl = mkFin(44, 36, 42, -30, 58, -0.7, 0.5);   // 左胸鳍斜下伸
+  const fr = mkFin(44, 36, 42, -30, -58, -0.7, -0.5); // 右胸鳍
+  const dors = mkFin(32, 44, -22, 52, 0, 0.45, 0);    // 背鳍三角
+  g.add(tail, fl, fr, dors);
+  const spotTex = (() => {   // 荧光斑柔点
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const spotMats = [];
+  const spots = [[-90, 20, 52], [-30, 34, 50], [30, 26, 50], [-60, 24, -52], [0, 30, -50], [60, 18, -48]];   // 身侧荧光斑列（生物荧光纹路）
+  for (const [sx, sy, sz] of spots) {
+    const sm = new THREE.SpriteMaterial({ map: spotTex, color: '#a0e8ff', transparent: true, opacity: 0, fog: false, depthWrite: false });
+    const sp = new THREE.Sprite(sm); sp.scale.set(34, 34, 1); sp.position.set(sx, sy, sz);
+    g.add(sp); spotMats.push(sm);
+  }
+  const glowTex = (() => {   // 整体青绿辉光衬底：活体生物光的氛围（骨架版的幽光换暖绿）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.45)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#40c8ff', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1250, 520, 1); glow.position.set(0, -20, -1);
+  g.add(glow);
+  g.userData.mats = [[bodyMat, 0.9], [bellyMat, 0.75], [glowM, 0.4], ...spotMats.map(m => [m, 0.85])];   // 躯体+亮腹+辉光+荧光斑
+  g.userData.scale0 = 3.2;   // 鲸身长 ~300×3.2≈960px@3146：横越半空的巡游巨影
+  g.userData.anchor = { side: -420, dist: 2200, height: 640 };   // 左前半空巡游更近更低=活的亲近感+鲸形可读（2700/720 首验读作鱼形盘）
+  g.userData.spin = 0.003;   // 极缓进动=巡游转向的悠然
+  return g;
+}
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
 function biomeShell() {   // 输出对象模板：颜色组 + 数值组（atmo/模糊/雾距）
   return { a: 0, b: 0, t: 0, name: '', top: new THREE.Color(), bot: new THREE.Color(), fog: new THREE.Color(),
     hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), glow: new THREE.Color(),
-    rock: new THREE.Color(), ground: new THREE.Color(), blurMul: 1, fogFar: 780, expo: 1.1, spiral: 0, aurora: 0,
+    rock: new THREE.Color(), ground: new THREE.Color(), blurMul: 1, fogFar: 780, expo: 1.1, spiral: 0, aurora: 0, stripes: 0,
     giantW: Object.fromEntries(GIANT_KEYS.map(k => [k, 0])),   // 签名巨物权重（键集=注册表；加巨物零改动）
     atmo: { color: new THREE.Color(), size: 0, opacity: 0, vy: 0, vx: 0 } };
 }
@@ -437,6 +595,7 @@ function biomeAt(s, out = biomeOut) {
   out.fogFar = BIOMES[a].fogFar * (1 - t) + BIOMES[b].fogFar * t;
   out.expo = BIOMES[a].expo * (1 - t) + BIOMES[b].expo * t;
   out.spiral = (BIOMES[a].spiral || 0) * (1 - t) + (BIOMES[b].spiral || 0) * t;   // skyPattern 强度随场景过渡淡入淡出
+  out.stripes = (BIOMES[a].stripes || 0) * (1 - t) + (BIOMES[b].stripes || 0) * t;
   out.aurora = (BIOMES[a].aurora || 0) * (1 - t) + (BIOMES[b].aurora || 0) * t;
   for (const k of GIANT_KEYS) out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
   const aa = BIOMES[a].atmo, bb = BIOMES[b].atmo, oa = out.atmo;
@@ -490,6 +649,8 @@ const starStr = uniform(0);
 const spiralStr = uniform(0);            // skyPattern 旋钮：螺旋天穹旋臂强度（0=关闭，biome 插值驱动）
 const spiralCol = uniform(new THREE.Color('#dff3ff'));   // 旋臂云色（亮云白，蓝绿天穹通用）
 const auroraStr = uniform(0);            // skyPattern 旋钮：常驻极光带强度（极光冰原=1）
+const stripesStr = uniform(0);           // skyPattern 旋钮：黑金条纹带强度（机械齿轮巨构=1，spiral 之外第二种天穹签名）
+const stripesCol = uniform(new THREE.Color('#e8b868'));   // 纹带金（机械黄铜拉丝）
 const skyTime = uniform(0);              // 天空自转时间（涡旋缓慢卷动=朝涡心无尽深入感）
 const hash3 = Fn(([p]) => {
   const q = p.mul(0.3183099).add(0.1).fract().mul(17.0).toVar();
@@ -522,6 +683,12 @@ skyMat.colorNode = Fn(() => {
   const band = exp(hBand.abs().mul(-11.0)).mul(rib);   // 对称衰减 11：带更厚（地平线侧不爆表）
   const aCol = mix(vec3(0.29, 1.0, 0.78), vec3(0.54, 0.35, 1.0), d.y.mul(1.6).clamp(0.0, 1.0));   // 青绿→紫随高度渐变
   col.assign(mix(col, aCol, band.mul(auroraStr).mul(0.8)));
+  // skyPattern 黑金条纹带层：水平纹带×方位低频起伏×缓慢漂移——机械巨构内壁的黄铜拉丝天穹（stripesStr 驱动，0=关闭）
+  const stAz = tslAtan2(d.x, d.z).add(skyTime.mul(0.015));
+  const stBand = sin(d.y.mul(46.0).add(sin(stAz.mul(2.0)).mul(0.6)).add(sin(stAz.mul(5.0).add(skyTime.mul(0.03))).mul(0.22)));   // ~7 条水平带：方位低频起伏=木星纹弧度，缓移微扰=拉丝活感
+  const stLine = pow(stBand.mul(0.5).add(0.5), 3.0);   // pow3 硬化=锐利纹带（灰度过缓=糊雾）
+  const stFade = smoothstep(0.03, 0.16, d.y).mul(smoothstep(0.85, 0.4, d.y));   // 中空高度带：地平线以上+天顶以下=内壁环带包裹感
+  col.assign(mix(col, stripesCol, stLine.mul(stFade).mul(stripesStr).mul(0.45)));
   const star = step(0.9982, hash3(d.mul(620.0).floor())).mul(starStr).mul(smoothstep(0.06, 0.3, d.y));
   col.addAssign(star.mul(0.85));                       // 夜世界天空的程序化星点（亮度驱动，白昼自动归零）
   return col;
@@ -1137,7 +1304,7 @@ function lightIndexAt(s) {   // sin-hash：权重 默认 46 / 晨昏 18 / 月夜
   if (h >= 0.46 && h < 0.64) i = 1; else if (h >= 0.64 && h < 0.76) i = 2; else if (h >= 0.76 && h < 0.92) i = 3; else if (h >= 0.92 && h < 0.96) i = 4; else if (h >= 0.96) i = 5;
   const _rbL = roadBlend(s, _rbLight);   // 亲和按过渡主导侧选场景：bright→night 交接时光照换挡与色彩过渡同拍（曾按段索引硬切=色已开混光才换挡，闪切次因）
   const bioL = BIOMES[_rbL.t < 0.5 ? _rbL.a : _rbL.b];
-  if (bioL && bioL.bright && (i === 2 || i === 4 || i === 5)) i = 0;   // 明亮基调场景亲和：月夜/血月/日蚀退回
+  if (bioL && bioL.bright && (i === 2 || i === 3 || i === 4 || i === 5)) i = 0;   // 明亮基调场景亲和：月夜/阴天/血月/日蚀退回（阴天灰化对晨光金天同样是身份破坏——云上高桥首验实锤）
   if (bioL && bioL.night && (i === 0 || i === 1 || i === 3)) i = 2;   // 极夜场景亲和：默认/晨昏/阴天退到月夜（极光/星环需暗天空才显色）默认（晨昏/阴天温和保留，金橙晨昏配亮场景也成立）
   return i;
 }
@@ -1693,7 +1860,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500, 9800, 4200, 10800];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -1848,6 +2015,7 @@ function animate() {
   starStr.value = clamp((0.62 - topLum) / 0.3, 0, 1);   // 天顶越暗星越多，白昼自动归零
   spiralStr.value = biomeNow.spiral;                    // skyPattern 螺旋层随场景过渡淡入淡出
   auroraStr.value = biomeNow.aurora;                    // skyPattern 常驻极光带随场景过渡淡入淡出
+  stripesStr.value = biomeNow.stripes;                  // skyPattern 黑金条纹带随场景过渡淡入淡出
   skyTime.value = state.time;
   let giantSum = 0;   // 签名巨物总权重（≤1）：常驻光环天象按它连续让位——halo 与 ringPlanet 观感重复、交接窗里 halo+twinSun「三圆挤一屏」（2026-11-08 用户截图裁决）
   for (const k of GIANT_KEYS) giantSum += biomeNow.giantW[k];
