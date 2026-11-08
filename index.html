@@ -49,7 +49,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { Fn, Loop, abs, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, step, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { Fn, Loop, abs, cos, min, mod, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -153,6 +153,7 @@ const BIOMES = [
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
+    hex: 1,   // 签名：玻璃穹顶缝线天穹（skyPattern hex 层）——「穹谷」=整谷罩在巨玻璃穹下
     blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
     giant: 'worldTree',   // 签名：世界树（GIANT_BUILDERS 注册表）——整座谷的母树
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
@@ -181,6 +182,7 @@ const BIOMES = [
   { name: '深海之渊', top: '#020814', bot: '#0a2a4a', fog: '#0d2036', hemiSky: '#3a7ab8', hemiGnd: '#061018',
     sun: '#9fd0f0', glow: '#3ac8ff', rock: '#16283e', ground: '#0a1826',
     night: 1, giant: 'whaleSkeleton',   // 签名：极夜锁定（暗夜蓝是身份——阴天灰化违和）+漂浮巨鲸骨架横越幽光水域（GIANT_BUILDERS 注册表）
+    caustic: 1,   // 签名：水下焦散光网天穹（skyPattern caustic 层）——幽光水面透下来的光
     blurMul: 1.0, fogFar: 520, expo: 0.72, roadW: 4.0,
     road: { x1: [0.0009, 200], x2: [0.004, 32], y1: [0.003, 30], y2: [0.012, 5] },    // 滑翔缓弯+深坡
     props: { island: 0, tower: 0.35, crystal: 0.55, arch: 0.55, pillar: 0.35, tree: 0, hill: 1, monolith: 0, hive: 0 }, // 沉没柱阵+发光晶簇+沉没拱门
@@ -241,6 +243,7 @@ const BIOMES = [
   { name: '星环虚空', top: '#060a18', bot: '#1a2a4e', fog: '#101c36', hemiSky: '#24365a', hemiGnd: '#0a1224',
     sun: '#cfe4ff', glow: '#6ea8ff', rock: '#1c2c48', ground: '#0d1830',
     night: 1, giant: 'ringPlanet',   // 签名：极夜锁定+环带行星巨物（GIANT_BUILDERS 注册表，权重淡入）；深空唯一档
+    nebula: 1,   // 签名：深空星云天穹（skyPattern nebula 层）——蓝白/紫青双团弥散星云
     blurMul: 0.92, fogFar: 1000, expo: 1.05, roadW: 5.2,
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
     props: { island: 0, tower: 0, crystal: 0.3, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.15, hive: 0 },   // monolith 低密：巨塔密了会把星环挡成脏斑（0.4 实测全遮）
@@ -1130,6 +1133,9 @@ function biomeAt(s, out = biomeOut) {
   out.spiral = (BIOMES[a].spiral || 0) * (1 - t) + (BIOMES[b].spiral || 0) * t;   // skyPattern 强度随场景过渡淡入淡出
   out.stripes = (BIOMES[a].stripes || 0) * (1 - t) + (BIOMES[b].stripes || 0) * t;
   out.aurora = (BIOMES[a].aurora || 0) * (1 - t) + (BIOMES[b].aurora || 0) * t;
+  out.nebula = (BIOMES[a].nebula || 0) * (1 - t) + (BIOMES[b].nebula || 0) * t;   // 星云/焦散/玻璃穹顶三层同口径
+  out.caustic = (BIOMES[a].caustic || 0) * (1 - t) + (BIOMES[b].caustic || 0) * t;
+  out.hex = (BIOMES[a].hex || 0) * (1 - t) + (BIOMES[b].hex || 0) * t;
   for (const k of GIANT_KEYS) out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
   const aa = BIOMES[a].atmo, bb = BIOMES[b].atmo, oa = out.atmo;
   oa.color.set(aa.color).lerp(_tmpB.set(bb.color), t);
@@ -1184,6 +1190,9 @@ const spiralCol = uniform(new THREE.Color('#dff3ff'));   // 旋臂云色（亮�
 const auroraStr = uniform(0);            // skyPattern 旋钮：常驻极光带强度（极光冰原=1）
 const stripesStr = uniform(0);           // skyPattern 旋钮：黑金条纹带强度（机械齿轮巨构=1，spiral 之外第二种天穹签名）
 const stripesCol = uniform(new THREE.Color('#e8b868'));   // 纹带金（机械黄铜拉丝）
+const nebulaStr = uniform(0);            // skyPattern 旋钮：深空星云强度（星环虚空=1）
+const causticStr = uniform(0);           // skyPattern 旋钮：水下焦散光网强度（深海之渊=1）
+const hexStr = uniform(0);               // skyPattern 旋钮：玻璃穹顶缝线强度（巨树穹谷=1）
 const skyTime = uniform(0);              // 天空自转时间（涡旋缓慢卷动=朝涡心无尽深入感）
 const hash3 = Fn(([p]) => {
   const q = p.mul(0.3183099).add(0.1).fract().mul(17.0).toVar();
@@ -1226,6 +1235,36 @@ skyMat.colorNode = Fn(() => {
   const stLine = pow(stBand.mul(0.5).add(0.5), 3.0);   // pow3 硬化=锐利纹带（灰度过缓=糊雾）
   const stFade = smoothstep(0.03, 0.16, d.y).mul(smoothstep(0.85, 0.4, d.y));   // 中空高度带：地平线以上+天顶以下=内壁环带包裹感
   col.assign(mix(col, stripesCol, stLine.mul(stFade).mul(stripesStr).mul(0.45)));
+  // skyPattern 星云层：两团弥散深空雾斑（dot 团心圆斑×hash 咬边×整转缓漂）——星环虚空的深空星云（nebulaStr 驱动，0=关闭）
+  const cT = cos(skyTime.mul(0.006)); const sT = sin(skyTime.mul(0.006));
+  const dr = vec3(d.x.mul(cT).sub(d.z.mul(sT)), d.y, d.x.mul(sT).add(d.z.mul(cT)));   // 星云整体缓转（每像素三角开销可忽略）
+  const grN = hash3(vec3(th.mul(36.0).floor(), rr.mul(60.0).floor(), 7.0)).mul(0.24).sub(0.12);   // 细格絮状扰动（首验大格 ±0.08 叠窄 smoothstep=棋盘块翻车，改乘性细絮）
+  const nbA = tslClamp(dr.dot(vec3(0.42, 0.55, 0.72).normalize()), -1.0, 1.0);   // 团 A 轴：右前上仰
+  const nbB = tslClamp(dr.dot(vec3(-0.58, 0.34, 0.74).normalize()), -1.0, 1.0);  // 团 B 轴：左前上仰
+  const pA = exp(nbA.sub(1.0).mul(30.0)).mul(grN.mul(1.4).add(1.0)).mul(smoothstep(0.04, 0.22, d.y));   // 高斯衰减主体：无锯齿渐变雾团（地平线雾带内不显）
+  const pB = exp(nbB.sub(1.0).mul(34.0)).mul(grN.mul(1.4).add(1.0)).mul(smoothstep(0.04, 0.22, d.y));
+  col.assign(mix(col, vec3(0.43, 0.66, 1.0), pA.mul(nebulaStr).mul(0.5)));   // 团 A 蓝白（跟 12 glow 同族）
+  col.assign(mix(col, vec3(0.48, 0.42, 1.0), pB.mul(nebulaStr).mul(0.45)));  // 团 B 紫青：双色星云层次
+  // skyPattern 水下焦散层：双组反向漂移干涉波×阈值锐化=焦散亮网——深海之渊的水面透光（causticStr 驱动，0=关闭）
+  const cu = d.x.div(tslClamp(d.y.add(0.42), 0.30, 2.2)).mul(4.2);   // 穹面投影（除数下限防 Inf→NaN，亮区已被高度带裁掉）
+  const cv = d.z.div(tslClamp(d.y.add(0.42), 0.30, 2.2)).mul(4.2);
+  const w1 = sin(cu.mul(5.2).add(skyTime.mul(0.9))).mul(sin(cv.mul(4.6).sub(skyTime.mul(0.7))));   // 波频 v2 提升近一倍：网眼 ~15°（30° 网眼读作光斑团不读焦散）
+  const w2 = sin(cu.mul(4.1).add(cv.mul(3.4)).sub(skyTime.mul(0.5))).mul(sin(cu.sub(cv.mul(2.4)).add(skyTime.mul(0.8))));
+  const wAbs = w1.add(w2).mul(0.5).abs();
+  const ca = pow(tslClamp(wAbs.mul(1.9).sub(0.42), 0.0, 1.0), 2.8);   // 阈值+pow 锐化=网线亮脊（首验 0.35/2.4 网纹偏团块，锐度上调；灰度全显=脏雾）
+  const cFade = smoothstep(0.10, 0.34, d.y).mul(smoothstep(0.92, 0.45, d.y));   // 中空高度带：平视上方最强、天顶渐弱（水面透光在头顶感）
+  col.assign(mix(col, vec3(0.23, 0.78, 1.0), ca.mul(cFade).mul(causticStr).mul(0.6)));
+  // skyPattern 玻璃穹顶层：六边形蜂巢缝线×穹面投影×缓移——巨树穹谷「整谷罩在巨玻璃穹下」（hexStr 驱动，0=关闭）
+  const hp = vec2(d.x, d.z).div(tslClamp(d.y.add(0.30), 0.25, 2.0)).mul(2.6).add(vec2(skyTime.mul(0.01), skyTime.mul(0.004)));   // 穹面投影（屏内 ~2.5 格=板件感）
+  const hs = vec2(1.0, 1.7320508);
+  const ha = mod(hp, hs).mul(2.0).sub(hs);
+  const hb = mod(hp.add(hs.mul(0.5)), hs).mul(2.0).sub(hs);
+  const hdist = sqrt(min(ha.dot(ha), hb.dot(hb)));   // 到最近六边形格心距离 0..1（双错位网格紧凑公式，1=格缝顶点）
+  const hline = smoothstep(0.93, 0.985, hdist);   // 缝线细环带
+  const hglow = smoothstep(0.82, 1.0, hdist).mul(0.3);   // 缝线外圈微晕
+  const hexFade = smoothstep(0.05, 0.30, d.y);   // 地平线上渐显（穹顶罩住上半世界）
+  col.assign(mix(col, vec3(0.30, 0.25, 0.16), hline.mul(hexFade).mul(hexStr).mul(0.55)));   // 暗框架缝（首验暖金缝对金黄天低对比融化——反转剪影：亮天+暗框=温室穹顶板件感）
+  col.assign(mix(col, vec3(0.52, 0.45, 0.30), hglow.mul(hexFade).mul(hexStr).mul(0.2)));    // 缝外微影晕
   const star = step(0.9982, hash3(d.mul(620.0).floor())).mul(starStr).mul(smoothstep(0.06, 0.3, d.y));
   col.addAssign(star.mul(0.85));                       // 夜世界天空的程序化星点（亮度驱动，白昼自动归零）
   return col;
@@ -2563,6 +2602,9 @@ function animate() {
   spiralStr.value = biomeNow.spiral;                    // skyPattern 螺旋层随场景过渡淡入淡出
   auroraStr.value = biomeNow.aurora;                    // skyPattern 常驻极光带随场景过渡淡入淡出
   stripesStr.value = biomeNow.stripes;                  // skyPattern 黑金条纹带随场景过渡淡入淡出
+  nebulaStr.value = biomeNow.nebula;                    // skyPattern 深空星云随场景过渡淡入淡出
+  causticStr.value = biomeNow.caustic;                  // skyPattern 水下焦散随场景过渡淡入淡出
+  hexStr.value = biomeNow.hex;                          // skyPattern 玻璃穹顶随场景过渡淡入淡出
   skyTime.value = state.time;
   let giantSum = 0;   // 签名巨物总权重（≤1）：常驻光环天象按它连续让位——halo 与 ringPlanet 观感重复、交接窗里 halo+twinSun「三圆挤一屏」（2026-11-08 用户截图裁决）
   for (const k of GIANT_KEYS) giantSum += biomeNow.giantW[k];
