@@ -43,7 +43,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="dbg"><div id="dbgTitle">DEBUG</div><div id="dbgList"></div></div>
-<div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声 · 数字键跳场景(Shift+数字=10+)</div>
+<div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声 · 两位编号跳场景(如 0→1=01，1→2=12)</div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
 
@@ -242,6 +242,15 @@ const BIOMES = [
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
+  { name: '时之荒漠', top: '#d8b060', bot: '#e8d8a8', fog: '#c8a878', hemiSky: '#ffe8b0', hemiGnd: '#a89058',
+    sun: '#ffd890', glow: '#ffb860', rock: '#b89868', ground: '#d8c090',
+    bright: 1,   // 签名：白天金黄暖阳锁定（明亮基调亲和：月夜/血月/日蚀自动退回默认档）
+    blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2,
+    road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
+    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴），migration 低配点缀
+    weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
+    atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
 ];
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
@@ -249,21 +258,22 @@ const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: 
 function buildRingPlanet() {   // 环带行星（星环虚空签名）
   const g = new THREE.Group();
   const planetMat = new THREE.MeshBasicMaterial({ color: '#9fb8e8', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 亮月灰蓝不透明：深蓝半透盘在夜空=黑洞感（实测），亮盘才读作行星；DoubleSide=盘面 +z 朝向、相机从背面看（骑手朝 +z 骑），FrontSide 会被整面剔除只剩环带
-  const planet = new THREE.Mesh(new THREE.CircleGeometry(130, 48), planetMat);   // 行星剪影盘（远景天体无需真球）
+  const planet = new THREE.Mesh(new THREE.CircleGeometry(100, 48), planetMat);   // 行星剪影盘（远景天体无需真球）
   const litMat = new THREE.MeshBasicMaterial({ color: '#b0c8ee', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
-  const lit = new THREE.Mesh(new THREE.CircleGeometry(86, 48), litMat);   // 受光面：偏移亮盘读作行星昼侧（避免全剪影=黑洞感）
-  lit.position.set(30, 22, 0.5);
+  const lit = new THREE.Mesh(new THREE.CircleGeometry(62, 48), litMat);   // 受光面：偏移亮盘读作行星昼侧（避免全剪影=黑洞感）
+  lit.position.set(20, 15, 0.5);
   const rimMat = new THREE.MeshBasicMaterial({ color: '#8fb4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
-  const rim = new THREE.Mesh(new THREE.RingGeometry(130, 136, 64), rimMat);      // 行星亮缘
+  const rim = new THREE.Mesh(new THREE.RingGeometry(100, 104, 64), rimMat);      // 行星亮缘
   const bandMat = new THREE.MeshBasicMaterial({ color: '#a8c4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
-  const band = new THREE.Mesh(new THREE.RingGeometry(128, 320, 80), bandMat);    // 主环带（内孔 128<盘径 130：孔倾斜投影完全藏盘后=无「月牙缺口」，环从盘缘后方穿出=土星几何）
+  const band = new THREE.Mesh(new THREE.RingGeometry(112, 148, 80), bandMat);    // 主环带：细环（36 宽）+内缘 112>盘径 100——环与盘之间留真实缝隙=土星读感；曾 128-320 超宽环带（192 宽）淡蓝叠灰蓝雾夜整团读成实心大盘、孔又被盘衬住=环感全失（2026-11-08 二分截图裁决）
   band.rotation.x = -0.5;   // 倾角 29°=土星视角（曾 -1.12≈64° 近俯视，压扁过度加剧失配）
   const band2Mat = new THREE.MeshBasicMaterial({ color: '#5a80c8', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
-  const band2 = new THREE.Mesh(new THREE.RingGeometry(332, 352, 80), band2Mat);  // 外细环
+  const band2 = new THREE.Mesh(new THREE.RingGeometry(158, 170, 80), band2Mat);  // 外细环
   band2.rotation.x = -0.5;
   g.add(planet, lit, rim, band, band2);
   g.userData.mats = [[planetMat, 1], [litMat, 0.5], [rimMat, 1], [bandMat, 0.75], [band2Mat, 0.6]];   // [材质, 相对亮度]
-  g.userData.anchor = { side: 1250, dist: 2800, height: 900 };   // 相机系挂点：右侧偏移/前方距离/高度
+  g.userData.scale0 = 3.9;   // 整体视直径：环外径 170×3.9≈240px@3146（细环化后几何变小，scale 补回磅礴感；实例化默认 1.7）
+  g.userData.anchor = { side: 1250, dist: 2800, height: 1000 };   // 相机系挂点：右侧偏移/前方距离/高度（height+100 给环留竖直空间）
   g.userData.spin = 0.008;   // 进动速率
   return g;
 }
@@ -458,7 +468,7 @@ scene.add(giantGroup);
 const GIANTS = {};
 for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
-  g.scale.set(1.7, 1.7, 1.7);   // 远景天体：小而亮才读作「远」（scale 3.0 时盘压 HUD 且超出画幅=贴脸巨物感，实测）
+  g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
   g.visible = false;
   scene.add(g); GIANTS[k] = g;
 }
@@ -1247,11 +1257,11 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
-    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0425, 0.0455, 56),                    // 细银包边：贴镜面外缘的发丝线（0.003 宽；0.008 曾读作白色粗圈=廉价）
+    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.041, 0.0455, 56),                    // 细银包边：贴镜面外缘的发丝线（内缘 0.041<镜面 0.042 重叠式衔接：对接缝在黑灰高对比下=1px 透底，z 序灰圈盖住重叠区=无缝）
       new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
-    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.046, 0.053, 56), gripMat);            // 黑壳包边：与镜面同平面紧贴镜缘（0.014 宽曾读作粗黑圈=廉价眼镜框感，收窄到 0.007≈细壳边）
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), gripMat);           // 黑壳包边：与镜面同平面紧贴镜缘（内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝黑灰高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
     mirBezel.scale.set(1.5, 0.9, 1);
     mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
     mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
@@ -1488,7 +1498,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -1526,9 +1536,10 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
-  else if (e.code.startsWith('Digit')) {   // DEBUG 速切：数字键跳场景 0-9，Shift+数字跳 10-19（跳段中央+全伪随机重抽）
-    const n = (e.shiftKey ? 10 : 0) + +e.code.slice(5);
-    if (n < BIOMES.length) { ride.setS(n * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); }
+  else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
+    const d = +e.code.slice(5);
+    if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
+    else { const n = dbgBuf * 10 + d; dbgBuf = -1; clearTimeout(dbgBufTm); dbgBufEcho(); if (n < BIOMES.length) dbgJump(n); }
   }
   else keys[e.code] = true;
 });
@@ -1936,15 +1947,19 @@ window.ride = {
   _dbg: { scene, sky, skyTop, skyBot, giantGroup, posts, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE },
 };
 
-/* ---------- DEBUG 场景速切面板（右上角时速下方；点击=跳段中央+天气/光照/事件恢复伪随机） ---------- */
-const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg');
+/* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
+const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
+let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
+const dbgJump = n => { ride.setS(n * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? 'DEBUG' : 'DEBUG > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 BIOMES.forEach((b, i) => {
   const item = document.createElement('div');
   item.className = 'dbgItem';
   item.textContent = String(i).padStart(2, '0') + ' ' + b.name;
-  item.onclick = () => { ride.setS(i * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+  item.onclick = () => dbgJump(i);
   dbgList.appendChild(item);
 });
+document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 
 </script>
