@@ -343,10 +343,14 @@ function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）�
     x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   })();
-  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#3a9ac8', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#49b8ea', transparent: true, opacity: 0, fog: false, depthWrite: false });
   const glow = new THREE.Sprite(glowM); glow.scale.set(1300, 480, 1); glow.position.set(0, -40, -1);
   g.add(glow);
-  g.userData.mats = [[boneMat, 0.85], [glowM, 0.3]];   // 骨白主体+弱幽光（深海 expo 0.72 偏暗，相对亮度给足）
+  const soulM = new THREE.SpriteMaterial({ map: glowTex, color: '#8fe0ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 灵魂光点：残魂萤光沿骨架游移（夜档纯灰白几何贴暗底读作「一排挂钩」，幽光+光点=幽灵鲸的神秘感，2026-11-08 用户反馈）
+  [[-130, 14, 26, 64], [15, -26, -18, 52], [150, -36, 14, 70]].forEach(([px, py, pz, s]) => {
+    const soul = new THREE.Sprite(soulM); soul.scale.set(s, s, 1); soul.position.set(px, py, pz); g.add(soul);
+  });
+  g.userData.mats = [[boneMat, 0.85], [glowM, 0.6], [soulM, 0.85]];   // 骨白主体+强幽光+灵魂光点（深海 expo 0.72 偏暗，相对亮度给足）
   g.userData.scale0 = 3.0;   // 组跨 ~560×3.0≈1700px@2900：横越天空的大而不压 HUD
   g.userData.anchor = { side: -450, dist: 2900, height: 900 };   // 仰角 ~17° 画面上部完整可见（height 1150 首轮顶部被裁）
   g.userData.spin = 0.002;   // 极缓进动=骨架在水中缓缓浮旋
@@ -375,11 +379,13 @@ function buildMoonPhase() {   // 巨月（极光冰原签名）：canvas 画凸�
 }
 function buildRingPlanet() {   // 环带行星（星环虚空签名）
   const g = new THREE.Group();
-  const planetMat = new THREE.MeshBasicMaterial({ color: '#9fb8e8', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 亮月灰蓝不透明：深蓝半透盘在夜空=黑洞感（实测），亮盘才读作行星；DoubleSide=盘面 +z 朝向、相机从背面看（骑手朝 +z 骑），FrontSide 会被整面剔除只剩环带
-  const planet = new THREE.Mesh(new THREE.CircleGeometry(100, 48), planetMat);   // 行星剪影盘（远景天体无需真球）
-  const litMat = new THREE.MeshBasicMaterial({ color: '#b0c8ee', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
-  const lit = new THREE.Mesh(new THREE.CircleGeometry(62, 48), litMat);   // 受光面：偏移亮盘读作行星昼侧（避免全剪影=黑洞感）
-  lit.position.set(20, 15, 0.5);
+  const pc = document.createElement('canvas'); pc.width = pc.height = 256;   // 盘面渐变：昼侧亮核+limb darkening 边缘沉暗（flat 灰蓝盘=「剪纸」假感，2026-11-08 用户「不够真实/没光晕」）
+  const px = pc.getContext('2d');
+  const prg = px.createRadialGradient(112, 100, 10, 128, 128, 128);
+  prg.addColorStop(0, '#dceafb'); prg.addColorStop(0.55, '#a8c0e8'); prg.addColorStop(0.85, '#7e95c4'); prg.addColorStop(1, '#5e74a4');
+  px.fillStyle = prg; px.fillRect(0, 0, 256, 256);
+  const planetMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 亮盘不透明：深蓝半透盘在夜空=黑洞感（实测）；DoubleSide=相机从盘背面看，FrontSide 整面剔除只剩环带
+  const planet = new THREE.Mesh(new THREE.CircleGeometry(100, 48), planetMat);   // 行星剪影盘（远景天体无需真球，渐变纹理自带昼侧/暗缘，替代旧 lit 偏移亮盘）
   const rimMat = new THREE.MeshBasicMaterial({ color: '#8fb4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
   const rim = new THREE.Mesh(new THREE.RingGeometry(100, 104, 64), rimMat);      // 行星亮缘
   const bandMat = new THREE.MeshBasicMaterial({ color: '#a8c4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
@@ -388,10 +394,17 @@ function buildRingPlanet() {   // 环带行星（星环虚空签名）
   const band2Mat = new THREE.MeshBasicMaterial({ color: '#5a80c8', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
   const band2 = new THREE.Mesh(new THREE.RingGeometry(158, 170, 80), band2Mat);  // 外细环
   band2.rotation.x = -0.5;
-  g.add(planet, lit, rim, band, band2);
-  g.userData.mats = [[planetMat, 1], [litMat, 0.5], [rimMat, 1], [bandMat, 0.75], [band2Mat, 0.6]];   // [材质, 相对亮度]
-  g.userData.scale0 = 3.9;   // 整体视直径：环外径 170×3.9≈240px@3146（细环化后几何变小，scale 补回磅礴感；实例化默认 1.7）
-  g.userData.anchor = { side: 1250, dist: 2800, height: 1000 };   // 相机系挂点：右侧偏移/前方距离/高度（height+100 给环留竖直空间）
+  const hc = document.createElement('canvas'); hc.width = hc.height = 128;   // 恒星级柔晕：核亮白→羽化蓝（远天体的光晕感核心；硬边几何盘叠夜空=贴纸感）
+  const hx = hc.getContext('2d');
+  const hrg = hx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  hrg.addColorStop(0, 'rgba(235,244,255,0.85)'); hrg.addColorStop(0.35, 'rgba(170,200,245,0.30)'); hrg.addColorStop(1, 'rgba(140,170,230,0)');
+  hx.fillStyle = hrg; hx.fillRect(0, 0, 128, 128);
+  const haloM = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const halo = new THREE.Sprite(haloM); halo.scale.set(760, 760, 1); halo.position.set(0, 0, -2);   // 稍大于盘径×scale，柔晕包裹
+  g.add(planet, rim, band, band2, halo);
+  g.userData.mats = [[planetMat, 1], [rimMat, 1], [bandMat, 0.75], [band2Mat, 0.6], [haloM, 0.55]];   // [材质, 相对亮度]
+  g.userData.scale0 = 3.0;   // 3.9 在竖屏盘占半屏贴脸（2026-11-08 用户「不够远」）——缩+拉远=「远处的巨物」
+  g.userData.anchor = { side: 1250, dist: 4600, height: 1150 };   // dist 4600 视差更远（giant 组跟相机，天球不遮挡）；height 补拉远后的构图
   g.userData.spin = 0.008;   // 进动速率
   return g;
 }
@@ -624,7 +637,7 @@ renderer.shadowMap.enabled = true;                    // 近景投影：所有�
 renderer.shadowMap.type = THREE.PCFShadowMap;         // WebGPU backend 无 PCFSoft，参考站同款 PCF
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffffff, 60, 780);
-const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 4200);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 5200);   // far 5200=巨物 dist 4600+斜距入锥（4200 裁掉 ringPlanet 实锤）；near 0.1→0.5 补深度精度（主场景最近几何=路面 2m+，贴身粒子 <0.5m 本就不可辨）
 camera.position.set(0, 2, 0);
 camera.rotation.order = 'YXZ';
 
@@ -671,11 +684,15 @@ skyMat.colorNode = Fn(() => {
   const th = tslAtan2(d.y.mul(-0.835).add(d.z.mul(0.55)), d.x.mul(-1.0)).add(skyTime.mul(0.03));   // 绕涡心轴方位角（正交基 e1=(-1,0,0) e2=(0,-0.835,0.55)）
   const wob = sin(th.mul(4.0).add(rr.mul(7.0))).mul(0.15).add(sin(th.mul(9.0).sub(rr.mul(11.0))).mul(0.06));   // 小幅双频扰动（大幅=糊团，卷感全靠 th 与 rr 的斜率耦合）
   const armRaw = sin(th.mul(6.0).add(rr.mul(24.0)).add(wob)).mul(0.5).add(0.5);   // 6 臂×卷绕 24rad≈4 圈（S/K=Δθ 最大卷角）
-  const arm = smoothstep(0.3, 0.7, armRaw);     // 平顶硬化：亮带成形（灰度模拟实测 pow 系数=糊团）
+  const grain = hash3(vec3(th.mul(22.0).floor(), rr.mul(42.0).floor(), 3.0)).mul(0.24).sub(0.12);   // 云絮咬边：hash 格子绑 (θ,ρ) 旋臂坐标=絮纹随涡旋同转（平滑 sin 带=「图案」不像云，2026-11-08 用户「缺巨空间感」）
+  const arm = smoothstep(0.3, 0.7, armRaw.add(grain));     // 平顶硬化+絮状咬边：亮带成形（灰度模拟实测 pow 系数=糊团）
   const fade = smoothstep(0.95, 1.44, rr).oneMinus().mul(smoothstep(0.015, 0.13, rr));   // 地平线淡出+涡心由亮核接管
   const core = cosR.sub(0.95).mul(20.0).clamp(0.0, 1.0).pow(2.0);   // 涡心亮核：与轴夹角 <18° 渐亮（「无穷远亮心」=越近越远）
   col.assign(mix(col, spiralCol, arm.mul(fade).mul(spiralStr).mul(0.55)));
+  col.assign(mix(col, col.mul(0.68), arm.oneMinus().mul(fade).mul(spiralStr).mul(0.45)));   // 旋臂间暗带：压暗基色=云涡立体（只加亮=平面贴纸）
+  const coreRings = cosR.sub(0.90).mul(10.0).clamp(0.0, 1.0).mul(sin(rho.mul(70.0).sub(skyTime.mul(0.5))).mul(0.5).add(0.5));   // 涡心同心底环相位内移=「无限深入隧道」纵深（5 圈环纹缩向涡心）
   col.assign(mix(col, spiralCol, core.mul(spiralStr).mul(0.7)));
+  col.assign(mix(col, spiralCol, coreRings.mul(spiralStr).mul(0.4)));
   // skyPattern 常驻极光带：高度带 exp 衰减×帘纹条+青→紫高度渐变（auroraStr 驱动，0=关闭）
   const az = tslAtan2(d.x, d.z).add(skyTime.mul(0.012));   // 缓慢漂移
   const hBand = d.y.add(sin(az.mul(2.0)).mul(0.09)).add(sin(az.mul(5.0).add(skyTime.mul(0.05))).mul(0.04)).sub(0.26);   // 中心高度 0.26（平视相机画面上部）波浪起伏
@@ -1827,7 +1844,8 @@ function notifySoundOn() {        // 解锁成功给可见反馈，否则用户�
 function unlockAudio() {          // 首次用户手势调用：浏览器自动播放策略要求
   initAudio();
   if (!audio) return;
-  if (audio.ctx.state === 'suspended') audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});
+  if (audio.ctx.state === 'suspended' && !state.paused) audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});
+  // 暂停中不 resume：syncAudio 下一帧会再 suspend，反复横滑/单击=resume 高频发生追不上 suspend → 持续低鸣/短促噪声（2026-11-08 用户实测）
   else if (audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();
 }
 /* 上来就有声：允许自动播放的环境(站点声音允许列表/带 flag 的浏览器/MEI 高分)直接出声；
@@ -1897,7 +1915,9 @@ addEventListener('wheel', e => {
     state.yawTarget = clamp(state.yawTarget + e.deltaX * 0.003, -0.75, 0.75);
     return;
   }
-  state.targetSpeed = clamp(state.targetSpeed + Math.sign(e.deltaY) * 4, MIN_SPEED, MAX_SPEED);   // 上滑加速/下滑减速
+  // 上滑加速/下滑减速；灵敏度=deltaY 比例步长（Math.sign 固定 ±4 × 触控板 ~60Hz 连发=调速过冲，2026-11-08 用户实测；
+  // 触控板轻扫 ±10px≈±1.6 细腻微调，鼠标一格 ~±100px 被 clamp ±25 → ×0.16=±4 与旧步长一致；deltaMode 1=行模式(Firefox) 归一到像素）
+  state.targetSpeed = clamp(state.targetSpeed + clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -25, 25) * 0.16, MIN_SPEED, MAX_SPEED);
 }, { passive: true });
 const keys = {};
 addEventListener('keydown', e => {
@@ -2211,10 +2231,11 @@ function animate() {
         tunnel.visible = true;
         tunnel.position.set(pos.x, laneY(roll.evS) + 12, 0);
         const mats = tunnel.userData.mats;
+        const prox = clamp(1 - (Math.abs(roll.evS + 280 - s) - 300) / 500, 0, 1);   // 穿越型事件=临近显形：环阵中心 300m 内满显、800m 外隐没——fog:false 豁雾的灰圈会在相邻场景天上「挂杂环」（2026-11-08 用户风暴云海远眺截图「这个又是啥」）
         for (let i = 0; i < mats.length; i++) {
           tunnel.children[i].position.z = roll.evS + 460 - i * 95;   // 460→95m 由远及近，环距 95m=高速下 1-2s 一环
           tunnel.children[i].rotation.z = state.time * (0.1 + i * 0.04) * (i % 2 ? -1 : 1);   // 相邻环反向缓旋=涡旋卷动感
-          mats[i].opacity = env * (0.5 + Math.sin(state.time * 1.6 + i * 1.1) * 0.22);
+          mats[i].opacity = env * prox * (0.5 + Math.sin(state.time * 1.6 + i * 1.1) * 0.22);
         }
       } else if (roll.type === 8) {   // 龙卷：路侧横穿缓移+自旋+摇摆，底部尘环贴地
         tornado.visible = true;
