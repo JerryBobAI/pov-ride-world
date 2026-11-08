@@ -395,7 +395,7 @@ function buildMoonPhase() {   // 巨月（极光冰原签名）：canvas 画凸�
   g.add(s);
   g.userData.mats = [[m, 1]];
   g.userData.scale0 = 1.0;   // canvas 已含柔晕留白，sprite scale 560 即视直径
-  g.userData.anchor = { side: 420, dist: 2900, height: 1250 };   // 右上高位：与极光带（画面上部横贯）错位共构
+  g.userData.anchor = { side: 420, dist: 2900, height: 1250, sky: 1 };   // 右上高位：与极光带（画面上部横贯）错位共构；sky=天体（固定世界方向跟相机平移）
   g.userData.spin = 0;       // 月不进动
   return g;
 }
@@ -426,7 +426,7 @@ function buildRingPlanet() {   // 环带行星（星环虚空签名）
   g.add(planet, rim, band, band2, halo);
   g.userData.mats = [[planetMat, 1], [rimMat, 1], [bandMat, 0.75], [band2Mat, 0.6], [haloM, 0.55]];   // [材质, 相对亮度]
   g.userData.scale0 = 3.0;   // 3.9 在竖屏盘占半屏贴脸（2026-11-08 用户「不够远」）——缩+拉远=「远处的巨物」
-  g.userData.anchor = { side: 1250, dist: 4600, height: 1150 };   // dist 4600 视差更远（giant 组跟相机，天球不遮挡）；height 补拉远后的构图
+  g.userData.anchor = { side: 1250, dist: 4600, height: 1150, sky: 1 };   // dist 4600 视差更远（giant 组跟相机，天球不遮挡）；height 补拉远后的构图；sky=天体
   g.userData.spin = 0.008;   // 进动速率
   return g;
 }
@@ -461,7 +461,7 @@ function buildTwinSun() {   // 双日（双日荒漠签名）：主日暖白金+
   g.add(halo1.s, sun1.mesh, halo2.s, sun2.mesh);
   g.userData.mats = [[halo1.m, 0.5], [sun1.m, 1], [halo2.m, 0.55], [sun2.m, 1]];   // [材质, 相对亮度]：柔晕半透、日核全亮
   g.userData.scale0 = 2.3;   // 主日核直径 150×2.3×2≈280px@3146，双日总跨度≈700px
-  g.userData.anchor = { side: 260, dist: 2800, height: 1050 };   // 近正前偏右+高位：双日悬在行进前方=「永远骑不到」
+  g.userData.anchor = { side: 260, dist: 2800, height: 1050, sky: 1 };   // 近正前偏右+高位：双日悬在行进前方=「永远骑不到」；sky=天体
   g.userData.spin = 0.004;   // 整组绕视线轴慢进动=双日连线缓缓互绕（天象感）
   return g;
 }
@@ -1365,6 +1365,12 @@ const GIANTS = {};
 for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
   g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
+  if (g.userData.anchor.sky) {   // 天体：side/dist 换算固定世界方位（sx,sz）——跟相机平移但不跟行进方向（挂在车头=假）
+    const az = Math.atan2(g.userData.anchor.side, g.userData.anchor.dist);
+    g.userData.anchor.sx = Math.sin(az); g.userData.anchor.sz = Math.cos(az);
+  } else {   // 地标类：反查所属配方段（锚按属段对齐，禁按骑手段——淡入窗内下段巨物会与本段巨物叠锚）
+    for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k) { g.userData.anchor.segA = a; break; }
+  }
   g.visible = false;
   for (const [m] of g.userData.mats) {
     m.userData.baseC = m.color.clone();   // 原色留底：远雾在 shader 里做，此处留底仅供驱动处重置色用
@@ -2826,18 +2832,22 @@ function animate() {
   giantYaw += dyw * (state.paused ? 0 : Math.min(1, dt * 0.8));   // 时间常数 ~1.25s：转弯中月亮迟缓漂移有「惯性」，停止后缓缓归位；暂停时冻结（starRing 位置每帧按 giantYaw 重算=不冻结则暂停后天体仍在漂，2026-11-08 用户实测）
   giantGroup.position.copy(camera.position);
   giantGroup.rotation.y = giantYaw;
-  {   // 签名巨物统一驱动：锚 giantYaw 低通跟随=弯道迟缓漂移的天体惯性（暂停冻结由 giantYaw 门控兜底）；曾世界恒定+视角偏 24°，直道稍摆头即出画
-    const dx = -Math.sin(giantYaw), dz = -Math.cos(giantYaw);        // 行进方向（giantYaw=行进方向+π）
-    const rx = Math.cos(giantYaw), rz = -Math.sin(giantYaw);         // 右侧（直行 yaw=π 时=世界 -x）
+  {   // 签名巨物统一驱动：地标制（2026-11-09 用户裁决「当时日月就这么要求了」）——地标类锚=本段基点+dist 路网点，骑手全段逼近、段边界锚跳恰逢 w=0 不可见（blend 窗在段尾 150m）；「目标物越来越近却无法抵达」原设计语义，跟车定距=贴纸感根源；天体类（sky）=固定世界方向跟相机平移=无穷远：转向时相对视野反向滑动（真视差）、平移无视差、永不逼近
     for (const k of GIANT_KEYS) {
       const g = GIANTS[k], w = biomeNow.giantW[k];
       g.visible = w > 0.02;
       if (!g.visible) continue;
       const an = g.userData.anchor;
-      g.position.set(
-        camera.position.x + rx * an.side + dx * an.dist,
-        camera.position.y + an.height,
-        camera.position.z + rz * an.side + dz * an.dist);
+      if (an.sky) {
+        g.position.set(
+          camera.position.x + an.sx * an.dist,
+          camera.position.y + an.height,
+          camera.position.z + an.sz * an.dist);
+      } else {
+        const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;
+        const s0 = (wi + ((an.segA - wi) % nbi + nbi) % nbi) * BIOME_LEN + an.dist;   // ≥当前段的最近属段基点+dist：本段内锚恒定（全段逼近）、淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见
+        g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
+      }
       const sp = g.userData.spin;
       g.rotation.z = sp >= 0.05 ? state.time * sp   // 真旋转机械（齿轮 35s/圈=运转感本体，转整圈无歪斜）保留无界转
         : 0.05 * Math.sin(state.time * sp * 20 + an.side);   // 方向性巨物（拱/门/沙漏/树）禁无界进动：绝对时间累积=页面跑久全体歪几十度（残阳歪拱/环门歪环实锤），改 sin 微摆 ±2.9° 保「活」感
