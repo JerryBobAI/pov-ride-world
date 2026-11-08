@@ -1168,27 +1168,28 @@ function renderMirror() {
   const cuffMat = new THREE.MeshStandardMaterial({ color: '#7e1220', roughness: 0.6 });
   const dashMat = new THREE.MeshStandardMaterial({ color: '#101318', roughness: 0.45, metalness: 0.2 }); // 哑黑仪表面板
   for (const side of [-1, 1]) {
+    const dBar = new THREE.Vector3(side * 0.955, 0, side * 0.295).normalize();   // 握把轴向后斜 17°：外端朝骑手掠（横平把读作「不好握」，用户裁决）；xz 平面内与 x 夹角 17°
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.15, 12), gripMat);
-    grip.rotation.z = Math.PI / 2;
+    grip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dBar);
     grip.position.set(side * 0.24, -0.295, -0.655);   // 握把区上翘 0.035：后弯巡航把「中央低两端翘」参考真车图
     const barEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.022, 12), darkSilver);
-    barEnd.rotation.z = Math.PI / 2;
-    barEnd.position.set(side * 0.305, -0.296, -0.658);
+    barEnd.quaternion.copy(grip.quaternion);
+    barEnd.position.set(side * 0.303, -0.298, -0.639);   // 随后斜轴外移+后掠 19mm（绕握把中心 rotY 公式转出）
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.11), darkSilver);            // 刹车手柄
-    lever.position.set(side * 0.195, -0.277, -0.632); lever.rotation.y = side * 0.1;
+    lever.position.set(side * 0.190, -0.277, -0.646); lever.rotation.y = side * -0.20;   // 杆随把后斜（垂直把轴+原 0.1 杠杆偏角）
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 22, 16), gloveMat);      // 手背=竖厚横宽球，手背平面朝相机（横躺压扁球曾读作拳头平放把上=「扭」）
     hand.scale.set(0.95, 0.72, 0.62);
     hand.position.set(side * 0.245, -0.269, -0.632);   // 上移+前移 3mm：给指弧让出下缘露出空间
     const fingers = new THREE.Group();   // 四指=四根细弧管各自绕握把（指缝可读=「握住」的姿态；整环无指缝曾读作粗管）
     for (let k = 0; k < 4; k++) {
       const fg = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0095, 8, 18, Math.PI * 1.15), gloveMat);
-      fg.rotation.y = Math.PI / 2;   // 环轴向对齐握把（x），弧包「前→上→后」开口朝下被握把挡
+      fg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dBar);   // 环面法线对齐后斜把轴，弧包「前→上→后」开口朝下被握把挡
       fg.position.set(side * 0.24 + (k - 1.5) * 0.0125, -0.292, -0.650);   // 前移 5mm：弧前段从手背球下缘探出=指缝可见
       fingers.add(fg);
     }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.03, 4, 10), gloveMat);   // 拇指贴把前近侧横躺扣把（斜扭 quaternion 曾读作握法扭曲）
-    thumb.position.set(side * 0.250, -0.293, -0.617);   // 贴握把前段中点：嵌入把身读作「扣把」（过低分离曾读作多余指头）
-    thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.88, -0.12, -0.45).normalize());
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.010, 0.044, 4, 10), gloveMat);   // 拇指=从球底露出、整根贴把身可见的胶囊（悬空脱把读作肉瘤，用户裁决「应露出把手的拇指」）
+    thumb.position.set(side * 0.240, -0.307, -0.644);   // 中心嵌把身 y∈[-0.317,-0.297] 与把截面相交=扣着，上半嵌球底=衔接
+    thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dBar);   // 沿后斜把轴横扣
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.34, 10), gloveMat); // 前臂从画面下角更陡地伸向把端（参考真车图：臂短露、近乎竖直；朝镜头 +z 会被油箱吞掉=「手看不见」）
     const dir = new THREE.Vector3(side * 0.42, -0.62, 0.22).normalize();
     arm.position.copy(hand.position).addScaledVector(dir, 0.17);
