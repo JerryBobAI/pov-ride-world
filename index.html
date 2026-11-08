@@ -26,6 +26,12 @@
   #dist { bottom: 40px; right: 26px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
     background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(3,5,9,.42) 100%); }
+  @media (orientation: portrait) {   /* 竖屏：场景调试列表整块隐藏（桌面验证工具）+提示限宽缩字避免溢出；3D 相机 fov 双约束自适应无需处理 */
+    #dbg { display: none; }
+    #tips { font-size: 10px; max-width: 86vw; line-height: 1.6; bottom: 10px; }
+    #biome { font-size: 17px; }
+    #speed { font-size: 24px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -3057,7 +3063,7 @@ function animate() {
     lastDom = now;
   }
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
-  renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）
+  if (camera.aspect >= 1) renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）；竖屏后视镜出画（hudCam z=-0.5 处半宽 0.138<镜 x±0.332）跳省两张 RT/帧
   pipeline.render();
 }
 for (const f of fields) f.seedAll(-40);
