@@ -127,6 +127,7 @@ const BIOMES = [
   { name: '浮岛之海', top: '#6fc3de', bot: '#eef7ee', fog: '#cfe6e0', hemiSky: '#dff5ff', hemiGnd: '#3e5a52',
     sun: '#fff3d8', glow: '#2fd7bd', rock: '#4d6a66', ground: '#2c4440',
     blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2,
+    giant: 'isleMother',   // 签名：浮岛母舰链（GIANT_BUILDERS 注册表）——岛海的王
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
     props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.85, pillar: 0, hill: 1, monolith: 0, hive: 0 },   // 道具亲和：浮岛主导
     events: { eruption: 0, whale: 0.15, aurora: 0.9, fireflies: 0.2, migration: 1, meteor: 0, ring: 0.04, tunnel: 0 },   // 事件亲和：迁徙浮岛群主导
@@ -135,6 +136,7 @@ const BIOMES = [
   { name: '倒悬之城', top: '#181230', bot: '#4b3d7e', fog: '#302a58', hemiSky: '#7a6cc0', hemiGnd: '#141024',
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
     blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4,
+    giant: 'hangCity',   // 签名：倒悬母城（GIANT_BUILDERS 注册表）——整座垂挂的天城
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
     props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0, spire: 0.5 },  // 倒悬楼主导+细尖塔群
     events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0 },
@@ -143,6 +145,7 @@ const BIOMES = [
   { name: '晶簇荒原', top: '#0a1c38', bot: '#3f6fa8', fog: '#22405e', hemiSky: '#8fc6e8', hemiGnd: '#16283e',
     sun: '#dff2ff', glow: '#4fd8ff', rock: '#2a4460', ground: '#16283e',
     blurMul: 1.0, fogFar: 700, expo: 1.05, roadW: 4.8,
+    giant: 'crystalPeak',   // 签名：晶柱圣山（GIANT_BUILDERS 注册表）——晶族的图腾
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
     props: { island: 0.08, tower: 0.08, crystal: 1, cluster: 0.9, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导+晶簇群
     events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0 },   // 陨石雨主导
@@ -151,6 +154,7 @@ const BIOMES = [
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
     blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
+    giant: 'worldTree',   // 签名：世界树（GIANT_BUILDERS 注册表）——整座谷的母树
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
     props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, willow: 0.55, arch: 0.6, pillar: 0, hill: 0.7, monolith: 0, hive: 0 },   // 巨树主导+垂柳冠
     events: { eruption: 0, whale: 0, aurora: 0.3, fireflies: 1, migration: 0.3, meteor: 0, ring: 0.03, tunnel: 0 },    // 萤火群主导
@@ -159,6 +163,7 @@ const BIOMES = [
   { name: '巨拱残阳', top: '#4a2c1a', bot: '#ffbe62', fog: '#b07046', hemiSky: '#ffc98e', hemiGnd: '#4a2c18',
     sun: '#ffc44d', glow: '#ffc968', rock: '#5c3a2c', ground: '#42291c',
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4,
+    giant: 'sunArch',   // 签名：跨天巨拱嵌残阳（GIANT_BUILDERS 注册表）——亘古之门
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
     props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0 },   // 远山主导的空旷戈壁
     events: { eruption: 0.1, whale: 0, aurora: 0.3, fireflies: 0, migration: 0.2, meteor: 0.15, ring: 0.06, tunnel: 0 },
@@ -167,6 +172,7 @@ const BIOMES = [
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
     blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6,
+    giant: 'lavaVolcano',   // 签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
     events: { eruption: 1, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0.5, ring: 0.03, tunnel: 0, tornado: 0, fissure: 0.6 },    // 喷发柱主导+地脉裂隙辅（裂隙色跟 glow=熔岩橙）
@@ -184,6 +190,7 @@ const BIOMES = [
   { name: '风暴云海', top: '#46586c', bot: '#dfe8ee', fog: '#c8d4dc', hemiSky: '#dfe9f0', hemiGnd: '#5a6a78',
     sun: '#fff0d0', glow: '#4ac8f0', rock: '#4a5a68', ground: '#3a4652',
     blurMul: 1.15, fogFar: 620, expo: 1.05, roadW: 5.6,
+    giant: 'stormEye',   // 签名：风暴之眼（GIANT_BUILDERS 注册表）——云海漩涡的中心
     road: { x1: [0.0012, 150], x2: [0.007, 40], y1: [0.006, 20], y2: [0.018, 4] },    // 云上突弯颠簸
     props: { island: 0.06, tower: 0.12, crystal: 0.05, tree: 0, arch: 0.6, pillar: 0, hill: 1, monolith: 0, hive: 0 }, // 云中剪影巨构+能量拱
     events: { eruption: 0, whale: 0.15, aurora: 1, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.05, tunnel: 0 },// 极光主导
@@ -194,6 +201,7 @@ const BIOMES = [
     bright: 1,   // 明亮基调：光照伪随机禁月夜/血月/日蚀（晴天异星是本场景身份，随机压黑=身份被吃掉）
     sun: '#c8ffe0', glow: '#3affbe', rock: '#3a5870', ground: '#14292e',
     blurMul: 1.0, fogFar: 860, expo: 1.02, roadW: 4.6,
+    giant: 'homeTree',   // 签名：荧光伞盖母树（GIANT_BUILDERS 注册表）——家园树们的母体
     road: { x1: [0.0014, 190], x2: [0.005, 34], y1: [0.005, 16], y2: [0.017, 3] },    // 荧光林间蜿蜒弯
     props: { island: 0.95, tower: 0, crystal: 0.65, tree: 0.7, arch: 0.45, pillar: 0, hill: 0.55, monolith: 0, hive: 0 },  // 悬浮山脉（哈利路亚）主导+荧光晶簇+家园树；锯齿远山退场让位悬浮山
     events: { eruption: 0, whale: 0.2, aurora: 1, fireflies: 0.85, migration: 0.1, meteor: 0, ring: 0.04, tunnel: 0 },   // 极光+萤火主导：圣树夜感
@@ -204,6 +212,7 @@ const BIOMES = [
     bright: 1,   // 明亮基调：禁月夜/血月/日蚀（明亮透彻看得远是用户口径的本场景身份）
     sun: '#ffd98e', glow: '#ffc86e', rock: '#4a3c28', ground: '#3a3226',
     blurMul: 0.9, fogFar: 980, expo: 1.1, roadW: 6.0,
+    giant: 'titanGate',   // 签名：泰坦之门（GIANT_BUILDERS 注册表）——穿过它去往彼方的太古之门
     road: { x1: [0.0004, 80], x2: [0.002, 18], y1: [0.003, 24], y2: [0.012, 3] },     // 通天大道：史诗直道+长缓坡
     props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1, hive: 0, spire: 0.35 },  // 通天巨塔主导+尖塔群+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0.6, meteor: 0.2, ring: 0.08, tunnel: 0 },   // 迁徙巨群掠巨构+莫比乌斯环
@@ -214,6 +223,7 @@ const BIOMES = [
     spiral: 1,   // 签名：skyPattern 螺旋层全开——天穹=无限螺旋涡旋，骑行=朝涡心不断深入（越近越远无法抵达）
     bright: 1,   // 明亮基调：禁月夜/血月/日蚀（蓝天白云绿地是参考图身份）
     blurMul: 0.9, fogFar: 940, expo: 1.08, roadW: 5.4,
+    giant: 'vortexSpire',   // 签名：螺旋通天光塔（GIANT_BUILDERS 注册表）——涡心的具象轴
     road: { x1: [0.0005, 110], x2: [0.003, 20], y1: [0.004, 12], y2: [0.015, 2.5] },  // 缓弯缓坡：深入感靠天不靠路，路要平顺
     props: { island: 0.35, tower: 0, crystal: 0.1, tree: 0.4, arch: 0.4, pillar: 0.1, hill: 0.7, monolith: 0, hive: 0 },  // 绿地丘陵+树+浮岛远景（参考图草坡）
     events: { eruption: 0, whale: 0.1, aurora: 0.6, fireflies: 0.3, migration: 0.5, meteor: 0, ring: 0.15, tunnel: 1 },  // 同心巨环隧道主导=涡心具象化
@@ -240,6 +250,7 @@ const BIOMES = [
   { name: '烬海平原', top: '#180f0c', bot: '#8a4a2e', fog: '#3a241a', hemiSky: '#8a6a4a', hemiGnd: '#160e0a',
     sun: '#ffb070', glow: '#ff8a4a', rock: '#3a2a20', ground: '#160e0a',
     night: 1,   // 签名：极夜锁定——烬海是暗场余烬微光世界（13 场景夜档全是冷色，本场景=夜×暖空白档）
+    giant: 'emberBlade',   // 签名：烬渊巨剑（GIANT_BUILDERS 注册表）——上古之战的遗剑仍在燃烧
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0,
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
@@ -249,6 +260,7 @@ const BIOMES = [
   { name: '时之荒漠', top: '#d8b060', bot: '#e8d8a8', fog: '#c8a878', hemiSky: '#ffe8b0', hemiGnd: '#a89058',
     sun: '#ffd890', glow: '#ffb860', rock: '#b89868', ground: '#d8c090',
     bright: 1,   // 签名：白天金黄暖阳锁定（明亮基调亲和：月夜/血月/日蚀自动退回默认档）
+    giant: 'hourglass',   // 巨沙漏：计量的时间本身（GIANT_BUILDERS 注册表；环语言让位给场景时环事件）
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2,
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
@@ -268,6 +280,7 @@ const BIOMES = [
   { name: '量子晶洞', top: '#160a30', bot: '#2e1a5c', fog: '#241248', hemiSky: '#4a2a80', hemiGnd: '#120826',
     sun: '#b888ff', glow: '#8a5aff', rock: '#2c1a50', ground: '#180c30',
     night: 1, crystalBoost: 0.4,   // 签名：夜×青紫（晶簇荒原蓝调的紫青差异化）+晶帘/晶簇统体拉长
+    giant: 'quantumCore',   // 悬浮量子巨核：晶簇同语言体量跳变+悬浮形态（GIANT_BUILDERS 注册表）
     blurMul: 1.0, fogFar: 640, expo: 0.95, roadW: 5.4,
     road: { x1: [0.0009, 110], x2: [0.004, 24], y1: [0.004, 16], y2: [0.015, 2.8] },   // 洞道蜿蜒起伏
     props: { island: 0, tower: 0, crystal: 0.5, cluster: 0.5, tree: 0, arch: 0, pillar: 0.15, hill: 0, monolith: 0.1, hive: 0.8 },   // 悬空倒垂晶帘主导+贴地晶簇副+晶簇群+量子柱点缀
@@ -574,7 +587,514 @@ function buildWhaleAlive() {   // 活体发光鲸（翡翠发光生物湾签名�
   g.userData.spin = 0.003;   // 极缓进动=巡游转向的悠然
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive };
+function buildIsleMother() {   // 浮岛母舰（浮岛之海签名）：中央巨岛+两侧递缩岛链+岛缘垂瀑光帘——普通 island 道具是散兵，「母舰」才是岛海的王
+  const g = new THREE.Group();
+  const isleMat = new THREE.MeshBasicMaterial({ color: '#3d5f5a', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 比亮青天深两档的岛体剪影（亮天上浅色=隐形，skyCity '#c2d0e6' 首验同款教训）
+  const mkIsle = (r, h) => {   // 浮岛=上圆台+倒锥根（浮空岛根语言与 skyCity 一致，8 棱低模）
+    const grp = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, h, 8), isleMat);
+    grp.add(top);
+    const root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.82, r * 1.45, 8), isleMat);
+    root.rotation.x = Math.PI; root.position.y = -h / 2 - r * 0.72;
+    grp.add(root);
+    return grp;
+  };
+  const main = mkIsle(150, 44); main.position.set(0, 60, 0); g.add(main);          // 母岛居中
+  const l1 = mkIsle(80, 26); l1.position.set(-195, -22, -60); g.add(l1);           // 岛链左右递缩+前后错落=群岛纵深感
+  const r1 = mkIsle(98, 30); r1.position.set(188, 8, -40); g.add(r1);
+  const r2 = mkIsle(54, 18); r2.position.set(305, -62, -80); g.add(r2);
+  const fallM = new THREE.MeshBasicMaterial({ color: '#eafffa', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 垂瀑光帘：近白的青白水色（'#7fe8d8' 贴灰绿雾天被吃掉）；depthTest:false=细光帘不被近景 hill 深度剔除（hillMat 不透明写深度，2800m 处细条在 hill 带内全被剔——60m 近景可见/900m 消失的二分实锤；光帘发光透叠成立）
+  [[-148, 260, 22], [-56, 310, 16], [146, 220, 20]].forEach(([fx, fy, fw]) => {    // 瀑贴岛缘垂下（首版 fx 全在岛体内=被剪影吞成裂缝光）
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(fw, fy), fallM);
+    f.position.set(fx, 42 - fy / 2, 24);
+    g.add(f);
+  });
+  const glowTex = (() => {   // 托底柔晕：岛脚光雾把剪影托离天空
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.38)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#2fd7bd', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1550, 800, 1); glow.position.set(0, -180, -1);
+  g.add(glow);
+  g.userData.mats = [[isleMat, 0.85], [fallM, 0.9], [glowM, 0.35]];
+  g.userData.scale0 = 2.9;   // 岛链总跨 ~560×2.9≈1600px@2800：横越半天的母舰体量
+  g.userData.anchor = { side: -430, dist: 2800, height: 620 };   // 左前半空：岛链完整入画
+  g.userData.spin = 0.0012;   // 极缓进动=群岛的悠然漂移
+  return g;
+}
+function buildHangCity() {   // 倒悬母环（倒悬之城签名）：巨型霓虹圆环从画面上缘垂入+环心悬光核+环下缘垂挂倒锥楼——整城的「锚环」，道具散楼没有的几何语言（首版倒塔群与道具 tower 同质无辨识度，二分定位后重构）
+  const g = new THREE.Group();
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#ff5fd0', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 霓虹粉环：与场景 glow 同族=城市能源环
+  const cityMat = new THREE.MeshBasicMaterial({ color: '#3a2d6a', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 比 top #181230 亮三档的紫剪影：垂挂小楼
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(260, 17, 8, 48), ringMat);   // 竖直环面（法线 +z 朝骑手=完整圆环入画）
+  g.add(ring);
+  const coreTex = (() => {   // 环心光核：城之心脏
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rg.addColorStop(0.35, 'rgba(255,160,230,0.4)');
+    rg.addColorStop(1, 'rgba(255,120,220,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const coreM = new THREE.SpriteMaterial({ map: coreTex, color: '#ffb8ee', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });
+  const core = new THREE.Sprite(coreM); core.scale.set(230, 230, 1); core.position.set(0, 0, 6);
+  g.add(core);
+  const mkHanger = (r, h, tx) => {   // 环下缘垂挂的倒锥楼：城从环上长出来的意象
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.5, h, 6), cityMat);
+    body.position.set(tx, -260 - r - h / 2 + 14, 0);
+    g.add(body);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, h * 0.5, 6), cityMat);
+    tip.rotation.x = Math.PI; tip.position.set(tx, -260 - r - h - h * 0.25 + 14, 0);
+    g.add(tip);
+  };
+  mkHanger(34, 120, -130);   // 左楼
+  mkHanger(42, 165, 0);      // 中楼（最长）
+  mkHanger(30, 95, 128);     // 右楼
+  g.userData.mats = [[ringMat, 0.85], [cityMat, 0.9], [coreM, 0.7]];
+  g.userData.scale0 = 2.4;   // 环径 554×2.4≈1330px@2400→屏 ~500px：垂挂巨环的体量
+  g.userData.anchor = { side: 380, dist: 2400, height: 720 };   // 右上高空：环上缘出画面、下缘弧线垂入=「从天垂下」的悬挂感
+  g.userData.spin = 0.0015;   // 缓进动=巨环的悠然摆旋
+  return g;
+}
+function buildCrystalPeak() {   // 悬浮母晶（晶簇荒原签名）：巨型倾斜八面体内亮芯悬浮半空+环绕卫星晶——地面晶簇全是「它撒下的种子」（首版地平晶柱山与满屏晶簇道具同色系同语言被淹没，重构为悬浮+旋转+内发光的天层奇观）
+  const g = new THREE.Group();
+  const shellM = new THREE.MeshBasicMaterial({ color: '#4fd8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 外壳半透青
+  const coreM2 = new THREE.MeshBasicMaterial({ color: '#c8f2ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 内芯亮晶=「内发光」读感
+  const mother = new THREE.Group();   // 主晶：拉长八面体+内芯，整体倾斜
+  const shell = new THREE.Mesh(new THREE.OctahedronGeometry(150, 0), shellM);
+  shell.scale.set(1, 2.6, 1);
+  mother.add(shell);
+  const coreGeo = new THREE.Mesh(new THREE.OctahedronGeometry(88, 0), coreM2);
+  coreGeo.scale.set(1, 2.6, 1);
+  mother.add(coreGeo);
+  mother.rotation.z = 0.28;   // 倾斜悬浮=生机（正立=死板纪念碑）
+  g.add(mother);
+  const satM = new THREE.MeshBasicMaterial({ color: '#7fe4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 卫星晶：母晶的小号拉长八面体
+  [[-210, 120, 0, 42, -0.5], [200, -60, -40, 50, 0.4], [150, 210, 30, 30, 0.15]].forEach(([sx, sy, sz, sr, tilt]) => {
+    const s = new THREE.Mesh(new THREE.OctahedronGeometry(sr, 0), satM);
+    s.scale.set(1, 2.2, 1); s.position.set(sx, sy, sz); s.rotation.z = tilt;
+    g.add(s);
+  });
+  const glowTex = (() => {   // 底光晕：母晶辉光洒向地面
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.42)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#4fd8ff', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1150, 1150, 1); glow.position.set(0, -60, -2);
+  g.add(glow);
+  g.userData.mats = [[shellM, 0.55], [coreM2, 0.9], [satM, 0.7], [glowM, 0.42]];
+  g.userData.scale0 = 2.2;   // 母晶高 780×2.2≈1716px@2800→屏 ~530px：天层奇观体量
+  g.userData.anchor = { side: -350, dist: 2800, height: 700 };   // 左半空悬浮：与地面晶簇群拉开天/地层次
+  g.userData.spin = 0.003;   // 缓旋=活的母晶
+  return g;
+}
+function buildWorldTree() {   // 世界树（巨树穹谷签名）：通天巨主干+三层圆穹树冠+冠内萤光+气根垂帘——道具树是林，「世界树」=整座谷的母树
+  const g = new THREE.Group();
+  const trunkM = new THREE.MeshBasicMaterial({ color: '#5a4630', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深棕主干剪影：金绿天（#ffdf9e/#7fae6a）上可读
+  const crownM = new THREE.MeshBasicMaterial({ color: '#5e8040', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深绿树冠：比 bot 天色深一档
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(52, 88, 420, 8), trunkM);
+  trunk.position.y = 210;
+  g.add(trunk);
+  [[0, 430, 240], [-105, 520, 170], [100, 545, 185], [0, 610, 155]].forEach(([cx, cy, cr]) => {   // 三层叠穹：树冠团簇（y 递升 r 递减=天冠）
+    const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 10, 8), crownM);
+    c.scale.y = 0.72; c.position.set(cx, cy, 0);
+    g.add(c);
+  });
+  for (let i = 0; i < 5; i++) {   // 气根垂帘：冠缘垂下的细根
+    const rx = [-160, -70, 30, 120, 195][i];
+    const root = new THREE.Mesh(new THREE.CylinderGeometry(4, 2, 170 - i * 18, 4), trunkM);
+    root.position.set(rx, 380 - (170 - i * 18) / 2 + 60, 20);
+    g.add(root);
+  }
+  const fireTex = (() => {   // 冠内萤光：树冠里的光点=母树的生命
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+    rg.addColorStop(0.4, 'rgba(255,255,255,0.25)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const fireM = new THREE.SpriteMaterial({ map: fireTex, color: '#ffcf6e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });
+  [[-120, 480, 60], [40, 560, 75], [150, 500, 55], [-30, 430, 50], [90, 640, 45]].forEach(([fx, fy, s]) => {
+    const f = new THREE.Sprite(fireM); f.scale.set(s, s, 1); f.position.set(fx, fy, 30);
+    g.add(f);
+  });
+  g.userData.mats = [[trunkM, 0.85], [crownM, 0.85], [fireM, 0.7]];
+  g.userData.scale0 = 2.4;   // 全树高 ~750×2.4≈1800px@2900：通天母树的体量
+  g.userData.anchor = { side: 460, dist: 2900, height: 20 };   // 右地平：树根没入地平雾带
+  g.userData.spin = 0.0005;   // 几乎凝滞=亘古母树
+  return g;
+}
+function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨拱横跨天际+残阳日核嵌拱心——「落日穿过巨拱」的史诗构图
+  const g = new THREE.Group();
+  const archMat = new THREE.MeshBasicMaterial({ color: '#3a2318', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深棕剪影拱：橙昏亮天（#ffbe62）上可读
+  const rimM = new THREE.MeshBasicMaterial({ color: '#ffc968', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 拱内缘发光细环：逆光镶边（细发光 depthTest:false 防近景深度剔除）
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(320, 26, 8, 56, Math.PI), archMat);   // 半圆拱开口朝下
+  g.add(arch);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(320, 9, 6, 56, Math.PI), rimM);   // 内缘细环贴拱腹
+  rim.position.z = 18;
+  g.add(rim);
+  const sunM = new THREE.MeshBasicMaterial({ color: '#ffd25e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 残阳日核嵌拱心（薄盘发光体 depthTest:false 防 hill 深度剔除）
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(104, 40), sunM);
+  sun.position.set(0, 10, 22);
+  g.add(sun);
+  const haloTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,240,200,0.75)');
+    rg.addColorStop(0.4, 'rgba(255,190,110,0.25)');
+    rg.addColorStop(1, 'rgba(255,170,90,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const haloM = new THREE.SpriteMaterial({ map: haloTex, color: '#ffb35e', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const halo = new THREE.Sprite(haloM); halo.scale.set(380, 380, 1); halo.position.set(0, 10, 6);   // 380：晕圈收在拱跨内，避免淹没拱体读成圆环
+  g.add(halo);
+  g.userData.mats = [[archMat, 0.9], [rimM, 0.7], [sunM, 1], [haloM, 0.55]];
+  g.userData.scale0 = 2.6;   // 拱跨 692×2.6≈1800px@3200→屏 ~560px：跨天巨拱体量
+  g.userData.anchor = { side: 40, dist: 3200, height: 330 };   // 近正前：拱脚没入两侧地平、残阳悬于行进前方
+  g.userData.spin = 0.0004;   // 几乎凝滞=亘古之门
+  return g;
+}
+function buildLavaVolcano() {   // 远锥火山（熔岩裂谷签名）：巨型截锥火山剪影+火山口辉光+喷发熔岩光柱——「地心在喷发」的压迫感
+  const g = new THREE.Group();
+  const coneM = new THREE.MeshBasicMaterial({ color: '#0d0505', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 火山锥剪影：比夜空 top(#1a0a08) 更黑，亮橙地平(#ff6a2a)上可读
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(130, 360, 470, 7), coneM);   // 平顶截锥 7 棱=蛮荒火山口
+  cone.position.y = 235;
+  g.add(cone);
+  const craterTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,150,80,0.9)');
+    rg.addColorStop(0.5, 'rgba(255,90,42,0.4)');
+    rg.addColorStop(1, 'rgba(255,90,42,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const craterM = new THREE.SpriteMaterial({ map: craterTex, color: '#ff5a2a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 火山口辉光（细发光 depthTest:false）
+  const crater = new THREE.Sprite(craterM); crater.scale.set(320, 320, 1); crater.position.set(0, 490, 10);
+  g.add(crater);
+  const eruptM = new THREE.MeshBasicMaterial({ color: '#ff6a3a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 喷发熔岩光柱
+  const erupt = new THREE.Mesh(new THREE.CylinderGeometry(30, 52, 460, 6, 1, true), eruptM);
+  erupt.position.y = 700;
+  g.add(erupt);
+  const bloomM = new THREE.SpriteMaterial({ map: craterTex, color: '#ffb35e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 喷柱顶端溅射辉光
+  const bloom = new THREE.Sprite(bloomM); bloom.scale.set(220, 220, 1); bloom.position.set(0, 940, 0);
+  g.add(bloom);
+  g.userData.mats = [[coneM, 0.9], [craterM, 0.6], [eruptM, 0.75], [bloomM, 0.45]];
+  g.userData.scale0 = 2.3;   // 锥高 470×2.3≈1080 + 喷柱顶 y≈2170：地平线上的喷发巨构
+  g.userData.anchor = { side: -80, dist: 3000, height: 0 };   // 锥底贴地平、稍偏左
+  g.userData.spin = 0.0002;   // 几乎凝滞：亘古火山
+  return g;
+}
+function buildStormEye() {   // 雷暴云塔（风暴云海签名）：巨型砧状积雨云塔剪影+腰箍闪电环+塔顶放电——sprite 软边在白雾天全融（红显影实验实证），改硬边实体几何
+  const g = new THREE.Group();
+  const cloudM = new THREE.MeshBasicMaterial({ color: '#3a4658', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 云塔剪影：暗蓝灰硬边（同 tower 道具语言，体量跳变 10 倍）
+  const tiers = [[300, 210, 120], [360, 190, 330], [290, 175, 520], [170, 130, 680]];   // [半径, 半高, y]：四层摞叠=砧状积雨云
+  for (const [r, hh, y] of tiers) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudM);
+    m.scale.y = 0.55;   // 压扁=云层感
+    m.position.y = y;
+    g.add(m);
+  }
+  const coreTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(240,252,255,1)');
+    rg.addColorStop(0.35, 'rgba(140,230,255,0.55)');
+    rg.addColorStop(1, 'rgba(120,220,255,0)');   // 电光青：白天空上白色隐形（红显影实验实证），走饱和青与场景 glow(#4ac8f0) 同族
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const coreM = new THREE.SpriteMaterial({ map: coreTex, color: '#9fe8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 塔底云隙辉光：云层缝里透出的电光
+  const core = new THREE.Sprite(coreM); core.scale.set(700, 420, 1); core.position.set(0, 180, 240);
+  g.add(core);
+  const boltM = new THREE.MeshBasicMaterial({ color: '#8ae4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 塔身放电：饱和电光青
+  for (let i = 0; i < 3; i++) {   // 三道放电从塔腰向云海斜下劈（塔顶仰角 38° 出画，向下劈才是雷暴意象且留在画内）
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(7, 18, 320, 5), boltM);
+    b.position.set(Math.cos(i * 2.09) * 240, 320 - i * 40, Math.sin(i * 2.09) * 110);
+    b.rotation.z = -Math.cos(i * 2.09) * 0.55;
+    b.rotation.x = Math.sin(i * 2.09) * 0.4;
+    g.add(b);
+  }
+  g.userData.mats = [[cloudM, 0.92], [coreM, 0.9], [boltM, 0.95]];
+  g.userData.scale0 = 2.6;   // 塔宽 720×2.6≈1870：比云中 tower 道具大一个数量级的体量跳变
+  g.userData.anchor = { side: -80, dist: 2400, height: 140 };   // 塔底沉入云海、塔顶放电上天
+  g.userData.spin = 0.0003;   // 近乎凝滞：压在云海上的风暴核心
+  return g;
+}
+function buildHomeTree() {   // 荧光伞盖母树（潘多拉荧光林签名）：瘦高巨树+荧光伞盖冠+垂藤发光点——家园树们的母体（与 treeBoost 道具树同语言但体量再跳变+荧光冠差异化）
+  const g = new THREE.Group();
+  const trunkM = new THREE.MeshBasicMaterial({ color: '#3a5c4c', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 主干 depthTest:false：08 悬浮山是实心 Mesh 写深度，2800m 主干正落其屏幕区被剔除（v3/v4 主干隐身根因，同 00 瀑布坑）
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(40, 110, 520, 8), trunkM);   // 主干加粗：28@2800m 细成线不可见（v1 教训）
+  trunk.position.y = 260;
+  g.add(trunk);
+  const crownM = new THREE.MeshBasicMaterial({ color: '#25e396', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 荧光伞盖冠：饱和绿对蓝天色相差明显（发光感靠色不靠透明）
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(230, 12, 9), crownM);
+  crown.scale.y = 0.42; crown.position.y = 560;
+  crown.renderOrder = 2;   // 冠 renderOrder 高于主干：透明排序按距离不稳定，主干后画会吞冠（v5 教训）
+  g.add(crown);
+  const crown2 = new THREE.Mesh(new THREE.SphereGeometry(120, 10, 8), crownM);   // 副冠错落
+  crown2.scale.y = 0.5; crown2.position.set(95, 620, 30);
+  crown2.renderOrder = 2;
+  g.add(crown2);
+  const vineM = new THREE.MeshBasicMaterial({ color: '#1e3a30', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 垂藤：细深色元素 depthTest:false 防 hill 剔除
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(120,255,205,0.95)');
+    rg.addColorStop(0.45, 'rgba(58,255,190,0.4)');
+    rg.addColorStop(1, 'rgba(58,255,190,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#3affbe', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 藤末端荧光点
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + 0.5, rx = Math.cos(a) * 175, rz = Math.sin(a) * 175;
+    const vine = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 160, 5), vineM);
+    vine.position.set(rx, 470, rz);
+    g.add(vine);
+    const dot = new THREE.Sprite(glowM);
+    dot.scale.set(70, 70, 1);
+    dot.position.set(rx, 385, rz);
+    g.add(dot);
+  }
+  g.userData.mats = [[trunkM, 0.85], [crownM, 0.8], [vineM, 0.6], [glowM, 0.75]];
+  g.userData.scale0 = 2.1;   // 冠顶仰角 28° 留在半视场 30° 内：v1 height0/2800/2.4 冠出画一半+主干细成线（教训同 07）
+  g.userData.anchor = { side: 200, dist: 2800, height: -180 };   // 树根深沉地平+侧移让开路消失点（v5 巨柱挡路感）
+  g.userData.spin = 0.0004;   // 缓慢摇曳
+  return g;
+}
+function buildTitanGate() {   // 泰坦之门（泰坦巨构签名）：竖立跨天巨环门+门内金光幕——「穿过它去往彼方」的太古之门（与 arch 道具同语言但体量跳变+光幕发光差异）
+  const g = new THREE.Group();
+  const gateM = new THREE.MeshBasicMaterial({ color: '#4a3c28', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 门环剪影：岩金褐（rock 同源）vs 金沙地平(#ecd2a0)
+  const gate = new THREE.Mesh(new THREE.TorusGeometry(300, 24, 10, 60), gateM);
+  g.add(gate);
+  const rimM = new THREE.MeshBasicMaterial({ color: '#ffc86e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 门框内缘金饰环（细发光 depthTest:false）
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(300, 8, 6, 60), rimM);
+  rim.position.z = 20;
+  g.add(rim);
+  const filmM = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 门内金光幕：薄透光膜 depthTest:false
+  const film = new THREE.Mesh(new THREE.CircleGeometry(288, 48), filmM);
+  film.position.z = 8;
+  g.add(film);
+  const baseM = new THREE.MeshBasicMaterial({ color: '#4a3c28', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 门脚基座
+  for (const sx of [-330, 330]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(90, 130, 90), baseM);
+    b.position.set(sx, -290, 0);
+    g.add(b);
+  }
+  g.userData.mats = [[gateM, 0.9], [rimM, 0.75], [filmM, 0.38], [baseM, 0.85]];
+  g.userData.scale0 = 2.2;   // 环径 648×2.2≈1426：跨天之门体量（arch 道具的数倍）
+  g.userData.anchor = { side: -60, dist: 3000, height: 420 };   // 环底深沉地平、近正前
+  g.userData.spin = 0.0002;   // 几乎凝滞：亘古之门
+  return g;
+}
+function buildVortexSpire() {   // 螺旋通天光塔（螺旋天穹签名）：白色亮塔+螺旋带绕塔+绕塔浮环——涡心的具象轴（亮色巨构反转：蓝天 #1e6fb8 上白塔剪影可读）
+  const g = new THREE.Group();
+  const spireM = new THREE.MeshBasicMaterial({ color: '#e8f7ef', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 塔身：白薄荷亮塔（全项目首个亮色巨构——暗剪影语言反转）
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(18, 90, 700, 10), spireM);
+  spire.position.y = 350;
+  g.add(spire);
+  const bandM = new THREE.MeshBasicMaterial({ color: '#7fe0c8', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 螺旋带：glow 色细环斜绕塔身（细发光 depthTest:false）
+  const bandR = [96, 80, 60, 38], bandY = [140, 290, 440, 590];
+  for (let i = 0; i < 4; i++) {   // 四道螺旋带随塔径收窄，斜置=螺旋意象
+    const band = new THREE.Mesh(new THREE.TorusGeometry(bandR[i], 7, 6, 40), bandM);
+    band.position.y = bandY[i];
+    band.rotation.x = Math.PI / 2;
+    band.rotation.z = 0.38;
+    g.add(band);
+  }
+  const orbitM = new THREE.MeshBasicMaterial({ color: '#7fe0c8', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 绕塔浮环：大半径水平环=涡旋轨道
+  for (const [r, y] of [[250, 230], [180, 480]]) {
+    const o = new THREE.Mesh(new THREE.TorusGeometry(r, 5, 6, 48), orbitM);
+    o.position.y = y;
+    o.rotation.x = Math.PI / 2;
+    o.rotation.z = r === 250 ? 0.5 : 1.2;
+    g.add(o);
+  }
+  const eyeTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(240,255,250,0.95)');
+    rg.addColorStop(0.4, 'rgba(127,224,200,0.45)');
+    rg.addColorStop(1, 'rgba(127,224,200,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const eyeM = new THREE.SpriteMaterial({ map: eyeTex, color: '#bff2e2', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 塔顶涡眼辉光
+  const eye = new THREE.Sprite(eyeM); eye.scale.set(300, 300, 1); eye.position.set(0, 720, 0);
+  g.add(eye);
+  g.userData.mats = [[spireM, 0.85], [bandM, 0.8], [orbitM, 0.7], [eyeM, 0.75]];
+  g.userData.scale0 = 2.3;   // 塔高 700×2.3≈1610：通天轴体量
+  g.userData.anchor = { side: -140, dist: 2800, height: -80 };   // 塔底贴地平偏左、塔顶留画内
+  g.userData.spin = 0.0009;   // 浮环绕塔缓转=涡旋感
+  return g;
+}
+function buildEmberBlade() {   // 烬渊巨剑（烬海平原签名）：插地巨剑剪影+刃身余烬裂纹发光+插点余烬辉光——「上古之战的遗剑仍在燃烧」
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.rotation.z = 0.12;   // 斜插姿态（spin 驱动 g.rotation.z 会覆盖外层，倾斜放内层）
+  g.add(inner);
+  const bladeM = new THREE.MeshBasicMaterial({ color: '#2a1c12', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 剑身暗铁剪影：夜天 #180f0c 上略亮可辨，发光靠裂纹
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(46, 620, 14), bladeM);
+  blade.position.y = 340;
+  inner.add(blade);
+  const crackM = new THREE.MeshBasicMaterial({ color: '#ff8a4a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 余烬裂纹：亮橙细条错落嵌刃面
+  for (const [cy, cx, cl, ca] of [[190, 6, 92, 0.3], [330, -8, 120, -0.25], [475, 4, 78, 0.2]]) {
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(8, cl, 16), crackM);
+    crack.position.set(cx, cy, 9);
+    crack.rotation.z = ca;
+    inner.add(crack);
+  }
+  const guardM = new THREE.MeshBasicMaterial({ color: '#3a2a20', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 剑格
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(170, 28, 34), guardM);
+  guard.position.y = 24;
+  inner.add(guard);
+  const hiltM = new THREE.MeshBasicMaterial({ color: '#3a2a20', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 剑柄+柄头
+  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 130, 8), hiltM);
+  hilt.position.y = -55;
+  inner.add(hilt);
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(20, 8, 8), hiltM);
+  pommel.position.y = -125;
+  inner.add(pommel);
+  const emberTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,160,90,0.9)');
+    rg.addColorStop(0.45, 'rgba(255,138,74,0.4)');
+    rg.addColorStop(1, 'rgba(255,138,74,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: emberTex, color: '#ff8a4a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 刃根余烬辉光
+  const glow = new THREE.Sprite(glowM); glow.scale.set(340, 340, 1); glow.position.set(0, 130, 20);
+  inner.add(glow);
+  const groundM = new THREE.SpriteMaterial({ map: emberTex, color: '#ff7a3a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 插点余烬外溢
+  const ground = new THREE.Sprite(groundM); ground.scale.set(520, 260, 1); ground.position.set(0, 8, 30);
+  inner.add(ground);
+  g.userData.mats = [[bladeM, 0.88], [crackM, 0.95], [guardM, 0.85], [hiltM, 0.85], [glowM, 0.6], [groundM, 0.45]];
+  g.userData.scale0 = 2.0;   // 剑全高 ~820×2.0≈1640：柄头仰角 ~28.5° 留画内
+  g.userData.anchor = { side: 420, dist: 2400, height: -40 };   // 剑格贴地偏右：150 时与 ring 事件环/辉光球同屏叠压（v2 教训），420≈10° 拉出中轴
+  g.userData.spin = 0.0003;   // 微微晃动：余烬犹温
+  return g;
+}
+function buildHourglass() {   // 时之荒漠签名：巨沙漏——双锥沙岩+发光流沙柱+框架柱——「荒漠底下立着计量的时间本身」；环语言禁用（场景 ring 0.4 时环事件是叙事主轴，忌同质）
+  const g = new THREE.Group();
+  const coneM = new THREE.MeshBasicMaterial({ color: '#a88048', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 双锥沙岩：亮金天上压深两档（v1 #c8a868 对比不足）
+  const coneT = new THREE.Mesh(new THREE.CylinderGeometry(150, 18, 280, 12), coneM);
+  coneT.position.y = 280;
+  g.add(coneT);
+  const coneB = new THREE.Mesh(new THREE.CylinderGeometry(18, 150, 280, 12), coneM);
+  coneB.position.y = -280;
+  g.add(coneB);
+  const frameM = new THREE.MeshBasicMaterial({ color: '#6a5538', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 侧柱+上下横梁
+  for (const sx of [-165, 165]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(16, 590, 16), frameM);
+    post.position.set(sx, 0, 0);
+    g.add(post);
+  }
+  for (const sy of [-440, 440]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(400, 22, 22), frameM);
+    beam.position.y = sy;
+    g.add(beam);
+  }
+  const waistM = new THREE.MeshBasicMaterial({ color: '#6a5538', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 中腰箍
+  const waist = new THREE.Mesh(new THREE.TorusGeometry(26, 9, 8, 24), waistM);
+  waist.rotation.x = Math.PI / 2;
+  g.add(waist);
+  const sandM = new THREE.MeshBasicMaterial({ color: '#ffd878', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 流沙柱：饱和亮金+加粗（v1 #ffc860 在金雾里不可见）
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 200, 6), sandM);
+  sand.position.y = 10;   // 下端 y=-90 收在地面上方：v3 depthTest:false 下端穿路面像往路上漏沙
+  g.add(sand);
+  const pileTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,210,120,0.9)');
+    rg.addColorStop(0.5, 'rgba(255,200,110,0.35)');
+    rg.addColorStop(1, 'rgba(255,200,110,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const pileM = new THREE.SpriteMaterial({ map: pileTex, color: '#ffd878', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 上下腔余沙辉光（v1 下堆 -255 浮空孤立光斑，收进腔内）
+  const pileT = new THREE.Sprite(pileM); pileT.scale.set(170, 60, 1); pileT.position.set(0, 165, 10);
+  g.add(pileT);
+  const pileB = new THREE.Sprite(pileM); pileB.scale.set(230, 85, 1); pileB.position.set(0, -230, 10);
+  g.add(pileB);
+  g.userData.mats = [[coneM, 0.92], [frameM, 0.85], [waistM, 0.75], [sandM, 0.8], [pileM, 0.6]];   // 锥体 0.92 减透底（v3 背景塔群透出条纹）
+  g.userData.scale0 = 2.2;   // 全高 ~880×2.2≈1940：顶梁仰角 ~16°（height -150 沉沙）
+  g.userData.anchor = { side: 320, dist: 2800, height: -80 };   // 偏右 6.5°：中轴留给 tornado/时环事件（13 v2 教训）；-150 时下锥整体沉地平线（v2 教训），-80 露出腰箍
+  g.userData.spin = 0.0002;   // 缓慢转动：时间在走
+  return g;
+}
+function buildQuantumCore() {   // 量子晶洞签名：悬浮巨核——低 poly 二十面体+线框护壳+环绕晶片+放电须——「洞窟尽头悬着算力世界的核心」；与贴地晶簇同语言体量跳变（08 母树先例），悬浮形态避开裂隙/隧道事件中轴
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.rotation.z = -0.08;   // 微倾悬浮姿态（spin 覆盖外层 rotation.z，倾斜放内层）
+  g.add(inner);
+  const coreM = new THREE.MeshBasicMaterial({ color: '#a878ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 低 poly 核心实心：夜紫天直接亮色（05/13 夜场经验）
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(180, 0), coreM);
+  inner.add(core);
+  const wireM = new THREE.MeshBasicMaterial({ color: '#d0b8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, wireframe: true });   // 量子护壳线框：外包一层亮紫棱线
+  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(212, 0), wireM);
+  inner.add(wire);
+  const shardM = new THREE.MeshBasicMaterial({ color: '#b89aff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 环绕晶片：碎片轨道散布（不成环，避环语言）
+  for (const [sx, sy, sz, s] of [[260, 40, 60, 1], [-240, -60, 80, 1.2], [180, 120, -140, 0.8], [-200, 90, -100, 0.9]]) {
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(38 * s, 0), shardM);
+    shard.position.set(sx, sy, sz);
+    shard.rotation.set(sx * 0.01, sy * 0.01, 0);
+    inner.add(shard);
+  }
+  const boltM = new THREE.MeshBasicMaterial({ color: '#d0b8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 放电须：核心随机向外的能量细柱
+  for (const [bx, by, bz, ba] of [[150, 200, 40, 0.5], [-180, 160, -60, -0.7], [60, -220, 80, 0.25]]) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(4, 7, 150, 4), boltM);
+    bolt.position.set(bx, by, bz);
+    bolt.rotation.z = ba;
+    inner.add(bolt);
+  }
+  const haloTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(168,120,255,0.9)');
+    rg.addColorStop(0.5, 'rgba(138,90,255,0.35)');
+    rg.addColorStop(1, 'rgba(138,90,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const haloM = new THREE.SpriteMaterial({ map: haloTex, color: '#8a5aff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 核心辉光
+  const halo = new THREE.Sprite(haloM); halo.scale.set(560, 560, 1); halo.position.set(0, 0, 40);
+  inner.add(halo);
+  g.userData.mats = [[coreM, 0.9], [wireM, 0.55], [shardM, 0.85], [boltM, 0.8], [haloM, 0.4]];
+  g.userData.scale0 = 2.2;   // 核心直径 ~424×2.2≈933：护壳顶仰角 ~24°（height 60 悬浮）
+  g.userData.anchor = { side: -260, dist: 2600, height: 60 };   // 偏左悬浮：前面 10 个巨物 7 个偏右，16 反手偏左配平；中轴留给裂隙/隧道事件
+  g.userData.spin = 0.0006;   // 进动明显：量子活跃感
+  return g;
+}
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
