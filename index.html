@@ -2179,6 +2179,7 @@ const hud = new THREE.Group();
 const mirRTs = [0, 1].map(() => { const rt = new THREE.WebGLRenderTarget(256, 128, { type: THREE.HalfFloatType }); rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; });  // 左右镜各一张 RT：HalfFloat 保留线性 HDR（渲到 RT 不走材质 tone mapping，UnsignedByte 会把亮部钳成死白——镜面白色残影根因），镜面采样后在屏幕输出时统一过 ACES
 const mirCams = [0, 1].map(() => new THREE.PerspectiveCamera(62, 2, 0.5, 1600));   // 镜相机=从骑手头部朝后偏外侧看
 const _mirDir = new THREE.Vector3(), _mirLook = new THREE.Vector3();
+let mirFrame = 0;
 function renderMirror() {
   giantGroup.visible = false;   // 整组常驻巨物（巨环+巨月+scale 560 的 sunGlow 白斑）包裹骑手，进镜=大片白色残影（实测隐藏后镜 RT 亮度 191→0），镜中不画
   for (const k of GIANT_KEYS) GIANTS[k].visible = false;   // 签名巨物同理：镜中不画（animate 每帧按权重重设，无需恢复）
@@ -2186,7 +2187,9 @@ function renderMirror() {
   camera.getWorldDirection(_mirDir);
   const bl = Math.hypot(_mirDir.x, _mirDir.z) || 1;
   const nx = -_mirDir.x / bl, nz = -_mirDir.z / bl;                  // 正后方水平单位向量
-  for (let i = 0; i < 2; i++) {
+  const pick = mirFrame++ & 1;   // 隔帧轮换：每镜 ~30Hz 更新（滞后 33ms 对余光信息无感），镜 RT 成本省半
+  {
+    const i = pick;
     const ang = (i === 0 ? 1 : -1) * 0.52;                           // i=0=左镜 RT→朝后左（−X 侧），i=1=右镜→朝后右；骑行朝 +Z 时右手=+X（right=up×forward），旧 ± 反着写=左右镜瞄准侧互换（左镜看到后右视图、黄线贴画面左缘=「右镜看到的全是线左边」抱怨的真凶，2026-11-08 直道双镜截图对调实锤）
     const ca = Math.cos(ang), sa = Math.sin(ang);
     mirCams[i].position.copy(camera.position);
