@@ -136,7 +136,7 @@ const BIOMES = [
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
     blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4,
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
-    props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0 },  // 倒悬楼主导
+    props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0, spire: 0.5 },  // 倒悬楼主导+细尖塔群
     events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0 },
     weather: [0.4, 0.1, 0.1, 0.15, 0.15, 0.1, 0, 0],
     atmo: { color: '#ff7ad9', size: 0.45, opacity: 0.6, vy: -2.4, vx: 1.0 } },        // 霓虹屑下落
@@ -144,7 +144,7 @@ const BIOMES = [
     sun: '#dff2ff', glow: '#4fd8ff', rock: '#2a4460', ground: '#16283e',
     blurMul: 1.0, fogFar: 700, expo: 1.05, roadW: 4.8,
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
-    props: { island: 0.08, tower: 0.08, crystal: 1, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导
+    props: { island: 0.08, tower: 0.08, crystal: 1, cluster: 0.9, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导+晶簇群
     events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0 },   // 陨石雨主导
     weather: [0.35, 0.15, 0.3, 0, 0.2, 0, 0, 0],
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
@@ -152,7 +152,7 @@ const BIOMES = [
     sun: '#ffeec4', glow: '#ffcf6e', rock: '#5d5138', ground: '#39442c',
     blurMul: 1.1, fogFar: 800, expo: 0.98, roadW: 5.0,
     road: { x1: [0.0021, 180], x2: [0.008, 42], y1: [0.007, 10], y2: [0.02, 2.4] },   // 连续 S 弯
-    props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, arch: 0.6, pillar: 0, hill: 0.7, monolith: 0, hive: 0 },   // 巨树主导
+    props: { island: 0, tower: 0.05, crystal: 0.12, tree: 1, willow: 0.55, arch: 0.6, pillar: 0, hill: 0.7, monolith: 0, hive: 0 },   // 巨树主导+垂柳冠
     events: { eruption: 0, whale: 0, aurora: 0.3, fireflies: 1, migration: 0.3, meteor: 0, ring: 0.03, tunnel: 0 },    // 萤火群主导
     weather: [0.3, 0.15, 0, 0, 0.2, 0.35, 0, 0],   // 花瓣专属暖世界
     atmo: { color: '#ffe89a', size: 0.5, opacity: 0.5, vy: 1.3, vx: -1.6 } },         // 萤火游动
@@ -169,11 +169,12 @@ const BIOMES = [
     blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6,
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
-    events: { eruption: 1, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0.5, ring: 0.03, tunnel: 0 },    // 喷发柱主导
+    events: { eruption: 1, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0.5, ring: 0.03, tunnel: 0, tornado: 0, fissure: 0.6 },    // 喷发柱主导+地脉裂隙辅（裂隙色跟 glow=熔岩橙）
     weather: [0.3, 0, 0, 0.5, 0.1, 0, 0.1, 0],     // 雨雪禁入：熔岩世界只落灰烬
     atmo: { color: '#ff7a3a', size: 0.5, opacity: 0.7, vy: 3.5, vx: 1.2 } },          // 火星上飘
   { name: '深海之渊', top: '#020814', bot: '#0a2a4a', fog: '#0d2036', hemiSky: '#3a7ab8', hemiGnd: '#061018',
     sun: '#9fd0f0', glow: '#3ac8ff', rock: '#16283e', ground: '#0a1826',
+    night: 1, giant: 'whaleSkeleton',   // 签名：极夜锁定（暗夜蓝是身份——阴天灰化违和）+漂浮巨鲸骨架横越幽光水域（GIANT_BUILDERS 注册表）
     blurMul: 1.0, fogFar: 520, expo: 0.72, roadW: 4.0,
     road: { x1: [0.0009, 200], x2: [0.004, 32], y1: [0.003, 30], y2: [0.012, 5] },    // 滑翔缓弯+深坡
     props: { island: 0, tower: 0.35, crystal: 0.55, arch: 0.55, pillar: 0.35, tree: 0, hill: 1, monolith: 0, hive: 0 }, // 沉没柱阵+发光晶簇+沉没拱门
@@ -204,7 +205,7 @@ const BIOMES = [
     sun: '#ffd98e', glow: '#ffc86e', rock: '#4a3c28', ground: '#3a3226',
     blurMul: 0.9, fogFar: 980, expo: 1.1, roadW: 6.0,
     road: { x1: [0.0004, 80], x2: [0.002, 18], y1: [0.003, 24], y2: [0.012, 3] },     // 通天大道：史诗直道+长缓坡
-    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1, hive: 0 },  // 通天巨塔主导+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
+    props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1, hive: 0, spire: 0.35 },  // 通天巨塔主导+尖塔群+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0.6, meteor: 0.2, ring: 0.08, tunnel: 0 },   // 迁徙巨群掠巨构+莫比乌斯环
     weather: [0.5, 0, 0, 0.25, 0.15, 0, 0.1, 0],   // 晴+金灰烬（史诗金尘）+雾
     atmo: { color: '#ffd9a0', size: 0.55, opacity: 0.4, vy: 1.6, vx: 3.5 } },         // 金尘缓升
@@ -220,10 +221,10 @@ const BIOMES = [
     atmo: { color: '#dff3e0', size: 0.5, opacity: 0.5, vy: 2.0, vx: 0.8 } },          // 光絮缓升（朝涡心飘）
   { name: '极光冰原', top: '#122442', bot: '#dfe8f2', fog: '#b8c8d8', hemiSky: '#dfe9f2', hemiGnd: '#b0bcc8',
     sun: '#f0f6ff', glow: '#7fe8ff', rock: '#5a6a80', ground: '#c8d4e0',
-    night: 1, aurora: 1, crystalBoost: 1,   // 签名：极夜锁定（亮档退月夜）+常驻极光带+冰晶巨塔=冰原纪念碑
+    night: 1, aurora: 1, crystalBoost: 1, giant: 'moonPhase',   // 签名：极夜锁定+常驻极光带+巨月悬夜空（GIANT_BUILDERS 注册表）+冰晶巨塔=冰原纪念碑
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
-    props: { island: 0, tower: 0, crystal: 0.8, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+低矮丘
+    props: { island: 0, tower: 0, crystal: 0.8, cluster: 0.6, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘
     events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0 },  // 极光拉满+冰原夜空流星
     weather: [0.15, 0.15, 0.5, 0, 0.2, 0, 0, 0],   // 雪幕主场+雾
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
@@ -242,7 +243,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0,
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
-    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星
+    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
   { name: '时之荒漠', top: '#d8b060', bot: '#e8d8a8', fog: '#c8a878', hemiSky: '#ffe8b0', hemiGnd: '#a89058',
@@ -251,7 +252,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2,
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
-    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴），migration 低配点缀
+    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0, tornado: 1.2, fissure: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴）+沙暴龙卷主导，migration 低配点缀
     weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
     atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
   { name: '双日荒漠', top: '#e8c878', bot: '#f4e6b8', fog: '#dcbe88', hemiSky: '#fff2c8', hemiGnd: '#b49058',
@@ -261,7 +262,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 780, expo: 1.06, roadW: 6.0,
     road: { x1: [0.0006, 120], x2: [0.0035, 20], y1: [0.0035, 15], y2: [0.013, 2.6] },   // 荒漠长直道：双日悬于行进前方=永远骑不到的天象
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2, hive: 0 },   // 沙丘主导+风蚀柱+石拱低密
-    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.1, tunnel: 0 },   // 白天档极光/巨鲸/喷发全禁；流星偶发划过双日
+    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.1, tunnel: 0, tornado: 1.0, fissure: 0 },   // 白天档极光/巨鲸/喷发全禁；热浪龙卷主导+流星偶发划过双日
     weather: [0, 0, 0, 0, 0.2, 0, 0, 0.15],   // 薄雾为主+沙尘暴低配（0.5 主打已属时之荒漠，这里只留热浪朦胧）
     atmo: { color: '#e8c890', size: 0.45, opacity: 0.45, vy: 0.6, vx: 2.6 } },          // 热浪沙尘缓飘
   { name: '量子晶洞', top: '#160a30', bot: '#2e1a5c', fog: '#241248', hemiSky: '#4a2a80', hemiGnd: '#120826',
@@ -269,14 +270,82 @@ const BIOMES = [
     night: 1, crystalBoost: 0.4,   // 签名：夜×青紫（晶簇荒原蓝调的紫青差异化）+晶帘/晶簇统体拉长
     blurMul: 1.0, fogFar: 640, expo: 0.95, roadW: 5.4,
     road: { x1: [0.0009, 110], x2: [0.004, 24], y1: [0.004, 16], y2: [0.015, 2.8] },   // 洞道蜿蜒起伏
-    props: { island: 0, tower: 0, crystal: 0.5, tree: 0, arch: 0, pillar: 0.15, hill: 0, monolith: 0.1, hive: 0.8 },   // 悬空倒垂晶帘主导+贴地晶簇副+量子柱点缀
-    events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4 },   // 量子环隧道主打+量子萤光+紫夜极光
+    props: { island: 0, tower: 0, crystal: 0.5, cluster: 0.5, tree: 0, arch: 0, pillar: 0.15, hill: 0, monolith: 0.1, hive: 0.8 },   // 悬空倒垂晶帘主导+贴地晶簇副+晶簇群+量子柱点缀
+    events: { eruption: 0, whale: 0, aurora: 0.35, fireflies: 0.45, migration: 0, meteor: 0, ring: 0.2, tunnel: 0.4, tornado: 0, fissure: 1.2 },   // 量子环隧道主打+量子萤光+紫夜极光+地脉裂隙（裂隙色跟 glow=晶洞紫）
     weather: [0, 0, 0.15, 0, 0.3, 0, 0, 0],   // 晶尘雪（白粒读作晶尘）+洞雾
     atmo: { color: '#a86aff', size: 0.4, opacity: 0.55, vy: 1.4, vx: 1.6 } },          // 紫光尘上浮
 ];
+// 事件率性格覆盖（默认 0.35，eventRoll 的 evRate ?? 0.35 兜底）：史诗场景加密、安静场景留白——事件密度本身是场景性格的一部分
+BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
+BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
+BIOMES[10].evRate = 0.45;   // 螺旋天穹
+BIOMES[12].evRate = 0.45;   // 星环虚空
+BIOMES[16].evRate = 0.45;   // 量子晶洞
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
+function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）：脊柱+6 根递缩肋拱+头骨锥，幽幽悬在行进前方高空
+  const g = new THREE.Group();
+  const boneMat = new THREE.MeshBasicMaterial({ color: '#d5e4ea', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 420, 6), boneMat);
+  spine.rotation.z = Math.PI / 2 - 0.09;   // 圆柱转平沿 x 横贯，再微沉尾端=骨架俯角（跟肋心下沉同拍）
+  g.add(spine);
+  for (let i = 0; i < 5; i++) {   // 肋拱：半椭圆弧（y 拉长=修长下垂），统一后掠 0.3rad+肋心沿尾渐沉=鲸腔 sweep 剪影（首轮密排叠弧=糊团、直立挂帘=钩串的教训）
+    const r = 66 - i * 6;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(r, 2.4, 6, 22, Math.PI), boneMat);
+    rib.rotation.z = Math.PI - 0.3;           // 弧口朝下偏后掠（骨架游动感）
+    rib.rotation.y = -0.28;                   // 肋面统一侧倾=后掠纵深
+    rib.scale.y = 1.35;
+    rib.position.set(-150 + i * 75, -i * 9, 0);
+    g.add(rib);
+  }
+  const skull = new THREE.Mesh(new THREE.ConeGeometry(30, 92, 5), boneMat);
+  skull.rotation.z = -Math.PI / 2; skull.position.set(-232, 4, 0);   // 头骨锥尖朝行进前方（头骨=骨架最大件，须大于首肋）
+  const jaw = new THREE.Mesh(new THREE.ConeGeometry(9, 58, 4), boneMat);
+  jaw.rotation.z = -Math.PI / 2 - 0.28; jaw.position.set(-212, -34, 6);   // 下颌骨斜张=鲸头开合读感
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(9, 42, 4), boneMat);
+  tail.rotation.z = Math.PI / 2; tail.position.set(225, -38, 0);     // 尾椎收尖（跟肋心下沉）
+  g.add(skull, jaw, tail);
+  const glowTex = (() => {   // 幽光柔晕：深海寒光衬骨架轮廓（纯几何骨白会吃进暗底）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.5)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#3a9ac8', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1300, 480, 1); glow.position.set(0, -40, -1);
+  g.add(glow);
+  g.userData.mats = [[boneMat, 0.85], [glowM, 0.3]];   // 骨白主体+弱幽光（深海 expo 0.72 偏暗，相对亮度给足）
+  g.userData.scale0 = 3.0;   // 组跨 ~560×3.0≈1700px@2900：横越天空的大而不压 HUD
+  g.userData.anchor = { side: -450, dist: 2900, height: 900 };   // 仰角 ~17° 画面上部完整可见（height 1150 首轮顶部被裁）
+  g.userData.spin = 0.002;   // 极缓进动=骨架在水中缓缓浮旋
+  return g;
+}
+function buildMoonPhase() {   // 巨月（极光冰原签名）：canvas 画凸月相（月盘+destination-out 抠暗影）+外圈柔晕，billboard 悬极光之上
+  const g = new THREE.Group();
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  let rg = x.createRadialGradient(128, 128, 60, 128, 128, 128);
+  rg.addColorStop(0, 'rgba(255,255,255,0.25)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = rg; x.fillRect(0, 0, 256, 256);   // 外圈柔晕
+  x.beginPath(); x.arc(128, 128, 82, 0, Math.PI * 2); x.fillStyle = 'rgba(255,255,255,0.95)'; x.fill();   // 月盘
+  x.globalCompositeOperation = 'destination-out';
+  x.beginPath(); x.arc(160, 108, 72, 0, Math.PI * 2); x.fillStyle = 'rgba(0,0,0,1)'; x.fill();           // 抠偏移圆=凸月相（右上暗影）
+  x.globalCompositeOperation = 'source-over';
+  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#dfe8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: true });
+  const s = new THREE.Sprite(m); s.scale.set(560, 560, 1);
+  g.add(s);
+  g.userData.mats = [[m, 1]];
+  g.userData.scale0 = 1.0;   // canvas 已含柔晕留白，sprite scale 560 即视直径
+  g.userData.anchor = { side: 420, dist: 2900, height: 1250 };   // 右上高位：与极光带（画面上部横贯）错位共构
+  g.userData.spin = 0;       // 月不进动
+  return g;
+}
 function buildRingPlanet() {   // 环带行星（星环虚空签名）
   const g = new THREE.Group();
   const planetMat = new THREE.MeshBasicMaterial({ color: '#9fb8e8', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 亮月灰蓝不透明：深蓝半透盘在夜空=黑洞感（实测），亮盘才读作行星；DoubleSide=盘面 +z 朝向、相机从背面看（骑手朝 +z 骑），FrontSide 会被整面剔除只剩环带
@@ -334,7 +403,7 @@ function buildTwinSun() {   // 双日（双日荒漠签名）：主日暖白金+
   g.userData.spin = 0.004;   // 整组绕视线轴慢进动=双日连线缓缓互绕（天象感）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun };
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -665,7 +734,7 @@ class PropField {
   place(i) {
     const bio = biomeAt(this.s[i], fieldOut);           // 颜色/权重 = 放置时 biome（边界自然共存混色）；勿写 biomeOut，会覆盖左上角场景名
     if (this.propKey) {                                  // 道具亲和：按所在段权重放行，场景=专属道具组合（熔岩谷不再串出绿浮岛）
-      const w = BIOMES[bio.a].props[this.propKey] * (1 - bio.t) + BIOMES[bio.b].props[this.propKey] * bio.t;
+      const w = (BIOMES[bio.a].props[this.propKey] || 0) * (1 - bio.t) + (BIOMES[bio.b].props[this.propKey] || 0) * bio.t;   // ||0：新增 propKey 旧场景表未补键也不产生 NaN（与 events 权重同款兜底）
       if (ihash(this.s[i] | 0, this.kindSalt() * 17 + 5) > w) {   // 隐藏：染色照走（首次 setColorAt 才会创建 instanceColor buffer，跳过会让 update() 里 needsUpdate 撞 null）
         this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001));
         this.mesh.setColorAt(i, this._col.set(0));
@@ -862,6 +931,28 @@ function makeProps() {
   const monoMat = std({ emissive: '#ffffff', emissiveIntensity: 0.8, emissiveMap: monoTex, roughness: 0.7 });
   const mf = mk(16, 130, monoGeo, monoMat, poseMonolith, 808, 'monolith');   // 通天巨塔（专属稀疏灯带窗；稀疏大间隔=巨物呼吸感）
   mf.isMonolith = true; mf.mesh.castShadow = true;
+  /* ---------- 同物变体（复用材质/姿态/驱动，只换几何=低成本扩充物种多样性；新 propKey 旧场景表未补键=0 安全） ---------- */
+  const clusterGeo = (() => {                    // 晶簇：3 颗歪斜小晶合并=簇生感（vs 单晶 crystal 的孤峰感）
+    const parts = []; const rr = mulberry32(SEED ^ 0xc1b5);
+    const mkOct = (r, x, z, tilt) => { const g = new THREE.OctahedronGeometry(r, 0); g.rotateZ(tilt); g.translate(x, r * 1.1, z); parts.push(g); };
+    mkOct(2.4, 0, 0, 0.05); mkOct(1.7, 1.9, 0.8, 0.32); mkOct(1.3, -1.5, -0.9, -0.28);
+    return mergeGeometries(parts);
+  })();
+  const cf2 = mk(48, 26, clusterGeo, crystalMat, poseCrystal, 304, 'cluster');   // 晶簇（晶簇荒原/量子晶洞/极光冰原挂载）
+  cf2.isCrystal = true; cf2.mesh.castShadow = true;
+  const willowGeo = (() => {                     // 垂柳冠巨树：锥尖朝下的双层垂冠=滴水垂柳剪影（vs tree 的上翘塔松感）
+    const trunk = new THREE.CylinderGeometry(0.6, 1.1, 14, 6); trunk.translate(0, 7, 0);
+    const w1 = new THREE.ConeGeometry(9, 14, 7); w1.rotateX(Math.PI); w1.translate(0, 25, 0);
+    const w2 = new THREE.ConeGeometry(6.2, 11, 7); w2.rotateX(Math.PI); w2.translate(0, 33, 0);
+    return mergeGeometries([trunk, w1, w2]);
+  })();
+  mk(30, 44, willowGeo, rockMat, poseTree, 405, 'willow').mesh.castShadow = true;   // 垂柳巨树（巨树穹谷挂载）
+  const spireGeo = (() => {                      // 细尖塔：六棱收分塔身+针顶=哥特尖塔剪影（vs tower 的方盒楼感）
+    const body = new THREE.CylinderGeometry(1.2, 4.5, 52, 6); body.translate(0, 26, 0);
+    const tip = new THREE.ConeGeometry(1.3, 12, 6); tip.translate(0, 58, 0);
+    return mergeGeometries([body, tip]);
+  })();
+  mk(36, 30, spireGeo, towerMat, poseTower, 203, 'spire').mesh.castShadow = true;   // 细尖塔（倒悬之城/泰坦巨构挂载）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
@@ -1011,11 +1102,14 @@ scene.add(weather);
 const weatherNow = { i: 0, name: '', op: 0, size: 0.4, vy: 0, vx: 0, streak: 1, color: new THREE.Color(), expoMul: 1, fogMul: 1 };
 let weatherForce = -1;   // 调试口：>=0 强制天气索引，-1 恢复伪随机
 const weatherBio = biomeShell();
-function weatherIndexAt(s) {   // 场景亲和加权：每场景 weather 表权重抽取（雪不入熔岩、花瓣专属暖世界），同窗稳定跨窗跳变
+function weatherIndexAt(s) {   // 场景亲和加权：每场景 weather 表权重抽取（雪不入熔岩、花瓣专属暖世界），同窗稳定跨窗跳变；再叠光照交叉亲和（亮天压浓雾/沙尘、暗夜压花瓣）
   if (weatherForce >= 0) return weatherForce;
   const bio = biomeAt(s, weatherBio);
   const wA = BIOMES[bio.a].weather, wB = BIOMES[bio.b].weather;
-  let sum = 0; const wts = WEATHERS.map((_, i) => { const wv = wA[i] * (1 - bio.t) + wB[i] * bio.t; sum += wv; return wv; });
+  const li = lightIndexAt(s);
+  const dim = li <= 1 ? 0.5 : 1;       // 亮光照（默认/晨昏）：浓雾/沙尘暴权重减半——阳光灿烂却看不清 50m=违和
+  const petal = (li === 2 || li === 4 || li === 5) ? 0.5 : 1;   // 暗光照（月夜/血月/日蚀）：花瓣权重减半（漫反射粒子夜里读不出来，纯浪费粒子窗）
+  let sum = 0; const wts = WEATHERS.map((w, i) => { let wv = wA[i] * (1 - bio.t) + wB[i] * bio.t; if (i === 4 || i === 7) wv *= dim; if (i === 5) wv *= petal; sum += wv; return wv; });
   const v = Math.sin(Math.floor(s / WEATHER_LEN) * 127.1) * 43758.5453;
   let h = (v - Math.floor(v)) * sum, i = 0;
   for (; i < wts.length - 1 && h >= wts[i]; i++) h -= wts[i];
@@ -1033,6 +1127,7 @@ const LIGHTS = [
   { name: '日蚀', tint: '#10141e', dark: 0.34, sunTint: '#dfe8ff', sunMix: 0.2,  expoK: 0.5 },    // 极暗蓝黑+灯光冷白
 ];
 const lightNow = { i: 0, name: '', tint: new THREE.Color(), dark: 1, sunTint: new THREE.Color(), sunMix: 0, expoK: 1 };
+const _rbLight = { a: 0, b: 0, t: 0 };   // lightIndexAt 亲和用的 roadBlend 复用缓冲（每帧调用禁再分配）
 let lightForce = -1;   // 调试口：>=0 强制光照索引，-1 恢复伪随机
 function lightIndexAt(s) {   // sin-hash：权重 默认 46 / 晨昏 18 / 月夜 12 / 阴天 16 / 血月 4 / 日蚀 4（暗档整体让位给默认——「整体偏黑」的系统性修正）
   if (lightForce >= 0) return lightForce;
@@ -1040,9 +1135,10 @@ function lightIndexAt(s) {   // sin-hash：权重 默认 46 / 晨昏 18 / 月夜
   const h = v - Math.floor(v);
   let i = 0;
   if (h >= 0.46 && h < 0.64) i = 1; else if (h >= 0.64 && h < 0.76) i = 2; else if (h >= 0.76 && h < 0.92) i = 3; else if (h >= 0.92 && h < 0.96) i = 4; else if (h >= 0.96) i = 5;
-  const bi = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
-  if (BIOMES[bi] && BIOMES[bi].bright && (i === 2 || i === 4 || i === 5)) i = 0;   // 明亮基调场景亲和：月夜/血月/日蚀退回
-  if (BIOMES[bi] && BIOMES[bi].night && (i === 0 || i === 1 || i === 3)) i = 2;   // 极夜场景亲和：默认/晨昏/阴天退到月夜（极光/星环需暗天空才显色）默认（晨昏/阴天温和保留，金橙晨昏配亮场景也成立）
+  const _rbL = roadBlend(s, _rbLight);   // 亲和按过渡主导侧选场景：bright→night 交接时光照换挡与色彩过渡同拍（曾按段索引硬切=色已开混光才换挡，闪切次因）
+  const bioL = BIOMES[_rbL.t < 0.5 ? _rbL.a : _rbL.b];
+  if (bioL && bioL.bright && (i === 2 || i === 4 || i === 5)) i = 0;   // 明亮基调场景亲和：月夜/血月/日蚀退回
+  if (bioL && bioL.night && (i === 0 || i === 1 || i === 3)) i = 2;   // 极夜场景亲和：默认/晨昏/阴天退到月夜（极光/星环需暗天空才显色）默认（晨昏/阴天温和保留，金橙晨昏配亮场景也成立）
   return i;
 }
 const _lc = new THREE.Color();
@@ -1058,18 +1154,19 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
-const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel'];
+const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure'];   // type 顺序=数组序（8 龙卷/9 裂隙光脉动）；新事件键旧场景表未补也安全（||0 兜底）
 const evBio = biomeShell();
-const eventRoll = s => {   // 65% 无事件；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），夜类光照下极光加成（层间联动）
+const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65% 无事件）；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），夜类光照下极光加成（层间联动）
   if (eventForce >= 0) return { type: eventForce, evS: eventAnchor, side: 1 };
   const w = Math.floor(s / EV_LEN);
   const v = Math.sin(w * 269.7) * 15347.7, h = v - Math.floor(v);
-  if (h < 0.65) return null;
   const v2 = Math.sin(w * 761.3) * 9913.7, h2 = v2 - Math.floor(v2);
   const v3 = Math.sin(w * 911.9) * 7801.1, h3 = v3 - Math.floor(v3);
   const evS = w * EV_LEN + 300 + h2 * 1800;
   const bio = biomeAt(evS, evBio);
   const li = lightIndexAt(evS);
+  const er = (BIOMES[bio.a].evRate ?? 0.35) * (1 - bio.t) + (BIOMES[bio.b].evRate ?? 0.35) * bio.t;   // 有事件率按场景性格混合（默认 0.35=原一刀切 65% 无事件的反演）
+  if (h < 1 - er) return null;
   const nightBoost = (li >= 2 && li !== 3) ? 2.5 : 1;   // 月夜/血月/日蚀：极光×2.5（阴天 idx3 不加成）
   const wA = BIOMES[bio.a].events, wB = BIOMES[bio.b].events;
   let sum = 0;
@@ -1198,6 +1295,38 @@ const meteor = new THREE.Group();
 }
 meteor.visible = false; meteor.frustumCulled = false;
 scene.add(meteor);
+
+/* 龙卷（荒漠系事件）：上粗下细三段沙柱缓慢自旋横穿路侧，底部尘环+沙色柔晕 */
+const tornado = new THREE.Group();
+{
+  const tMat = new THREE.MeshBasicMaterial({ color: '#d8b48a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const seg = (rt, rb, h, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1, true), tMat); m.position.y = y; return m; };
+  tornado.add(seg(24, 13, 60, 30), seg(13, 7, 55, 87), seg(7, 3, 55, 142));   // 三段收分=漏斗连云
+  const dustMat = new THREE.MeshBasicMaterial({ color: '#c8a878', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const dust = new THREE.Mesh(new THREE.TorusGeometry(17, 4, 6, 24), dustMat);
+  dust.rotation.x = Math.PI / 2; dust.position.y = 4;
+  tornado.add(dust);
+  tornado.userData.mats = [tMat, dustMat];
+}
+tornado.visible = false; tornado.frustumCulled = false;
+scene.add(tornado);
+
+/* 裂隙光脉动（熔岩/晶洞地面事件）：三条错位发光地棱（有厚度 Box，水平 Plane 侧视不可见的教训）+沿线光点，颜色每帧跟 biomeNow.glow（熔岩橙/晶洞紫一物两读） */
+const fissure = new THREE.Group();
+{
+  const fMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const crack = (w, l, x, z, rot) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, l), fMat); m.rotation.y = rot; m.position.set(x, 0.35, z); return m; };
+  fissure.add(crack(1.6, 170, 0, 0, 0.06), crack(0.9, 90, 14, 40, 0.3), crack(0.8, 70, -12, -55, -0.22));   // 主缝+两支缝（Box 厚 0.7 露出地面）
+  const dots = [];
+  for (let i = 0; i < 4; i++) {
+    const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    d.scale.set(18, 18, 1); d.position.set(0, 4, -60 + i * 42);
+    dots.push(d); fissure.add(d);
+  }
+  fissure.userData = { mats: [fMat], dots };
+}
+fissure.visible = false; fissure.frustumCulled = false;
+scene.add(fissure);
 
 /* 莫比乌斯巨环（epic 稀有）：横跨天空的巨大双环缓慢自旋——「永远骑不到的回环」具象化，万里挑一 */
 const mring = new THREE.Group();
@@ -1565,6 +1694,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
 const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500];   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -1719,9 +1849,12 @@ function animate() {
   spiralStr.value = biomeNow.spiral;                    // skyPattern 螺旋层随场景过渡淡入淡出
   auroraStr.value = biomeNow.aurora;                    // skyPattern 常驻极光带随场景过渡淡入淡出
   skyTime.value = state.time;
-  giantGroup.userData.sunGlow.material.opacity = 0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1);   // 白昼淡光晕，夜/残阳浓落日
-  {   // 光环行星随天顶亮度淡出：暗夜才是「发光光环行星」，亮白天上低对比光圈=雾圈（浮岛之海实测）
-    const ringVis = clamp((0.9 - topLum) / 0.5, 0, 1);
+  let giantSum = 0;   // 签名巨物总权重（≤1）：常驻光环天象按它连续让位——halo 与 ringPlanet 观感重复、交接窗里 halo+twinSun「三圆挤一屏」（2026-11-08 用户截图裁决）
+  for (const k of GIANT_KEYS) giantSum += biomeNow.giantW[k];
+  const giantClear = 1 - Math.min(1, giantSum);
+  giantGroup.userData.sunGlow.material.opacity = (0.22 + 0.55 * clamp((0.9 - topLum) / 0.5, 0, 1)) * giantClear;   // 白昼淡光晕，夜/残阳浓落日；巨物在场整体让位
+  {   // 光环行星随天顶亮度淡出：暗夜才是「发光光环行星」，亮白天上低对比光圈=雾圈（浮岛之海实测）；让位系数保证巨物淡出完 halo 才满亮=天体错峰交接不同屏
+    const ringVis = clamp((0.9 - topLum) / 0.5, 0, 1) * giantClear;
     giantGroup.userData.giantHalo.material.opacity = 0.7 * ringVis;        // 曾 0.9：与柔核双层 additive 叠满 ACES 肩部=纯白烙印
     giantGroup.userData.giantCoreGlow.material.opacity = 0.65 * ringVis;   // 曾 0.85
   }
@@ -1847,7 +1980,7 @@ function animate() {
     const roll = eventRoll(s);
     const u = roll ? (s - (roll.evS - 400)) / EV_SPAN : -1;
     const env = u > 0 && u < 1 ? (smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u))) : 0;   // 淡入-保持-淡出包络
-    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = false;
+    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = tornado.visible = fissure.visible = false;
     if (roll && env > 0.01) {
       const pos = _pos.set(laneX(roll.evS), 0, 0);   // 事件里程处路中心 x
       if (roll.type === 0) {   // 喷发柱：路侧升起，scale.y=包络×1.3 拉高，顶球随柱高+脉动；前方 420m 贴路轴 95m=方位 12.7°，避开路侧拱环/楼群遮挡带
@@ -1908,6 +2041,22 @@ function animate() {
           tunnel.children[i].rotation.z = state.time * (0.1 + i * 0.04) * (i % 2 ? -1 : 1);   // 相邻环反向缓旋=涡旋卷动感
           mats[i].opacity = env * (0.5 + Math.sin(state.time * 1.6 + i * 1.1) * 0.22);
         }
+      } else if (roll.type === 8) {   // 龙卷：路侧横穿缓移+自旋+摇摆，底部尘环贴地
+        tornado.visible = true;
+        tornado.position.set(pos.x + roll.side * (240 - u * 480), laneY(roll.evS), roll.evS + 320);
+        tornado.rotation.y = state.time * 0.9;
+        tornado.rotation.z = Math.sin(state.time * 0.7) * 0.06;
+        tornado.userData.mats[0].opacity = env * 0.5;
+        tornado.userData.mats[1].opacity = env * 0.65;
+      } else if (roll.type === 9) {   // 裂隙光脉动：固定前方路侧地面（y 贴地面=laneY-5.2，路侧 55m 悬空+水平 Plane 侧视不可见两教训），颜色跟场景 glow（熔岩橙/晶洞紫），沿线光点错相呼吸
+        fissure.visible = true;
+        fissure.position.set(pos.x + roll.side * 38, laneY(roll.evS) - 5.2, roll.evS + 300);
+        fissure.userData.mats[0].color.copy(biomeNow.glow);
+        fissure.userData.mats[0].opacity = env * (0.55 + Math.sin(state.time * 2.2) * 0.25);
+        fissure.userData.dots.forEach((d, i) => {
+          d.material.color.copy(biomeNow.glow);
+          d.material.opacity = env * (0.5 + Math.sin(state.time * 3 + i * 1.4) * 0.35);
+        });
       } else {   // 莫比乌斯巨环（epic）：横跨天空的巨大双环缓慢自旋
         mring.visible = true;
         mring.position.set(pos.x + roll.side * 60, laneY(roll.evS) + 150, roll.evS + 420);
@@ -2005,7 +2154,7 @@ window.ride = {
   setLight(n) { lightForce = n; },   // 0 默认 1 晨昏 2 月夜 3 阴天 4 血月 5 日蚀，-1 恢复伪随机
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: !!audio.bgmReady, amb: audio.ambReady + '/' + audio.ambGains.length, ambGains: audio.ambGains.map(g => +g.gain.value.toFixed(2)), bgmHz: Math.round(audio.bgmFilter.frequency.value) } : null; },
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
-  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
+  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
   reset,
   seed: SEED,
