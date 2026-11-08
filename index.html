@@ -1187,8 +1187,8 @@ function renderMirror() {
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
-    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.038, 0.046, 56),                      // 细银包边：镜面金属工艺圈（56 段抗椭圆轮廓锯齿）
-      new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0425, 0.0455, 56),                    // 细银包边：贴镜面外缘的发丝线（0.003 宽；0.008 曾读作白色粗圈=廉价）
+      new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
     const bClamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.034, 0.046), darkSilver);          // 把夹座：横把与把联板的机械连接件
