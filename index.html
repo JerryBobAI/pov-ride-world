@@ -1178,7 +1178,7 @@ function renderMirror() {
     lever.position.set(side * 0.195, -0.312, -0.632); lever.rotation.y = side * 0.1;
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 22, 16), gloveMat);      // 手背=压扁球盖在握把上方
     hand.scale.set(0.8, 0.46, 1.05);
-    hand.position.set(side * 0.245, -0.295, -0.655);
+    hand.position.set(side * 0.245, -0.306, -0.655);   // 下移贴握把轴：拳底包住握把顶半部=「握住」（悬在上方=浮手）
     hand.rotation.y = side * -0.12;
     const fingers = new THREE.Group();   // 四指=四根细弧管各自绕握把（指缝可读=「握住」的姿态；整环无指缝曾读作粗管）
     for (let k = 0; k < 4; k++) {
@@ -1187,8 +1187,8 @@ function renderMirror() {
       fg.position.set(side * 0.24 + (k - 1.5) * 0.0125, -0.33, -0.655);
       fingers.add(fg);
     }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.034, 4, 10), gloveMat);   // 拇指斜扣握把前上
-    thumb.position.set(side * 0.212, -0.298, -0.612);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.034, 4, 10), gloveMat);   // 拇指扣握把前上
+    thumb.position.set(side * 0.216, -0.306, -0.618);
     thumb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side * 0.32, 0.3, -0.85).normalize());
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.34, 10), gloveMat); // 前臂从握把向外下方伸（0.048/0.058 曾读作粗；朝镜头 +z 会被油箱吞掉=「手看不见」）
     const dir = new THREE.Vector3(side * 0.55, -0.5, 0.18).normalize();
@@ -1197,7 +1197,7 @@ function renderMirror() {
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12), cuffMat); // 袖口环在臂根
     cuff.position.copy(hand.position).addScaledVector(dir, 0.30);
     cuff.quaternion.copy(arm.quaternion);
-    const mA = new THREE.Vector3(side * 0.30, -0.318, -0.645);   // 镜臂两端点：把端上侧 → 镜壳背（两端各埋 0.025，杜绝悬空）
+    const mA = new THREE.Vector3(side * 0.308, -0.302, -0.648);   // 镜臂两端点：把端堵头外侧 → 镜壳背（锚点 0.30 曾嵌拳体=「镜柄穿手」，外移 0.008 避开拳缘 0.285；两端各埋 0.025 杜绝悬空）
     const mB = new THREE.Vector3(side * 0.332, -0.128, -0.528);
     const mDir = mB.clone().sub(mA);
     const mirStem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, mDir.length() + 0.05, 10), barMat);
