@@ -135,7 +135,7 @@ const BIOMES = [
     blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2, roadTint: '#e8f2ee',
     giant: 'isleMother',   // 签名：浮岛母舰链（GIANT_BUILDERS 注册表）——岛海的王
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
-    props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.85, pillar: 0, hill: 1, monolith: 0, hive: 0 },   // 道具亲和：浮岛主导
+    props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.3, pillar: 0, hill: 1, monolith: 0, hive: 0 },   // 道具亲和：浮岛主导；arch 0.85→0.3：92m 连排=柱子走廊（穿门应是事件感不是栏杆）
     events: { eruption: 0, whale: 0.15, aurora: 0.9, fireflies: 0.2, migration: 1, meteor: 0, ring: 0.04, tunnel: 0 },   // 事件亲和：迁徙浮岛群主导
     weather: [0.45, 0.2, 0.15, 0, 0.1, 0.1, 0, 0],   // 天气亲和：晴/雨/雪/雾/花瓣
     atmo: { color: '#bfe9ff', size: 0.55, opacity: 0.45, vy: 1.8, vx: 1.5 } },        // 上升光尘
@@ -172,7 +172,7 @@ const BIOMES = [
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4, roadTint: '#e0c8a0',
     giant: 'sunArch',   // 签名：跨天巨拱嵌残阳（GIANT_BUILDERS 注册表）——亘古之门
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
-    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0, pillar: 0.1, hill: 1, monolith: 0, hive: 0 },   // 远山主导的空旷戈壁；arch 禁（签名巨拱已占「拱」语义，道路道具拱骑路正中会框住远处残阳球=「残阳卡在近处拱门上」穿帮）
+    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0 },   // 远山主导的空旷戈壁；arch 归零被用户否（环形门要留）——恢复 0.3，残阳穿帮靠 renderOrder 分层兜底
     events: { eruption: 0.1, whale: 0, aurora: 0.3, fireflies: 0, migration: 0.2, meteor: 0.15, ring: 0.06, tunnel: 0 },
     weather: [0.45, 0, 0, 0.35, 0.1, 0, 0.1, 0],
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
@@ -1580,7 +1580,7 @@ function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=
 const slopeAt = s => (laneY(s + 8) - laneY(s - 8)) / 16;
 function poseArch(s, r, v, e, sc) {                    // 套路巨拱：环心贴路面，环底埋地、环顶跨路上方——戒指戴在公路上
   roadCenter(s, v);
-  const k = 0.95 + r * 0.4, R = 24 * k;                // 环半径 22.8~32.4
+  const k = 1.4 + r * 0.5, R = 24 * k;                 // 环半径 33.6~45.6：侧柱离路 ≥28m+穿门时顶弧入画=「巨门」；24×0.95-1.35 旧径下侧柱贴路+顶弧常在画面外=雪天雾里只读出两根白柱「插在路上」（用户四报实锤——真凶不是 tower/pillar 净空，是 arch 本体读感）
   const dx = steerAt(s), dy = slopeAt(s), iT = 1 / Math.hypot(1, dx, dy);
   const cy = Math.sqrt(Math.max(0.04, 1 - (dx * iT) ** 2));   // cos(yaw)，防零除
   v.y = laneY(s);                                      // 环心=路面高：路宽内环段均在 ±19+ 远处，与路面零交点；骑手处管内缘 20+ 不撞
