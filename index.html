@@ -21,6 +21,9 @@
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
+  #shufBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: .5; cursor: pointer; vertical-align: -2px; }   /* 播放序切换（播放器风格）：随 #dbgTitle 文字基线对齐 */
+  #shufBtn:hover { opacity: 1; }
+  #shufBtn svg { display: block; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
   #time { bottom: 40px; left: 22px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
   #dist { bottom: 40px; right: 26px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
@@ -48,7 +51,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle">场景</div><div id="dbgList"></div></div>
+<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div></div>
 <div class="ui" id="tips">左右拖/←→=扭头 · 上下拖/↑↓/W S/滚轮=调速 · 空格暂停 · R 重置 · Shift+R 倒骑 · M 静音/开声 · 两位编号跳场景(如 0→1=01，1→2=12)</div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
@@ -1543,10 +1546,11 @@ const biomeOut = biomeShell();
 let giant2Force = null;   // 伴生巨物调试强制（window.__g2.force('stagDeer') 强制出窗、null 恢复伪随机）
 const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOut）隔离，防道具回收覆盖场景名
 const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
+let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
+const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
-  const a = ((i % BIOMES.length) + BIOMES.length) % BIOMES.length;
-  const b = (a + 1) % BIOMES.length;
+  const a = mapSeg(i), b = mapSeg(i + 1);   // 内容层（配色/道具/天气/巨物/事件）走播放序映射；b=虚拟序下一段（洗牌后物理相邻≠播放相邻，禁 (a+1)%n）
   const bw = BIOMES[a].night !== BIOMES[b].night ? BIOME_BLEND * 2 : BIOME_BLEND;   // 昼夜交接窗加倍（4.4s→8.8s）：明暗极性翻转是全库最大跨度过渡，150m 太陡读作「闪切」（双日荒漠→量子晶洞实测）
   const t = smooth(1 - bw / BIOME_LEN, 1, f);
   out.a = a; out.b = b; out.t = t;
@@ -1679,6 +1683,7 @@ function generateBiome(seed) {
 }
 function appendBiome(b) {   // 接线：BIOMES / ROAD_PH / BGM_TONE / 菜单——缺一则跳转 NaN 或哑音
   const i = BIOMES.length;
+  sceneOrder = null;   // 表长变了，洗牌序失效回顺序（洗牌表按当时长度生成，长度失配=越界/错位）
   BIOMES.push(b);
   ROAD_PH.push({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 });   // 与启动公式（ROAD_PH 定义行）同构
   BGM_TONE.push(BGM_TONE[b.ambIdx] ?? 8000);   // 继承锚音色，防 NaN 哑音
@@ -3709,10 +3714,11 @@ function animate() {
           camera.position.y + an.height,
           camera.position.z + an.sz * an.dist);
       } else {
-        const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;
+        const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;   // wi=骑手世界里程段=虚拟序；属段配置号反查虚拟位再算环距（巨物挂骑手世界坐标：洗牌后配置段 23 可能在虚拟段 5 播放，若按配置号算环距会把锚推到几十 km 外）
+        const segOf = sg => sceneOrder ? sceneOrder.indexOf(sg) : sg;   // 属段配置号→虚拟位（顺序模式恒等）
         let rel = nbi;   // ≥当前段的最近属段距离：本段是属段时锚=本段基点（全段逼近语义保留）；多段共享巨物各自算距取最小——骑 23（whaleSkeleton 6/23/27）锚 23 而非旧制的 38（下一圈 15km 外不可见）
         if (giant2Force) rel = 0;
-        else for (const sg of an.segs) { const r = ((sg - wi) % nbi + nbi) % nbi; if (r < rel) rel = r; }
+        else for (const sg of an.segs) { const r = ((segOf(sg) - wi) % nbi + nbi) % nbi; if (r < rel) rel = r; }
         const s0 = (wi + rel) * BIOME_LEN + an.dist;   // 属段基点+dist：淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见；force 时钉当前段基点（属段外权重已豁免）
         g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
       }
@@ -4069,6 +4075,22 @@ window.ride = {
   get s() { return state.camS; },
   get speed() { return state.speed; },
   setSpeed(v) { state.targetSpeed = clamp(v, MIN_SPEED, MAX_SPEED); },
+  setShuffle(on) {   // 播放序切换：开随机=Fisher-Yates 洗牌且把当前物理段钉在当前虚拟位（同 s 同段=当前场景零跳变，下一段起乱序）；回顺序=骑手平移到当前物理段基点+段内偏移（场景零跳变；路形相位换序=一次性轻微跳变，路形必须保持顺序相位否则过渡窗穿帮）
+    const nb = BIOMES.length, wi = Math.floor(state.camS / BIOME_LEN), m = ((wi % nb) + nb) % nb;
+    if (on && !sceneOrder) {
+      const arr = [...Array(nb).keys()];
+      for (let i = arr.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+      const p = arr.indexOf(m); if (p !== m) { arr[p] = arr[m]; arr[m] = m; }   // 钉当前：虚拟位 m 的物理段=正在看的段
+      sceneOrder = arr;
+    } else if (!on && sceneOrder) {
+      const cur = sceneOrder[m], off = state.camS - wi * BIOME_LEN;
+      sceneOrder = null;
+      this.setS(cur * BIOME_LEN + off);   // 平移回「当前物理段」的顺序位（setS 顺带重铺路面/道具/粒子窗）；场景内容不变（cur=正在看的段），只有路形曲率相位换序
+    }
+    dispatchEvent(new CustomEvent('rideorder'));   // 播放序变化广播（icon/title 等外部 UI 订阅同步；setShuffle 任何入口调用都触发，不止按钮）
+  },
+  get shuffled() { return !!sceneOrder; },
+  get order() { return sceneOrder ? [...sceneOrder] : null; },   // 调试口：读当前洗牌表（副本防外部改写）
   setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
@@ -4094,7 +4116,7 @@ window.ride = {
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
-const dbgJump = n => { ride.setS(n * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+const dbgJump = n => { const v = sceneOrder ? sceneOrder.indexOf(n) : n; ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；随机模式按播放序反查虚拟位（菜单按场景号点击=跳到该场景所在的播放位）；force 清 -1 防止上次调试的强制档残留
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 const rebuildDbgList = () => {   // 场景列表可重建：ride.gen/URL gen 追加 ⟳ 场景后刷新（原为一次性 forEach）
   dbgList.innerHTML = '';
@@ -4120,6 +4142,15 @@ rebuildDbgList();
 }
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
+{   // 播放序切换按钮：播放器风格两态 icon（顺序=列表三横线+下箭头 / 随机=交叉双箭头），点击切换不打折面板（stopPropagation 拦 fold 冒泡）
+  const btn = document.querySelector('#shufBtn');
+  const SVG_SEQ = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h12"/><path d="M19 6v12"/><path d="M16 15l3 3 3-3"/></svg>';
+  const SVG_SHUF = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h3l4 5 4 5h7"/><path d="M2 17h3l4-5 4-5h7"/><path d="M16 4l3 3-3 3"/><path d="M16 14l3 3-3 3"/></svg>';
+  const sync = () => { btn.innerHTML = ride.shuffled ? SVG_SHUF : SVG_SEQ; btn.title = ride.shuffled ? '随机播放中（点击切回顺序）' : '顺序播放中（点击切换随机）'; };
+  sync();
+  addEventListener('rideorder', sync);   // setShuffle 任何入口（按钮/控制台）变化都回同步 icon
+  btn.addEventListener('click', e => { e.stopPropagation(); ride.setShuffle(!ride.shuffled); });
+}
 
 </script>
 </body>
