@@ -299,7 +299,7 @@ const BIOMES = [
   { name: '云上高桥', top: '#5cb0e0', bot: '#ffd890', fog: '#e0c890', hemiSky: '#fff2d8', hemiGnd: '#e8ecd8',
     sun: '#fff6e0', glow: '#ffc878', rock: '#8aa0b0', ground: '#e4ecf2',
     bright: 1, giant: 'skyCity',   // 签名：晨光锁定（亮系缺口）+悬空城邦剪影远挂云上（GIANT_BUILDERS 注册表）
-    blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0, roadTint: '#e8e2d4',
+    blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0, roadTint: '#e8e2d4', rail: 1,   // rail=桥面护栏+灯柱（高桥语义刚需）
     road: { x1: [0.0005, 100], x2: [0.0025, 20], y1: [0.008, 30], y2: [0.014, 3] },    // 全场最大长坡=高架爬升感+开阔缓直（云上俯瞰）
     props: { island: 0.5, tower: 0.15, crystal: 0, tree: 0, arch: 0.4, pillar: 0, hill: 0, monolith: 0, hive: 0 },   // 浮空山远景+桥拱；hill 禁用（锯齿山尖是地上意象，云上世界山=雾海承担，首验实锤抢戏）
     events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3, rider: 0.25, beacon: 0.35 },   // 迁徙群掠云海+云中游鲸
@@ -356,7 +356,7 @@ const BIOMES = [
   BIOMES.push({ name: '发卡山脊路', top: '#4a6a8a', bot: '#d8e4e0', fog: '#b8ccc8', hemiSky: '#d0e0dc', hemiGnd: '#3a4a48',
     sun: '#fff4e0', glow: '#ffb864', rock: '#5a6a68', ground: '#3e4c4a',
     giant: 'ridgeBeacon',   // 签名：山脊尽头灯塔（红白条纹+灯室强光+双向旋转光束）——急弯甩动中方位恒定的「尽头」锚点
-    cliff: 1, islandSink: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
+    cliff: 1, islandSink: 1, rail: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
     blurMul: 0.85, fogFar: 680, expo: 1.08, roadW: 4.6, roadTint: '#8a9490', roadRough: 0.4,
     road: { x1: [0.0026, 330], x2: [0.005, 55], y1: [0.004, 24], y2: [0.013, 3] },   // 全库最急发卡：0.0011 实测=段内仅 1 个缓 S 弯周期读不出发卡；0.0026=段内 ~3 个连发急弯（频率+振幅双双超熔岩窄谷）+山脊起伏爬升：道路本身是签名
     props: { island: 0.35, tower: 0, crystal: 0, cluster: 0, tree: 0.08, arch: 0.1, pillar: 0, hill: 0.7, monolith: 0.05, hive: 0, waterfall: 0, mushroom: 0 },   // 山脊近侧留空=悬崖读感（tree 0.25/monolith 0.15 路侧遮挡悬崖实锤砍至近无）；island 低悬=雾海孤岛；远山层峦
@@ -1385,6 +1385,7 @@ function biomeAt(s, out = biomeOut) {
   out.mistbow = (BIOMES[a].mistbow || 0) * (1 - t) + (BIOMES[b].mistbow || 0) * t;   // 雾虹桥同口径
   out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
+  out.rail = (BIOMES[a].rail || 0) * (1 - t) + (BIOMES[b].rail || 0) * t;               // 护栏+灯柱 ribbon 同口径（发卡/云上高桥=1）
   for (const k of GIANT_KEYS) out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
   const aa = BIOMES[a].atmo, bb = BIOMES[b].atmo, oa = out.atmo;
   oa.color.set(aa.color).lerp(_tmpB.set(bb.color), t);
@@ -1780,6 +1781,78 @@ function rewriteCliff(headIndex) {
   }
 }
 rewriteCliff(0);
+
+/* ---------- 路侧护栏+灯柱 ribbon（rail 字段）：崖壁同款固定拓扑窗口重写。护栏=立柱+双横杆（vertexColors 明度），灯柱=30m 间隔柱+十字发光头；灯头 fog:false=雾中不衰减的弯道走向标（发卡预读根治：雾里透光的点列勾勒道路拐向，VLM 实锤坡顶遮挡下加雾距收益递减） ---------- */
+const guardMat = new THREE.MeshBasicMaterial({ fog: true, transparent: true, opacity: 0, side: THREE.DoubleSide, vertexColors: true });
+const lampMat = new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });   // additive=亮雾背景上叠出光感（VLM 实锤 30m 间隔白灯头第二根即没入雾背景，需叠亮+加密+放大三管齐下）
+function makeRailGeo(lums) {   // lums=null 灯柱（无 vertexColors，统一亮色）；数组=护栏三组明度
+  const g = new THREE.BufferGeometry();
+  const n = (ROAD_SEG + 1) * 12;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  if (lums) {
+    const vc = new Float32Array(n * 3);
+    for (let i = 0; i <= ROAD_SEG; i++)
+      for (let k = 0; k < 3; k++) for (let q = 0; q < 4; q++) { const o = (i * 12 + k * 4 + q) * 3; vc[o] = vc[o + 1] = vc[o + 2] = lums[k]; }
+    g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+  }
+  const idx = [];
+  for (let i = 0; i <= ROAD_SEG; i++) {
+    const a = i * 12;
+    for (let k = 0; k < 3; k++) { const b = a + k * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  }
+  g.setIndex(idx);
+  return g;
+}
+const guardL = new THREE.Mesh(makeRailGeo([0.5, 0.88, 0.68]), guardMat), guardR = new THREE.Mesh(makeRailGeo([0.5, 0.88, 0.68]), guardMat);   // 立柱暗/低杆亮/高杆中（受光感）
+const lampL = new THREE.Mesh(makeRailGeo(null), lampMat), lampR = new THREE.Mesh(makeRailGeo(null), lampMat);
+guardL.frustumCulled = guardR.frustumCulled = lampL.frustumCulled = lampR.frustumCulled = false;
+scene.add(guardL, guardR, lampL, lampR);
+function rewriteRail(headIndex) {
+  for (const side of [-1, 1]) {
+    const gp = (side < 0 ? guardL : guardR).geometry.attributes.position.array;
+    const lp = (side < 0 ? lampL : lampR).geometry.attributes.position.array;
+    let px = 0, py = 0, pz = 0;   // 上一段路缘锚（横杆连续性）
+    for (let i = 0; i <= ROAD_SEG; i++) {
+      const worldS = (headIndex + i) * ROAD_STEP;
+      roadCenter(worldS, _rp); roadBlend(worldS, _rb);
+      const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
+      const x0 = _rp.x + side * (hw - 0.3), y0 = _rp.y, z0 = _rp.z;
+      const j = i * 36;
+      gp[j] = x0; gp[j + 1] = y0; gp[j + 2] = z0 + 3 - 0.07;          // 立柱（段中，窄条沿路向）
+      gp[j + 3] = x0; gp[j + 4] = y0; gp[j + 5] = z0 + 3 + 0.07;
+      gp[j + 6] = x0; gp[j + 7] = y0 + 0.92; gp[j + 8] = z0 + 3 + 0.07;
+      gp[j + 9] = x0; gp[j + 10] = y0 + 0.92; gp[j + 11] = z0 + 3 - 0.07;
+      for (const [ylo, yhi] of [[0.45, 0.53], [0.85, 0.93]]) {        // 双横杆：上一段锚→本段（随坡倾斜；i=0 退化为零面积）
+        const o = j + 12 + (ylo < 0.6 ? 0 : 12);
+        gp[o] = px; gp[o + 1] = py + ylo; gp[o + 2] = pz;
+        gp[o + 3] = x0; gp[o + 4] = y0 + ylo; gp[o + 5] = z0;
+        gp[o + 6] = x0; gp[o + 7] = y0 + yhi; gp[o + 8] = z0;
+        gp[o + 9] = px; gp[o + 10] = py + yhi; gp[o + 11] = pz;
+      }
+      if (i % 3 === 0) {   // 灯柱 18m 间隔（30m 实测第二根即没入雾背景）：柱身+十字发光头（cross quad 任意角度可见）
+        const x2 = _rp.x + side * (hw + 0.25), zl = z0 + 3;
+        lp[j] = x2; lp[j + 1] = y0; lp[j + 2] = zl - 0.05;
+        lp[j + 3] = x2; lp[j + 4] = y0; lp[j + 5] = zl + 0.05;
+        lp[j + 6] = x2; lp[j + 7] = y0 + 2.3; lp[j + 8] = zl + 0.05;
+        lp[j + 9] = x2; lp[j + 10] = y0 + 2.3; lp[j + 11] = zl - 0.05;
+        lp[j + 12] = x2; lp[j + 13] = y0 + 2.18; lp[j + 14] = zl - 0.25;   // 头面A（沿路向，0.5 宽 0.34 高）
+        lp[j + 15] = x2; lp[j + 16] = y0 + 2.18; lp[j + 17] = zl + 0.25;
+        lp[j + 18] = x2; lp[j + 19] = y0 + 2.52; lp[j + 20] = zl + 0.25;
+        lp[j + 21] = x2; lp[j + 22] = y0 + 2.52; lp[j + 23] = zl - 0.25;
+        lp[j + 24] = x2 - 0.25; lp[j + 25] = y0 + 2.18; lp[j + 26] = zl;   // 头面B（横路向）
+        lp[j + 27] = x2 + 0.25; lp[j + 28] = y0 + 2.18; lp[j + 29] = zl;
+        lp[j + 30] = x2 + 0.25; lp[j + 31] = y0 + 2.52; lp[j + 32] = zl;
+        lp[j + 33] = x2 - 0.25; lp[j + 34] = y0 + 2.52; lp[j + 35] = zl;
+      } else {   // 非灯柱段：12 顶点塌缩为一点（零面积退化，GPU 白画极便宜）
+        for (let q = 0; q < 36; q += 3) { lp[j + q] = x0; lp[j + q + 1] = y0; lp[j + q + 2] = z0; }
+      }
+      px = x0; py = y0; pz = z0;
+    }
+    (side < 0 ? guardL : guardR).geometry.attributes.position.needsUpdate = true;
+    (side < 0 ? lampL : lampR).geometry.attributes.position.needsUpdate = true;
+  }
+}
+rewriteRail(0);
 
 /* ---------- 景物：InstancedMesh 窗口回收（身后 40m → 前方重排，偷 04 喂料 + 02 清理） ---------- */
 class PropField {
@@ -3122,6 +3195,12 @@ function animate() {
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
   cliffMat.opacity = biomeNow.cliff * 0.97;
   cliffL.visible = cliffR.visible = biomeNow.cliff > 0.01;   // 其余 23 场景零 draw call
+  guardMat.color.copy(biomeNow.rock).lerp(biomeNow.fog, 0.3);   // 护栏近岩色偏雾一档（贴地融入）
+  guardMat.opacity = biomeNow.rail * 0.95;
+  lampMat.color.copy(biomeNow.glow).lerp(_tmpA.set('#ffc878'), 0.65);   // 灯头偏暖琥珀（VLM 实锤白灯头 additive 在亮粉雾中第 4 根即坍缩；暖色 vs 灰白雾色相差大，可辨距离显著拉长，也更像公路钠灯）
+  lampMat.opacity = biomeNow.rail * 0.9;
+  const railVis = biomeNow.rail > 0.01;
+  guardL.visible = guardR.visible = lampL.visible = lampR.visible = railVis;   // 无 rail 场景零 draw call
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
@@ -3153,7 +3232,7 @@ function animate() {
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
   const head = Math.floor(s / ROAD_STEP) - 24;
-  if (head !== roadHead) { rewriteRoad(head); rewriteCliff(head); roadHead = head; }
+  if (head !== roadHead) { rewriteRoad(head); rewriteCliff(head); rewriteRail(head); roadHead = head; }
   ground.position.y = laneY(s) - 6;
   sun.position.copy(camera.position).addScaledVector(SUN_DIR, 180);   // 阴影相机跟随骑手，只罩近景 220m
   sun.target.position.copy(camera.position);
