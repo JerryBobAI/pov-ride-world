@@ -393,9 +393,31 @@ BIOMES.push({ name: '云海洄游', top: '#7ad0e0', bot: '#eefaf4', fog: '#b0e0d
     events: { eruption: 0, whale: 0.8, aurora: 0.3, fireflies: 0, migration: 0, meteor: 0, ring: 0, tunnel: 0, tornado: 0, fissure: 0, rider: 0, beacon: 0, herd: 0, fishSchool: 1 },   // 鱼群跃迁主导（fishSchool 首次常态化）+巨鲸+极光
     weather: [0.3, 0.15, 0, 0, 0.15, 0, 0, 0, 0.4, 0, 0],   // 水雾主场（瀑布飞沫）+晴/雨/雾
     atmo: { color: '#c8f0e4', size: 0.4, opacity: 0.4, vy: 1.4, vx: 1.2 } });         // 水光尘埃
+BIOMES.push({ name: '深峡甬道', top: '#3a3040', bot: '#6a5a6a', fog: '#4a4050', hemiSky: '#5a4f62', hemiGnd: '#2a2430',
+    sun: '#8a7a9a', glow: '#60e8e0', rock: '#2e2836', ground: '#201c26',
+    canyon: 1,   // 签名：两侧夹壁升起（拓扑维度 canyon 档——44-60m 岩壁内收挑出，封闭压迫感）
+    giant: 'titanGate',   // 峡谷尽头的门（gate 跨谷=甬道的「出口」悬念）
+    blurMul: 1.05, fogFar: 620, expo: 1.0, roadW: 5.2, roadTint: '#8a8296',
+    road: { x1: [0.001, 60], x2: [0.006, 18], y1: [0.004, 7], y2: [0.018, 2] },   // 夹壁间中速弯（曲率太大会穿壁）
+    props: { pillar: 0.3, monolith: 0.25, arch: 0.25, boneArch: 0.3, hill: 0, lake: 0, tree: 0, crystal: 0, island: 0 },   // 跨路拱在峡内=天然门廊；sidePoint 系道具停用（会戳穿壁）
+    events: { fissure: 1, rider: 0.3, beacon: 0.2, aurora: 0, whale: 0, meteor: 0, tornado: 0, herd: 0 },   // 裂隙光脉动在封闭峡谷里=岩缝透光
+    weather: [0.1, 0, 0, 0.15, 0.45, 0, 0, 0, 0, 0, 0],   // 雾主档（峡谷霭）+灰烬微
+    atmo: { color: '#8a7a96', size: 0.4, opacity: 0.45, vy: 0.8, vx: 1.0 } });
+BIOMES.push({ name: '跨渊长桥', top: '#1c2434', bot: '#40506a', fog: '#303c50', hemiSky: '#3c4a62', hemiGnd: '#181c26',
+    sun: '#9ab0d0', glow: '#58b8f0', rock: '#242c3a', ground: '#10141c',
+    cliff: 1,   // 桥面拓扑：cliff 下坠壁当桥缘（两侧坠落）+ pier 桥墩列证明渊下无地
+    giant: 'whaleSkeleton',   // 渊上鲸骸（长桥尽头的沉睡巨物）
+    blurMul: 0.95, fogFar: 780, expo: 1.02, roadW: 4.6, roadTint: '#5a6474',
+    road: { x1: [0.0006, 90], x2: [0.004, 30], y1: [0.003, 9], y2: [0.015, 2] },   // 长桥大跨度缓弯
+    props: { pier: 1, pillar: 0.15, boneArch: 0.12, hill: 0, lake: 0, tree: 0, monolith: 0, arch: 0 },   // 桥墩主导（桥面纯净感）
+    events: { beacon: 0.4, meteor: 0.6, aurora: 0.4, whale: 0.5, rider: 0.25, fissure: 0, herd: 0, tornado: 0 },   // 信标列=桥上灯序
+    weather: [0.2, 0.1, 0, 0, 0.35, 0, 0.1, 0, 0.15, 0, 0.1],   // 雾+星尘（渊上夜桥）
+    atmo: { color: '#485870', size: 0.35, opacity: 0.35, vy: 1.0, vx: 1.4 } });
 BIOMES[24].evRate = 0.3;    // 万骨葬原：亡原静默感
 BIOMES[25].evRate = 0.45;   // 残骸星港：史诗坟场密度
 BIOMES[26].evRate = 0.4;    // 云海洄游：洄游生命密度
+BIOMES[27].evRate = 0.4;    // 深峡甬道：裂光回响密度
+BIOMES[28].evRate = 0.45;   // 跨渊长桥：信标+陨石密度
 // 事件率性格覆盖（默认 0.35，eventRoll 的 evRate ?? 0.35 兜底）：史诗场景加密、安静场景留白——事件密度本身是场景性格的一部分
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -1517,6 +1539,7 @@ function biomeAt(s, out = biomeOut) {
   out.hex = (BIOMES[a].hex || 0) * (1 - t) + (BIOMES[b].hex || 0) * t;
   out.mistbow = (BIOMES[a].mistbow || 0) * (1 - t) + (BIOMES[b].mistbow || 0) * t;   // 雾虹桥同口径
   out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
+  out.canyon = (BIOMES[a].canyon || 0) * (1 - t) + (BIOMES[b].canyon || 0) * t;       // 峡谷夹壁 ribbon 同口径（深峡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
   out.rail = (BIOMES[a].rail || 0) * (1 - t) + (BIOMES[b].rail || 0) * t;               // 护栏+灯柱 ribbon 同口径（发卡/云上高桥=1）
   for (const k of GIANT_KEYS) {
@@ -2000,12 +2023,11 @@ rewriteRoad(0);
    崖壁顶边在路缘外 2.5m、路面下 1.2m（低于视线=零遮挡），底边外抛 15-43m、下坠 80-144m（噪声锯齿防塑料平行墙）
    双带折面：顶带=窄 AO 暗带（岩檐阴影，顶点色 0.72）+底带=主崖面（1.0）——单块均匀灰度读作「背景板」（VLM 实锤） */
 const cliffMat = new THREE.MeshBasicMaterial({ fog: true, transparent: true, opacity: 0, side: THREE.DoubleSide, vertexColors: true });
-function makeCliffGeo() {
+function makeCliffGeo(LUM = [0.62, 0.62, 1.0, 0.80, 0.66]) {   // LUM 可换：canyon 反向壁传自己的五带明度（顶缘亮/底缘暗）
   const g = new THREE.BufferGeometry();
   const n = (ROAD_SEG + 1) * 5;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const vc = new Float32Array(n * 3);
-  const LUM = [0.62, 0.62, 1.0, 0.80, 0.66];   // AO 岩檐 / 主面 / 阶梯缝 / 底缘渐隐（雾中崖影）——折面靠明暗不靠剪影（VLM 实锤同档灰度=纸板叠影）
   for (let i = 0; i <= ROAD_SEG; i++) {   // 每行 5 顶点：[顶边, AO 底, 主面顶, 阶梯缝, 底边]
     for (let k = 0; k < 5; k++) { const lum = LUM[k]; vc[(i * 5 + k) * 3] = vc[(i * 5 + k) * 3 + 1] = vc[(i * 5 + k) * 3 + 2] = lum; }
   }
@@ -2041,6 +2063,33 @@ function rewriteCliff(headIndex) {
   }
 }
 rewriteCliff(0);
+
+/* ---------- 峡谷壁 ribbon（canyon:1）：拓扑维度第三档——与 cliff 同构反向，底边贴路缘、顶边升 44-60m 微内收（夹壁压迫感）
+   同一窗口重写管线（rewriteRoad/rewriteCliff 同帧），材质独立=权重独立；五带明度反转（顶缘受天光、底缘沉影） */
+const canyonMat = new THREE.MeshBasicMaterial({ fog: true, transparent: true, opacity: 0, side: THREE.DoubleSide, vertexColors: true });
+const canyonL = new THREE.Mesh(makeCliffGeo([0.55, 0.72, 1.0, 0.66, 0.85]), canyonMat), canyonR = new THREE.Mesh(makeCliffGeo([0.55, 0.72, 1.0, 0.66, 0.85]), canyonMat);
+canyonL.frustumCulled = canyonR.frustumCulled = false;
+scene.add(canyonL, canyonR);
+function rewriteCanyon(headIndex) {
+  for (const side of [-1, 1]) {
+    const geo = (side < 0 ? canyonL : canyonR).geometry, pos = geo.attributes.position.array;
+    for (let i = 0; i <= ROAD_SEG; i++) {
+      const worldS = (headIndex + i) * ROAD_STEP;
+      roadCenter(worldS, _rp); roadBlend(worldS, _rb);
+      const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
+      const n1 = ihash(headIndex + i, 0xa11c), n2 = ihash(headIndex + i, 0xb22d), n3 = ihash(headIndex + i, 0xc33e);   // 世界里程确定性抖动（与 cliff 盐不同=锯齿不重影）
+      const j = i * 15;
+      pos[j] = _rp.x + side * (hw + 3.5);              pos[j + 1] = _rp.y - 1.0;                    pos[j + 2] = _rp.z;   // 底边：路缘外贴路面
+      pos[j + 3] = _rp.x + side * (hw + 5 + n1 * 2.5); pos[j + 4] = _rp.y + 8 + n1 * 5;             pos[j + 5] = _rp.z;   // AO 带底：抬 8-13m 微外扩
+      pos[j + 6] = pos[j + 3];                         pos[j + 7] = pos[j + 4];                     pos[j + 8] = _rp.z;   // 主面底：同位硬折缝
+      pos[j + 9] = _rp.x + side * (hw + 4 + n2 * 3);   pos[j + 10] = _rp.y + 26 + n2 * 12;          pos[j + 11] = _rp.z;  // 阶梯缝：26-38m 开始内收
+      pos[j + 12] = _rp.x + side * (hw + 1.2 + n3 * 2.5); pos[j + 13] = _rp.y + 44 + n3 * 16;       pos[j + 14] = _rp.z;  // 顶边：44-60m 顶缘内收挑出（夹壁压迫）
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+}
+rewriteCanyon(0);
 
 /* ---------- 护栏+灯柱 ribbon 已整体退场（用户裁决「都不好看」）：rail 配方字段保留但无消费者，恢复见 68329e0 ---------- */
 
@@ -2116,6 +2165,7 @@ class PropField {
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
     else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
+    else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
@@ -2211,6 +2261,14 @@ function poseWreck(s, r, v, e, sc) {                   // 巨型残骸：贴地�
   v.y = groundY(s) - 2;                                // 半埋：整体下沉 2m，断口露地面以上
   e.set(r * 0.3 - 0.15, r * 6.28, r * 0.35 - 0.17);    // 大幅歪斜=坠毁倾倒姿态（直立阵列会读成纪念碑）
   const k = 1.2 + r * 2.0; sc.set(k, k * (0.8 + r * 0.6), k);
+  return v;
+}
+function posePier(s, r, v, e, sc) {                    // 桥墩：路中线正下方悬吊入渊（桥面拓扑=cliff 下坠壁当桥缘 + 墩列证明「下面真的没有地」）
+  roadCenter(s, v);
+  const h = 70 + r * 50;
+  sc.set(1.15 + r * 0.35, h / 10, 1.5 + r * 0.5);      // pierGeo 单位高 10m：拉到 70-120m 深入雾底
+  v.y = v.y - 1.1 - h / 2;                             // 顶横梁贴路面下 1.1m（弯道外侧能侧露出梁缘=桥墩读感的关键机位）
+  e.set(0, 0, 0);
   return v;
 }
 function poseMushroom(s, r, v, e, sc) {                // 荧光蘑菇（蘑菇荧光林签名）：贴地散布的中小型发光菇（几何基准 ~12m 高 ×0.5-2.4）；内缘 ≥24m 防巨菇盖沿压路
@@ -2420,6 +2478,14 @@ function makeProps() {
   })();
   const wk = mk(18, 96, wreckGeo, rockMat, poseWreck, 901, 'wreck');   // 巨型残骸群（烬海/荒漠/机械中枢挂载；isWreck=rock 主导暗剪影）
   wk.isWreck = true; wk.mesh.castShadow = true;
+  const pierGeo = (() => {                             // 桥墩：柱身+顶横梁+底基座三段合一（跨渊长桥的结构柱，只在本场景 props 表挂 pier 权重）
+    const body = new THREE.BoxGeometry(3.4, 10, 5.2);
+    const cap = new THREE.BoxGeometry(5.6, 1.4, 7.4); cap.translate(0, 4.3, 0);
+    const base = new THREE.BoxGeometry(4.8, 1.6, 6.6); base.translate(0, -4.2, 0);
+    return mergeGeometries([body, cap, base]);
+  })();
+  const pr = mk(14, 110, pierGeo, rockMat, posePier, 707, 'pier');
+  pr.isPier = true;
   for (const f of fields) f.mesh.receiveShadow = true;
   return fields;
 }
@@ -3288,7 +3354,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000];   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -3530,6 +3596,9 @@ function animate() {
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
   cliffMat.opacity = biomeNow.cliff * 0.97;
   cliffL.visible = cliffR.visible = biomeNow.cliff > 0.01;   // 其余 23 场景零 draw call
+  canyonMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.6);   // 峡谷壁比 cliff 再实一档（贴脸面更近，纯雾色会糊进天）
+  canyonMat.opacity = biomeNow.canyon * 0.97;
+  canyonL.visible = canyonR.visible = biomeNow.canyon > 0.01;
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
@@ -3561,7 +3630,7 @@ function animate() {
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
   const head = Math.floor(s / ROAD_STEP) - 24;
-  if (head !== roadHead) { rewriteRoad(head); rewriteCliff(head); roadHead = head; }
+  if (head !== roadHead) { rewriteRoad(head); rewriteCliff(head); rewriteCanyon(head); roadHead = head; }
   ground.position.y = laneY(s) - 6;
   sun.position.copy(camera.position).addScaledVector(SUN_DIR, 180);   // 阴影相机跟随骑手，只罩近景 220m
   sun.target.position.copy(camera.position);
