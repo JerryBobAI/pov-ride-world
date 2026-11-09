@@ -432,6 +432,16 @@ BIOMES.push({ name: '暴风海崖', top: '#2e3a46', bot: '#6a7a86', fog: '#4a565
     events: { herd: 0.9, whale: 0.4, tornado: 0.4, aurora: 0.2, rider: 0.3, beacon: 0, meteor: 0, fissure: 0, ring: 0, tunnel: 0, eruption: 0, fishSchool: 0 },   // 兽群崖路迁徙主导（风暴前奔逃叙事，herd 二次高权）+海龙卷+活鲸呼应巨物
     weather: [0.15, 0.4, 0, 0.2, 0, 0, 0.65, 0, 0.15, 0, 0],   // 雷暴主打（0.65，风暴云海之外的第二雷暴场景：有崖有海有地）+雨+海雾
     atmo: { color: '#9ab4c0', size: 0.5, opacity: 0.55, vy: -4, vx: 8 } });             // 风雨横扫
+BIOMES.push({ name: '陨渊镜湖', top: '#0a1220', bot: '#1c2a38', fog: '#121c28', hemiSky: '#2c3e50', hemiGnd: '#0c141c',
+    sun: '#c8d8ec', glow: '#7ab8e8', rock: '#202e3a', ground: '#101a24',
+    night: 1, cliff: 1,   // 签名拓扑：cliff 坑沿环壁（第 3 语义——跨渊桥缘/海崖坠海之后=陨坑内壁，路缘向下折进坑）+夜档（星尘主打需暗天）
+    giant: 'emberBlade',   // 签名：烬海巨剑二用——上古之剑坠地凿坑，剑插坑心，坑即剑冢（多段共享巨物=属段列表各自锚定「≥当前段最近属段」，非首段不可见的旧制缺陷已修）
+    blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.0, roadTint: '#4a5662', roadRough: 0.3,
+    road: { x1: [0.0019, 180], x2: [0.005, 30], y1: [0.004, 14], y2: [0.015, 2.6] },   // 坑沿环壁=持续中弯绕行感+缓伏（0.0019：弯道把路侧坑底摆进 FOV——湖/崖壁只在弯道帧入画，直道掠射角物理正确）
+    props: { craterlake: 1, island: 0.25, pillar: 0.25, monolith: 0.15, boneArch: 0.15, hill: 0, tree: 0, crystal: 0, tower: 0, hive: 0, lake: 0, wreck: 0, arch: 0 },   // 坑底镜湖主打（俯瞰角）+坑内浮尘岛/断柱/碑石/骨拱点缀；lake 原版禁用（远岸带平视湖无坑感）
+    events: { meteor: 0.8, aurora: 0.25, beacon: 0.3, fireflies: 0.15, rider: 0.2, whale: 0, eruption: 0, migration: 0, ring: 0, tunnel: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 流星雨主导——终夜落在坑心巨剑上（剑冢引星）
+    weather: [0, 0, 0, 0.3, 0, 0, 0, 0, 0, 0, 0.5],   // 星尘主打（0.5，该档首次有场景主打：夜空金色微粒）+雾；晴 0=夜坑无日；夜档 li=2 dim=1 星尘全权重
+    atmo: { color: '#8ab4d8', size: 0.4, opacity: 0.4, vy: -1.5, vx: 3 } });           // 星尘青蓝缓浮
 BIOMES[23].evRate = 0.3;    // 万骨葬原：亡原静默感（双日退场后 24→23）
 BIOMES[24].evRate = 0.45;   // 残骸星港：史诗坟场密度
 BIOMES[25].evRate = 0.4;    // 云海洄游：洄游生命密度
@@ -440,6 +450,7 @@ BIOMES[27].evRate = 0.45;   // 跨渊长桥：信标+陨石密度
 BIOMES[28].evRate = 0.4;    // 环雨圣域：圣环巡游密度
 BIOMES[29].evRate = 0.35;   // 洞廊遗迹：遗迹静默感（默认档，明示留白）
 BIOMES[30].evRate = 0.4;    // 暴风海崖：风暴奔逃密度
+BIOMES[31].evRate = 0.45;   // 陨渊镜湖：流星雨终夜密度（剑冢引星=高事件预算的史诗夜场景）
 // 事件率性格覆盖（默认 0.35，eventRoll 的 evRate ?? 0.35 兜底）：史诗场景加密、安静场景留白——事件密度本身是场景性格的一部分
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -1906,8 +1917,10 @@ for (const k of GIANT_KEYS) {
   if (g.userData.anchor.sky) {   // 天体：side/dist 换算固定世界方位（sx,sz）——跟相机平移但不跟行进方向（挂在车头=假）
     const az = Math.atan2(g.userData.anchor.side, g.userData.anchor.dist);
     g.userData.anchor.sx = Math.sin(az); g.userData.anchor.sz = Math.cos(az);
-  } else {   // 地标类：反查所属配方段（锚按属段对齐，禁按骑手段——淡入窗内下段巨物会与本段巨物叠锚）
-    for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k || BIOMES[a].giant2 === k) { g.userData.anchor.segA = a; break; }
+  } else {   // 地标类：反查所属配方段列表（多段共享巨物=每段各自锚定；驱动处取「≥当前段的最近属段」——旧首段制在非首段把锚推到下一圈 13km 外=签名巨物不可见，陨渊 emberBlade 实锤）
+    const segs = [];
+    for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k || BIOMES[a].giant2 === k) segs.push(a);
+    g.userData.anchor.segs = segs.length ? segs : [0];
   }
   g.visible = false;
   if (g.userData.sunDisk) g.userData.sunDisk.visible = g.userData.sunHalo.visible = false;   // 拆出天体件同步初始隐藏（挂 scene，g.visible 不级联）
@@ -2188,6 +2201,7 @@ class PropField {
     else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
     else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
+    else if (this.isCraterLake) this._col.set(0xffffff).lerp(bio.glow, 0.7).lerp(bio.fog, 0.15);  // 坑底镜湖：白心 glow 主体+15%雾（夜档弱光照把纯 glow 染色打到与暗地面同化实锤——往白推 30%=月光镜面基准亮度，亮档实拍湖可见后夜景回落复验）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
@@ -2318,6 +2332,13 @@ function poseLake(s, r, v, e, sc) {                     // 静水镜湖（水面
   const k = 0.8 + r * 0.9; sc.set(k, 1, k);             // 半径 44-94m
   sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 15 + r * 25), v);   // 侧距 59-158m = 半径+岸带 15-40m
   v.y = -5.6;    // 挂 ground 板恒高：ground 板 y=-6 恒定不随路起伏，恒差 0.4m 任何 biome 任何 laneY 起伏不埋不悬（原 groundY(s)+0.4=laneY(s)-5.6，时之荒漠 y1 幅度 14m 的低谷段湖面沉到板下被盖死）
+  e.set(0, r * 6.28, 0);
+  return v;
+}
+function poseCraterLake(s, r, v, e, sc) {                // 坑底镜湖（陨渊镜湖签名）：poseLake 同盘同材质，岸带缩到 10-26m=湖贴坑沿，路缘→崖壁截面→湖面俯瞰三层（坑壁语义由 cliff 崖壁承担；不下沉——ground 板 y=-6 恒定全幅会盖死低位盘）
+  const k = 0.8 + r * 0.9; sc.set(k, 1, k);             // 半径 44-94m（同 poseLake）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 6 + r * 8), v);   // 侧距 = 半径+岸带 6-14m（原版近岸版再收：湖心大部分面积压进 50-110m 中距区=弯道帧可入画的窗口）
+  v.y = -5.6;    // 挂 ground 板恒高（同 poseLake 口径：板上方 0.4m 不埋不悬）
   e.set(0, r * 6.28, 0);
   return v;
 }
@@ -2460,6 +2481,8 @@ function makeProps() {
   const lakeMat = new THREE.MeshStandardMaterial({ color: '#f0f6fa', roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.92, normalMap: makeWaterNormal(), normalScale: new THREE.Vector2(1.5, 1.5) });   // 近白底让 instanceColor 染色直出（深底×染色=压暗成墨绿与地面同化，二验 VLM 实锤读不出）；roughness 0.18 拉宽高光带（0.05 太锐，掠射角整条高光缩成不可见点）；normalScale 1.5 掠射波光（十五验 VLM：0.9 在暗夜 biome 波纹不可见像纯色地贴）；法线扰动=波光（__lakeNormal 缓滚）
   const lf = mk(20, 150, lakeGeo, lakeMat, poseLake, 115, 'lake');   // 静水镜湖（水面维度；instanceColor 染 fog 色系=映天感，远端融雾）
   lf.isLake = true;   // 水面不投影（透明面 cast 无意义），receiveShadow=浮岛/巨物投影落湖面
+  const clf = mk(28, 170, lakeGeo, lakeMat, poseCraterLake, 116, 'craterlake');   // 坑底镜湖（陨渊镜湖签名：同盘同材质，岸带缩窄=坑沿俯瞰角；count 28=回收窗 span 4760m 跨 4.7 段，段内保 ~6 盘——专属道具窗口 span>段长时窗口滑过本段只留 1000/span 比例实例，14 实例仅 ~1 盘存活实锤）
+  clf.isCraterLake = true;   // 染色走 glow 映星分支（夜档湖面可见性）；透明面 cast 无意义同 lake，receiveShadow 接巨剑投影
   window.__lakeNormal = lakeMat.normalMap;   // animate 缓滚 offset=波光流动（跟 __hillMat 同款挂法）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
@@ -3375,7 +3398,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -3467,6 +3490,7 @@ const AMB_ACCENT = [   // 每场景一个点缀签名 {gap:[s,s] 随机间隔, f
 AMB_ACCENT[28] = { gap: [8, 16], fn: w => { const p = rnd(-0.5, 0.5); accBell(w, 1760, 1.6, 0.03, p); accBell(w + 0.7, 2640, 1.1, 0.02, p); accTone(w + 1.3, 300, 180, 1.2, 0.03, 'sine', p); } };   // 28 环雨圣域：圣铃对+雨息（稀疏填充：19-27 号槽位留空=对应场景静默维持原状）
 AMB_ACCENT[29] = { gap: [9, 20], fn: w => { accBell(w, 420, 2.2, 0.045, rnd(-0.4, 0.4)); accBell(w + rnd(1.5, 2.8), 380, 2.6, 0.035, rnd(-0.3, 0.3)); } };   // 29 洞廊遗迹：水滴深洞回声
 AMB_ACCENT[30] = { gap: [7, 15], fn: w => { accNoise(w, 2.8, 0.09, 90, 0.8, 55, 'lowpass', rnd(-0.5, 0.5)); accNoise(w + 0.4, 1.6, 0.05, 400, 1.5, 120, 'lowpass', rnd(-0.6, 0.6)); } };   // 30 暴风海崖：远雷滚+浪涌拍崖
+AMB_ACCENT[31] = { gap: [9, 18], fn: w => { accNoise(w, 1.8, 0.045, 2200, 3.2, 600, 'bandpass', rnd(-0.7, 0.7)); accBell(w + rnd(0.8, 1.8), 660, 2.8, 0.028, rnd(-0.5, 0.5)); } };   // 31 陨渊镜湖：流星嘶鸣划空+湖心滴落回声
 let accentTimer = 5;
 function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景签名音（过渡带按 t 权重选 a/b）
   if (!audio || !audio.accentGain || audio.ctx.state !== 'running') return;
@@ -3686,7 +3710,10 @@ function animate() {
           camera.position.z + an.sz * an.dist);
       } else {
         const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;
-        const s0 = (giant2Force ? wi : wi + ((an.segA - wi) % nbi + nbi) % nbi) * BIOME_LEN + an.dist;   // ≥当前段的最近属段基点+dist：本段内锚恒定（全段逼近）、淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见；force 时钉当前段基点（属段外权重已豁免，锚不跟则巨物落 26km 外=微尘）
+        let rel = nbi;   // ≥当前段的最近属段距离：本段是属段时锚=本段基点（全段逼近语义保留）；多段共享巨物各自算距取最小——骑 23（whaleSkeleton 6/23/27）锚 23 而非旧制的 38（下一圈 15km 外不可见）
+        if (giant2Force) rel = 0;
+        else for (const sg of an.segs) { const r = ((sg - wi) % nbi + nbi) % nbi; if (r < rel) rel = r; }
+        const s0 = (wi + rel) * BIOME_LEN + an.dist;   // 属段基点+dist：淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见；force 时钉当前段基点（属段外权重已豁免）
         g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
       }
       if (g.userData.sunDisk) {   // 残阳=拆出天体件（sunArch 专属）：固定世界方位跟相机平移+恒定高度 496（原嵌拱时代拱心高度 470+26），距离 an.dist+1400 比拱更远——拱逼近涨大、日轮角径恒定=「落日恰在拱门方向」的无穷远语义
