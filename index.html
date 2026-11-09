@@ -53,7 +53,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div></div>
-<div class="ui" id="tips">驾驶:←→=左右移动 · ↑↓=油门刹车 · 弯道会甩车,冲出路缘坠落从本场景重开 · G 自动巡航 · 拖拽=扭头 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
+<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div id="fallfx"></div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
@@ -3283,7 +3283,7 @@ const state = {
   camS: 0, speed: 34, targetSpeed: 34, paused: false, reverse: false,   // 起步 122km/h：100 以下没速度感
   yaw: 0, yawTarget: 0,      // 鼠标拖动的视角偏航
   lat: 0, latVel: 0,         // 手动驾驶：相对路中心的横向偏移(m)+横向速度（离心漂移/按键横移共用）
-  auto: false,               // false=手动驾驶（默认：管方向+油门，冲出路缘=坠落重置）/ true=自动巡航观赏（lat 回正，原骑行体验）
+  auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   time: 0, quality: 1,
 };
@@ -3359,12 +3359,14 @@ function initAudio() {
   audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, windFilter, windGain, accentGain, noiseBuf: nb };
 }
 let audioReadyNotified = false;
-const TIPS_DEFAULT = document.getElementById('tips').textContent;
+const tipsEl = document.getElementById('tips');
+const tipsText = () => state.auto   // 操作说明随模式切换（G 两向切换/声音提示恢复共用一份=文案永不错位）
+  ? '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景'
+  : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓=油门刹车 · 弯道会甩车,冲出路缘坠落从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
-  const tips = document.getElementById('tips');
-  tips.textContent = '♪ 声音已开启';
-  setTimeout(() => { tips.textContent = TIPS_DEFAULT; }, 2200);
+  tipsEl.textContent = '♪ 声音已开启';
+  setTimeout(() => { tipsEl.textContent = tipsText(); }, 2200);
 }
 function unlockAudio() {          // 首次用户手势调用：浏览器自动播放策略要求
   audioGestureSeen = true;
@@ -3545,7 +3547,10 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
-  else if (e.code === 'KeyG') state.auto = !state.auto;   // 手动驾驶 ↔ 自动巡航观赏（自动档 lat 回正+←/→ 变扭头；坠落中切换不中断坠落流程）
+  else if (e.code === 'KeyG') {   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯）；坠落中切换不中断坠落流程
+    state.auto = !state.auto;
+    tipsEl.textContent = tipsText();
+  }
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
@@ -3561,10 +3566,11 @@ function applyKeys(dt) {
     state.yawTarget = clamp(state.yawTarget + (keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =看左）
     state.lat += (0 - state.lat) * Math.min(1, dt * 1.6);   // lat 缓慢回中线（切自动瞬间从偏移位平滑归位）
     state.latVel = 0;
-  } else {   // 手动驾驶：←/→=横向移动（扭头只剩拖拽/滚轮双指），带惯性平滑=车重感
+  } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? -1 : 0) + (keys['ArrowRight'] ? 1 : 0);
     state.latVel += (steer * 11 - state.latVel) * Math.min(1, dt * 5);   // 横向速度追按键（5/s 收敛≈0.2s 惯性）
     state.lat += state.latVel * dt;
+    state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
   }
 }
 function reset() {
@@ -4132,6 +4138,7 @@ window.ride = {
   setLat(v) { state.lat = clamp(v, -20, 20); },   // 调试：横向偏移（出界即可复验坠落）
   setAuto(v) { state.auto = !!v; },   // 调试：手动/自动切换
   get auto() { return state.auto; },
+  get yaw() { return state.yaw; },   // 调试：转向朝向（手动拐弯 latVel 驱动/自动扭头）
   setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
