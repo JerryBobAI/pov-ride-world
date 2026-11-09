@@ -365,6 +365,37 @@ const BIOMES = [
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0.2, migration: 0.35, meteor: 0.1, ring: 0, tunnel: 0.15, rider: 0.45, beacon: 0.4 },   // 骑行者事件高权（山脊骑士互勉）+鸟群迁徙
     weather: [0.35, 0, 0, 0, 0.55, 0, 0, 0, 0, 0, 0],   // 雾海主场（fogMul 0.38 收雾最狠档）：脚下雾海+晴隙
     atmo: { color: '#dce8e4', size: 0.35, opacity: 0.35, vy: 0.4, vx: 2.6 } });          // 山风横掠
+/* ---------- 池内组合新场景（25-27）：零新 builder，全部用既有 props/events/weather/giant/skyPattern 池拼装 ---------- */
+BIOMES.push({ name: '万骨葬原', top: '#8a9a80', bot: '#e4ead2', fog: '#bcc6aa', hemiSky: '#e2ecd0', hemiGnd: '#3c4632',
+    sun: '#fff4da', glow: '#c2e8a8', rock: '#4e5844', ground: '#323a28',
+    giant: 'whaleSkeleton',   // 签名：巨鲸骸骨拱立葬原（骨类主题三重奏：骨拱廊主导+鲸骨巨物+光魂兽群洄游=池内组合）
+    blurMul: 0.95, fogFar: 760, expo: 1.02, roadW: 5.6, roadTint: '#d4dcc2',
+    road: { x1: [0.0008, 120], x2: [0.005, 24], y1: [0.005, 8], y2: [0.02, 2] },      // 开阔缓弯葬原平原
+    props: { boneArch: 1, hill: 0.5, wreck: 0.15, lake: 0.15, pillar: 0.15, island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, monolith: 0, hive: 0 },   // 骨拱长廊主导（boneArch 首次做主导：gap 120 沿路成廊）+残骸/镜湖/岩柱点缀
+    events: { eruption: 0, whale: 0, aurora: 0.3, fireflies: 0.4, migration: 0.3, meteor: 0, ring: 0, tunnel: 0, tornado: 0, fissure: 0, rider: 0, beacon: 0.2, herd: 1, fishSchool: 0 },   // 光魂兽群洄游点题（herd 首次高权）
+    weather: [0.35, 0, 0.1, 0, 0.3, 0, 0.05, 0, 0, 0, 0.2],   // 晴/雾/星尘/雪点缀：亡原静默感
+    atmo: { color: '#d8e4c0', size: 0.4, opacity: 0.4, vy: 1.2, vx: 1.8 } });         // 苍绿微光尘
+BIOMES.push({ name: '残骸星港', top: '#5a3828', bot: '#e8a068', fog: '#a86048', hemiSky: '#ffc890', hemiGnd: '#40241a',
+    sun: '#ffc88a', glow: '#ff9848', rock: '#523026', ground: '#362018',
+    giant: 'ringFall',   // 签名：坠落巨环斜插地平=坟场中央的墓碑（坠毁巨构本体做巨物）
+    blurMul: 1.0, fogFar: 720, expo: 1.1, roadW: 5.2, roadTint: '#e0b890',
+    road: { x1: [0.0014, 190], x2: [0.0055, 38], y1: [0.006, 14], y2: [0.019, 2.6] }, // 碎裂带中等缓弯
+    props: { wreck: 1, monolith: 0.25, pillar: 0.3, hill: 0.6, boneArch: 0.15, island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, hive: 0 },   // 残骸群主导（wreck 首次做主导：坠毁巨构坟场）+断塔/岩柱/骨拱点缀
+    events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0, meteor: 0.5, ring: 0, tunnel: 0, tornado: 0, fissure: 0, rider: 0.3, beacon: 1, herd: 0, fishSchool: 0 },   // 信标列主导（残骸间闪烁导航光柱）+陨石雨/光魂骑手
+    weather: [0.25, 0, 0, 0.35, 0.2, 0, 0.1, 0, 0, 0.1, 0],   // 灰烬上浮主场（文明灰烬）+雾/雷暴/光雨点缀
+    atmo: { color: '#ffc090', size: 0.42, opacity: 0.6, vy: 3.0, vx: 1.4 } });        // 锈色火星上浮
+BIOMES.push({ name: '云海洄游', top: '#7ad0e0', bot: '#eefaf4', fog: '#b0e0d8', hemiSky: '#e0f8f0', hemiGnd: '#4a6a60',
+    sun: '#fff6e0', glow: '#40e8d0', rock: '#4e6a62', ground: '#2e4640',
+    giant: 'whaleAlive',   // 签名：云上活鲸母舰（洄游之王——fishSchool 小鱼群+whale 事件+鲸母舰三层洄游叙事）
+    blurMul: 0.9, fogFar: 820, expo: 1.12, roadW: 5.4, roadTint: '#e8f4ee',
+    road: { x1: [0.0009, 130], x2: [0.0045, 26], y1: [0.0045, 7], y2: [0.018, 2] },   // 云面滑行缓弯
+    props: { lake: 0.9, island: 0.5, waterfall: 0.7, hill: 0, boneArch: 0.15, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0, monolith: 0, hive: 0 },   // 云镜湖主导（lake 首次高权：湖面=云海镜面读感）+浮岛/悬空瀑布；hill 禁用（云上世界山由雾海承担，云上高峰先例）
+    events: { eruption: 0, whale: 0.8, aurora: 0.3, fireflies: 0, migration: 0, meteor: 0, ring: 0, tunnel: 0, tornado: 0, fissure: 0, rider: 0, beacon: 0, herd: 0, fishSchool: 1 },   // 鱼群跃迁主导（fishSchool 首次常态化）+巨鲸+极光
+    weather: [0.3, 0.15, 0, 0, 0.15, 0, 0, 0, 0.4, 0, 0],   // 水雾主场（瀑布飞沫）+晴/雨/雾
+    atmo: { color: '#c8f0e4', size: 0.4, opacity: 0.4, vy: 1.4, vx: 1.2 } });         // 水光尘埃
+BIOMES[24].evRate = 0.3;    // 万骨葬原：亡原静默感
+BIOMES[25].evRate = 0.45;   // 残骸星港：史诗坟场密度
+BIOMES[26].evRate = 0.4;    // 云海洄游：洄游生命密度
 // 事件率性格覆盖（默认 0.35，eventRoll 的 evRate ?? 0.35 兜底）：史诗场景加密、安静场景留白——事件密度本身是场景性格的一部分
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -3273,7 +3304,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   audio.carGain.gain.setTargetAtTime(0.26 + rpm * 0.10, t, 0.2);              // 基底 0.26 不动（中低速听感不变）；高转从 0.44 压到 0.36，与 BGM 0.5 拉开距离
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800];   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 9000, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000];   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/荒漠风啸中频/双日干燥亮堂/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -3284,7 +3315,7 @@ function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t �
     if (!audio.ambGains[i]) continue;   // 音景段数<场景数时防越界
     audio.ambGains[i].gain.setTargetAtTime(target * 0.9, t, 0.8);   // 慢时间常数=场景交接自然重叠
   }
-  audio.bgmFilter.frequency.setTargetAtTime(BGM_TONE[biomeNow.a] * (1 - biomeNow.t) + BGM_TONE[biomeNow.b] * biomeNow.t, t, 1.2);
+  audio.bgmFilter.frequency.setTargetAtTime((BGM_TONE[biomeNow.a] ?? 8000) * (1 - biomeNow.t) + (BGM_TONE[biomeNow.b] ?? 8000) * biomeNow.t, t, 1.2);   // ??8000：缺位兜底同 appendBiome 口径——NaN 会炸 setTargetAtTime 异常打断 rAF 渲染段（25 万骨葬原实锤：画面/DOM 全冻结仅物理层活），不只「哑音」
 }
 
 /* ---------- 音景点缀层：程序化 one-shot 合成（零音频资产），随场景稀疏触发 ---------- */
