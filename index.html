@@ -172,7 +172,7 @@ const BIOMES = [
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4, roadTint: '#e0c8a0',
     giant: 'sunArch',   // 签名：跨天巨拱嵌残阳（GIANT_BUILDERS 注册表）——亘古之门
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
-    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0 },   // 远山主导的空旷戈壁；arch 归零被用户否（环形门要留）——恢复 0.3，残阳穿帮靠 renderOrder 分层兜底
+    props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0, boneArch: 0.35 },   // 远山主导的空旷戈壁；arch 归零被用户否（环形门要留）——恢复 0.3，残阳穿帮靠 renderOrder 分层兜底；boneArch=荒原巨兽骸骨
     events: { eruption: 0.1, whale: 0, aurora: 0.3, fireflies: 0, migration: 0.2, meteor: 0.15, ring: 0.06, tunnel: 0 },
     weather: [0.45, 0, 0, 0.35, 0.1, 0, 0.1, 0, 0, 0, 0],
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
@@ -262,7 +262,7 @@ const BIOMES = [
     giant: 'emberBlade',   // 签名：烬渊巨剑（GIANT_BUILDERS 注册表）——上古之战的遗剑仍在燃烧
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c',
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
-    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖
+    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18, wreck: 0.5, boneArch: 0.2 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖；wreck=文明灰烬残骸主导副项+骨拱点缀
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
@@ -273,7 +273,7 @@ const BIOMES = [
     giant2: 'stagDeer',   // 伴生：荒漠巨鹿逆光剪影缓步（40% 窗口率偶遇）——时间尽头的生灵
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2, roadTint: '#e8d8b0',
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0, lake: 0.3 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密；lake=沙海绿洲（沙金雾里亮青反差最强）
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0, lake: 0.3, wreck: 0.3, boneArch: 0.4 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密；lake=沙海绿洲（沙金雾里亮青反差最强）；wreck=时碑残骸+骨拱=荒漠巨兽骸骨
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0, tornado: 1.2, fissure: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴）+沙暴龙卷主导，migration 低配点缀
     weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5, 0, 0, 0],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
     atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
@@ -283,7 +283,7 @@ const BIOMES = [
     giant: 'twinSun',   // 双日巨物：主日暖白金+副日橙红互绕（GIANT_BUILDERS 注册表）
     blurMul: 1.0, fogFar: 780, expo: 1.06, roadW: 6.0, roadTint: '#e0c4a0',
     road: { x1: [0.0006, 120], x2: [0.0035, 20], y1: [0.0035, 15], y2: [0.013, 2.6] },   // 荒漠长直道：双日悬于行进前方=永远骑不到的天象
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2, hive: 0 },   // 沙丘主导+风蚀柱+石拱低密
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.3, pillar: 0.4, hill: 0.8, monolith: 0.2, hive: 0, boneArch: 0.3 },   // 沙丘主导+风蚀柱+石拱低密+巨兽骸骨点缀
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.1, tunnel: 0, tornado: 1.0, fissure: 0 },   // 白天档极光/巨鲸/喷发全禁；热浪龙卷主导+流星偶发划过双日
     weather: [0, 0, 0, 0, 0.2, 0, 0, 0.15, 0, 0, 0],   // 薄雾为主+沙尘暴低配（0.5 主打已属时之荒漠，这里只留热浪朦胧）
     atmo: { color: '#e8c890', size: 0.45, opacity: 0.45, vy: 0.6, vx: 2.6 } },          // 热浪沙尘缓飘
@@ -311,7 +311,7 @@ const BIOMES = [
     stripes: 1, giant: 'gearRing',   // 签名：黑金条纹机械天穹（skyPattern 第二层）+巨型运转齿轮环（GIANT_BUILDERS 注册表）
     blurMul: 1.1, fogFar: 620, expo: 0.98, roadW: 4.8, roadTint: '#8a7a5c',
     road: { x1: [0.0012, 150], x2: [0.006, 36], y1: [0.005, 18], y2: [0.018, 2.4] },   // 机械节奏短促弯（与熔岩窄谷区分：弯更密更碎）
-    props: { island: 0, tower: 0.3, crystal: 0, tree: 0, arch: 0.6, pillar: 0.9, hill: 0.4, monolith: 0.5, hive: 0 },   // 轴柱林主导+锅炉塔+管廊拱（铜锈岩色=工业质感）
+    props: { island: 0, tower: 0.3, crystal: 0, tree: 0, arch: 0.6, pillar: 0.9, hill: 0.4, monolith: 0.5, hive: 0, wreck: 0.35 },   // 轴柱林主导+锅炉塔+管廊拱（铜锈岩色=工业质感）；wreck=报废巨构残骸
     events: { eruption: 0.5, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0, ring: 0.05, tunnel: 0.2, tornado: 0.3, fissure: 0.8 },   // 蒸汽地脉裂隙主导（裂隙色跟 glow=金铜）+蒸汽喷发+排风卷流
     weather: [0.15, 0, 0, 0.35, 0.4, 0, 0, 0.1, 0, 0, 0],   // 蒸汽雾主打+煤渣火星
     atmo: { color: '#c8d8d0', size: 0.6, opacity: 0.5, vy: 2.6, vx: 0.8 } },           // 蒸汽上浮
@@ -2083,6 +2083,7 @@ class PropField {
     if (this.isHill) this._col.set(0xffffff);            // 远山：instanceColor 白，色相每帧由 hillMat 跟 biomeNow（融入光照层）
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
+    else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
@@ -2172,6 +2173,13 @@ function poseMonolith(s, r, v, e, sc) {                // 通天巨构塔：贴�
   v.y = groundY(s);
   e.set(0, r * 6.28, 0);
   const k = 1.6 + r * 2.4; sc.set(k, k * (1.5 + r * 1.5), k);
+  return v;
+}
+function poseWreck(s, r, v, e, sc) {                   // 巨型残骸：贴地半埋，大幅歪斜=倾倒沉睡感（rock 主导染色=暗剪影巨物）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (46 + r * 130), v);
+  v.y = groundY(s) - 2;                                // 半埋：整体下沉 2m，断口露地面以上
+  e.set(r * 0.3 - 0.15, r * 6.28, r * 0.35 - 0.17);    // 大幅歪斜=坠毁倾倒姿态（直立阵列会读成纪念碑）
+  const k = 1.2 + r * 2.0; sc.set(k, k * (0.8 + r * 0.6), k);
   return v;
 }
 function poseMushroom(s, r, v, e, sc) {                // 荧光蘑菇（蘑菇荧光林签名）：贴地散布的中小型发光菇（几何基准 ~12m 高 ×0.5-2.4）；内缘 ≥24m 防巨菇盖沿压路
@@ -2346,6 +2354,41 @@ function makeProps() {
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
   window.__hillMat = hillMat;
+  const boneArchGeo = (() => {                   // 骨架拱门：3 根渐细肋骨弧不闭合+5 节脊骨球=巨兽残骸跨路（vs arch 完整圆环的人造规整感）
+    const parts = []; const rr = mulberry32(SEED ^ 0x3a7c);
+    for (let i = 0; i < 3; i++) {
+      const R = 30 + rr() * 6;                   // 肋弧半径 30-36（复用 poseArch：环心贴路、拱顶跨路上方=穿门）
+      const rib = new THREE.TorusGeometry(R, 2.6 - i * 0.55, 5, 18, Math.PI * (0.78 + rr() * 0.12));   // 3/4 弧不闭合=残缺感
+      rib.rotateZ((i - 1) * 0.045);              // 微扇形错位=肋骨排
+      rib.translate(i * 7 - 7, 0, (rr() - 0.5) * 3);
+      parts.push(rib);
+    }
+    for (let i = 0; i < 5; i++) {                // 脊骨节：沿中央拱弧线一串压扁球=脊椎读感
+      const a = Math.PI * (0.18 + i * 0.16);
+      const vb = new THREE.SphereGeometry(3.4 - i * 0.45, 6, 5);
+      vb.scale(1, 0.7, 1);
+      vb.translate(Math.cos(a) * 33, Math.sin(a) * 33, 0);
+      parts.push(vb);
+    }
+    return mergeGeometries(parts);
+  })();
+  mk(14, 120, boneArchGeo, rockMat, poseArch, 606, 'boneArch').mesh.castShadow = true;   // 骨架拱门（巨兽肋骨跨路；默认 glow 主导染色=骨白微亮读感）
+  const wreckGeo = (() => {                      // 巨型残骸：断裂巨环残片+两根倾倒断柱错位并埋=远古巨构坠毁现场（vs arch 完好圆环）
+    const parts = []; const rr = mulberry32(SEED ^ 0x51dd);
+    const shard = new THREE.TorusGeometry(26, 2.8, 5, 20, Math.PI * 0.55);   // 断环残片（~1/6 弧段）
+    shard.rotateZ(rr() * 1.2 - 0.6); shard.rotateX(0.5);   // 躺倒歪斜
+    shard.translate(0, 4, 0);
+    parts.push(shard);
+    const col = new THREE.CylinderGeometry(3.4, 4.2, 34, 7);   // 倾倒巨柱
+    col.rotateZ(1.25); col.translate(16, 6, 8);
+    parts.push(col);
+    const col2 = new THREE.CylinderGeometry(2.2, 2.8, 22, 6);
+    col2.rotateZ(-1.05); col2.rotateY(1.2); col2.translate(-15, 5, -6);
+    parts.push(col2);
+    return mergeGeometries(parts);
+  })();
+  const wk = mk(18, 96, wreckGeo, rockMat, poseWreck, 901, 'wreck');   // 巨型残骸群（烬海/荒漠/机械中枢挂载；isWreck=rock 主导暗剪影）
+  wk.isWreck = true; wk.mesh.castShadow = true;
   for (const f of fields) f.mesh.receiveShadow = true;
   return fields;
 }
