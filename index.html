@@ -1903,7 +1903,7 @@ function makeRailGeo(lums) {   // lums=null 灯柱（无 vertexColors，统一�
   g.setIndex(idx);
   return g;
 }
-const guardL = new THREE.Mesh(makeRailGeo([0.5, 0.88, 0.68]), guardMat), guardR = new THREE.Mesh(makeRailGeo([0.5, 0.88, 0.68]), guardMat);   // 立柱暗/低杆亮/高杆中（受光感）
+const guardL = new THREE.Mesh(makeRailGeo([0.66, 1.0, 0.8]), guardMat), guardR = new THREE.Mesh(makeRailGeo([0.66, 1.0, 0.8]), guardMat);   // 立柱中/低杆最亮/高杆中亮（0.5 立柱×灰路面色=黑灰柱观感，用户两报「护栏灰」）
 const lampL = new THREE.Mesh(makeRailGeo(null), lampMat), lampR = new THREE.Mesh(makeRailGeo(null), lampMat);
 guardL.frustumCulled = guardR.frustumCulled = lampL.frustumCulled = lampR.frustumCulled = false;
 scene.add(guardL, guardR, lampL, lampR);
@@ -3296,7 +3296,7 @@ function animate() {
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
   cliffMat.opacity = biomeNow.cliff * 0.97;
   cliffL.visible = cliffR.visible = biomeNow.cliff > 0.01;   // 其余 23 场景零 draw call
-  guardMat.color.copy(biomeNow.roadTint).lerp(biomeNow.fog, 0.3);   // 护栏跟路面同源色（roadTint）：护栏与路面同在路缘平面，同色系=「这个场景的护栏」（rock 染色在亮场景出黑灰柱=用户实锤「颜色没跟场景对应」）
+  guardMat.color.copy(biomeNow.roadTint).lerp(biomeNow.fog, 0.3).lerp(biomeNow.glow, 0.22);   // 护栏=路面同源色+雾融+场景发光色提味（roadTint 在灰调路面场景=灰护栏=用户实锤「没跟场景色」；glow 0.22 混入荧光世界护栏即带场景色相，深色发光场景也不会全黑）
   guardMat.opacity = biomeNow.rail * 0.95;
   lampMat.color.copy(biomeNow.glow).lerp(_tmpA.set('#ffc878'), 0.65);   // 灯头偏暖琥珀（VLM 实锤白灯头 additive 在亮粉雾中第 4 根即坍缩；暖色 vs 灰白雾色相差大，可辨距离显著拉长，也更像公路钠灯）
   lampMat.opacity = biomeNow.rail * 0.9;
