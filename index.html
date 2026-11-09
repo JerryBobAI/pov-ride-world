@@ -3283,6 +3283,7 @@ const state = {
   camS: 0, speed: 34, targetSpeed: 34, paused: false, reverse: false,   // 起步 122km/h：100 以下没速度感
   yaw: 0, yawTarget: 0,      // 鼠标拖动的视角偏航
   lat: 0, latVel: 0,         // 手动驾驶：相对路中心的横向偏移(m)+横向速度（离心漂移/按键横移共用）
+  steerHold: 0,              // ←/→ 连按住时长(s)：驱动转向灵敏度渐进爬升（点按微调/长按全速）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   time: 0, quality: 1,
@@ -3568,14 +3569,16 @@ function applyKeys(dt) {
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
-    state.latVel += (steer * 11 - state.latVel) * Math.min(1, dt * 5);   // 横向速度追按键（5/s 收敛≈0.2s 惯性）
+    state.steerHold = steer !== 0 ? Math.min(state.steerHold + dt, 2) : Math.max(state.steerHold - dt * 4, 0);   // 按住时长=转向力度：点按微调、长按 2s 爬满（松手快放，反向急打保留力度）
+    const vMax = 1.2 + (state.steerHold / 2) * 9.8;   // 起步 1.2 m/s → 按住 2s 爬到 11 m/s 全速横移（灵敏度渐进=点按不窜出去不掉沟）
+    state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : 8));   // 横向速度追目标（松手 8/s 快衰减=点按滑行 ~0.2m 即停）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
   }
 }
 function reset() {
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
-  state.lat = 0; state.latVel = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（R 重置=回到最初）
+  state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（R 重置=回到最初）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
@@ -4052,7 +4055,7 @@ function animate() {
     state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑
     if (state.fallT > 1.25 && !state.paused) {
       ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 当前虚拟段段首+30（避开段界过渡窗）——随机模式下段基点即该场景完整重开
-      state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.fallT = -1; state.fallVy = 0;   // 起步速度重新给（手动档从静止爬太磨人）
+      state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 起步速度重新给（手动档从静止爬太磨人）
       state.fx = 1;   // 黑幕保持全黑，下方淡出渐显=重置无感衔接
     }
   } else {
