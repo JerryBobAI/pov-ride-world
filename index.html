@@ -1954,6 +1954,7 @@ class PropField {
     if (this.isHill) this._col.set(0xffffff);            // 远山：instanceColor 白，色相每帧由 hillMat 跟 biomeNow（融入光照层）
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
+    else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
@@ -2048,6 +2049,20 @@ function poseMushroom(s, r, v, e, sc) {                // 荧光蘑菇（蘑菇�
   v.y = groundY(s);
   e.set((r - 0.5) * 0.24, r * 6.28, (r - 0.5) * 0.18);   // 微歪斜=菌群自然感（直立阵列读作灯柱）
   const k = 0.5 + r * 1.9; sc.set(k, k, k);
+  return v;
+}
+function poseStalactite(s, r, v, e, sc) {               // 钟乳石（洞窟顶垂签名）：挂点在洞顶盖底（46-58m），细长倒锥向下；尖端净空=挂点-锥长 ≥10m 不戳路面（允许路正上方——洞顶是全覆盖结构）
+  sidePoint(s, (r - 0.5) * 110, v);                     // ±55m 洞窟全域散布（含路上空：顶垂结构语义=头顶洞顶，非路侧装饰）
+  v.y = laneY(s) + 46 + r * 12;
+  e.set((r - 0.5) * 0.22, r * 6.28, (r - 0.5) * 0.22);  // 微歪=溶蚀自然感（笔直阵列读作灯挂）
+  const k = 0.7 + r * 0.9; sc.set(k, 0.6 + r * 0.7, k); // 锥基准 28m ×0.6-1.3 = 17-36m，尖端最低 46-36=10m
+  return v;
+}
+function poseCavern(s, r, v, e, sc) {                   // 洞顶盖：宽扁岩板跨路正上方拼连续走廊顶（z 向 95×k>gap 76=板板重叠无缝）；投影开=路面网状光斑
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (4 + r * 52), v);   // 盖中心 4-56m 交替两侧→合围成全幅洞顶
+  v.y = laneY(s) + 64;
+  e.set(0, r * 6.28, 0);
+  const k = 0.8 + r * 0.6; sc.set(k, 0.9 + r * 0.5, k);
   return v;
 }
 
@@ -2176,6 +2191,15 @@ function makeProps() {
   })();
   const mf2 = mk(52, 30, mushGeo, glowMat, poseMushroom, 112, 'mushroom');   // 荧光蘑菇群（蘑菇荧光林挂载；glowMat+isCrystal=glow 主导染色+更亮荧光——crystalMat 0.3 夜景读暗实锤）
   mf2.isCrystal = true; mf2.mesh.castShadow = true;
+  const stalacGeo = (() => {   // 钟乳石：根部短柱+细长倒锥（原点=挂点/顶，向下垂；基准总长 28m）
+    const root = new THREE.CylinderGeometry(2.2, 3.4, 6, 6); root.translate(0, -3, 0);
+    const cone = new THREE.ConeGeometry(2.2, 22, 6); cone.rotateX(Math.PI); cone.translate(0, -17, 0);
+    return mergeGeometries([root, cone]);
+  })();
+  const sf = mk(72, 18, stalacGeo, rockMat, poseStalactite, 113, 'stalactite');   // 钟乳石群（洞窟顶垂维度：gap 18 密排=石林天幕）
+  sf.isStalac = true; sf.mesh.castShadow = true;
+  const cf3 = mk(26, 76, new THREE.BoxGeometry(95, 9, 95), rockMat, poseCavern, 114, 'cavern');   // 洞顶盖（跨路走廊顶；两侧交替拼全幅）
+  cf3.isStalac = true; cf3.mesh.castShadow = true;   // 投影=路面洞窟网状光斑
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
@@ -2185,6 +2209,7 @@ function makeProps() {
 }
 const fields = makeProps();
 window.__fields = fields;   // 调试口
+window.__biomes = BIOMES;   // 调试口：热验证用（改 props 权重后调 __fields 对应字段 seedAll 重摆，免刷新）
 
 /* ---------- 速度线：相机前方管状分布，向后拉丝（pov-ride 三件套·实时版） ---------- */
 const SL_COUNT = 260;
