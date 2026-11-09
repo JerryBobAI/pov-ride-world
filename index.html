@@ -270,6 +270,7 @@ const BIOMES = [
     sun: '#ffd890', glow: '#ffb860', rock: '#b89868', ground: '#d8c090',
     bright: 1,   // 签名：白天金黄暖阳锁定（明亮基调亲和：月夜/血月/日蚀自动退回默认档）
     giant: 'hourglass',   // 巨沙漏：计量的时间本身（GIANT_BUILDERS 注册表；环语言让位给场景时环事件）
+    giant2: 'stagDeer',   // 伴生：荒漠巨鹿逆光剪影缓步（40% 窗口率偶遇）——时间尽头的生灵
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2, roadTint: '#e8d8b0',
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0, lake: 0.3 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密；lake=沙海绿洲（沙金雾里亮青反差最强）
@@ -317,6 +318,7 @@ const BIOMES = [
   { name: '翡翠发光生物湾', top: '#2e8860', bot: '#8ad0a0', fog: '#58a880', hemiSky: '#b8e8cc', hemiGnd: '#0e3022',
     sun: '#f0ffe0', glow: '#3affa0', rock: '#2a6a50', ground: '#14402e',
     giant: 'whaleAlive',   // 签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
+    giant2: 'mantaRay',   // 伴生：暖金巨鳐贴湖面滑翔（40% 窗口率偶遇），与活鲸冷暖对峙成双活物生态
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2, roadTint: '#9cc0a8', roadRough: 0.35,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
     road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
     props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6, lake: 0.3 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）；lake=雨林水泽
@@ -635,6 +637,105 @@ function buildWhaleAlive() {   // 活体发光鲸（翡翠发光生物湾签名�
   g.userData.spin = 0.003;   // 极缓进动=巡游转向的悠然
   return g;
 }
+function buildMantaRay() {   // 巨鳐（翡翠发光生物湾伴生 giant2）：冷紫巨鳐贴湖面滑翔——与荧光蓝活鲸异色对峙成双活物生态，翼拍缓慢=鳐的灵魂语言
+  const g = new THREE.Group();
+  g.rotation.y = 0.85;   // 斜掠过视野：翼展默认沿 z（前后向）正对骑手视线投影为零（首验压成扁带），yaw ~49° 让翼展在屏幕上有横向投影
+  const bodyG = new THREE.Group(); g.add(bodyG);   // 拍翼+起伏都作用在这层（锚层不动=锚定稳定）
+  const bodyMat = new THREE.MeshBasicMaterial({ color: '#c9a2ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 亮紫：翡翠湾黄绿背景强对比+发光感（首版暖金 '#ffd28f' 贴黄绿雾=同族糊掉，'#b48aff' 二版 VLM 判「没通电」——提明度饱和+glow 补偿，鲸骨架版教训三次迭代）
+  const body = new THREE.Mesh(new THREE.SphereGeometry(30, 20, 14), bodyMat);
+  body.scale.set(2.4, 0.5, 1.3);   // 扁宽菱形躯体（x 头尾向拉长、z 翼向放宽、y 压扁=鳐形底盘）
+  bodyG.add(body);
+  const mkWing = sgn => {   // 翼：cone 压扁横放锥尖朝外后方=后掠翼剪影；pivot 在体侧=绕体轴拍动
+    const pivot = new THREE.Group(); pivot.position.set(-6, 0, sgn * 20); bodyG.add(pivot);
+    const w = new THREE.Mesh(new THREE.ConeGeometry(24, 66, 5), bodyMat);
+    w.scale.set(0.9, 1, 0.14);   // y 轴=锥轴向（尖朝外）压 z=翼厚度薄
+    w.rotation.x = sgn * Math.PI / 2; w.rotation.y = sgn * -0.55;   // 尖朝 ±z 外侧再偏摆 -x=后掠
+    w.position.set(20, 0, sgn * 30);
+    pivot.add(w);
+    return pivot;
+  };
+  const wingL = mkWing(1), wingR = mkWing(-1);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(2.4, 250, 6), bodyMat);
+  tail.scale.set(1, 1, 0.45); tail.rotation.z = -Math.PI / 2 + 0.08; tail.position.set(-165, 2, 0);   // 细鞭尾朝后微垂（-x）：鳐尾=长鞭是身份件（VLM 首验读不出尾=被翼重叠+太短），加长 250+锥尖远离翼展区
+  bodyG.add(tail);
+  const hornGeo = new THREE.ConeGeometry(4.5, 34, 5);
+  const hl = new THREE.Mesh(hornGeo, bodyMat); hl.scale.set(1, 1, 0.5); hl.rotation.z = 0.9; hl.rotation.y = 0.5; hl.position.set(86, 12, 26);   // 头鳍两叶前伸外张（鳐的 cephalic fins=身份件）
+  const hr = new THREE.Mesh(hornGeo, bodyMat); hr.scale.set(1, 1, 0.5); hr.rotation.z = 0.9; hr.rotation.y = -0.5; hr.position.set(86, 12, -26);
+  bodyG.add(hl, hr);
+  const glowTex = (() => {   // 暖金辉光衬底（同活鲸径向柔晕代码形状）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.4)');
+    rg.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#8a5aff', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const glow = new THREE.Sprite(glowM); glow.scale.set(1050, 420, 1); glow.position.set(0, -10, -1);
+  g.add(glow);
+  g.userData.mats = [[bodyMat, 0.85], [glowM, 0.52]];   // glow 0.52：发光生物湾全场景通电语言（哑光紫 VLM 判「没通电」）
+  g.userData.scale0 = 3.8;   // 翼展 ~126×3.8≈480 世界单位
+  g.userData.anchor = { side: 260, dist: 1800, height: 420 };   // 路正前微左+净空区（树带两次遮挡实测）+近鲸一层（鲸 ~1700m 高 640 / 鳐 ~1300m 高 420=VLM 判纵深生态，非同角同高组合体）
+  g.userData.spin = 0;       // 翼拍已是活感，不再进动
+  g.userData.anim = (g, t) => {   // 翼拍+体起伏：0.5rad/s≈12s/拍周期，巨物要慢
+    const ph = t * 0.5;
+    g.userData.animRefs.bodyG.position.y = Math.sin(ph * 0.7) * 14;
+    g.userData.animRefs.wingL.rotation.x = Math.sin(ph) * 0.38;
+    g.userData.animRefs.wingR.rotation.x = -Math.sin(ph) * 0.38;
+  };
+  g.userData.animRefs = { bodyG, wingL, wingR };
+  return g;
+}
+function buildStagDeer() {   // 荒漠巨鹿（时之荒漠伴生 giant2）：沙金雾里的逆光剪影巨影，角枝=剪影灵魂；原地缓步（腿摆相位交错+体起伏）暗示行走
+  const g = new THREE.Group();
+  const bodyG = new THREE.Group(); g.add(bodyG);
+  const hideMat = new THREE.MeshBasicMaterial({ color: '#4a3a2b', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 深棕剪影：亮沙金雾背景强剪影（逆光巨影）
+  const antlerMat = new THREE.MeshBasicMaterial({ color: '#b08a5c', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 角亮一档：剪影里可读出角枝（#93714c 首验斜前方压扁成 T 形横杆，VLM 判「角不可读」）
+  const body = new THREE.Mesh(new THREE.SphereGeometry(30, 18, 12), hideMat);
+  body.scale.set(2.6, 1.35, 1.1); bodyG.add(body);   // 躯干椭圆（x 体轴向）：短高比——鹿是「腿的动物」，躯干小才对
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(9, 15, 96, 6), hideMat);
+  neck.scale.set(1, 1, 0.75); neck.rotation.z = -0.45; neck.position.set(80, 36, 0); bodyG.add(neck);   // 颈竖直警觉姿态（-0.85 斜杠首验顶部整组读成风车叶，VLM 判「头颈完全不可辨=识别失败主因」）：上端接进头球、下端沉入躯干
+  const head = new THREE.Mesh(new THREE.SphereGeometry(17, 12, 9), hideMat);
+  head.scale.set(2.3, 1.0, 0.9); head.position.set(126, 108, 0); bodyG.add(head);   // 头拉长椭球
+  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(9, 30, 6), hideMat);
+  muzzle.rotation.z = -Math.PI / 2; muzzle.position.set(160, 106, 0); bodyG.add(muzzle);   // 吻部前伸锥：头+吻=「鹿头」剪影的决定性一笔（VLM：头颈是鹿 vs 构筑物的分界，其余部分保持抽象也行）
+  const mkAntler = sgn => {   // 鹿角：主干后倾+三支分叉（剪影级 4 cone/侧）：分叉是「鹿」的认知锚点（VLM 判词）——展开加大（斜前方压扁成 T 两轮实锤，侧面视角才是角的展开面）
+    const ag = new THREE.Group(); ag.position.set(118, 118, sgn * 6); ag.rotation.z = -0.4; ag.rotation.x = sgn * -0.15; bodyG.add(ag);
+    const main = new THREE.Mesh(new THREE.ConeGeometry(12, 108, 5), antlerMat); main.position.y = 48; ag.add(main);   // 主干上后
+    const t1 = new THREE.Mesh(new THREE.ConeGeometry(8, 62, 4), antlerMat); t1.position.set(sgn * 26, 72, 0); t1.rotation.z = sgn * 0.95; ag.add(t1);   // 前叉（枝形 V）
+    const t2 = new THREE.Mesh(new THREE.ConeGeometry(8, 54, 4), antlerMat); t2.position.set(sgn * -16, 80, sgn * 10); t2.rotation.x = sgn * 0.8; t2.rotation.z = 0.15; ag.add(t2);   // 外叉
+    const t3 = new THREE.Mesh(new THREE.ConeGeometry(7, 46, 4), antlerMat); t3.position.set(sgn * -30, 66, 0); t3.rotation.z = -sgn * 0.7; ag.add(t3);   // 后叉
+    return ag;
+  };
+  mkAntler(1); mkAntler(-1);
+  const legGeo = new THREE.CylinderGeometry(8, 5, 140, 5);   // 长腿加粗：真实鹿类腿长≈躯干深，140 长+8/5 粗=支撑柱不是吊绳
+  const legs = [];
+  for (const [lx, lz] of [[74, 20], [74, -20], [-80, 20], [-80, -20]]) {   // 四腿 pivot 在躯干下缘
+    const pivot = new THREE.Group(); pivot.position.set(lx, -30, lz); bodyG.add(pivot);
+    const leg = new THREE.Mesh(legGeo, hideMat); leg.position.y = -70; pivot.add(leg);
+    legs.push(pivot);
+  }
+  const duneMat = new THREE.MeshBasicMaterial({ color: '#b09870', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 比雾色 #dcbe88 深两档：#cdb188 首验与雾同化隐形
+  const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), duneMat);
+  dune.scale.set(90, 10.5, 168); dune.position.y = -152; g.add(dune);   // 沙丘基座：fogFar 700 外地面全雾化=脚下无物悬浮感的根治——鹿自带「所立沙丘」，与鹿同吃 giantFog 成一组构图。⚠必须坐在地形面之上：地形 plane（不透明写深度）在 laneY(s)-6，前版 ly=-177 时沙丘整体落 -70~-20 全被深度剔除=从未渲染过（老接触影 -145 同款死法）；-152×2.4=-365 → 中心 world +15，顶 +40 底 -10（底沉入地形面 4=接缝封死）
+  const shadowMat = new THREE.MeshBasicMaterial({ color: '#2e2418', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(58, 24), shadowMat);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -164; shadow.scale.set(1.5, 1, 0.8); g.add(shadow);   // 贴地接触影挂 g（不随 bodyG 起伏）：-164×2.4=-394 → world 380-394=-14 恰在沙丘面上（-145 时代影中心落地面下 47 被地面 mesh 吞掉=影从未出过镜）；收紧到躯干正下=「压在沙丘上」的重心感
+  g.userData.mats = [[hideMat, 0.88], [antlerMat, 0.8], [duneMat, 0.7], [shadowMat, 0.65]];
+  g.userData.scale0 = 2.4;   // 体长 30×2.6×2×2.4≈370 + 角顶全高≈900：雾墙上的巨影（2.9 时擦身过顶出画上缘=「泰坦走过头顶」错读，2.4 拉回画内全景）
+  g.userData.anchor = { side: 700, dist: 2400, height: 433 };   // 贴地行走：蹄底 local ≈ -408 → world +25 恰沉入沙丘顶(+40)下 15=踏沙；鹿脚地平高度=接地读感本体（height 380 时沙丘被地形面埋住+脚悬雾中）；dist 2400 时角顶仰角 ~21° 全须全尾入画（2000 时 34° 角尖出上缘，三轮实锤）；side 700=鹿完整立于左前沙丘
+  g.userData.spin = 0;
+  g.rotation.y = Math.PI;   // 侧面轮廓朝向：巨物组父级 giantYaw≈π（月亮系朝向骑手），叠加 π 后体轴=世界 x=骑手视线横向 → 骑手看到的是标准侧面剪影（斜前方视角把角枝压扁成 T 形横杆=VLM 判「鹿不可读」的元凶）；头朝 +x=画面左=向沙海深处走去
+  g.userData.anim = (g, t) => {   // 缓步：四腿相位交错对步态（左前+右后同相），体微起伏。⚠rotation.z 摆腿=前后跨步（沿体轴）；rotation.x 是左右横摆（鸭子步，首版用错）；基础角 ±0.05 破左右对称（全对称竖柱=脚手架/桥墩建筑感，VLM 判词）
+    const ph = t * 0.55, L = g.userData.animRefs.legs, base = [0.05, -0.04, 0.04, -0.05];
+    for (let i = 0; i < 4; i++) L[i].rotation.z = base[i] + Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.3;
+    g.userData.animRefs.bodyG.position.y = Math.abs(Math.sin(ph)) * 8;
+  };
+  g.userData.animRefs = { legs, bodyG };   // bodyG 必须入 refs：anim 回调每帧写 bodyG.position.y（漏挂=鹿可见时每帧抛 undefined→整帧后半段 HUD/相机/渲染全死——「页面时好时坏」的真凶）
+  return g;
+}
 function buildIsleMother() {   // 浮岛母舰（浮岛之海签名）：中央巨岛+两侧递缩岛链+岛缘垂瀑光帘——普通 island 道具是散兵，「母舰」才是岛海的王
   const g = new THREE.Group();
   const isleMat = new THREE.MeshBasicMaterial({ color: '#3d5f5a', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 比亮青天深两档的岛体剪影（亮天上浅色=隐形，skyCity '#c2d0e6' 首验同款教训）
@@ -810,7 +911,7 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
     x.fillStyle = rg; x.fillRect(0, 0, 256, 256);
     return new THREE.CanvasTexture(c);
   })();
-  const sunM = new THREE.MeshBasicMaterial({ map: sunTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  const sunM = new THREE.MeshBasicMaterial({ map: sunTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: true, side: THREE.DoubleSide });   // depthTest:true：日盘 4600m 远须被前景建筑/巨柱深度遮挡（用户实测 depthTest:false 时太阳盖在塔楼前=太阳跑到近处）；「日在拱后」仍由 renderOrder 分层兜底（拱环后画盖日盘）
   sunM.userData.noFog = 1;   // 发光天体不吃 giantFog（与 Sprite halo 同语义；注册循环按此标记跳过注入）
   const sun = new THREE.Mesh(new THREE.CircleGeometry(88, 40), sunM);
   sun.scale.setScalar(3.74);   // 拆出天体定位（dist+1400=4600m）后自撑大：2.6×(4600/3200)，4600m 处角径与原嵌拱 3200m 一致
@@ -1341,7 +1442,7 @@ function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条
   g.userData.spin = 0;   // 塔身不转；光束组单独转（驱动循环按 userData.beams 处理）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore };
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -1353,6 +1454,7 @@ function biomeShell() {   // 输出对象模板：颜色组 + 数值组（atmo/�
     atmo: { color: new THREE.Color(), size: 0, opacity: 0, vy: 0, vx: 0 } };
 }
 const biomeOut = biomeShell();
+let giant2Force = null;   // 伴生巨物调试强制（window.__g2.force('stagDeer') 强制出窗、null 恢复伪随机）
 const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOut）隔离，防道具回收覆盖场景名
 const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
 function biomeAt(s, out = biomeOut) {
@@ -1386,7 +1488,17 @@ function biomeAt(s, out = biomeOut) {
   out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
   out.rail = (BIOMES[a].rail || 0) * (1 - t) + (BIOMES[b].rail || 0) * t;               // 护栏+灯柱 ribbon 同口径（发卡/云上高桥=1）
-  for (const k of GIANT_KEYS) out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
+  for (const k of GIANT_KEYS) {
+    out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
+    const g2a = BIOMES[a].giant2, g2b = BIOMES[b].giant2;   // 伴生巨物（giant2）：伪随机窗口率 gate=偶遇感点缀（签名巨物是王、伴生活物是擦肩而过的惊鸿一瞥）；窗内 smooth 进出防硬切
+    const WW = 2600, f = ((s % WW) + WW) % WW / WW;
+    let n = (Math.floor(s / WW) * 131 + out.a * 7919) | 0;   // xorshift 整数 hash（混段号防相位锁死）：sin-hash 特定段聚集严重（巨鹿 60km 零交集实测），整数 hash 分布均匀
+    n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15);
+    const forced = giant2Force === k;
+    const on = forced || ((n >>> 0) / 4294967296) < 0.4;   // 40% 窗口率（同天气 gate 语言）；force=调试口强制（巨鹿首窗 62km 太远，验证不靠等）
+    const win = forced ? 1 : (on ? smooth(0, 0.1, f) * (1 - smooth(0.9, 1, f)) : 0);   // 窗长 10% 渐入渐出；force 常显（调试口不受窗口相位调制——2600m 周期窗与 headless dt-clamp 相位互相纠缠，验证窗口不可预测实锤）
+    out.giantW[k] = Math.max(out.giantW[k], (forced ? 1 : (g2a === k ? 1 : 0) * (1 - t) + (g2b === k ? 1 : 0) * t) * win);   // 勿套「当前混合含 k 才算」的门：属段外 g2a/g2b 均空=门短路，force 永远执行不到=调试口段外拍不到的死锁根源（巨鹿属段仅 29s 骑穿 vs 截图回读预热 40-60s 实锤）；非 giant2 巨物 g2 乘子恒 0，去掉门语义不变
+  }
   const aa = BIOMES[a].atmo, bb = BIOMES[b].atmo, oa = out.atmo;
   oa.color.set(aa.color).lerp(_tmpB.set(bb.color), t);
   oa.size = aa.size * (1 - t) + bb.size * t;
@@ -1402,7 +1514,7 @@ function biomeAt(s, out = biomeOut) {
    =保和谐，纯随机各自造色必脏），整组统一 HSL 色相旋转（只动 H 不动 S/L，相对色关系原样保留），
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
 const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
-const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯' };
+const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯' };
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon'];
@@ -1719,7 +1831,7 @@ for (const k of GIANT_KEYS) {
     const az = Math.atan2(g.userData.anchor.side, g.userData.anchor.dist);
     g.userData.anchor.sx = Math.sin(az); g.userData.anchor.sz = Math.cos(az);
   } else {   // 地标类：反查所属配方段（锚按属段对齐，禁按骑手段——淡入窗内下段巨物会与本段巨物叠锚）
-    for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k) { g.userData.anchor.segA = a; break; }
+    for (let a = 0; a < BIOMES.length; a++) if (BIOMES[a].giant === k || BIOMES[a].giant2 === k) { g.userData.anchor.segA = a; break; }
   }
   g.visible = false;
   if (g.userData.sunDisk) g.userData.sunDisk.visible = g.userData.sunHalo.visible = false;   // 拆出天体件同步初始隐藏（挂 scene，g.visible 不级联）
@@ -1730,6 +1842,7 @@ for (const k of GIANT_KEYS) {
   scene.add(g); GIANTS[k] = g;
 }
 window.__giants = GIANTS;   // 调试口
+window.__g2 = { force: k => giant2Force = k, key: () => giant2Force };   // 伴生巨物窗口调试口
 
 /* ============================================================
    PART 2 — 道路 / 地面 / 景物回收 / 速度线
@@ -2812,8 +2925,9 @@ function renderMirror() {
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 40, 24), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面（高分段：压扁后轮廓锯齿明显=「边缘锯齿」主诉，FXAA 救不了低分段多边形边）
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
     const mirGeo = new THREE.CircleGeometry(0.042, 56);
-    for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理仅 Y 轴约定与 GL 相反（origin 顶左 vs 底左），翻 v 修上下颠倒即可；u 绝不能翻——u 翻转=水平镜像，右镜图像左右反（黄中线被翻到画面右缘、主体变成左侧路面=「右镜看到的全是线左边」）。右镜瞄后右 30°，中线本就应贴画面左缘（瞄准轴左偏 30°，62°FOV 半宽 31°）；当年「右镜错拍黄中线在画面右侧」的实测被弯道 laneX 偏移污染，误翻 u
+    for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理 uv 需 u+v 全轴翻转（2026-11-09 晚 7 色标尺球双镜对照实测：只翻 v 时画面整体水平镜像——骑手左后球组在双镜中都显示在画面右；翻 u 后左镜恢复「骑手左→画面左」映射、未动的右镜仍镜像=显示链路含 u 镜像实锤）。历史教训：11-08「误翻 u」与「勿再回退」两轮实测都没有标尺球对照，被弯道 laneX 偏移/当时的复合状态污染，结论互斥且都错——镜面验证必须注入标尺球
       mirGeo.attributes.uv.setY(k, 1 - mirGeo.attributes.uv.getY(k));
+      mirGeo.attributes.uv.setX(k, 1 - mirGeo.attributes.uv.getX(k));
     }
     const mirFace = new THREE.Mesh(mirGeo,
       new THREE.MeshBasicMaterial({ map: mirRTs[(side + 1) / 2].texture }));   // 镜面=实时反射贴图（side -1→左镜 RT、+1→右镜 RT，各看各的侧后方）
@@ -3379,7 +3493,7 @@ function animate() {
           camera.position.z + an.sz * an.dist);
       } else {
         const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;
-        const s0 = (wi + ((an.segA - wi) % nbi + nbi) % nbi) * BIOME_LEN + an.dist;   // ≥当前段的最近属段基点+dist：本段内锚恒定（全段逼近）、淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见
+        const s0 = (giant2Force ? wi : wi + ((an.segA - wi) % nbi + nbi) % nbi) * BIOME_LEN + an.dist;   // ≥当前段的最近属段基点+dist：本段内锚恒定（全段逼近）、淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见；force 时钉当前段基点（属段外权重已豁免，锚不跟则巨物落 26km 外=微尘）
         g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
       }
       if (g.userData.sunDisk) {   // 残阳=拆出天体件（sunArch 专属）：固定世界方位跟相机平移+恒定高度 496（原嵌拱时代拱心高度 470+26），距离 an.dist+1400 比拱更远——拱逼近涨大、日轮角径恒定=「落日恰在拱门方向」的无穷远语义
@@ -3391,6 +3505,7 @@ function animate() {
       g.rotation.z = sp >= 0.05 ? state.time * sp   // 真旋转机械（齿轮 35s/圈=运转感本体，转整圈无歪斜）保留无界转
         : 0.05 * Math.sin(state.time * sp * 20 + an.side);   // 方向性巨物（拱/门/沙漏/树）禁无界进动：绝对时间累积=页面跑久全体歪几十度（残阳歪拱/环门歪环实锤），改 sin 微摆 ±2.9° 保「活」感
       if (g.userData.beams) g.userData.beams.rotation.y = state.time * 0.6;   // 灯塔光束扫掠（~10s/圈，绕塔水平转；塔身不动=「活」感只在光源）
+      if (g.userData.anim) g.userData.anim(g, state.time);   // 活物动画（巨鳐翼拍/巨鹿缓步）：builder 里闭包引用局部件，驱动只回调
       for (const [m, f] of g.userData.mats) {
         m.opacity = w * f;
         if (m.userData.baseC) m.color.copy(m.userData.baseC);   // 远雾已移入 shader（giantFogInject：600-6000m+垂直梯度）——CPU 端只重置原色，不再 lerp（双重雾=过灰）
@@ -3744,6 +3859,10 @@ rebuildDbgList();
     const r = genBiomes(gn, q.get('gseed') != null ? parseInt(q.get('gseed')) : undefined);
     console.log('[pov-ride] ⟳ 生成场景:', r.map(x => `${x.idx + 1} ${x.name} (seed ${x.seed})`).join(' | '));
   }
+  const s0 = parseFloat(q.get('s'));   // ?s=里程&g2=巨物key：加载即落位/强制伴生出窗——首帧渲染前执行，headless 合成器活跃窗（加载后约 3s）内首帧即目标场景，绕开运行中跳段的截图竞态
+  if (s0 > 0) ride.setS(s0);
+  const g2k = q.get('g2');
+  if (g2k) __g2.force(g2k);
 }
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
