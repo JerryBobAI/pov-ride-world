@@ -339,7 +339,7 @@ const BIOMES = [
     night: 1, giant: 'sakuraShrine',   // 签名：极夜锁定+千年樱神树（垂枝如帘）——夜档全冷色库里的首个夜×暖粉
     blurMul: 1.0, fogFar: 700, expo: 0.9, roadW: 5.6, roadTint: '#c8a0b8', roadRough: 0.3,
     road: { x1: [0.0006, 110], x2: [0.003, 20], y1: [0.0035, 14], y2: [0.012, 2.4] },   // 平原缓弯：夜原花海铺展
-    props: { island: 0, tower: 0, crystal: 0.3, cluster: 0, tree: 0.85, arch: 0.6, pillar: 0.06, hill: 0.5, monolith: 0, hive: 0, waterfall: 0 },   // 樱树主导（暗剪影=夜樱意境）+粉晶提权（发光樱树补位）+粉色发光巨拱=夜路拱廊；pillar 岩柱夜染黑板感砍至近无
+    props: { island: 0, tower: 0, crystal: 0.3, cluster: 0, tree: 0.45, arch: 0.6, pillar: 0.06, hill: 0.5, monolith: 0, hive: 0, waterfall: 0 },   // 樱树主导（暗剪影=夜樱意境）+粉晶提权（发光樱树补位）+粉色发光巨拱=夜路拱廊；pillar 岩柱夜染黑板感砍至近无
     treeBoost: 0.7,   // 圣树尺度樱树：道具树与巨物的体量阶梯
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0.8, migration: 0, meteor: 0.25, ring: 0.05, tunnel: 0, rider: 0.25, beacon: 0.3 },   // 萤火主打（色跟 glow=粉萤）+夜空流星；aurora 帘写死青绿不跟 glow，粉夜原违和禁用
     weather: [0.22, 0, 0.05, 0, 0.1, 0.6, 0, 0, 0],   // 花瓣雨（第 6 档）主打：樱吹雪
@@ -357,7 +357,7 @@ const BIOMES = [
     sun: '#fff4e0', glow: '#ffb864', rock: '#5a6a68', ground: '#3e4c4a',
     giant: 'ridgeBeacon',   // 签名：山脊尽头灯塔（红白条纹+灯室强光+双向旋转光束）——急弯甩动中方位恒定的「尽头」锚点
     cliff: 1, islandSink: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
-    blurMul: 0.85, fogFar: 560, expo: 1.08, roadW: 4.6, roadTint: '#8a9490', roadRough: 0.4,
+    blurMul: 0.85, fogFar: 680, expo: 1.08, roadW: 4.6, roadTint: '#8a9490', roadRough: 0.4,
     road: { x1: [0.0026, 330], x2: [0.005, 55], y1: [0.004, 24], y2: [0.013, 3] },   // 全库最急发卡：0.0011 实测=段内仅 1 个缓 S 弯周期读不出发卡；0.0026=段内 ~3 个连发急弯（频率+振幅双双超熔岩窄谷）+山脊起伏爬升：道路本身是签名
     props: { island: 0.35, tower: 0, crystal: 0, cluster: 0, tree: 0.08, arch: 0.1, pillar: 0, hill: 0.7, monolith: 0.05, hive: 0, waterfall: 0, mushroom: 0 },   // 山脊近侧留空=悬崖读感（tree 0.25/monolith 0.15 路侧遮挡悬崖实锤砍至近无）；island 低悬=雾海孤岛；远山层峦
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0.2, migration: 0.35, meteor: 0.1, ring: 0, tunnel: 0.15, rider: 0.45, beacon: 0.4 },   // 骑行者事件高权（山脊骑士互勉）+鸟群迁徙
@@ -1181,7 +1181,7 @@ function buildRingFall() {   // 环形大瀑布（悬空瀑布群签名）：巨
   const mistM = new THREE.SpriteMaterial({ map: mistTex, color: '#c8ece2', transparent: true, opacity: 0, fog: false, depthWrite: false });
   const mist = new THREE.Sprite(mistM); mist.scale.set(1050, 360, 1); mist.position.set(0, -330, 0);   // a 帧实测 1500 宽 0.5 权重在雾天成大白团淹没环形制
   g.add(mist);
-  g.userData.mats = [[ringMat, 0.85], [fallMat, 0.5], [mistM, 0.32]];
+  g.userData.mats = [[ringMat, 0.85], [fallMat, 0.62], [mistM, 0.32]];
   g.userData.scale0 = 2.2;   // 环径 1320m：1600m 最近逼近时视角 ~45°=压迫感体量
   g.userData.anchor = { side: 0, dist: 2600, height: 1000 };   // 环心悬高 1000：环底 340 高悬路面（骑手从水幕下骑过），段内最近距锚 1601m=全段逼近不过顶（地标制语义）
   g.userData.spin = 0;
