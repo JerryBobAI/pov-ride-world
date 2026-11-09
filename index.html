@@ -233,7 +233,7 @@ const BIOMES = [
     blurMul: 0.9, fogFar: 940, expo: 1.08, roadW: 5.4, roadTint: '#d8e0cc',
     giant: 'vortexSpire',   // 签名：螺旋通天光塔（GIANT_BUILDERS 注册表）——涡心的具象轴
     road: { x1: [0.0005, 110], x2: [0.003, 20], y1: [0.004, 12], y2: [0.015, 2.5] },  // 缓弯缓坡：深入感靠天不靠路，路要平顺
-    props: { island: 0.35, tower: 0, crystal: 0.1, tree: 0.4, arch: 0.4, pillar: 0.1, hill: 0.7, monolith: 0, hive: 0 },  // 绿地丘陵+树+浮岛远景（参考图草坡）
+    props: { island: 0.35, tower: 0, crystal: 0.1, tree: 0.4, arch: 0.4, pillar: 0.1, hill: 0.7, monolith: 0, hive: 0, lake: 0.25 },  // 绿地丘陵+树+浮岛远景（参考图草坡）；lake=草坡间的牧场镜湖
     events: { eruption: 0, whale: 0.1, aurora: 0.6, fireflies: 0.3, migration: 0.5, meteor: 0, ring: 0.15, tunnel: 1 },  // 同心巨环隧道主导=涡心具象化
     weather: [0.4, 0.15, 0, 0, 0.15, 0.3, 0, 0, 0],   // 晴/雾/花瓣（花瓣=涡旋光絮）
     atmo: { color: '#dff3e0', size: 0.5, opacity: 0.5, vy: 2.0, vx: 0.8 } },          // 光絮缓升（朝涡心飘）
@@ -262,7 +262,7 @@ const BIOMES = [
     giant: 'emberBlade',   // 签名：烬渊巨剑（GIANT_BUILDERS 注册表）——上古之战的遗剑仍在燃烧
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c',
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
-    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感
+    props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
@@ -272,7 +272,7 @@ const BIOMES = [
     giant: 'hourglass',   // 巨沙漏：计量的时间本身（GIANT_BUILDERS 注册表；环语言让位给场景时环事件）
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2, roadTint: '#e8d8b0',
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0, lake: 0.3 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密；lake=沙海绿洲（沙金雾里亮青反差最强）
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.4, tunnel: 0, tornado: 1.2, fissure: 0 },   // 莫比乌斯时环高频（0.4=全场叙事主轴）+沙暴龙卷主导，migration 低配点缀
     weather: [0, 0, 0, 0, 0.15, 0, 0, 0.5, 0],   // 沙尘暴档首用（0.5 主打）+薄雾；横沙强扫+吞远景=荒漠杀手天气
     atmo: { color: '#d8b070', size: 0.5, opacity: 0.5, vy: 0.8, vx: 3.0 } },          // 沙尘横飘
@@ -319,7 +319,7 @@ const BIOMES = [
     giant: 'whaleAlive',   // 签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2, roadTint: '#9cc0a8', roadRough: 0.35,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
     road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
-    props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）
+    props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6, lake: 0.3 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）；lake=雨林水泽
     events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0, rider: 0.3, beacon: 0.3 },   // 发光浮游主导+游鲸呼应巨物
     weather: [0.35, 0.15, 0, 0, 0.2, 0.3, 0, 0, 0],   // 晴/花瓣（荧光絮）/雾
     atmo: { color: '#6affc0', size: 0.48, opacity: 0.6, vy: 1.8, vx: 0.6 } },          // 荧光孢子上升
@@ -330,7 +330,7 @@ const BIOMES = [
     giant: 'ringFall',   // 签名：环形大瀑布（GIANT_BUILDERS 注册表）——巨环悬空、整圈水幕垂落
     blurMul: 0.9, fogFar: 820, expo: 1.06, roadW: 5.4, roadTint: '#c4ded2', roadRough: 0.26,
     road: { x1: [0.0008, 130], x2: [0.0035, 24], y1: [0.004, 18], y2: [0.013, 2.6] },   // 缓弯缓坡：水世界平顺
-    props: { island: 0.55, waterfall: 1, crystal: 0.1, tree: 0.15, arch: 0.3, pillar: 0, hill: 0.6, monolith: 0, hive: 0 },   // 垂挂水帘主导+浮岛错层（岛悬高处、帘从空垂下=「悬空」双语言）
+    props: { island: 0.55, waterfall: 1, crystal: 0.1, tree: 0.15, arch: 0.3, pillar: 0, hill: 0.6, monolith: 0, hive: 0, lake: 0.3 },   // 垂挂水帘主导+浮岛错层（岛悬高处、帘从空垂下=「悬空」双语言）；lake=水帘脚下汇水的镜湖
     events: { eruption: 0, whale: 0.3, aurora: 0.35, fireflies: 0.4, migration: 0.4, meteor: 0, ring: 0.05, tunnel: 0.2, rider: 0.25, beacon: 0.2 },   // 水世界无喷发/流星；鲸=水中生灵呼应巨物
     weather: [0.4, 0.3, 0, 0, 0.15, 0, 0, 0, 0.45],   // 雨+水雾（第 9 档首用）主打：水世界
     atmo: { color: '#8fe8d8', size: 0.5, opacity: 0.55, vy: 1.6, vx: 1.2 } });         // 水雾粒子上飘
@@ -1736,6 +1736,22 @@ window.__giants = GIANTS;   // 调试口
    ============================================================ */
 
 /* ---------- 地面：噪声纹理大平面（灰噪声×biome 色 = 有颗粒质感的荒原），跟随相机 ---------- */
+function makeWaterNormal() {   // 水面波纹法线（程序化、整周期 sin 叠加=平铺无缝）：梯度差分求法线；扰动 sun 高光碎成波光——静态纯色盘 VLM 读不出水（五验实锤），法线+缓滚是低成本水感最大杠杆
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), img = x.createImageData(S, S), d = img.data;
+  const T = 2 * Math.PI / S;
+  const h = (i, j) => Math.sin(6 * T * i + Math.cos(4 * T * j) * 1.6) * 0.6 + Math.sin(9 * T * i + 7 * T * j) * 0.4;   // k 全整数倍基频：i±1 越界相位自动回绕
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const dx = h(i + 1, j) - h(i - 1, j), dy = h(i, j + 1) - h(i, j - 1);
+    const inv = 1 / Math.hypot(dx * 2.2, dy * 2.2, 1), o = (j * S + i) * 4;
+    d[o] = (-dx * 2.2 * inv * 0.5 + 0.5) * 255; d[o + 1] = (-dy * 2.2 * inv * 0.5 + 0.5) * 255; d[o + 2] = (inv * 0.5 + 0.5) * 255; d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(30, 30);   // 110m 直径盘 ÷30 ≈ 3.7m 一个波纹周期
+  return tex;
+}
+
 function makeGroundTexture() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const x = c.getContext('2d');
@@ -1955,6 +1971,7 @@ class PropField {
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
+    else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
@@ -2063,6 +2080,13 @@ function poseCavern(s, r, v, e, sc) {                   // 洞顶盖：宽扁岩
   v.y = laneY(s) + 64;
   e.set(0, r * 6.28, 0);
   const k = 0.8 + r * 0.6; sc.set(k, 0.9 + r * 0.5, k);
+  return v;
+}
+function poseLake(s, r, v, e, sc) {                     // 静水镜湖（水面维度）：侧距 = 盘半径 + 岸带（盘完整卧在路侧，近岸离路缘 7-32m 水面从路边展开）——v2 修复：原侧距 14-54 < 盘半径 44-94，盘横穿路面下方被路体切成弓形（十一验 VLM 实锤：红弧带左半被路切、下缘埋沙）；v1 教训：侧距 18-130 湖心横偏角 47-58° 不可读。入镜判据=近岸+水面展开，非湖心
+  const k = 0.8 + r * 0.9; sc.set(k, 1, k);             // 半径 44-94m
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 15 + r * 25), v);   // 侧距 59-158m = 半径+岸带 15-40m
+  v.y = -5.6;    // 挂 ground 板恒高：ground 板 y=-6 恒定不随路起伏，恒差 0.4m 任何 biome 任何 laneY 起伏不埋不悬（原 groundY(s)+0.4=laneY(s)-5.6，时之荒漠 y1 幅度 14m 的低谷段湖面沉到板下被盖死）
+  e.set(0, r * 6.28, 0);
   return v;
 }
 
@@ -2200,6 +2224,11 @@ function makeProps() {
   sf.isStalac = true; sf.mesh.castShadow = true;
   const cf3 = mk(26, 76, new THREE.BoxGeometry(95, 9, 95), rockMat, poseCavern, 114, 'cavern');   // 洞顶盖（跨路走廊顶；两侧交替拼全幅）
   cf3.isStalac = true; cf3.mesh.castShadow = true;   // 投影=路面洞窟网状光斑
+  const lakeGeo = new THREE.CircleGeometry(55, 24); lakeGeo.rotateX(-Math.PI / 2);   // 水平圆盘（躺平）
+  const lakeMat = new THREE.MeshStandardMaterial({ color: '#f0f6fa', roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.92, normalMap: makeWaterNormal(), normalScale: new THREE.Vector2(1.5, 1.5) });   // 近白底让 instanceColor 染色直出（深底×染色=压暗成墨绿与地面同化，二验 VLM 实锤读不出）；roughness 0.18 拉宽高光带（0.05 太锐，掠射角整条高光缩成不可见点）；normalScale 1.5 掠射波光（十五验 VLM：0.9 在暗夜 biome 波纹不可见像纯色地贴）；法线扰动=波光（__lakeNormal 缓滚）
+  const lf = mk(20, 150, lakeGeo, lakeMat, poseLake, 115, 'lake');   // 静水镜湖（水面维度；instanceColor 染 fog 色系=映天感，远端融雾）
+  lf.isLake = true;   // 水面不投影（透明面 cast 无意义），receiveShadow=浮岛/巨物投影落湖面
+  window.__lakeNormal = lakeMat.normalMap;   // animate 缓滚 offset=波光流动（跟 __hillMat 同款挂法）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
   hf.isHill = true;
@@ -2674,6 +2703,7 @@ hudSun.position.set(0.3, 1, 0.4);
 hudScene.add(hudSun);
 const hudCam = new THREE.PerspectiveCamera(62, 1, 0.05, 6);   // fov/aspect 每帧跟主相机同步
 window.__hudCam = hudCam;   // 调试口：HUD 件投影测量用（主相机投影错位，必须用 hudCam）
+window.__cam = camera;      // 调试口：主相机 NDC 投影（世界系横偏角在弯道全错，入镜判定必须 project）
 const hud = new THREE.Group();
 const mirRTs = [0, 1].map(() => { const rt = new THREE.WebGLRenderTarget(256, 128, { type: THREE.HalfFloatType }); rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; });  // 左右镜各一张 RT：HalfFloat 保留线性 HDR（渲到 RT 不走材质 tone mapping，UnsignedByte 会把亮部钳成死白——镜面白色残影根因），镜面采样后在屏幕输出时统一过 ACES
 const mirCams = [0, 1].map(() => new THREE.PerspectiveCamera(62, 2, 0.5, 1600));   // 镜相机=从骑手头部朝后偏外侧看
@@ -3571,6 +3601,8 @@ function animate() {
   hudPivot.rotation.y = -state.yaw * 0.85;
   hud.rotation.z = -steerAt(s) * 0.5 * 0.35;
   hud.position.y = (n1(state.time * 9, 777) - 0.5) * 0.012 * (0.3 + speedNorm);
+
+  if (window.__lakeNormal) window.__lakeNormal.offset.set(state.time * 0.013, state.time * 0.008);   // 湖面法线斜向缓滚=波光流动（材质级一处动画，全场湖盘共享）
 
   /* DOM / 仪表节流刷新 */
   /* 仪表每帧重绘+显示值插值：200ms 节流曾让指针 5fps 跳变（「卡」的来源）；LCD 文字不需要流畅，保留节流 */
