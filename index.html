@@ -4056,7 +4056,7 @@ function animate() {
   if (now - lastDom > 120) {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
-    for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === biomeNow.a);   // DEBUG 面板高亮当前场景
+    for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length);   // DEBUG 面板高亮当前播放位（列表按播放序排列；顺序模式下播放位=配置段）
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     const sec = state.time | 0;
     elTime.textContent = `${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -4116,19 +4116,22 @@ window.ride = {
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
-const dbgJump = n => { const v = sceneOrder ? sceneOrder.indexOf(n) : n; ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 段中央=避开 150m 过渡窗；随机模式按播放序反查虚拟位（菜单按场景号点击=跳到该场景所在的播放位）；force 清 -1 防止上次调试的强制档残留
+const dbgJumpPos = v => { ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 按播放位跳：段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+const dbgJump = n => dbgJumpPos(sceneOrder ? sceneOrder.indexOf(n) : n);   // 按场景号跳（键盘数字/调试习惯）：随机模式反查该场景所在播放位
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
-const rebuildDbgList = () => {   // 场景列表可重建：ride.gen/URL gen 追加 ⟳ 场景后刷新（原为一次性 forEach）
+const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模式=配置序（01-32 依序），随机模式=洗牌序（编号跟场景走=固定身份，只有排列变——播放器隐喻：切随机播放列表乱序，歌名不变）；ride.gen/URL gen 追加 ⟳ 场景后刷新
   dbgList.innerHTML = '';
-  BIOMES.forEach((b, i) => {
+  for (let v = 0; v < BIOMES.length; v++) {
+    const si = mapSeg(v), b = BIOMES[si];   // 播放位 v 的场景配置号
     const item = document.createElement('div');
     item.className = 'dbgItem';
-    item.textContent = String(i + 1).padStart(2, '0') + ' ' + b.name;   // 编号 1 基（用户裁决：从 01 起）
-    item.onclick = () => dbgJump(i);
+    item.textContent = String(si + 1).padStart(2, '0') + ' ' + b.name;   // 编号 1 基跟场景走（用户裁决：从 01 起）
+    item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
-  });
+  }
 };
 rebuildDbgList();
+addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
 {   // URL ?gen=N&gseed=S：启动即生成（gseed 给定=刷新可复现同一批）；ride.gen() 交互态生成同款
   const q = new URLSearchParams(location.search), gn = parseInt(q.get('gen'));
   if (gn > 0) {
