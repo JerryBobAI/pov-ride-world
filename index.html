@@ -2394,6 +2394,40 @@ function weatherIndexAt(s) {   // 场景亲和加权：每场景 weather 表权�
   return i;
 }
 
+/* ---------- 复合天气副层：主层独占环境修正（fogMul/expoMul），副层纯粒子叠加（雪+雾/灰烬+雷暴的双层质感） ---------- */
+const WN2 = 260;   // 副粒子 260（主 850 的 ~30%）：次层存在感靠低密度
+const weatherPos2 = new Float32Array(WN2 * 3), weatherSeed2 = new Float32Array(WN2);
+for (let i = 0; i < WN2; i++) {
+  const z0 = slRand() * W_DEPTH;
+  weatherPos2[i * 3] = (slRand() - 0.5) * 190;
+  weatherPos2[i * 3 + 1] = laneY(z0) - 8 + slRand() * 55;
+  weatherPos2[i * 3 + 2] = z0;
+  weatherSeed2[i] = 0.5 + slRand() * 0.5;
+}
+const weatherMat2 = weatherMat.clone();   // additive 同款（副档雪/灰烬/雾全 additive 安全）
+const weather2 = quadCloud(WN2, weatherMat2);
+scene.add(weather2);
+const weather2Now = { i: 0, name: '', op: 0, size: 0.4, vy: 0, vx: 0, streak: 1, color: new THREE.Color() };
+const FOG_TINT = new THREE.Color('#a8cfdd');   // 副雾冷青染色基准：雾粒偏色与雪的纯白形成物态区分
+window.__wx = { idx: weatherIndexAt, sub: subWeatherIndexAt, names: WEATHERS.map(w => w.name || '晴'), now: weatherNow, now2: weather2Now, force: v => weatherForce = v };   // 调试口：复合天气验证/强制（force(-1) 恢复伪随机）
+function subWeatherIndexAt(s, mainI) {   // 副只从雪/灰烬/雾抽：花瓣 blend 特殊、雨雷沙是强环境档作副会喧宾夺主；45% 窗口率=复合是点缀不是常态；强制主档时副停（单档纯净验证）
+  if (weatherForce >= 0 || mainI === 0) return 0;
+  const w = Math.floor(s / WEATHER_LEN);
+  const v = Math.sin(w * 423.7) * 24611.3, h = v - Math.floor(v);
+  if (h > 0.45) return 0;
+  const bio = biomeAt(s, weatherBio);
+  const wA = BIOMES[bio.a].weather, wB = BIOMES[bio.b].weather;
+  const li = lightIndexAt(s);
+  const dim = li <= 1 ? 0.5 : 1;   // 亮光照压浓雾副（同主层交叉亲和）
+  const cand = [2, 3, 4];
+  let sum = 0; const wts = cand.map(i => { let wv = wA[i] * (1 - bio.t) + wB[i] * bio.t; if (i === 4) wv *= dim; if (i === mainI) wv = 0; sum += wv; return wv; });
+  if (sum <= 0) return 0;
+  const v2 = Math.sin(w * 619.9) * 8117.3;
+  let h2 = (v2 - Math.floor(v2)) * sum, i = 0;
+  for (; i < wts.length - 1 && h2 >= wts[i]; i++) h2 -= wts[i];
+  return cand[i];
+}
+
 /* ---------- 光照时段层：全局修正（偏色+压暗+曝光）与场景配色正交——晨昏/月夜叠在任意场景上 ---------- */
 const LIGHT_LEN = 2400;   // 窗长 2400m：与场景 1000 / 天气 1800 / 事件 3000 全错拍，组合循环周期超长
 const LIGHTS = [
@@ -3427,6 +3461,35 @@ function animate() {
       }
       writeQuads(weather, p, WN, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5 * weatherNow.streak);   // 雨/雷暴竖拉伸成雨丝，不依赖径向模糊
     }
+
+    /* 复合副层：同款指数逼近；opacity 压 0.65 + 低密度=次层存在感（不与主层抢戏）；不碰 fogMul/expoMul（环境修正主层独占，防双重吞雾） */
+    const si = subWeatherIndexAt(s, wi), S = WEATHERS[si];
+    weather2Now.i = si; weather2Now.name = S.name;
+    weatherNow.name = W.name + (si ? ' · ' + S.name : '');   // HUD：「雪 · 雾」
+    /* 雾副档补偿：主雾的观感一半靠 fogMul 收雾距，副雾无 fogMul 权力，粒子须独自扛——尺寸×2.2、浓度直给 0.3（VLM 实测 0.065 粒子存在感为零） */
+    const subIsFog = si === 4;
+    weather2Now.op += ((subIsFog ? 0.36 : S.opacity * 0.65) - weather2Now.op) * k;
+    weather2Now.size += ((subIsFog ? S.size * 2.6 : S.size * 1.1) - weather2Now.size) * k;
+    weather2Now.vy += (S.vy - weather2Now.vy) * k;
+    weather2Now.vx += (S.vx - weather2Now.vx) * k;
+    weather2Now.streak += (S.streak - weather2Now.streak) * k;
+    _tmpB.set(S.color); if (subIsFog) _tmpB.lerp(FOG_TINT, 0.18);   // 副雾偏冷青：与雪的纯白拉开物态区分（VLM 判读「两大偏白难分」的对策）
+    weather2Now.color.lerp(_tmpB, k);
+    weatherMat2.color.copy(weather2Now.color); weatherMat2.opacity = weather2Now.op;
+    weather2.visible = weather2Now.op > 0.02;
+    if (weather2.visible && !state.paused) {
+      const baseY2 = laneY(s);   // 自算：主层 visible=false（渐隐中）而副层渐出未完的过渡帧，主层 if 块内的 baseY 不在作用域
+      const p = weatherPos2;
+      for (let i = 0; i < WN2; i++) {
+        const j = i * 3, sd = weatherSeed2[i];
+        p[j] += (weather2Now.vx + Math.sin(state.time * 1.7 + sd * 40) * 1.2) * dt * sd;
+        p[j + 1] += weather2Now.vy * dt * sd;
+        if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
+        if (p[j + 1] > baseY2 + 47) p[j + 1] = baseY2 - 8; else if (p[j + 1] < baseY2 - 8) p[j + 1] = baseY2 + 47;
+        if (p[j + 2] < s - 20) p[j + 2] += W_DEPTH; else if (p[j + 2] > s + W_DEPTH - 20) p[j + 2] -= W_DEPTH;
+      }
+      writeQuads(weather2, p, WN2, i => weather2Now.size * (0.7 + weatherSeed2[i] * 0.6) * 0.5, i => weather2Now.size * (0.7 + weatherSeed2[i] * 0.6) * 0.5 * weather2Now.streak);
+    }
   }
 
   /* 光照时段层：里程窗伪随机选型，参数指数逼近=跨窗平滑过渡；默认变体零修正零开销 */
@@ -3636,7 +3699,7 @@ window.ride = {
   get s() { return state.camS; },
   get speed() { return state.speed; },
   setSpeed(v) { state.targetSpeed = clamp(v, MIN_SPEED, MAX_SPEED); },
-  setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）
+  setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: audio.bgmGain.gain.value, bgmReady: !!audio.bgmReady, car: +audio.carGain.gain.value.toFixed(3), eng: audio.engSrc.playbackRate.value.toFixed(2), engReady: !!audio.engSrc.buffer } : null; },
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
