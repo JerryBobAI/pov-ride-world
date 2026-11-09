@@ -2561,7 +2561,7 @@ function renderMirror() {
   const pick = mirFrame++ & 1;   // 隔帧轮换：每镜 ~30Hz 更新（滞后 33ms 对余光信息无感），镜 RT 成本省半
   {
     const i = pick;
-    const ang = (i === 0 ? 1 : -1) * 0.52;                           // i=0=左镜 RT→朝后左（−X 侧），i=1=右镜→朝后右；骑行朝 +Z 时右手=+X（right=up×forward），旧 ± 反着写=左右镜瞄准侧互换（左镜看到后右视图、黄线贴画面左缘=「右镜看到的全是线左边」抱怨的真凶，2026-11-08 直道双镜截图对调实锤）
+    const ang = (i === 0 ? -1 : 1) * 0.52;                           // i=0=左镜 RT→朝后左（+X 侧），i=1=右镜→朝后右；骑行朝 +Z 时相机右=世界 −X（相机局部 +X 反向对齐世界，6c47a74 按「右手=+X」错误断言把 ± 推反=两镜互换）。11-09 红绿标球跟随注入实测复核：互换态右镜中左后绿球居中/右后红球贴边、左镜像反，翻转 ± 后红球回各自镜中心；11-08 那次「直道双镜截图对调实锤」即此反号的来源，勿再回退
     const ca = Math.cos(ang), sa = Math.sin(ang);
     mirCams[i].position.copy(camera.position);
     _mirLook.set(camera.position.x + (nx * ca + nz * sa) * 50, camera.position.y - 9, camera.position.z + (-nx * sa + nz * ca) * 50);
