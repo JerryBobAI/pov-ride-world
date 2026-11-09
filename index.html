@@ -1913,15 +1913,15 @@ function rewriteRail(headIndex) {
     const lp = (side < 0 ? lampL : lampR).geometry.attributes.position.array;
     let px = 0, py = 0, pz = 0;   // 上一段路缘锚（横杆连续性）
     for (let i = 0; i <= ROAD_SEG; i++) {
-      const worldS = (headIndex + i) * ROAD_STEP;
+      const worldS = (headIndex + i) * ROAD_STEP + 3;   // 段中采样：护栏/灯柱全部几何锚同一 s（原=柱体 z0+3 但 x/y 用 z0 采样——发卡振幅 330 下中心线斜率 ~1.28m/m，3m 横移可达 4m，灯柱被甩上路面=「路灯跑到路中间」根因）
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const x0 = _rp.x + side * (hw - 0.3), y0 = _rp.y, z0 = _rp.z;
       const j = i * 36;
-      gp[j] = x0; gp[j + 1] = y0; gp[j + 2] = z0 + 3 - 0.07;          // 立柱（段中，窄条沿路向）
-      gp[j + 3] = x0; gp[j + 4] = y0; gp[j + 5] = z0 + 3 + 0.07;
-      gp[j + 6] = x0; gp[j + 7] = y0 + 0.92; gp[j + 8] = z0 + 3 + 0.07;
-      gp[j + 9] = x0; gp[j + 10] = y0 + 0.92; gp[j + 11] = z0 + 3 - 0.07;
+      gp[j] = x0; gp[j + 1] = y0; gp[j + 2] = z0 - 0.07;          // 立柱（段中，窄条沿路向）
+      gp[j + 3] = x0; gp[j + 4] = y0; gp[j + 5] = z0 + 0.07;
+      gp[j + 6] = x0; gp[j + 7] = y0 + 0.92; gp[j + 8] = z0 + 0.07;
+      gp[j + 9] = x0; gp[j + 10] = y0 + 0.92; gp[j + 11] = z0 - 0.07;
       for (const [ylo, yhi] of [[0.45, 0.53], [0.85, 0.93]]) {        // 双横杆：上一段锚→本段（随坡倾斜；i=0 退化为零面积）
         const o = j + 12 + (ylo < 0.6 ? 0 : 12);
         gp[o] = px; gp[o + 1] = py + ylo; gp[o + 2] = pz;
@@ -3296,7 +3296,7 @@ function animate() {
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
   cliffMat.opacity = biomeNow.cliff * 0.97;
   cliffL.visible = cliffR.visible = biomeNow.cliff > 0.01;   // 其余 23 场景零 draw call
-  guardMat.color.copy(biomeNow.rock).lerp(biomeNow.fog, 0.3);   // 护栏近岩色偏雾一档（贴地融入）
+  guardMat.color.copy(biomeNow.roadTint).lerp(biomeNow.fog, 0.3);   // 护栏跟路面同源色（roadTint）：护栏与路面同在路缘平面，同色系=「这个场景的护栏」（rock 染色在亮场景出黑灰柱=用户实锤「颜色没跟场景对应」）
   guardMat.opacity = biomeNow.rail * 0.95;
   lampMat.color.copy(biomeNow.glow).lerp(_tmpA.set('#ffc878'), 0.65);   // 灯头偏暖琥珀（VLM 实锤白灯头 additive 在亮粉雾中第 4 根即坍缩；暖色 vs 灰白雾色相差大，可辨距离显著拉长，也更像公路钠灯）
   lampMat.opacity = biomeNow.rail * 0.9;
