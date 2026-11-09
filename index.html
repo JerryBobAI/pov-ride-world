@@ -2004,7 +2004,7 @@ function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.
   x.fillRect(120, 0, 36, 1024); x.fillRect(356, 0, 36, 1024);
   x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
   x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
-  x.fillStyle = 'rgba(255,214,100,0.9)';                     // 中央虚线：一格纹理=8.3m，线 2.6m 隙 5.7m
+  x.fillStyle = 'rgba(255,255,255,0.9)';                     // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）：一格纹理=8.3m，线 2.6m 隙 5.7m
   for (let y = 0; y < 1024; y += 1024) x.fillRect(250, y, 12, 320);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
@@ -3567,10 +3567,10 @@ function applyKeys(dt) {
     state.lat += (0 - state.lat) * Math.min(1, dt * 1.6);   // lat 缓慢回中线（切自动瞬间从偏移位平滑归位）
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
-    const steer = (keys['ArrowLeft'] ? -1 : 0) + (keys['ArrowRight'] ? 1 : 0);
+    const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     state.latVel += (steer * 11 - state.latVel) * Math.min(1, dt * 5);   // 横向速度追按键（5/s 收敛≈0.2s 惯性）
     state.lat += state.latVel * dt;
-    state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
+    state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
   }
 }
 function reset() {
@@ -3668,6 +3668,7 @@ function animate() {
   ground.material.color.copy(biomeNow.ground);
   roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
+  roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
