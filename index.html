@@ -1913,7 +1913,7 @@ function rewriteRail(headIndex) {
     const lp = (side < 0 ? lampL : lampR).geometry.attributes.position.array;
     let px = 0, py = 0, pz = 0;   // 上一段路缘锚（横杆连续性）
     for (let i = 0; i <= ROAD_SEG; i++) {
-      const worldS = (headIndex + i) * ROAD_STEP + 3;   // 段中采样：护栏/灯柱全部几何锚同一 s（原=柱体 z0+3 但 x/y 用 z0 采样——发卡振幅 330 下中心线斜率 ~1.28m/m，3m 横移可达 4m，灯柱被甩上路面=「路灯跑到路中间」根因）
+      const worldS = (headIndex + i) * ROAD_STEP;   // 与 rewriteRoad 完全同锚同相位（探针实锤：+3 相位差在急弯处护栏弦 vs 道路弦割线偏差 1-2m，连续弯同侧叠加=灯柱整段内侵；同锚后弦=弦逐点重合，偏差恒零）
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const x0 = _rp.x + side * (hw - 0.3), y0 = _rp.y, z0 = _rp.z;
@@ -1930,7 +1930,7 @@ function rewriteRail(headIndex) {
         gp[o + 9] = px; gp[o + 10] = py + yhi; gp[o + 11] = pz;
       }
       if (i % 3 === 0) {   // 灯柱 18m 间隔（30m 实测第二根即没入雾背景）：柱身+十字发光头（cross quad 任意角度可见）
-        const x2 = _rp.x + side * (hw + 0.25), zl = z0 + 3;
+        const x2 = _rp.x + side * (hw + 0.25), zl = z0;   // zl 与 x2 同采样点（探针实锤 z0+3 残留=灯柱 z 比 x 偏 3m，急弯内侵又回来）
         lp[j] = x2; lp[j + 1] = y0; lp[j + 2] = zl - 0.05;
         lp[j + 3] = x2; lp[j + 4] = y0; lp[j + 5] = zl + 0.05;
         lp[j + 6] = x2; lp[j + 7] = y0 + 2.3; lp[j + 8] = zl + 0.05;
