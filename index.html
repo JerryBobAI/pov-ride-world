@@ -1111,7 +1111,7 @@ function buildHourglass() {   // 时之荒漠签名：巨沙漏——双锥沙�
   g.add(pileB);
   g.userData.mats = [[coneM, 0.92], [frameM, 0.85], [waistM, 0.75], [sandM, 0.8], [pileM, 0.6]];   // 锥体 0.92 减透底（v3 背景塔群透出条纹）
   g.userData.scale0 = 2.2;   // 全高 ~880×2.2≈1940：顶梁仰角 ~16°（height -150 沉沙）
-  g.userData.anchor = { side: 700, dist: 2800, height: -80 };   // 偏右 ~14°：320（6.5°）时流沙柱（fog:false+depthTest:false 穿雾恒亮）压在道路灭线走廊上=「路中间立柱」两报实锤（15 号用户澄清非时环）；-150 时下锥整体沉地平线（v2 教训），-80 露出腰箍
+  g.userData.anchor = { side: 700, dist: 2800, height: -80 };   // 偏离道路走廊（世界+X=骑行朝+Z 时骑手左手边，偏角~14°；4.5v 实测腰柱在画面 37% vs 中线灭点 52%）：320（6.5°）时流沙柱（fog:false+depthTest:false 穿雾恒亮）压在道路灭线走廊上=「路中间立柱」两报实锤（15 号用户澄清非时环）；-150 时下锥整体沉地平线（v2 教训），-80 露出腰箍
   g.userData.spin = 0.0002;   // 缓慢转动：时间在走
   return g;
 }
