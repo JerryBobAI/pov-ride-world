@@ -2516,25 +2516,7 @@ const nearMat = new THREE.MeshBasicMaterial({ map: dotTexture(), transparent: tr
 const nearDust = quadCloud(NEAR_N, nearMat);
 scene.add(nearDust);
 
-// 频闪护栏柱：路两侧每 15m 一对的恒亮小柱=高频掠过参考物（大件道具间隔太远，100+ 的速度感知全靠它）
-const POST_N = 240, POST_GAP = 15;
-const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.95, 0.14),
-  new THREE.MeshBasicMaterial({ color: '#9fb4c4', transparent: true, opacity: 0.8 }), POST_N);
-posts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-posts.frustumCulled = false;
-scene.add(posts);
-const _pm = new THREE.Matrix4();
-function updatePosts(camS) {          // 柱位=纯函数(里程)：网格对齐跨间隔重排，恒亮读作反光柱
-  const base = Math.floor(camS / POST_GAP) * POST_GAP;
-  for (let i = 0; i < POST_N; i++) {
-    const ps = base + (i >> 1) * POST_GAP - POST_GAP * 2;
-    const side = (i & 1 ? 1 : -1) * 5.9;
-    const lx = laneX(ps);
-    _pm.makeTranslation(lx + side, laneY(ps) + 0.42, ps);
-    posts.setMatrixAt(i, _pm);
-  }
-  posts.instanceMatrix.needsUpdate = true;
-}
+/* ---------- 频闪护栏柱已随护栏 ribbon 一并退场（用户裁决路侧不留任何柱状物，2026-11-09）---------- */
 
 /* ---------- 天气正交层：独立于场景伪随机叠加（雨/雪/灰烬），按里程窗切换、指数逼近过渡 ---------- */
 const WN = 850, W_DEPTH = 560, WEATHER_LEN = 1800;   // 窗长 1800m 与场景段 1000m 错拍：天气×场景组合循环周期远超单次骑行
@@ -3904,7 +3886,6 @@ function animate() {
     }
     writeQuads(nearDust, p, NEAR_N, () => 0.16, () => 0.16);
   }
-  updatePosts(s);   // 频闪柱随里程重排（纯函数，240 次矩阵写入开销可忽略）
 
   /* 相机：贴路推进 + 高频微震 + 弯道侧倾 + 视角偏航 */
   roadCenter(s, _pos);
@@ -3987,7 +3968,7 @@ window.ride = {
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, posts, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE },
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE },
 };
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
