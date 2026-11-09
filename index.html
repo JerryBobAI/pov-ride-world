@@ -356,6 +356,7 @@ const BIOMES = [
   BIOMES.push({ name: '发卡山脊路', top: '#4a6a8a', bot: '#d8e4e0', fog: '#b8ccc8', hemiSky: '#d0e0dc', hemiGnd: '#3a4a48',
     sun: '#fff4e0', glow: '#ffb864', rock: '#5a6a68', ground: '#3e4c4a',
     giant: 'ridgeBeacon',   // 签名：山脊尽头灯塔（红白条纹+灯室强光+双向旋转光束）——急弯甩动中方位恒定的「尽头」锚点
+    cliff: 1, islandSink: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
     blurMul: 0.85, fogFar: 560, expo: 1.08, roadW: 4.6, roadTint: '#8a9490', roadRough: 0.4,
     road: { x1: [0.0026, 330], x2: [0.005, 55], y1: [0.004, 24], y2: [0.013, 3] },   // 全库最急发卡：0.0011 实测=段内仅 1 个缓 S 弯周期读不出发卡；0.0026=段内 ~3 个连发急弯（频率+振幅双双超熔岩窄谷）+山脊起伏爬升：道路本身是签名
     props: { island: 0.35, tower: 0, crystal: 0, cluster: 0, tree: 0.08, arch: 0.1, pillar: 0, hill: 0.7, monolith: 0.05, hive: 0, waterfall: 0, mushroom: 0 },   // 山脊近侧留空=悬崖读感（tree 0.25/monolith 0.15 路侧遮挡悬崖实锤砍至近无）；island 低悬=雾海孤岛；远山层峦
@@ -1353,6 +1354,7 @@ function biomeShell() {   // 输出对象模板：颜色组 + 数值组（atmo/�
 }
 const biomeOut = biomeShell();
 const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOut）隔离，防道具回收覆盖场景名
+const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
   const a = ((i % BIOMES.length) + BIOMES.length) % BIOMES.length;
@@ -1381,6 +1383,8 @@ function biomeAt(s, out = biomeOut) {
   out.caustic = (BIOMES[a].caustic || 0) * (1 - t) + (BIOMES[b].caustic || 0) * t;
   out.hex = (BIOMES[a].hex || 0) * (1 - t) + (BIOMES[b].hex || 0) * t;
   out.mistbow = (BIOMES[a].mistbow || 0) * (1 - t) + (BIOMES[b].mistbow || 0) * t;   // 雾虹桥同口径
+  out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
+  out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
   for (const k of GIANT_KEYS) out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
   const aa = BIOMES[a].atmo, bb = BIOMES[b].atmo, oa = out.atmo;
   oa.color.set(aa.color).lerp(_tmpB.set(bb.color), t);
@@ -1730,6 +1734,53 @@ function rewriteRoad(headIndex) {
 }
 rewriteRoad(0);
 
+/* ---------- 路缘崖壁 ribbon（发卡 cliff:1）：拓扑固定、顶点跟道路窗口重写——顶边贴路缘、底边外抛下坠 ----------
+   近景落差参照：路侧净空保住了「悬崖读感」（不挡前向视线），但无参照物时读作「云海栈道」（审查实锤）——
+   崖壁顶边在路缘外 2.5m、路面下 1.2m（低于视线=零遮挡），底边外抛 15-43m、下坠 80-144m（噪声锯齿防塑料平行墙）
+   双带折面：顶带=窄 AO 暗带（岩檐阴影，顶点色 0.72）+底带=主崖面（1.0）——单块均匀灰度读作「背景板」（VLM 实锤） */
+const cliffMat = new THREE.MeshBasicMaterial({ fog: true, transparent: true, opacity: 0, side: THREE.DoubleSide, vertexColors: true });
+function makeCliffGeo() {
+  const g = new THREE.BufferGeometry();
+  const n = (ROAD_SEG + 1) * 5;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const vc = new Float32Array(n * 3);
+  const LUM = [0.62, 0.62, 1.0, 0.80, 0.66];   // AO 岩檐 / 主面 / 阶梯缝 / 底缘渐隐（雾中崖影）——折面靠明暗不靠剪影（VLM 实锤同档灰度=纸板叠影）
+  for (let i = 0; i <= ROAD_SEG; i++) {   // 每行 5 顶点：[顶边, AO 底, 主面顶, 阶梯缝, 底边]
+    for (let k = 0; k < 5; k++) { const lum = LUM[k]; vc[(i * 5 + k) * 3] = vc[(i * 5 + k) * 3 + 1] = vc[(i * 5 + k) * 3 + 2] = lum; }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+  const idx = [];
+  for (let i = 0; i < ROAD_SEG; i++) {
+    const a = i * 5;
+    for (let k = 0; k < 4; k++) idx.push(a + k, a + 5 + k, a + k + 1, a + k + 1, a + 5 + k, a + 5 + k + 1);   // 四带 ribbon
+  }
+  g.setIndex(idx);
+  return g;
+}
+const cliffL = new THREE.Mesh(makeCliffGeo(), cliffMat), cliffR = new THREE.Mesh(makeCliffGeo(), cliffMat);
+cliffL.frustumCulled = cliffR.frustumCulled = false;
+scene.add(cliffL, cliffR);
+function rewriteCliff(headIndex) {
+  for (const side of [-1, 1]) {
+    const geo = (side < 0 ? cliffL : cliffR).geometry, pos = geo.attributes.position.array;
+    for (let i = 0; i <= ROAD_SEG; i++) {
+      const worldS = (headIndex + i) * ROAD_STEP;
+      roadCenter(worldS, _rp); roadBlend(worldS, _rb);
+      const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
+      const n1 = ihash(headIndex + i, 0xc11f), n2 = ihash(headIndex + i, 0xd22e), n3 = ihash(headIndex + i, 0xe33d);   // 世界里程确定性抖动（窗口重写不闪烁）
+      const j = i * 15;
+      pos[j] = _rp.x + side * (hw + 2.5);               pos[j + 1] = _rp.y - 1.2 - n1 * 2.5;         pos[j + 2] = _rp.z;   // 顶边：路缘外贴路面
+      pos[j + 3] = _rp.x + side * (hw + 9 + n3 * 10);   pos[j + 4] = _rp.y - 1.2 - (24 + n3 * 14);   pos[j + 5] = _rp.z;   // AO 带底：坠 24-38m（12-20 在中远景屏幕空间 <1px 不可读实锤，×2 加宽）
+      pos[j + 6] = pos[j + 3];                          pos[j + 7] = pos[j + 4];                     pos[j + 8] = _rp.z;   // 主面顶：同位硬折缝（明度跳变处）
+      pos[j + 9] = _rp.x + side * (hw + 12 + n1 * 19);  pos[j + 10] = _rp.y - 1.2 - (48 + n2 * 34);  pos[j + 11] = _rp.z;  // 阶梯缝：主面 55% 深处第二折缝（下坠纵深证据）
+      pos[j + 12] = _rp.x + side * (hw + 15 + n1 * 28); pos[j + 13] = _rp.y - 1.2 - (80 + n2 * 64);  pos[j + 14] = _rp.z; // 底边：外抛下坠
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+}
+rewriteCliff(0);
+
 /* ---------- 景物：InstancedMesh 窗口回收（身后 40m → 前方重排，偷 04 喂料 + 02 清理） ---------- */
 class PropField {
   constructor(count, gap, geo, mat, pose) {
@@ -1817,7 +1868,7 @@ const groundY = s => laneY(s) - 6 + 0.01;
 /* 各类景物 pose：位置/朝向/缩放 全部由 (s, rand) 纯函数决定 —— 05 的场驱动摆放 */
 function poseIsland(s, r, v, e, sc) {                  // 浮空倒锥巨岛（尖朝下=哈利路亚悬浮山剪影；正锥细高会读成楼群）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (36 + r * 110), v);
-  v.y = laneY(s) + 22 + ihash(s | 0, 71) * 90;
+  v.y = laneY(s) + (22 + ihash(s | 0, 71) * 90) * (1 - (biomeAt(s, _isinkOut).islandSink || 0) * 0.85);   // 沉雾权重（发卡=1）：岛高 22-112 → 3-17 压到雾面=「雾海山头」谷底暗示（审查补）
   e.set(Math.PI + (r * 0.6 - 0.3), r * 6.28, 0);       // 倒置：宽顶朝天、锥尖垂地，悬浮山轮廓
   const k = 0.8 + r * 2.6; sc.set(k, k * (0.8 + r), k);
   return v;
@@ -3068,6 +3119,9 @@ function animate() {
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
+  cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
+  cliffMat.opacity = biomeNow.cliff * 0.97;
+  cliffL.visible = cliffR.visible = biomeNow.cliff > 0.01;   // 其余 23 场景零 draw call
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
@@ -3099,7 +3153,7 @@ function animate() {
 
   /* 道路窗口前移（拓扑不变，仅顶点重写）；地面跟随道路高度，防止低洼段被吞 */
   const head = Math.floor(s / ROAD_STEP) - 24;
-  if (head !== roadHead) { rewriteRoad(head); roadHead = head; }
+  if (head !== roadHead) { rewriteRoad(head); rewriteCliff(head); roadHead = head; }
   ground.position.y = laneY(s) - 6;
   sun.position.copy(camera.position).addScaledVector(SUN_DIR, 180);   // 阴影相机跟随骑手，只罩近景 220m
   sun.target.position.copy(camera.position);
