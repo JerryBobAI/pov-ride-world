@@ -3147,10 +3147,10 @@ function poseMountain(s, r, v, e, sc) {                // 近景山脉（海滨/
 }
 function poseLamp(s, r, v, e, sc) {                    // 路灯（海滨公路签名）：底座+细柱+弯臂+灯头，贴路缘街道间隔排布；灯臂横伸向路（2026-11-11 用户裁决重新引入：带造型大间隔≠已裁死的频闪柱阵）
   const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
-  sidePoint(s, side * (8.6 + r * 1.6), v);             // lat 8.6-10.2：内缘≥roadW+0.6（边线外铁律）
-  v.y = laneY(s) - 0.35;                               // 柱底埋路肩
-  e.set(0, (side < 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂原生朝 +x（=画面左，行 4970 口径）：左侧柱转 π 臂才朝路（首版条件写反=双侧臂全背路，用户实锤）：右侧柱转 π=臂朝路
-  const k = 0.92 + r * 0.2; sc.set(k, k, k);           // 高 5.9-6.9m
+  sidePoint(s, side * (3.6 + r * 0.6), v);             // lat 3.6-4.2：基座外缘半径 0.7 → 内缘 2.9-3.5 紧贴路缘外（路半宽 2.7 不侵路面；首版 4.4-5.0 是给大平台让位，基座缩小后收回路缘）
+  v.y = laneY(s) - 0.18;                               // 基座顶（geo y=0.3）高出路 0.12；墩底（geo y=-6.15）埋 ground 板（laneY-6）0.33
+  e.set(0, (side < 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂原生朝 -x（=画面右，行 4970 口径）：side=-1 柱在画面右转 π 臂朝路；side=1 柱在画面左不转臂朝路
+  const k = 0.92 + r * 0.2; sc.set(k, 1, k);           // 只缩粗细不缩高：平台贴路+墩锚地的高差 6m 不能被 y 缩放破坏（缩 y 则 k<1 墩离地/k>1 平台没入路面）
   return v;
 }
 function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草茎巨林签名）：收分茎柱如千树擎天=昆虫尺度反差本体；段界窗缩没纪律（floatStep 教训）
@@ -3481,15 +3481,17 @@ function makeProps() {
   const seaf = mk(24, 130, lakeGeo, seaMat, poseSea, 118, 'sea');   // gap 130 加密（首版 260=段内仅 4 盘视野有空窗，用户实锤看不到海；签名道具段内 7-8 盘）   // 海面（海滨公路签名：大尺度横贯水面+side 定向锁岸线；复用 lake 染色=映天感）
   seaf.isSea = true;   // 专属海面染色分支（暗橙紫镜；isLake 湖青在海滨橙雾下罩成橙面读不出水）+receiveShadow
   const lampGeo = (() => {                             // 路灯单 geo merge：底座+细柱+弯臂+灯头（单 field 单材质；亮=emissive 夜间调制走 __lampMat）
-    const base = new THREE.CylinderGeometry(0.3, 0.38, 0.5, 8); base.translate(0, 0.25, 0);
-    const pole = new THREE.CylinderGeometry(0.14, 0.2, 5.4, 6); pole.translate(0, 2.7, 0);
-    const arm = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 5); arm.rotateZ(Math.PI / 2 - 0.35); arm.translate(-0.72, 5.3, 0);
-    const head = new THREE.SphereGeometry(0.34, 8, 6); head.translate(-1.42, 5.52, 0);
-    return mergeGeometries([base, pole, arm, head]);
+    const pad = new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10); pad.translate(0, 0.15, 0);        // 柱脚基座：小圆台顶面 y=0.3（首版 r1.25-1.45 直径 2.9m 侵路面读成可骑行区=用户实拍；「外扩只给路灯不骑车」=路缘外小块基座）
+    const pier = new THREE.CylinderGeometry(0.18, 0.3, 6.4, 8); pier.translate(0, -2.95, 0);      // 支撑墩：y 0.25~-6.15 下探 ground 板（laneY-6）埋 0.34
+    const base = new THREE.CylinderGeometry(0.3, 0.38, 0.5, 8); base.translate(0, 0.75, 0);       // 柱底座
+    const pole = new THREE.CylinderGeometry(0.13, 0.18, 5.2, 6); pole.translate(0, 3.35, 0);      // 细柱 y 0.75~5.95
+    const arm = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 5); arm.rotateZ(Math.PI / 2 - 0.35); arm.translate(-0.72, 5.6, 0);
+    const head = new THREE.SphereGeometry(0.34, 8, 6); head.translate(-1.42, 5.82, 0);
+    return mergeGeometries([pad, pier, base, pole, arm, head]);
   })();
   const lampMat = std({ color: '#2a2e36', roughness: 0.6, metalness: 0.4, emissive: '#ffd9a0', emissiveIntensity: 0 });
   window.__lampMat = lampMat;   // 灯头夜档点亮调制（towerMat 同款 hook）
-  mk(24, 48, lampGeo, lampMat, poseLamp, 122, 'lamp');   // gap 48m=街道照明间隔
+  mk(24, 48, lampGeo, lampMat, poseLamp, 122, 'lamp'); window.__fields && (window.__lampW = 1);   // 实验期权重后调
   hf.isHill = true;
   window.__hillMat = hillMat;
   const boneArchGeo = (() => {                   // 骨架拱门：3 根渐细肋骨弧不闭合+5 节脊骨球=巨兽残骸跨路（vs arch 完整圆环的人造规整感）
