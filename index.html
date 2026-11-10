@@ -2669,7 +2669,7 @@ class PropField {
   place(i) {
     const bio = biomeAt(this.s[i], fieldOut);           // 颜色/权重 = 放置时 biome（边界自然共存混色）；勿写 biomeOut，会覆盖左上角场景名
     if (this.propKey) {                                  // 道具亲和：按所在段权重放行，场景=专属道具组合（熔岩谷不再串出绿浮岛）
-      const w = (BIOMES[bio.a].props[this.propKey] || 0) * (1 - bio.t) + (BIOMES[bio.b].props[this.propKey] || 0) * bio.t;   // ||0：新增 propKey 旧场景表未补键也不产生 NaN（与 events 权重同款兜底）
+      const w = (BIOMES[bio.a].props[this.propKey] ?? DEF_PROP_W[this.propKey] ?? 0) * (1 - bio.t) + (BIOMES[bio.b].props[this.propKey] ?? DEF_PROP_W[this.propKey] ?? 0) * bio.t;   // ??：显式 0 优先（场景可关），未补键走 DEF_PROP_W 默认（新增通用道具旧场景表零改动），再兜 0 防 NaN
       if (ihash(this.s[i] | 0, this.kindSalt() * 17 + 5) > w) {   // 隐藏：染色照走（首次 setColorAt 才会创建 instanceColor buffer，跳过会让 update() 里 needsUpdate 撞 null）
         this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001));
         this.mesh.setColorAt(i, this._col.set(0));
@@ -2710,6 +2710,7 @@ class PropField {
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
     else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
+    else if (this.isKerb) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.18); // 路缘护栏：rock 剪影+微 glow（同 pillar 款）
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
     else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
     else if (this.isCraterLake) this._col.set(0xffffff).lerp(bio.glow, 0.7).lerp(bio.fog, 0.15);  // 坑底镜湖：白心 glow 主体+15%雾（夜档弱光照把纯 glow 染色打到与暗地面同化实锤——往白推 30%=月光镜面基准亮度，亮档实拍湖可见后夜景回落复验）
@@ -2762,6 +2763,23 @@ function poseWaterfall(s, r, v, e, sc) {                // 垂挂水帘（悬空
   v.y = groundY(s) + 40 + r * 44;   // 悬挂高度 40-84：帘长 30-56，底端近雾不落地=「悬空瀑布」（a 帧实测 46-100 偏高远看小）
   e.set(0, r * 6.28, 0);
   const k = 0.7 + r * 1.5; sc.set(k, k, k);
+  return v;
+}
+const DEF_PROP_W = { kerb: 0.9, post: 0.5 };   // 通用路侧带默认权重（未补键场景的兜底；40 场景 props 表零改动）
+
+function poseKerb(s, r, v, e, sc) {                    // 路缘石墩护栏带：贴路缘分段连续排布（置身感=近景高频掠过，gap 8m→122km/h 每秒 4 次掠过脉冲；随 biome 自动染色=路缘/堤缘/古道石缘各场景自读）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (6.5 + r * 3.0), v);   // 6.5-9.5m：首版 4.8m 贴脸巨墙压画（三验实锤）；墙半宽 0.6×sc.x≈0.8 内沿≈5.7m 净 3m 不侵路面（路半宽≈2.7）
+  e.set(0, 0, 0);
+  sc.set(0.9 + r * 0.5, 1.1 + r * 0.9, 1);   // 1.2-2.1m 护栏带：首版 2-3.5m 高墙贴脸=被墙夹着跑（三验实锤）
+  v.y = laneY(s) + 0.55 * sc.y;   // 先 set 后用（sc.y 残留 bug 修复）；laneY 基准=贴路面（groundY 在路下 6m，堤式路面下全埋=二验实锤）
+  return v;
+}
+function posePost(s, r, v, e, sc) {                    // 路侧灯柱带：细高柱里程哈希交替两侧（路灯/符文柱双读，随 biome 染色）
+  const side = ((ihash(s | 0, 91) & 1) * 2 - 1);       // 里程哈希定侧=两柱交替
+  sidePoint(s, side * (7.2 + r * 4.5), v);
+  v.y = groundY(s) + 4 * sc.y;   // Cylinder 基准高 8：半高 4×sc.y
+  e.set(0, 0, 0);
+  const k = 0.9 + r * 0.5; sc.set(k, 1.0 + r * 0.7, k);   // 柱高 8-13.6m：脚埋坡地 groundY、顶探出堤面（groundY 比路面低 6m，矮柱顶仍在路面下=首验实锤）
   return v;
 }
 function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=geometry 原点）
@@ -2987,6 +3005,9 @@ function makeProps() {
   const sf = mk(72, 18, stalacGeo, rockMat, poseStalactite, 113, 'stalactite');   // 钟乳石群（洞窟顶垂维度：gap 18 密排=石林天幕）
   sf.isStalac = true; sf.mesh.castShadow = true;
   const cf3 = mk(26, 76, new THREE.BoxGeometry(95, 9, 95), rockMat, poseCavern, 114, 'cavern');   // 洞顶盖（跨路走廊顶；两侧交替拼全幅）
+  const kb = mk(240, 8, new THREE.BoxGeometry(1.3, 1.1, 7), rockMat, poseKerb, 121, 'kerb');   // 段长 7+缝 1=连续护栏读感（5.5 首版块状分离感强）
+  kb.isKerb = true;   // rock 主导染色：glow 主导默认分支在黄昏=警戒橙巨墙压画（三验实锤）   // 路缘石墩带：段长 5.5+缝 2.5=连续护栏读感，count×gap=1920m 周期盖住雾远
+  mk(140, 14, new THREE.CylinderGeometry(0.22, 0.42, 8, 6), rockMat, posePost, 122, 'post');   // 灯柱带：单侧有效间距 36m
   cf3.isStalac = true; cf3.mesh.castShadow = true;   // 投影=路面洞窟网状光斑
   const lakeGeo = new THREE.CircleGeometry(55, 24); lakeGeo.rotateX(-Math.PI / 2);   // 水平圆盘（躺平）
   const lakeMat = new THREE.MeshStandardMaterial({ color: '#f0f6fa', roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.92, normalMap: makeWaterNormal(), normalScale: new THREE.Vector2(1.5, 1.5) });   // 近白底让 instanceColor 染色直出（深底×染色=压暗成墨绿与地面同化，二验 VLM 实锤读不出）；roughness 0.18 拉宽高光带（0.05 太锐，掠射角整条高光缩成不可见点）；normalScale 1.5 掠射波光（十五验 VLM：0.9 在暗夜 biome 波纹不可见像纯色地贴）；法线扰动=波光（__lakeNormal 缓滚）
