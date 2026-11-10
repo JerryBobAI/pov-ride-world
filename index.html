@@ -562,6 +562,19 @@ BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
 BIOMES[38].props.shop = 0.75;   // 黄昏都市：沿街店面三件套
 BIOMES[39].props.floatStep = 0.6;   // 折叠多维空间：悬浮台阶段
+BIOMES[3].props.fernBush = 0.5;       // 巨树穹谷：林下蕨叶丛
+BIOMES[4].props.ruinedPillar = 0.55;  // 巨拱残阳：风化断碑
+BIOMES[6].props.kelpStalk = 0.6;      // 深海之渊：发光海草
+BIOMES[11].props.iceSpike = 0.55;     // 极光冰原：冰晶簇
+BIOMES[13].props.emberStump = 0.5;    // 烬海平原：焦木残桩
+BIOMES[14].props.duneStone = 0.45;    // 时环荒漠：风蚀石蛋
+BIOMES[17].props.gearBit = 0.5;       // 机械齿轮巨构：齿轮残件
+BIOMES[20].props.sakuraLantern = 0.5; // 绯樱夜原：石灯笼
+BIOMES[22].props.kerb = 0.75;         // 发卡山脊：险路护栏（复用已撤通用件，场景级开）
+BIOMES[29].props.relicColumn = 0.55;  // 洞廊遗迹：断柱群
+BIOMES[32].props.bookStack = 0.55;    // 天空书库：叠书塔
+BIOMES[35].props.crimsonHedge = 0.5;  // 永昼猩红庭园：猩红篱丛
+
 BIOMES[38].evRate = 0.32;   // 黄昏都市：都市节奏
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -2830,6 +2843,13 @@ function poseFloatStep(s, r, v, e, sc) {               // 悬浮台阶段（折�
   v.y = laneY(s) + 1.2 + r * 3.0;   // 折叠空间语义：台阶悬浮（楼梯段语义≠散方块）
   return v;
 }
+const mkGroundPose = (dMin, dMax, lane, tilt = 0, yOff = 0) => (s, r, v, e, sc) => {   // 通用贴地 pose 工厂：dMin-dMax 侧距、lane=true 贴路面/false 坡地、tilt 微歪斜、yOff 抬升（半埋件用）；先 set 后用铁律
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (dMin + r * (dMax - dMin)), v);
+  e.set(0, r * 6.28, tilt > 0 ? (r - 0.5) * tilt : 0);
+  const k = 0.8 + r * 0.7; sc.set(k, k, k);
+  v.y = (lane ? laneY(s) : groundY(s)) + yOff;
+  return v;
+};
 function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=geometry 原点）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (26 + r * 110), v);   // ≥26m：极限冠半径 21m（l1 锥 7.5×scale 2.8）不再横跨路面上空（潘多拉绿伞压路实锤）
   v.y = groundY(s);
@@ -3104,6 +3124,105 @@ function makeProps() {
   })();
   const fs2 = mk(130, 15, stairGeo, rockMat, poseFloatStep, 136, 'floatStep');
   fs2.isKerb = true;   // rock 剪影染色（glow 主导默认分支会读成发光方块）
+  // ---------- 第二批场景专属路侧件（pose 工厂 mkGroundPose 通用贴地；geo 根全部在原点） ----------
+  const fernGeo = (() => {   // 蕨叶丛（巨树穹谷林下）：三根羽叶锥斜叉
+    const parts = [];
+    parts.push(new THREE.ConeGeometry(0.7, 3.2, 5).translate(0, 1.6, 0).rotateZ(0.3));
+    parts.push(new THREE.ConeGeometry(0.6, 2.6, 5).translate(0, 1.3, 0).rotateZ(-0.35).rotateY(1.2));
+    parts.push(new THREE.ConeGeometry(0.55, 2.2, 5).translate(0, 1.1, 0).rotateX(0.4));
+    return mergeGeometries(parts);
+  })();
+  const fb = mk(200, 10, fernGeo, rockMat, mkGroundPose(5.5, 10, false, 0.24), 141, 'fernBush'); fb.isKerb = true;
+
+  const ruinedGeo = (() => {   // 风化断碑（巨拱残阳沙漠）：基座+断柱+倒伏残段
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(2.6, 0.8, 2.6).translate(0, 0.4, 0));
+    parts.push(new THREE.CylinderGeometry(0.85, 1.0, 5.5, 7).translate(0, 3.2, 0));
+    parts.push(new THREE.CylinderGeometry(0.7, 0.9, 1.6, 7).translate(0.6, 6.4, -0.3).rotateZ(0.18));
+    return mergeGeometries(parts);
+  })();
+  const rp = mk(160, 13, ruinedGeo, rockMat, mkGroundPose(6, 11, false), 142, 'ruinedPillar'); rp.isKerb = true;
+
+  const kelpGeo = (() => {   // 发光海草（深海之渊）：细茎+中段叶轮+顶穗球
+    const parts = [];
+    parts.push(new THREE.CylinderGeometry(0.12, 0.4, 7.5, 5).translate(0, 3.75, 0));
+    parts.push(new THREE.ConeGeometry(1.6, 1.0, 6).translate(0, 4.2, 0));
+    parts.push(new THREE.SphereGeometry(1.1, 8, 6).scale(1, 1.7, 1).translate(0, 8.2, 0));
+    return mergeGeometries(parts);
+  })();
+  const kp = mk(190, 11, kelpGeo, glowMat, mkGroundPose(5, 10, false, 0.2), 143, 'kelpStalk'); kp.isCrystal = true;
+
+  const iceGeo = (() => {   // 冰晶簇（极光冰原）：拉长八面体×3 参差
+    const parts = [];
+    parts.push(new THREE.OctahedronGeometry(0.9).scale(1, 3.2, 1).translate(0, 1.6, 0));
+    parts.push(new THREE.OctahedronGeometry(0.6).scale(1, 2.6, 1).rotateZ(0.25).translate(0.9, 0.9, 0.3));
+    parts.push(new THREE.OctahedronGeometry(0.5).scale(1, 2.2, 1).rotateX(-0.3).translate(-0.7, 0.7, -0.4));
+    return mergeGeometries(parts);
+  })();
+  const ic = mk(210, 10, iceGeo, glowMat, mkGroundPose(4.5, 9, true), 144, 'iceSpike'); ic.isCrystal = true;
+
+  const emberGeo = (() => {   // 焦木残桩（烬海平原）：断口焦桩+顶部余烬凸缘
+    const parts = [];
+    parts.push(new THREE.CylinderGeometry(1.1, 1.5, 3.4, 7).translate(0, 1.7, 0));
+    parts.push(new THREE.CylinderGeometry(1.15, 1.2, 0.4, 7).translate(0, 3.55, 0));
+    return mergeGeometries(parts);
+  })();
+  const em = mk(180, 11, emberGeo, rockMat, mkGroundPose(5, 10, false), 145, 'emberStump'); em.isWreck = true;
+
+  const duneGeo = (() => {   // 风蚀石蛋（时环荒漠）：压扁椭球半埋
+    return new THREE.SphereGeometry(1.6, 8, 6).scale(1.5, 0.8, 1.1).translate(0, 0.55, 0);
+  })();
+  const ds = mk(170, 12, duneGeo, rockMat, mkGroundPose(5.5, 11, false), 146, 'duneStone'); ds.isKerb = true;
+
+  const gearGeo = (() => {   // 齿轮残件（机械齿轮巨构）：辐轮+外齿×6，立式半埋（yOff 抬升露 2/3）
+    const parts = [];
+    parts.push(new THREE.TorusGeometry(1.6, 0.32, 6, 12));
+    parts.push(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 8).rotateX(Math.PI / 2));
+    for (let i = 0; i < 6; i++) parts.push(new THREE.BoxGeometry(0.55, 0.55, 0.5).rotateZ(i * Math.PI / 3).translate(Math.cos(i * Math.PI / 3) * 2.0, Math.sin(i * Math.PI / 3) * 2.0, 0));
+    return mergeGeometries(parts);
+  })();
+  const gb = mk(160, 13, gearGeo, rockMat, mkGroundPose(5.5, 10, false, 0.35, 1.4), 147, 'gearBit'); gb.isKerb = true;
+
+  const lanternGeo = (() => {   // 石灯笼（绯樱夜原）：台座+立柱+光室+伞盖+顶珠，整灯发光
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(1.1, 0.35, 1.1).translate(0, 0.18, 0));
+    parts.push(new THREE.CylinderGeometry(0.18, 0.22, 1.3, 6).translate(0, 1.0, 0));
+    parts.push(new THREE.BoxGeometry(0.7, 0.6, 0.7).translate(0, 1.9, 0));
+    parts.push(new THREE.ConeGeometry(0.85, 0.5, 4).rotateY(Math.PI / 4).translate(0, 2.45, 0));
+    parts.push(new THREE.SphereGeometry(0.16, 6, 5).translate(0, 2.8, 0));
+    return mergeGeometries(parts);
+  })();
+  const lt = mk(200, 10, lanternGeo, glowMat, mkGroundPose(5, 8.5, true), 148, 'sakuraLantern'); lt.isCrystal = true;
+
+  const relicGeo = (() => {   // 断柱群（洞廊遗迹）：高低残柱×3+倒伏柱+基座散块
+    const parts = [];
+    parts.push(new THREE.CylinderGeometry(0.75, 0.9, 6.5, 8).translate(0, 3.25, 0));
+    parts.push(new THREE.CylinderGeometry(0.55, 0.7, 3.8, 8).translate(1.9, 1.9, 0.6));
+    parts.push(new THREE.CylinderGeometry(0.45, 0.6, 2.2, 8).rotateZ(1.35).translate(-1.7, 0.5, 1.1));
+    parts.push(new THREE.BoxGeometry(1.4, 0.5, 1.4).translate(0.6, 0.25, -1.6));
+    return mergeGeometries(parts);
+  })();
+  const rc = mk(150, 14, relicGeo, rockMat, mkGroundPose(6, 12, false), 149, 'relicColumn'); rc.isKerb = true;
+
+  const bookGeo = (() => {   // 叠书塔（天空书库）：错位四叠+斜靠单册
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(1.7, 0.4, 1.2).translate(0, 0.2, 0));
+    parts.push(new THREE.BoxGeometry(1.55, 0.38, 1.1).rotateY(0.16).translate(0.08, 0.59, 0.05));
+    parts.push(new THREE.BoxGeometry(1.4, 0.36, 1.0).rotateY(-0.2).translate(-0.06, 0.96, -0.04));
+    parts.push(new THREE.BoxGeometry(1.2, 0.34, 0.9).rotateY(0.3).translate(0.1, 1.3, 0.06));
+    parts.push(new THREE.BoxGeometry(0.3, 1.1, 0.9).rotateZ(0.7).translate(1.0, 0.5, 0.2));
+    return mergeGeometries(parts);
+  })();
+  const bs = mk(170, 12, bookGeo, rockMat, mkGroundPose(5, 9, true), 150, 'bookStack'); bs.isWreck = true;
+
+  const hedgeGeo = (() => {   // 猩红篱丛（永昼猩红庭园）：双球连体矮篱
+    const parts = [];
+    parts.push(new THREE.SphereGeometry(1.3, 8, 6).scale(1.3, 0.75, 1).translate(0, 0.85, 0));
+    parts.push(new THREE.SphereGeometry(1.0, 8, 6).scale(1.2, 0.7, 1).translate(1.6, 0.6, 0.3));
+    return mergeGeometries(parts);
+  })();
+  const chh = mk(200, 10, hedgeGeo, glowMat, mkGroundPose(4.5, 8, true), 151, 'crimsonHedge'); chh.isCrystal = true;
+
   cf3.isStalac = true; cf3.mesh.castShadow = true;   // 投影=路面洞窟网状光斑
   const lakeGeo = new THREE.CircleGeometry(55, 24); lakeGeo.rotateX(-Math.PI / 2);   // 水平圆盘（躺平）
   const lakeMat = new THREE.MeshStandardMaterial({ color: '#f0f6fa', roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.92, normalMap: makeWaterNormal(), normalScale: new THREE.Vector2(1.5, 1.5) });   // 近白底让 instanceColor 染色直出（深底×染色=压暗成墨绿与地面同化，二验 VLM 实锤读不出）；roughness 0.18 拉宽高光带（0.05 太锐，掠射角整条高光缩成不可见点）；normalScale 1.5 掠射波光（十五验 VLM：0.9 在暗夜 biome 波纹不可见像纯色地贴）；法线扰动=波光（__lakeNormal 缓滚）
