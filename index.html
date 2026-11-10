@@ -11,6 +11,8 @@
         text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; user-select: none; z-index: 10; }
   #fallfx { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 50; transition: none; }   /* 坠落重置黑幕：opacity 由每帧 JS 直写（fx 状态机），盖 HUD 不盖光标 */
   #warnfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; background: radial-gradient(ellipse at center, transparent 52%, rgba(255,60,40,0.55) 100%); }   /* 路缘接近警告：边缘红光渐显（手动驾驶专属反馈），JS 每帧直写 opacity */
+  #stylevig { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; background: radial-gradient(ellipse at center, transparent 46%, rgba(8,4,18,0.62) 100%); }   /* 风格化渲染档·暗角：BIOME style.vignette 驱动，JS 每帧直写 opacity（CSS overlay 通道，零 WebGPU 管线风险） */
+  #stylegrain { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px 256px; }   /* 风格化渲染档·胶片颗粒：SVG feTurbulence 噪声平铺 overlay 混合，JS 每帧直写 opacity+跳变 background-position（24fps 颗粒感） */
   #title { top: 18px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .75; }
   #biome { top: 44px; left: 22px; font-size: 20px; letter-spacing: .5em; font-weight: 300; }
   #biomeSub { top: 72px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .55; }   /* 亲密性分组：场景名+状态小字成组（视觉间隙~5px），与上方品牌英文拉开（~13px）——组内近、组间远 */
@@ -59,6 +61,8 @@
 <div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
+<div id="stylevig"></div>
+<div id="stylegrain"></div>
 <div id="fallfx"></div>
 <div class="ui" id="time">00:00</div>
 <div class="ui" id="dist">0.0 KM</div>
@@ -562,6 +566,7 @@ BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（
 BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
 BIOMES[38].props.shop = 0;   // 黄昏都市：店面三件套撤（kenney 建筑群接管门脸）
+BIOMES[38].style = { vignette: 0.5, grain: 0.3 };   // 黄昏都市风格化渲染档试点：暗角+胶片颗粒（CSS overlay 通道，用户裁决「先在39试试好了再推其他」）
 BIOMES[39].props.floatStep = 0.6;   // 折叠多维空间：悬浮台阶段
 BIOMES[3].props.fernBush = 0.5;       // 巨树穹谷：林下蕨叶丛
 BIOMES[4].props.ruinedPillar = 0.55;  // 巨拱残阳：风化断碑
@@ -2056,6 +2061,8 @@ function biomeAt(s, out = biomeOut) {
   out.canyon = (BIOMES[a].canyon || 0) * (1 - t) + (BIOMES[b].canyon || 0) * t;       // 峡谷夹壁 ribbon 同口径（深峡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
   out.rail = (BIOMES[a].rail || 0) * (1 - t) + (BIOMES[b].rail || 0) * t;               // 护栏+灯柱 ribbon 同口径（发卡/云上高桥=1）
+  out.vignette = ((BIOMES[a].style && BIOMES[a].style.vignette) || 0) * (1 - t) + ((BIOMES[b].style && BIOMES[b].style.vignette) || 0) * t;   // 风格化渲染档：暗角/颗粒 CSS overlay 权重随场景过渡插值（39 黄昏都市试点）
+  out.grain = ((BIOMES[a].style && BIOMES[a].style.grain) || 0) * (1 - t) + ((BIOMES[b].style && BIOMES[b].style.grain) || 0) * t;
   for (const k of GIANT_KEYS) {
     out.giantW[k] = (BIOMES[a].giant === k ? 1 : 0) * (1 - t) + (BIOMES[b].giant === k ? 1 : 0) * t;   // 巨物槽权重：过渡期 a 场景巨物淡出、b 淡入（各自独立）
     const g2a = BIOMES[a].giant2, g2b = BIOMES[b].giant2;   // 伴生巨物（giant2）：伪随机窗口率 gate=偶遇感点缀（签名巨物是王、伴生活物是擦肩而过的惊鸿一瞥）；窗内 smooth 进出防硬切
@@ -3487,6 +3494,29 @@ window.__city = cityGroup;   // debug 桥
         cityGroup.add(inst);
       }
     }
+    {   // 城门过渡构架（39 试点「过渡方式」维度）：进城仪式感——双柱+横楣+门楼+灯笼光点，世界坐标钉死 CITY_S0-20（38→39 段界前 20m，段尾过渡窗内 blend 已近 39）
+      const GATE_S = CITY_S0 - 20;
+      const gate = new THREE.Group();
+      const gateGeos = [];
+      const gpush = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); gateGeos.push(g); };
+      gpush(1.6, 8.5, 1.6, -7.4, 4.25, 0);   // 双柱（路两侧）
+      gpush(1.6, 8.5, 1.6, 7.4, 4.25, 0);
+      gpush(17.2, 1.1, 1.7, 0, 9.0, 0);      // 横楣跨路
+      gpush(15.5, 1.9, 3.0, 0, 10.5, 0);     // 门楼两层收分
+      gpush(17.5, 0.9, 4.0, 0, 11.9, 0);     // 顶
+      gate.add(new THREE.Mesh(mergeGeometries(gateGeos), new THREE.MeshLambertMaterial({ color: '#4a3527' })));
+      const gateRoof = new THREE.Mesh(new THREE.BoxGeometry(19, 0.5, 4.6), new THREE.MeshLambertMaterial({ color: '#2b1f16' }));
+      gateRoof.position.y = 12.6; gate.add(gateRoof);   // 出檐顶
+      const gateLampM = new THREE.MeshBasicMaterial({ color: '#ffcf7a' });
+      const lamp1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.75), gateLampM);
+      lamp1.position.set(-6.3, 6.2, 0.95); gate.add(lamp1);   // 柱内侧灯笼光点
+      const lamp2 = lamp1.clone(); lamp2.position.x = 6.3; gate.add(lamp2);
+      roadCenter(GATE_S, gate.position);
+      const gA = new THREE.Vector3(), gB = new THREE.Vector3();   // 局部临时向量（module 顶层 _pos 定义在更后面，回调里不依赖外部 TDZ 时序）
+      roadCenter(GATE_S + 3, gA); roadCenter(GATE_S - 3, gB);   // 路切向角定向
+      gate.rotation.y = Math.atan2(gA.x - gB.x, 6);
+      cityGroup.add(gate);
+    }
     cityGroup.visible = true;   // 加载完成即亮（animate 每帧按里程再关）
   });
 }
@@ -4676,7 +4706,8 @@ function animate() {
   const flashWin = weatherNow.i === 6 ? 27 : 37;   // 雷暴闪电窗更短=更密
   const flash = flashOn
     ? (ihash(Math.floor(s / flashWin), 911) < 0.22 ? Math.max(0, 1 - (s % flashWin) / flashWin * 3.5) : 0) * 0.85 : 0;
-  renderer.toneMappingExposure = biomeNow.expo * weatherNow.expoMul * (1 + flash * 1.2);   // 曝光：场景分级 × 天气修正 × 雷光脉冲
+  const gateDip = Math.exp(-((s - (CITY_S0 - 20)) ** 2) / 392) * 0.45;   // 城门穿行曝光 dip：高斯钟形 ±14m（2σ²=392），进城瞬间压光=「进入结界」节奏（39 试点）
+  renderer.toneMappingExposure = biomeNow.expo * weatherNow.expoMul * (1 + flash * 1.2) * (1 - gateDip);   // 曝光：场景分级 × 天气修正 × 雷光脉冲 × 城门 dip
   skyTop.value.copy(biomeNow.top);
   skyBot.value.copy(biomeNow.bot);
   skyFog.value.copy(biomeNow.fog);
@@ -5088,6 +5119,12 @@ function animate() {
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
+  if (styleVig) styleVig.style.opacity = biomeNow.vignette.toFixed(3);   // 风格化渲染档：暗角/颗粒随场景 blend 插值渐显（39 试点）
+  if (styleGrain) {
+    styleGrain.style.opacity = biomeNow.grain.toFixed(3);
+    const gp = (state.time * 24) | 0;   // 24fps 跳变偏移=胶片颗粒滚动感（静态颗粒读作脏屏）
+    styleGrain.style.backgroundPosition = ((gp * 53) % 256) + 'px ' + ((gp * 97) % 256) + 'px';
+  }
   if (!state.paused) {
     const shake = 0.035 + speedNorm * 0.08;
     camera.position.x += (n1(state.time * 13, 555) - 0.5) * shake;
@@ -5197,6 +5234,8 @@ window.ride = {
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
+const styleVig = document.querySelector('#stylevig');   // 风格化渲染档·暗角 overlay（BIOME style.vignette 每帧直写）
+const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染档·胶片颗粒 overlay（BIOME style.grain 每帧直写+backgroundPosition 跳变）
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
 const warnFx = document.querySelector('#warnfx');   // 路缘接近警告红光（手动驾驶每帧直写 opacity）
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
