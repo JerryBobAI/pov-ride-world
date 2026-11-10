@@ -28,7 +28,7 @@
   #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
   #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
   #dbg.scrolling #dbgThumbBar { opacity: 1; }
-  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; padding-right: 9px;   /* 场景列表按窗口高度封顶，超出滚动；原生滚动条全隐（自绘 #dbgThumbBar 管指示）；右让 9px=文字与 thumb(3px) 间留空隙不盖字（text-align:right 贴边会叠上） */
+  #dbgList { min-height: 40vh; max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; padding-right: 9px;   /* 场景列表按窗口高度封顶、min 40vh 保底（♾️ 态 10 项内容不足时面板高度不跳，视觉稳定）；原生滚动条全隐（自绘 #dbgThumbBar 管指示）；右让 9px=文字与 thumb(3px) 间留空隙不盖字（text-align:right 贴边会叠上） */
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
   #dbgList::-webkit-scrollbar { display: none; }
@@ -38,6 +38,9 @@
   #shufBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: .5; cursor: pointer; vertical-align: -2px; }   /* 播放序切换（播放器风格）：随 #dbgTitle 文字基线对齐 */
   #shufBtn:hover { opacity: 1; }
   #shufBtn svg { display: block; }
+  #infBtn { margin-right: 8px; opacity: .5; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色 */
+  #infBtn:hover { opacity: 1; }
+  #infBtn.on { opacity: 1; color: #ffb860; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
     background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(3,5,9,.42) 100%); }
@@ -63,7 +66,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景</div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
@@ -224,7 +227,7 @@ const BIOMES = [
     events: { eruption: 0, whale: 0.15, aurora: 1, fireflies: 0, migration: 0.15, meteor: 0.2, ring: 0.05, tunnel: 0 },// 极光主导
     weather: [0.15, 0.3, 0.15, 0, 0.1, 0, 0.3, 0, 0, 0, 0], // 雷暴主场
     atmo: { color: '#c8dce8', size: 0.45, opacity: 0.6, vy: -6, vx: 9 } },            // 雨丝横扫
-  { name: '潘多拉荧光林', top: '#3a86c8', bot: '#93c9dd', fog: '#5f9cbd', hemiSky: '#bfe9f2', hemiGnd: '#1e3a2e',
+  { name: '潘多拉林', top: '#3a86c8', bot: '#93c9dd', fog: '#5f9cbd', hemiSky: '#bfe9f2', hemiGnd: '#1e3a2e',
     islandBoost: 1, treeBoost: 1,   // 签名加成：悬浮巨岛（哈利路亚）+圣树尺度——place() 按此放大，无字段场景零影响
     bright: 1,   // 明亮基调：光照伪随机禁月夜/血月/日蚀（晴天异星是本场景身份，随机压黑=身份被吃掉）
     sun: '#c8ffe0', glow: '#3affbe', rock: '#3a5870', ground: '#14292e',
@@ -316,7 +319,7 @@ const BIOMES = [
     events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3, rider: 0.25, beacon: 0.35 },   // 迁徙群掠云海+云中游鲸
     weather: [0.5, 0.15, 0, 0, 0.3, 0.05, 0, 0, 0, 0, 0],   // 晴/晨雾
     atmo: { color: '#ffe8b8', size: 0.5, opacity: 0.4, vy: 1.5, vx: 1.2 } },           // 金白光尘缓升
-  { name: '机械齿轮巨构', top: '#1a2430', bot: '#3a4a48', fog: '#2a3634', hemiSky: '#8aa890', hemiGnd: '#1a221e',
+  { name: '齿轮巨构', top: '#1a2430', bot: '#3a4a48', fog: '#2a3634', hemiSky: '#8aa890', hemiGnd: '#1a221e',
     sun: '#ffd890', glow: '#ffb860', rock: '#4a5548', ground: '#1e2622',
     stripes: 1, giant: 'gearRing',   // 签名：黑金条纹机械天穹（skyPattern 第二层）+巨型运转齿轮环（GIANT_BUILDERS 注册表）
     blurMul: 1.1, fogFar: 620, expo: 0.98, roadW: 4.8, roadTint: '#8a7a5c',
@@ -325,7 +328,7 @@ const BIOMES = [
     events: { eruption: 0.5, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0, ring: 0.05, tunnel: 0.2, tornado: 0.3, fissure: 0.8 },   // 蒸汽地脉裂隙主导（裂隙色跟 glow=金铜）+蒸汽喷发+排风卷流
     weather: [0.15, 0, 0, 0.35, 0.4, 0, 0, 0.1, 0, 0, 0],   // 蒸汽雾主打+煤渣火星
     atmo: { color: '#c8d8d0', size: 0.6, opacity: 0.5, vy: 2.6, vx: 0.8 } },           // 蒸汽上浮
-  { name: '翡翠发光生物湾', top: '#2e8860', bot: '#8ad0a0', fog: '#58a880', hemiSky: '#b8e8cc', hemiGnd: '#0e3022',
+  { name: '翡翠光湾', top: '#2e8860', bot: '#8ad0a0', fog: '#58a880', hemiSky: '#b8e8cc', hemiGnd: '#0e3022',
     sun: '#f0ffe0', glow: '#3affa0', rock: '#2a6a50', ground: '#14402e',
     giant: 'whaleAlive',   // 签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
     giant2: 'mantaRay',   // 伴生：暖金巨鳐贴湖面滑翔（40% 窗口率偶遇），与活鲸冷暖对峙成双活物生态
@@ -336,7 +339,7 @@ const BIOMES = [
     weather: [0.35, 0.15, 0, 0, 0.2, 0.3, 0, 0, 0, 0, 0],   // 晴/花瓣（荧光絮）/雾
     atmo: { color: '#6affc0', size: 0.48, opacity: 0.6, vy: 1.8, vx: 0.6 } },          // 荧光孢子上升
 ];
-  BIOMES.push({ name: '悬空瀑布群', top: '#3a8ab8', bot: '#c8ecdc', fog: '#a8dcd0', hemiSky: '#d8f2ec', hemiGnd: '#28544c',
+  BIOMES.push({ name: '悬空瀑布', top: '#3a8ab8', bot: '#c8ecdc', fog: '#a8dcd0', hemiSky: '#d8f2ec', hemiGnd: '#28544c',
     sun: '#f2fff6', glow: '#4ad8c8', rock: '#3a6860', ground: '#1e423a',
     mistbow: 1,   // 签名：雾虹桥天穹层（skyPattern 第 7 层）——水雾漫天处横跨前空的彩虹拱
     giant: 'ringFall',   // 签名：环形大瀑布（GIANT_BUILDERS 注册表）——巨环悬空、整圈水幕垂落
@@ -356,16 +359,16 @@ const BIOMES = [
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0.8, migration: 0, meteor: 0.25, ring: 0.05, tunnel: 0, rider: 0.25, beacon: 0.3 },   // 萤火主打（色跟 glow=粉萤）+夜空流星；aurora 帘写死青绿不跟 glow，粉夜原违和禁用
     weather: [0.22, 0, 0.05, 0, 0.1, 0.6, 0, 0, 0, 0, 0],   // 花瓣雨（第 6 档）主打：樱吹雪
     atmo: { color: '#ff9ec8', size: 0.38, opacity: 0.4, vy: 1.0, vx: 1.4 } });          // 花粉微尘上飘
-  BIOMES.push({ name: '蘑菇荧光林', top: '#0a1420', bot: '#1e4a44', fog: '#12282a', hemiSky: '#2a5a50', hemiGnd: '#0a1814',
+  BIOMES.push({ name: '荧光菇林', top: '#0a1420', bot: '#1e4a44', fog: '#12282a', hemiSky: '#2a5a50', hemiGnd: '#0a1814',
     sun: '#c8ffe8', glow: '#5affc8', rock: '#1e3a34', ground: '#12241f',
-    night: 1, giant: 'motherShroom',   // 签名：极夜锁定+母菇伞盖之城（散兵菇群的母亲）——夜青绿：与潘多拉荧光林（昼荧光）昼夜互文
+    night: 1, giant: 'motherShroom',   // 签名：极夜锁定+母菇伞盖之城（散兵菇群的母亲）——夜青绿：与潘多拉林（昼荧光）昼夜互文
     blurMul: 0.95, fogFar: 680, expo: 0.92, roadW: 5.2, roadTint: '#9ad8c0', roadRough: 0.3,
     road: { x1: [0.0007, 100], x2: [0.0032, 18], y1: [0.003, 12], y2: [0.011, 2.2] },   // 缓弯微坡：菌林地被柔软
     props: { island: 0, tower: 0, crystal: 0.12, cluster: 0, tree: 0.2, arch: 0.3, pillar: 0, hill: 0.45, monolith: 0, hive: 0, waterfall: 0, mushroom: 1 },   // 荧光蘑菇主导+暗树点缀=林下菌生境
     events: { eruption: 0, whale: 0, aurora: 0.3, fireflies: 0.7, migration: 0, meteor: 0.2, ring: 0.05, tunnel: 0.1, rider: 0.25, beacon: 0.25 },   // 萤火（青萤）+青绿极光带（帘色 #6affc8 恰与本场景 glow 同源）
     weather: [0.35, 0, 0, 0, 0.3, 0, 0, 0, 0, 0, 0],   // 菌林无风雨：晴+薄雾=孢子光尘的舞台
     atmo: { color: '#5affc8', size: 0.42, opacity: 0.7, vy: 1.8, vx: 1.0 } });          // 孢子光尘上升（主打视觉；0.55 稀疏实锤提密）
-  BIOMES.push({ name: '发卡山脊路', top: '#4a6a8a', bot: '#d8e4e0', fog: '#b8ccc8', hemiSky: '#d0e0dc', hemiGnd: '#3a4a48',
+  BIOMES.push({ name: '发卡山脊', top: '#4a6a8a', bot: '#d8e4e0', fog: '#b8ccc8', hemiSky: '#d0e0dc', hemiGnd: '#3a4a48',
     sun: '#fff4e0', glow: '#ffb864', rock: '#5a6a68', ground: '#3e4c4a',
     giant: 'ridgeBeacon',   // 签名：山脊尽头灯塔（红白条纹+灯室强光+双向旋转光束）——急弯甩动中方位恒定的「尽头」锚点
     cliff: 1, islandSink: 1, rail: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
@@ -444,7 +447,7 @@ BIOMES.push({ name: '洞廊遗迹', top: '#3a3a44', bot: '#8a7a68', fog: '#5a544
     atmo: { color: '#d8b888', size: 0.42, opacity: 0.45, vy: 0.9, vx: 1.1 } });         // 暖灰尘光缓浮
 BIOMES.push({ name: '暴风海崖', top: '#2e3a46', bot: '#6a7a86', fog: '#4a565e', hemiSky: '#7a8a94', hemiGnd: '#222c34',
     sun: '#d8e4ea', glow: '#8ae0ff', rock: '#3a4650', ground: '#1e2830',
-    cliff: 1, islandSink: 1,   // 签名拓扑两件套：cliff 路缘下坠崖壁（右侧入海）+island 沉雾（岛顶压雾面=海雾海面读感，发卡山脊路同语言）；rail 不加（护栏 ribbon 已随用户裁决整体退场，字段无消费者）
+    cliff: 1, islandSink: 1,   // 签名拓扑两件套：cliff 路缘下坠崖壁（右侧入海）+island 沉雾（岛顶压雾面=海雾海面读感，发卡山脊同语言）；rail 不加（护栏 ribbon 已随用户裁决整体退场，字段无消费者）
     giant: 'whaleAlive',   // 签名：风暴海面的发光活鲸（三用：翡翠湾/云海洄游/海崖——暗风暴海里发光鲸若隐若现）
     blurMul: 1.1, fogFar: 640, expo: 1.0, roadW: 4.8, roadTint: '#6a7884', roadRough: 0.35,
     road: { x1: [0.0016, 200], x2: [0.006, 42], y1: [0.005, 22], y2: [0.018, 3] },   // 崖路急弯+起伏：风暴中抓地感
@@ -510,7 +513,7 @@ BIOMES.push({ name: '黑洞视界', top: '#04060f', bot: '#141e38', fog: '#0c142
     weather: [0, 0, 0, 0, 0.25, 0, 0, 0, 0, 0, 0.4],   // 薄雾+星尘缓落（槽 10=星尘：深空尘埃）
     atmo: { color: '#e8b070', size: 0.32, opacity: 0.3, vy: 0.4, vx: 1.4 } });   // 稀薄橙金尘埃
 BIOMES[34].evRate = 0.32;
-BIOMES.push({ name: '永昼猩红庭园', top: '#c84a3a', bot: '#e8a080', fog: '#d88870', hemiSky: '#ffb090', hemiGnd: '#5a3028',
+BIOMES.push({ name: '猩红庭园', top: '#c84a3a', bot: '#e8a080', fog: '#d88870', hemiSky: '#ffb090', hemiGnd: '#5a3028',
     bright: 1,   // 永昼锁定（用户点名「永昼」——白昼猩红天=与血月（夜+红月）划分）
     sun: '#ffd0a0', glow: '#ff6a4a', rock: '#6a3830', ground: '#402018',
     blurMul: 0.85, fogFar: 950, expo: 1.1, roadW: 5.4, roadTint: '#a88878',
@@ -558,7 +561,7 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
     weather: [0.5, 0.15, 0, 0, 0.2, 0, 0.15, 0, 0, 0, 0],   // 晴/雨/雾/雷暴（夏夜城雷暴氛围；槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.4 } });   // 暖尘横飘
-BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '#98a2b8', hemiSky: '#d8e0ec', hemiGnd: '#4a5468',
+BIOMES.push({ name: '折叠空间', top: '#3a4254', bot: '#9aa4bc', fog: '#98a2b8', hemiSky: '#d8e0ec', hemiGnd: '#4a5468',
     sun: '#e8ecf4', glow: '#a8b4cc', rock: '#5a6478', ground: '#6a748c', roadTint: '#7a8296',   // 石板路
     giant: 'penrose', ambIdx: 0,
     road: { x1: [0.0008, 90], x2: [0.0026, 14], y1: [0.0035, 8], y2: [0.010, 2] },   // 版画缓起伏
@@ -567,7 +570,7 @@ BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '
     events: { meteor: 0, aurora: 0, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.35, tunnel: 0.4, rider: 0, beacon: 0.3, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 环+穿隧+信标=维度不稳定（evRate 0.4 注释声称有事件=漏配修复）
     weather: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6],   // 星尘（多维空间感）
     atmo: { color: '#a8b4cc', size: 0.35, opacity: 0.3, vy: 0.4, vx: 1.6 } });   // 冷灰蓝浮尘横飘
-BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
+BIOMES[39].evRate = 0.4;   // 折叠空间：事件密集=维度不稳定
 /* ---------- 41 水墨江南（新场景三连之一，2026-11-10 用户裁决方向：水墨江南/草茎巨林/敦煌窟廊）----------
    宣纸白+黛青+重雾灰调=水墨画读法；临河水道+垂柳+雾中塔影=江南骨相；烟雨主导天气；style 渲染档=宣纸暗角纸纹 */
 BIOMES.push({ name: '水墨江南', top: '#c4d0d8', bot: '#eae6da', fog: '#dce2e0', hemiSky: '#e6eae6', hemiGnd: '#8a9494',
@@ -594,24 +597,24 @@ BIOMES.push({ name: '草茎巨林', top: '#8fbf6a', bot: '#3f6b3a', fog: '#b8d49
     atmo: { color: '#e8f8b8', size: 0.5, opacity: 0.4, vy: 0.15, vx: 0.8 } });   // 浮游孢子光尘（慢速漂浮）
 BIOMES[41].style = { vignette: 0.35, grain: 0.15 };   // 草茎巨林：轻暗角低颗粒（微观反差=透亮清新，与水墨宣纸档相反）
 BIOMES[41].evRate = 0.35;   // 草茎巨林：湿润静谧中密度
-BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（阿凡达夜光花草）
+BIOMES[18].props.glowReed = 0.8;   // 翡翠光湾：夜光植物簇（阿凡达夜光花草）
 BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
 BIOMES[38].props.shop = 0;   // 黄昏都市：店面三件套撤（kenney 建筑群接管门脸）
 BIOMES[38].style = { vignette: 0.5, grain: 0.3 };   // 黄昏都市风格化渲染档试点：暗角+胶片颗粒（CSS overlay 通道，用户裁决「先在39试试好了再推其他」）
-BIOMES[39].props.floatStep = 0.6;   // 折叠多维空间：悬浮台阶段
+BIOMES[39].props.floatStep = 0.6;   // 折叠空间：悬浮台阶段
 BIOMES[3].props.fernBush = 0.5;       // 巨树穹谷：林下蕨叶丛
 BIOMES[4].props.ruinedPillar = 0.55;  // 巨拱残阳：风化断碑
 BIOMES[6].props.kelpStalk = 0.6;      // 深海之渊：发光海草
 BIOMES[11].props.iceSpike = 0.55;     // 极光冰原：冰晶簇
 BIOMES[13].props.emberStump = 0.5;    // 烬海平原：焦木残桩
 BIOMES[14].props.duneStone = 0.45;    // 时环荒漠：风蚀石蛋
-BIOMES[17].props.gearBit = 0.5;       // 机械齿轮巨构：齿轮残件
+BIOMES[17].props.gearBit = 0.5;       // 齿轮巨构：齿轮残件
 BIOMES[20].props.sakuraLantern = 0.5; // 绯樱夜原：石灯笼
 BIOMES[22].props.kerb = 0;            // 发卡山脊：撤销险路护栏（用户裁决：急弯段 7m 方块段与切线斜交=「一堆悬浮方块」读感翻车；悬崖读感由 cliff 崖壁 ribbon 自己扛）
 BIOMES[29].props.relicColumn = 0.55;  // 洞廊遗迹：断柱群
 BIOMES[32].props.bookStack = 0.55;    // 天空书库：叠书塔
-BIOMES[35].props.crimsonHedge = 0.5;  // 永昼猩红庭园：猩红篱丛
+BIOMES[35].props.crimsonHedge = 0.5;  // 猩红庭园：猩红篱丛
 
 BIOMES[38].evRate = 0.32;   // 黄昏都市：都市节奏
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
@@ -619,9 +622,9 @@ BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
 BIOMES[10].evRate = 0.45;   // 螺旋天穹
 BIOMES[12].evRate = 0.45;   // 星环虚空
 BIOMES[15].evRate = 0.45;   // 量子晶洞（双日退场后 16→15）
-/* ---------- 43 海滨黄昏公路（维度扩充验收载体，2026-11-11）：左山右海 side 定向+晚霞云层+路灯+海面=参考图「海边日落公路」配方化 ----------
+/* ---------- 43 黄昏海滨（维度扩充验收载体，2026-11-11）：左山右海 side 定向+晚霞云层+路灯+海面=参考图「海边日落公路」配方化 ----------
    暮紫天顶→晚橙地平线；sunArch 巨拱残阳=落日语义本体；sea 锁右侧岸线/mountain 锁左侧山脊（side 语法首用）；lamp 街道间隔+夜档点亮 */
-BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '#d8a080', hemiSky: '#e8b890', hemiGnd: '#6a5458',
+BIOMES.push({ name: '黄昏海滨', top: '#5a4a6e', bot: '#e8895a', fog: '#d8a080', hemiSky: '#e8b890', hemiGnd: '#6a5458',
     sun: '#ffb870', glow: '#e8a068', rock: '#4a4252', ground: '#b89a6e', roadTint: '#5a5a66',   // ground 沙色（海滨堤路近岸地面板=参考图沙洲色调；v1 灰棕 0x7a6458 读成城郊土坡）
     giant: 'sunArch', giant2: 'ridgeBeacon', ambIdx: 0,   // 伴生灯塔（ridgeBeacon 复用：正前 3000m 海平线引航塔+光束扫掠，40% 窗口率偶遇）
     road: { x1: [0.0009, 80], x2: [0.003, 12], y1: [0.0025, 7], y2: [0.009, 1.8] },   // 滨海缓弯舒展：兜风路感
@@ -635,9 +638,9 @@ BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.3, vy: 0.3, vx: 1.5 } });   // 暖尘横飘（海风携雾）
 BIOMES[42].evRate = 0.25;   // 海滨黄昏：疏朗（鲸跃/信标低频彩蛋）
 BIOMES[42].style = { vignette: 0.4, grain: 0.2 };   // 晚霞胶片感（黄昏都市档系推广第 4 例）
-/* ---------- 44 峡湾极光夜路（2026-11-11）：夜峡湾极光签名——左崖右水+巨月悬夜空+常驻极光带+雪雾 ----------
+/* ---------- 44 峡湾极光（2026-11-11）：夜峡湾极光签名——左崖右水+巨月悬夜空+常驻极光带+雪雾 ----------
    与极光冰原差异化：冰原=开阔平坦冰晶塔，本场景=峡湾陡崖夹水路（mountain/sea side 定向）+雪雾压视野 */
-BIOMES.push({ name: '峡湾极光夜路', top: '#0a1828', bot: '#3a5878', fog: '#1c3048', hemiSky: '#3a5a7e', hemiGnd: '#14222e',
+BIOMES.push({ name: '峡湾极光', top: '#0a1828', bot: '#3a5878', fog: '#1c3048', hemiSky: '#3a5a7e', hemiGnd: '#14222e',
     sun: '#cfe4ff', glow: '#7fe8ff', rock: '#22303e', ground: '#2a3a46', roadTint: '#3e4650',
     night: 1, aurora: 1.6, giant: 'moonPhase',   // 签名：极夜+常驻极光带（1.6 超额拉亮：带中心仰角 15° 被峡湾崖体遮挡大半，剩开口区须饱和显眼）+巨月悬峡湾上空（月+极光=峡湾夜经典构图；复用极光冰原巨物但构图差异=崖夹水）
     blurMul: 0.9, fogFar: 820, expo: 1.1, roadW: 5.2,
@@ -649,9 +652,9 @@ BIOMES.push({ name: '峡湾极光夜路', top: '#0a1828', bot: '#3a5878', fog: '
     atmo: { color: '#a8c8e0', size: 0.38, opacity: 0.4, vy: -1.0, vx: 2.2 } });   // 雪尘横飘
 BIOMES[43].evRate = 0.3;   // 极光夜：疏朗（极光常驻签名不靠事件频率）
 BIOMES[43].style = { vignette: 0.45, grain: 0.18 };   // 夜路胶片感
-/* ---------- 45 灯塔风暴崖路（2026-11-11）：风暴昼灰青色系——ridgeBeacon 脊灯塔升主签名（海滨只作 40% 伴生，本场景 100% 常驻）+冷海崖岸 ----------
+/* ---------- 45 灯塔崖路（2026-11-11）：风暴昼灰青色系——ridgeBeacon 脊灯塔升主签名（海滨只作 40% 伴生，本场景 100% 常驻）+冷海崖岸 ----------
    与暴风海崖（28）差异化：暴风海崖=云海崖路无灯塔无海面件；本场景=灯塔+海面+海滨五件套冷海变体（无棕榈） */
-BIOMES.push({ name: '灯塔风暴崖路', top: '#3a4652', bot: '#6a7a86', fog: '#4a565e', hemiSky: '#7a8a94', hemiGnd: '#222c34',
+BIOMES.push({ name: '灯塔崖路', top: '#3a4652', bot: '#6a7a86', fog: '#4a565e', hemiSky: '#7a8a94', hemiGnd: '#222c34',
     sun: '#e8f0f4', glow: '#9ab8c8', rock: '#2e3844', ground: '#3a464e', roadTint: '#464e56',
     giant: 'ridgeBeacon', ambIdx: 0,   // 签名：脊灯塔常驻（风暴海的引航灯=场景语义本体）
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 5.4,
@@ -677,9 +680,9 @@ BIOMES.push({ name: '潮汐栈桥', top: '#2a6a78', bot: '#8ad0c0', fog: '#58a8a
     atmo: { color: '#c8f0e0', size: 0.38, opacity: 0.3, vy: 0.3, vx: 1.6 } });   // 海风盐尘
 BIOMES[45].evRate = 0.35;   // 潮汐栈桥：中频（鲸跃彩蛋）
 BIOMES[45].style = { vignette: 0.35, grain: 0.15 };   // 清爽海桥感
-/* ---------- 47 雪原灯柱大道（2026-11-11）：雪夜笔直大道——windFarm 风磨巨阵=雪原风车群+密集 lamp/post 灯柱大道+淡极光雪幕 ----------
+/* ---------- 47 雪原灯柱（2026-11-11）：雪夜笔直大道——windFarm 风磨巨阵=雪原风车群+密集 lamp/post 灯柱大道+淡极光雪幕 ----------
    与极光冰原（11）差异化：冰原=冰晶塔+巨月；本场景=笔直大道+密集灯柱+风车群（灯柱大道语义本体） */
-BIOMES.push({ name: '雪原灯柱大道', top: '#141c30', bot: '#8aa4c0', fog: '#4a5a74', hemiSky: '#8aa4c8', hemiGnd: '#4a5a6a',
+BIOMES.push({ name: '雪原灯柱', top: '#141c30', bot: '#8aa4c0', fog: '#4a5a74', hemiSky: '#8aa4c8', hemiGnd: '#4a5a6a',
     sun: '#f0f6ff', glow: '#8fc6e8', rock: '#3a4656', ground: '#c8d4e0', roadTint: '#3e4650',
     night: 1, aurora: 0.5, giant: 'windFarm',   // 签名：雪夜+淡极光带+风磨巨阵（雪原风电场=大道尽头群剪影）
     blurMul: 0.9, fogFar: 760, expo: 1.1, roadW: 6.0,   // roadW 6.0：大道感（最宽路档）
@@ -875,7 +878,7 @@ function buildSkyCity() {   // 悬空城邦（云上高桥签名）：中央主�
   g.userData.spin = 0.001;   // 极缓进动：浮空城的悠然漂移
   return g;
 }
-function buildGearRing() {   // 巨型运转齿轮（机械齿轮巨构签名）：大轮（环+轮毂+6 辐条+24 齿）+右下啮合小轮，金铜色缓转=机械内壁的心脏
+function buildGearRing() {   // 巨型运转齿轮（齿轮巨构签名）：大轮（环+轮毂+6 辐条+24 齿）+右下啮合小轮，金铜色缓转=机械内壁的心脏
   const g = new THREE.Group();
   const gearMat = new THREE.MeshBasicMaterial({ color: '#d8a860', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
   const gear2Mat = new THREE.MeshBasicMaterial({ color: '#b89058', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
@@ -910,7 +913,7 @@ function buildGearRing() {   // 巨型运转齿轮（机械齿轮巨构签名）
   g.userData.spin = 0.18;   // 缓转一圈约 35s：辐条+齿块转动=机械运转感（静止齿轮=雕塑，转动才是机械）
   return g;
 }
-function buildWhaleAlive() {   // 活体发光鲸（翡翠发光生物湾签名）：流线躯体+尾鳍胸鳍背鳍+身侧荧光斑+青绿辉光——深海之渊死寂骨架的白昼生机对照版
+function buildWhaleAlive() {   // 活体发光鲸（翡翠光湾签名）：流线躯体+尾鳍胸鳍背鳍+身侧荧光斑+青绿辉光——深海之渊死寂骨架的白昼生机对照版
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshBasicMaterial({ color: '#5ad8ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 荧光蓝躯体：绿湾的补色方向（首版 '#4ae8b0' 青绿贴绿雾=同族糊掉，骨架版成立条件是异色强对比）
   const bellyMat = new THREE.MeshBasicMaterial({ color: '#f0ffff', transparent: true, opacity: 0, fog: false, depthWrite: false });
@@ -969,7 +972,7 @@ function buildWhaleAlive() {   // 活体发光鲸（翡翠发光生物湾签名�
   g.userData.spin = 0.003;   // 极缓进动=巡游转向的悠然
   return g;
 }
-function buildMantaRay() {   // 巨鳐（翡翠发光生物湾伴生 giant2）：冷紫巨鳐贴湖面滑翔——与荧光蓝活鲸异色对峙成双活物生态，翼拍缓慢=鳐的灵魂语言
+function buildMantaRay() {   // 巨鳐（翡翠光湾伴生 giant2）：冷紫巨鳐贴湖面滑翔——与荧光蓝活鲸异色对峙成双活物生态，翼拍缓慢=鳐的灵魂语言
   const g = new THREE.Group();
   g.rotation.y = 0.85;   // 斜掠过视野：翼展默认沿 z（前后向）正对骑手视线投影为零（首验压成扁带），yaw ~49° 让翼展在屏幕上有横向投影
   const bodyG = new THREE.Group(); g.add(bodyG);   // 拍翼+起伏都作用在这层（锚层不动=锚定稳定）
@@ -1340,7 +1343,7 @@ function buildStormEye() {   // 雷暴云塔（风暴云海签名）：巨型砧
   g.userData.spin = 0.0003;   // 近乎凝滞：压在云海上的风暴核心
   return g;
 }
-function buildHomeTree() {   // 荧光伞盖母树（潘多拉荧光林签名）：瘦高巨树+荧光伞盖冠+垂藤发光点——家园树们的母体（与 treeBoost 道具树同语言但体量再跳变+荧光冠差异化）
+function buildHomeTree() {   // 荧光伞盖母树（潘多拉林签名）：瘦高巨树+荧光伞盖冠+垂藤发光点——家园树们的母体（与 treeBoost 道具树同语言但体量再跳变+荧光冠差异化）
   const g = new THREE.Group();
   const trunkM = new THREE.MeshBasicMaterial({ color: '#3a5c4c', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 主干 depthTest:false：08 悬浮山是实心 Mesh 写深度，2800m 主干正落其屏幕区被剔除（v3/v4 主干隐身根因，同 00 瀑布坑）
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(40, 110, 520, 8), trunkM);   // 主干加粗：28@2800m 细成线不可见（v1 教训）
@@ -1408,7 +1411,7 @@ function buildTitanGate() {   // 泰坦之门（泰坦巨构签名）：竖立�
   g.userData.spin = 0.0002;   // 几乎凝滞：亘古之门
   return g;
 }
-function buildStoneRose() {   // 石化巨玫瑰（永昼猩红庭园签名）：大理石巨玫瑰斜指天空——庭园的主人遗落的第一株花（花头=两层外翻花瓣锥环+中心花苞；石化=灰白花瓣+深红瓣尖，与母菇菌伞形态区分）
+function buildStoneRose() {   // 石化巨玫瑰（猩红庭园签名）：大理石巨玫瑰斜指天空——庭园的主人遗落的第一株花（花头=两层外翻花瓣锥环+中心花苞；石化=灰白花瓣+深红瓣尖，与母菇菌伞形态区分）
   const g = new THREE.Group();
   const petalM = new THREE.MeshBasicMaterial({ color: '#e8d8cc', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 花瓣大理石白
   const tipM = new THREE.MeshBasicMaterial({ color: '#b83a2e', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 瓣尖猩红
@@ -1643,7 +1646,7 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   g.userData.animRefs.wheel = wheel;
   return g;
 }
-function buildPenrose() {   // 彭罗斯三角巨构（折叠多维空间签名）：三段方柱投影闭合三角环、3D 三层错位悬浮不接触——「不可能闭合」的 3D 读法（billboard 巨物只暴露正面视角=错觉恰好成立；转体会穿帮，故 spin:0 + 整组微浮动）
+function buildPenrose() {   // 彭罗斯三角巨构（折叠空间签名）：三段方柱投影闭合三角环、3D 三层错位悬浮不接触——「不可能闭合」的 3D 读法（billboard 巨物只暴露正面视角=错觉恰好成立；转体会穿帮，故 spin:0 + 整组微浮动）
   const g = new THREE.Group();
   const beamM = new THREE.MeshBasicMaterial({ color: '#4a5468', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 板岩灰蓝（埃舍尔版画石板）
   const beamM2 = new THREE.MeshBasicMaterial({ color: '#5a6478', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 中层浅一档
@@ -1947,7 +1950,7 @@ function buildQuantumCore() {   // 量子晶洞签名：悬浮巨核——低 po
   g.userData.spin = 0.0006;   // 进动明显：量子活跃感
   return g;
 }
-function buildRingFall() {   // 环形大瀑布（悬空瀑布群签名）：巨环悬空横跨行进前方、整圈水幕从环内侧垂落、幕底水雾——「天上的水环」
+function buildRingFall() {   // 环形大瀑布（悬空瀑布签名）：巨环悬空横跨行进前方、整圈水幕从环内侧垂落、幕底水雾——「天上的水环」
   const g = new THREE.Group();
   const ringMat = new THREE.MeshBasicMaterial({ color: '#3a9a88', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 深青环体：亮天下 0.85 白青对比弱读不出环形制（a 帧实测）
   const ring = new THREE.Mesh(new THREE.TorusGeometry(300, 22, 8, 56), ringMat);
@@ -2023,7 +2026,7 @@ function buildSakuraShrine() {   // 千年樱神树（绯樱夜原签名）：�
   g.userData.spin = 0;
   return g;
 }
-function buildMotherShroom() {   // 母菇伞盖之城（蘑菇荧光林签名）：一朵超大母菇（粗柄+巨压扁伞盖+盖缘发光斑点环+盖底孢子光尘）+环绕递缩小菇群——「散兵菇群的城市母亲」
+function buildMotherShroom() {   // 母菇伞盖之城（荧光菇林签名）：一朵超大母菇（粗柄+巨压扁伞盖+盖缘发光斑点环+盖底孢子光尘）+环绕递缩小菇群——「散兵菇群的城市母亲」
   const g = new THREE.Group();
   const stipeM = new THREE.MeshBasicMaterial({ color: '#3a5a4e', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 青灰柄剪影（夜青绿天可读）
   stipeM.userData.fogFar2 = 2.4;   // 部分雾过渡（绯樱夜原同款教训：深雾色夜景全雾染=隐形，全亮豁免=贴片感）
@@ -2152,7 +2155,7 @@ function buildDewSphere() {   // 露珠巨球（草茎巨林签名）：半埋�
   g.userData.spin = 0;
   return g;
 }
-function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条纹锥塔+灯室强光+双向旋转光束——「山脊尽头的灯仍在为谁引航」
+function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊签名）：条纹锥塔+灯室强光+双向旋转光束——「山脊尽头的灯仍在为谁引航」
   const g = new THREE.Group();
   const bandA = new THREE.MeshBasicMaterial({ color: '#f2ede4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 米白条纹段
   bandA.userData.fogFar2 = 2.2;
@@ -2224,6 +2227,9 @@ let giant2Force = null;   // 伴生巨物调试强制（window.__g2.force('stagD
 const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOut）隔离，防道具回收覆盖场景名
 const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
 let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
+let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁决），开局生成 10 个、骑到末尾/列表到底再续 10 个，上限 100；退出/↺ 回手写集
+const HANDWRITTEN = {};   // 手写 48 场景快照：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出/↺ 整表恢复
+const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮与 ↺ 两处共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -2284,10 +2290,13 @@ function biomeAt(s, out = biomeOut) {
    ride.gen(N, seed) / URL ?gen=N&gseed=S。策略=锚定换件：预设场景作锚（保 10 色明暗结构与昼夜基调
    =保和谐，纯随机各自造色必脏），整组统一 HSL 色相旋转（只动 H 不动 S/L，相对色关系原样保留），
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
-const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
+const PRESET_N = BIOMES.length;   // 手写场景总数（48=加手写场景时同步改处的口径）
+const ANCHORS = BIOMES.slice(0, PRESET_N);   // 锚池真快照：生成场景不作锚（二阶混搭会级联稀释色彩结构）；inf 纯生成模式清空活表后锚定换件/weather 池仍有锚（活表切片是隐式前提，清表即 undefined 崩）
 const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构', inkPagoda: '水墨塔', dewSphere: '露珠巨球' };
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow', 'sunset'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
+const SUF1 = ['原', '谷', '港', '滩', '川', '泽', '岭', '坡'];   // 地名字单字池：3 字巨物名补 4 字（generateBiome 命名）+ 撞名兜底（genBiomes）共用
+const SUF2 = ['荒原', '星滩', '秘境', '回廊', '环谷', '幻海', '遗境', '穹野', '幽谷', '星野'];   // 双字地名池：2 字巨物名补 4 字（鲸骸→鲸骸荒原）
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
 const ROAD_TAGS = [   // 道路性格 8 档（频率/振幅从现有 24+ 配方实测值采样，非凭空造数）：[tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a]。4 档时代「史诗直道」25% 连排观感塌方（5 连生成 4 次直道），扩 8 档摊薄+相邻去重
   ['史诗直道', 0.0005, 95, 0.0025, 22, 0.0035, 24, 0.012, 2.6],
@@ -2303,7 +2312,7 @@ function generateBiome(seed, prevTag) {
   const R = mulberry32(seed | 0);
   const pick = arr => arr[(R() * arr.length) | 0];
   const jit = (v, k) => v * (1 + (R() - 0.5) * 2 * k);   // ±k 比例抖动
-  const A = BIOMES[(R() * PRESET_N) | 0];   // 锚：色彩结构+昼夜基调+雾距量级的全部来源
+  const A = ANCHORS[(R() * PRESET_N) | 0];   // 锚：色彩结构+昼夜基调+雾距量级的全部来源（快照池，inf 清活表不受影响）
   // 10 色整组色相旋转：小转 40°（同族变奏）/大转 110°（跨色系重生）各半——统一 delta 保相对关系=保和谐
   const rot = 1 / 360 * ((R() < 0.5 ? 40 : 110) * (R() < 0.5 ? -1 : 1) + (R() - 0.5) * 30);
   const col = {};
@@ -2312,6 +2321,11 @@ function generateBiome(seed, prevTag) {
     c.getHSL(hsl);
     c.setHSL((hsl.h + rot + 1) % 1, clamp(jit(hsl.s, 0.12), 0, 1), clamp(jit(hsl.l, 0.06), 0, 1));
     col[k] = '#' + c.getHexString();
+  }
+  {   // 明度护栏：生成色两端 clamp，手写 48 不受影响。路面=玩家唯一持续注视的面，暗锚（鲸骸深海系）旋转出 L<0.3 的 tint 遇雨天暗光=黑路看不清（用户实拍）；雾色太亮叠短 fogFar=远景白墙（鲸骸港实拍）——路 tint 抬地板、雾压天花板。SRGB 口径显式传（getHSL/setHSL 默认 Linear=视觉偏暗，clamp 界限按所见算）
+    const fixL = (key, lo, hi) => { const c = new THREE.Color(col[key]), h = {}; c.getHSL(h, THREE.SRGBColorSpace); if (h.l < lo || h.l > hi) { c.setHSL(h.h, h.s, clamp(h.l, lo, hi), THREE.SRGBColorSpace); col[key] = '#' + c.getHexString(); } };
+    fixL('roadTint', 0.34, 0.95);
+    fixL('fog', 0.10, 0.75);
   }
   const giant = pick(GIANT_KEYS.filter(k => k !== A.giant));   // 巨物换件（避开锚同款；池 23/24）
   let t = pick(ROAD_TAGS);
@@ -2336,12 +2350,17 @@ function generateBiome(seed, prevTag) {
   if (glowH.h > 0.83 || glowH.h < 0.17) events.aurora = 0;   // 暖色 glow（红橙黄粉区）禁极光事件：帘色写死青绿不跟 glow（绯樱夜原教训）
   const weather = (() => {   // 70% 继承锚 / 30% 从同昼夜预设里重采（造数组风险大，采样真实配方稳）
     if (R() < 0.7) return [...A.weather];
-    const pool = BIOMES.filter((x, i) => i < PRESET_N && !!x.night === !!A.night);
+    const pool = ANCHORS.filter(x => !!x.night === !!A.night);   // 同昼夜真实配方池（锚快照）
     return [...pool[(R() * pool.length) | 0].weather];
   })();
   if (A.night) weather[2] = 0;   // 夜×雪禁：白粒子+fogMul 0.6 会把暗场洗灰（烬海教训）
   const b = {
-    name: GIANT_ZH[giant],   // 纯中文名与内置场景统一（曾用 '⟳ 巨物·路形' 双段式=列表里格格不入，用户裁决去分隔）；重名在 genBiomes 链内加地名字后缀
+    ...col,   // 10 色进表（top/bot/fog/hemiSky/hemiGnd/sun/glow/rock/ground/roadTint）——曾整段丢失：biomeAt 的 Color.set(undefined) 三分支全不中静默保持上一次残色=生成场景随机借相邻场景色（黑路/白雾两极实拍即此），护栏 fixL 修的 col 也因此从未生效
+    name: (() => {   // 4 字统一（用户裁决）：4 字巨物名原样 / 3 字+单字地名字（与撞名兜底同池）/ 2 字+双字地名；巨物关联性保留=列表见名知巨物，撞名再在 genBiomes 链内加后缀
+      const base = GIANT_ZH[giant];
+      if (base.length >= 4) return base;
+      return base + (base.length === 3 ? SUF1[(R() * SUF1.length) | 0] : SUF2[(R() * SUF2.length) | 0]);
+    })(),
     roadTag: tag,   // 路性格标签（prevTag 链内去重用；不进名字）
     night: A.night, bright: A.bright,   // 昼夜基调继承锚：明暗极性是色彩结构的骨架，随机翻转会炸过渡带
     giant,
@@ -2373,7 +2392,7 @@ function appendBiome(b) {   // 接线：BIOMES / ROAD_PH / BGM_TONE / 菜单—�
   sceneOrder = null;   // 表长变了，洗牌序失效回顺序（洗牌表按当时长度生成，长度失配=越界/错位）
   BIOMES.push(b);
   ROAD_PH.push({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 });   // 与启动公式（ROAD_PH 定义行）同构
-  BGM_TONE.push(BGM_TONE[b.ambIdx] ?? 8000);   // 继承锚音色，防 NaN 哑音
+  BGM_TONE.push(ANCHORS_BGM[b.ambIdx] ?? 8000);   // 继承锚音色（锚池快照），防 NaN 哑音
   rebuildDbgList();
   return i;
 }
@@ -2381,15 +2400,15 @@ function genBiomes(n = 1, baseSeed) {   // baseSeed 给定=确定性序列（第
   const out = [];
   let prevTag = BIOMES[BIOMES.length - 1]?.roadTag || '';   // 接续已有列表尾 roadTag 去重
   const used = new Set(BIOMES.map(x => x.name));   // 防重名：生成名与内置/互生成撞名时加地名字后缀
-  const SUF = ['原', '谷', '港', '滩', '川', '泽', '岭', '坡'];
-  for (let k = 0; k < Math.min(n, 99 - BIOMES.length); k++) {   // 上限 99 号：两位键盘跳转的硬天花板（dbgBuf*10+d-1≤98）
+  const quota = Math.min(n, (infMode ? 100 : 99) - BIOMES.length);   // 循环外定死（♾️ 上限 100/普通 99=两位键盘跳转天花板）：曾放条件里活算——BIOMES.length 随 push 递增，k 与剩余容量赛跑，gen(10)@len90 只出 5 个（cap 98 谜团真相）；cap 满后 quota=0 空转不再 rebuild=滚动触发链自然断掉防卡死
+  for (let k = 0; k < quota; k++) {
     const seed = baseSeed != null ? ((baseSeed + k * 7919) | 0) : ((Math.random() * 0x7fffffff) | 0);
     const b = generateBiome(seed, prevTag);
     prevTag = b.roadTag;
-    if (used.has(b.name)) {   // 撞名加地名字：巨月→巨月原/巨月谷……（首现名不加后缀=与内置命名节奏一致）
-      let si = (Math.abs(seed) >> 4) % SUF.length;
-      while (used.has(b.name + SUF[si])) si = (si + 1) % SUF.length;
-      b.name += SUF[si];
+    if (used.has(b.name)) {   // 撞名加地名字：巨月岭→巨月岭原/巨月岭谷……（首现名不加后缀=与内置命名节奏一致）
+      let si = (Math.abs(seed) >> 4) % SUF1.length;
+      while (used.has(b.name + SUF1[si])) si = (si + 1) % SUF1.length;
+      b.name += SUF1[si];
     }
     used.add(b.name);
     out.push({ idx: appendBiome(b), name: b.name, seed });
@@ -2439,13 +2458,13 @@ const starStr = uniform(0);
 const spiralStr = uniform(0);            // skyPattern 旋钮：螺旋天穹旋臂强度（0=关闭，biome 插值驱动）
 const spiralCol = uniform(new THREE.Color('#dff3ff'));   // 旋臂云色（亮云白，蓝绿天穹通用）
 const auroraStr = uniform(0);            // skyPattern 旋钮：常驻极光带强度（极光冰原=1）
-const stripesStr = uniform(0);           // skyPattern 旋钮：黑金条纹带强度（机械齿轮巨构=1，spiral 之外第二种天穹签名）
+const stripesStr = uniform(0);           // skyPattern 旋钮：黑金条纹带强度（齿轮巨构=1，spiral 之外第二种天穹签名）
 window.__sky = { auroraStr, spiralStr, stripesStr };   // skyPattern 调试口（热读强度旋钮）
 const stripesCol = uniform(new THREE.Color('#e8b868'));   // 纹带金（机械黄铜拉丝）
 const nebulaStr = uniform(0);            // skyPattern 旋钮：深空星云强度（星环虚空=1）
 const causticStr = uniform(0);           // skyPattern 旋钮：水下焦散光网强度（深海之渊=1）
 const hexStr = uniform(0);               // skyPattern 旋钮：玻璃穹顶缝线强度（巨树穹谷=1）
-const mistbowStr = uniform(0);           // skyPattern 旋钮：雾虹桥层强度（悬空瀑布群=1，第 7 种天穹签名）
+const mistbowStr = uniform(0);           // skyPattern 旋钮：雾虹桥层强度（悬空瀑布=1，第 7 种天穹签名）
 const sunsetStr = uniform(0);            // skyPattern 旋钮：晚霞云条层强度（海滨公路=1，第 8 种天穹签名）
 const skyTime = uniform(0);              // 天空自转时间（涡旋缓慢卷动=朝涡心无尽深入感）
 const hash3 = Fn(([p]) => {
@@ -2519,7 +2538,7 @@ skyMat.colorNode = Fn(() => {
   const hexFade = smoothstep(0.05, 0.30, d.y);   // 地平线上渐显（穹顶罩住上半世界）
   col.assign(mix(col, vec3(0.30, 0.25, 0.16), hline.mul(hexFade).mul(hexStr).mul(0.55)));   // 暗框架缝（首验暖金缝对金黄天低对比融化——反转剪影：亮天+暗框=温室穹顶板件感）
   col.assign(mix(col, vec3(0.52, 0.45, 0.30), hglow.mul(hexFade).mul(hexStr).mul(0.2)));    // 缝外微影晕
-  // skyPattern 雾虹桥层：横跨前空的彩虹拱——三条错高度细带×RGB 各自采样=彩虹色散（mistbowStr 驱动，0=关闭；悬空瀑布群签名）
+  // skyPattern 雾虹桥层：横跨前空的彩虹拱——三条错高度细带×RGB 各自采样=彩虹色散（mistbowStr 驱动，0=关闭；悬空瀑布签名）
   const mbAz = tslAtan2(d.x, d.z);
   const mbH = d.y.sub(sin(mbAz.mul(1.0)).mul(0.10)).sub(0.34);   // 拱顶高 0.34、两侧随方位下沉=拱形
   const mbEnv = smoothstep(2.4, 1.1, mbAz.abs()).mul(smoothstep(0.10, 0.22, d.y));   // 前方扇区+地平线上渐显（身后无桥：半拱读感）
@@ -3047,7 +3066,7 @@ function poseHiveCrystal(s, r, v, e, sc) {             // 悬空倒垂晶帘（�
   const k = 0.6 + r * 1.6; sc.set(k * 0.55, k * (3.2 + r * 3), k * 0.55);   // y 向 3.2-6.2 倍拉长=垂帘条
   return v;
 }
-function poseWaterfall(s, r, v, e, sc) {                // 垂挂水帘（悬空瀑布群签名）：高处悬挂竖长条垂入雾中（原点=悬挂端）；侧距 ≥30m 防帘横压路面
+function poseWaterfall(s, r, v, e, sc) {                // 垂挂水帘（悬空瀑布签名）：高处悬挂竖长条垂入雾中（原点=悬挂端）；侧距 ≥30m 防帘横压路面
   sidePoint(s, (r < 0.5 ? -1 : 1) * (30 + r * 90), v);
   v.y = groundY(s) + 40 + r * 44;   // 悬挂高度 40-84：帘长 30-56，底端近雾不落地=「悬空瀑布」（a 帧实测 46-100 偏高远看小）
   e.set(0, r * 6.28, 0);
@@ -3107,7 +3126,7 @@ function poseStall(s, r, v, e, sc) {                   // 市集摊位（钟楼�
   v.y = laneY(s);
   return v;
 }
-function poseFloatStep(s, r, v, e, sc) {               // 悬浮台阶段（折叠多维空间签名）：三级渐退叠=埃舍尔循环楼梯碎片，整段浮空
+function poseFloatStep(s, r, v, e, sc) {               // 悬浮台阶段（折叠空间签名）：三级渐退叠=埃舍尔循环楼梯碎片，整段浮空
   const m = s % 1000;
   if (m < 180 || m > 820) { sc.set(0.0001, 0.0001, 0.0001); return v; }   // 段界 blend 窗（±150m）内缩没：签名道具收拢本段腹地——blend 低权重淡入实例会在邻段（黄昏都市路堤墙上方）读成「不属于的悬浮黑板」（用户 Image #21/#22 两次实锤：w 在段界窗从 0 渐到 0.6，ihash<w 的实例照样摆出）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (8.2 + r * 4.8), v);   // ≥8.2：内缘 = 8.2-半宽 2.4 ≈ 5.8 ≥ roadW 5.2+0.6（5.0 时内缘 2.76 深入路面上空=用户截图「三层黑板横在路中央上空」根因；悬浮语义保留在边线外）
@@ -3177,7 +3196,7 @@ function posePier(s, r, v, e, sc) {                    // 桥墩：路中线正�
   e.set(0, 0, 0);
   return v;
 }
-function poseMushroom(s, r, v, e, sc) {                // 荧光蘑菇（蘑菇荧光林签名）：贴地散布的中小型发光菇（几何基准 ~12m 高 ×0.5-2.4）；内缘 ≥24m 防巨菇盖沿压路
+function poseMushroom(s, r, v, e, sc) {                // 荧光蘑菇（荧光菇林签名）：贴地散布的中小型发光菇（几何基准 ~12m 高 ×0.5-2.4）；内缘 ≥24m 防巨菇盖沿压路
   sidePoint(s, (r < 0.5 ? -1 : 1) * (24 + r * 100), v);
   v.y = groundY(s);
   e.set((r - 0.5) * 0.24, r * 6.28, (r - 0.5) * 0.18);   // 微歪斜=菌群自然感（直立阵列读作灯柱）
@@ -3493,7 +3512,7 @@ function makeProps() {
     }
     return mergeGeometries(parts);
   })();
-  mk(40, 46, wfGeo, new THREE.MeshStandardMaterial({ color: '#eafffa', roughness: 0.25, metalness: 0, transparent: true, opacity: 0.72 }), poseWaterfall, 111, 'waterfall');   // 垂挂水帘（悬空瀑布群挂载；instanceColor 染 glow↔rock=青绿水色）
+  mk(40, 46, wfGeo, new THREE.MeshStandardMaterial({ color: '#eafffa', roughness: 0.25, metalness: 0, transparent: true, opacity: 0.72 }), poseWaterfall, 111, 'waterfall');   // 垂挂水帘（悬空瀑布挂载；instanceColor 染 glow↔rock=青绿水色）
   const mushGeo = (() => {   // 荧光蘑菇：柄（下粗上细）+压扁半球盖+盖底裙边环（三段合并；发光语义=菌盖生物光）
     const parts = [];
     parts.push(new THREE.CylinderGeometry(1.1, 2.0, 8, 7).translate(0, 4, 0));   // 柄
@@ -3501,7 +3520,7 @@ function makeProps() {
     parts.push(new THREE.TorusGeometry(2.4, 0.5, 5, 12).rotateX(Math.PI / 2).translate(0, 7.6, 0));   // 盖底菌环
     return mergeGeometries(parts);
   })();
-  const mf2 = mk(52, 30, mushGeo, glowMat, poseMushroom, 112, 'mushroom');   // 荧光蘑菇群（蘑菇荧光林挂载；glowMat+isCrystal=glow 主导染色+更亮荧光——crystalMat 0.3 夜景读暗实锤）
+  const mf2 = mk(52, 30, mushGeo, glowMat, poseMushroom, 112, 'mushroom');   // 荧光蘑菇群（荧光菇林挂载；glowMat+isCrystal=glow 主导染色+更亮荧光——crystalMat 0.3 夜景读暗实锤）
   mf2.isCrystal = true; mf2.mesh.castShadow = true;
   const stalacGeo = (() => {   // 钟乳石精细化：根柱+2 道钙化凸环+9 段倒锥（gap 18 密排件，小升不加面数负担）
     const parts = [];
@@ -3615,7 +3634,7 @@ function makeProps() {
   })();
   const ds = mk(170, 12, duneGeo, rockMat, mkGroundPose(5.5, 11, false), 146, 'duneStone'); ds.isKerb = true;
 
-  const gearGeo = (() => {   // 齿轮残件（机械齿轮巨构）：辐轮+外齿×6，立式半埋（yOff 抬升露 2/3）
+  const gearGeo = (() => {   // 齿轮残件（齿轮巨构）：辐轮+外齿×6，立式半埋（yOff 抬升露 2/3）
     const parts = [];
     parts.push(new THREE.TorusGeometry(1.6, 0.32, 6, 12));
     parts.push(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 8).rotateX(Math.PI / 2));
@@ -3656,7 +3675,7 @@ function makeProps() {
   })();
   const bs = mk(170, 12, bookGeo, rockMat, mkGroundPose(5, 9, true), 150, 'bookStack'); bs.isWreck = true;
 
-  const hedgeGeo = (() => {   // 猩红篱丛（永昼猩红庭园）：双球连体矮篱
+  const hedgeGeo = (() => {   // 猩红篱丛（猩红庭园）：双球连体矮篱
     const parts = [];
     parts.push(new THREE.SphereGeometry(1.3, 8, 6).scale(1.3, 0.75, 1).translate(0, 0.85, 0));
     parts.push(new THREE.SphereGeometry(1.0, 8, 6).scale(1.2, 0.7, 1).translate(1.6, 0.6, 0.3));
@@ -4275,7 +4294,7 @@ const WEATHERS = [
   { name: '花瓣', color: '#ffd0e0', size: 1.05, opacity: 0.85, vy: -1.6, vx: 3.2, expoMul: 1,  fogMul: 0.95, streak: 1.25, blend: 'normal' },   // 粉瓣慢落横摆：漫反射粒子走 normal（additive 撞亮背景零对比）
   { name: '雷暴', color: '#9fc8e8', size: 0.28, opacity: 0.85, vy: -75,  vx: 1.2, expoMul: 0.78, fogMul: 0.6,  streak: 4.2 },    // 急雨压顶+闪电脉冲（flash 泛化到任意场景）
   { name: '沙尘暴', color: '#d8a05a', size: 0.65, opacity: 0.8, vy: -1.5, vx: 16, expoMul: 0.72, fogMul: 0.28, streak: 1.8 },    // 横沙强扫+吞远景（fogMul 0.28=最狠收雾档）：荒漠杀手天气，时之荒漠主场
-  { name: '水雾', color: '#bfe8e2', size: 1.1, opacity: 0.35, vy: 0.8, vx: 2.0, expoMul: 0.9, fogMul: 0.55, streak: 1 },     // 瀑布飞沫：大粒近飘白青+雾距收 55%（水世界专属档，悬空瀑布群主场；20 旧场景 weather 数组已各补第 9 位 0）
+  { name: '水雾', color: '#bfe8e2', size: 1.1, opacity: 0.35, vy: 0.8, vx: 2.0, expoMul: 0.9, fogMul: 0.55, streak: 1 },     // 瀑布飞沫：大粒近飘白青+雾距收 55%（水世界专属档，悬空瀑布主场；20 旧场景 weather 数组已各补第 9 位 0）
   { name: '光雨', color: '#9fe8ff', size: 0.3, opacity: 0.75, vy: -52, vx: 0.6, expoMul: 0.92, fogMul: 0.75, streak: 4.6 },  // 发光雨丝：亮青白长丝——雨的形态+荧光配色（夜色世界速度感点缀档；与雨的区分=配色读「光丝」非「水」）
   { name: '星尘', color: '#fff0c0', size: 0.26, opacity: 0.5, vy: -1.1, vx: 0.7, expoMul: 1.02, fogMul: 0.95, streak: 1 },   // 缓落金色微粒：夜空世界的静态缀光（慢到近乎悬浮；白天违和→weatherIndexAt 亮光照减半同雾档）
 ];
@@ -5097,8 +5116,9 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200];   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200];   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
+const ANCHORS_BGM = BGM_TONE.slice(0, PRESET_N);   // 锚音色快照：inf 纯生成模式清活表后 appendBiome 的 [ambIdx] 会错位取到生成段音色，从快照取才与 ANCHORS 对齐
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -5193,11 +5213,11 @@ AMB_ACCENT[31] = { gap: [9, 18], fn: w => { accNoise(w, 1.8, 0.045, 2200, 3.2, 6
 AMB_ACCENT[32] = { gap: [7, 15], fn: w => { accNoise(w, 1.4, 0.03, 2600, 2.6, 900, 'bandpass', rnd(-0.4, 0.4)); if (Math.random() < 0.3) accBell(w + rnd(1, 2), 520, 3.5, 0.02, rnd(-0.6, 0.6)); } };   // 32 天空书库：翻页沙沙+偶发远钟（静读感）
 AMB_ACCENT[33] = { gap: [5, 12], fn: w => { accNoise(w, 1.8, 0.045, 850, 3.2, 500, 'bandpass', rnd(-0.5, 0.5)); if (Math.random() < 0.35) { accBell(w + rnd(0.5, 1.5), rnd(1800, 2600), 0.5, 0.015, rnd(-0.7, 0.7)); accBell(w + rnd(1.6, 2.4), rnd(1800, 2600) * (Math.random() < 0.5 ? 1 : 1.25), 0.4, 0.012, rnd(-0.7, 0.7)); } } };   // 33 无垠草海：风草沙沙起伏+偶发双音鸟鸣
 AMB_ACCENT[34] = { gap: [8, 18], fn: w => { accNoise(w, 2.4, 0.035, 220, 4.5, 120, 'lowpass', rnd(-0.6, 0.6)); if (Math.random() < 0.4) accBell(w + rnd(1, 3), rnd(140, 220), 4.5, 0.018, rnd(-0.7, 0.7)); } };   // 34 黑洞视界：深空亚低鸣+偶发低频引力波钟
-AMB_ACCENT[35] = { gap: [6, 13], fn: w => { accNoise(w, 1.6, 0.03, 1100, 2.8, 700, 'bandpass', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accBell(w + rnd(0.4, 1), rnd(2200, 3100), 0.45, 0.014, rnd(-0.7, 0.7)); accBell(w + rnd(1.2, 1.9), rnd(2600, 3600), 0.4, 0.011, rnd(-0.7, 0.7)); } } };   // 35 永昼猩红庭园：荆棘叶沙沙+高音鸟鸣二重唱
+AMB_ACCENT[35] = { gap: [6, 13], fn: w => { accNoise(w, 1.6, 0.03, 1100, 2.8, 700, 'bandpass', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accBell(w + rnd(0.4, 1), rnd(2200, 3100), 0.45, 0.014, rnd(-0.7, 0.7)); accBell(w + rnd(1.2, 1.9), rnd(2600, 3600), 0.4, 0.011, rnd(-0.7, 0.7)); } } };   // 35 猩红庭园：荆棘叶沙沙+高音鸟鸣二重唱
 AMB_ACCENT[36] = { gap: [6, 13], fn: w => { accNoise(w, 1.6, 0.035, 900, 2.8, 600, 'bandpass', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accBell(w + rnd(0.5, 1.2), rnd(1600, 2200), 0.5, 0.014, rnd(-0.7, 0.7)); accTone(w + rnd(1.4, 2.2), 240, 200, 0.5, 0.02, 'triangle', rnd(-0.3, 0.3)); } } };   // 36 方块村落：麦田风声+鸟鸣与村民低哼（田园牧歌）
 AMB_ACCENT[37] = { gap: [9, 20], fn: w => { accBell(w, 660, 3.2, 0.035, rnd(-0.5, 0.5)); if (Math.random() < 0.35) { accNoise(w + rnd(1, 2), 0.9, 0.03, 2400, 1.6, 1200, 'bandpass', rnd(-0.6, 0.6)); accNoise(w + rnd(1.2, 1.5), 0.8, 0.025, 2200, 1.5, 1100, 'bandpass', rnd(-0.6, 0.6)); } } };   // 37 钟楼小镇：教堂钟远响+鸽群扑翅掠过
 AMB_ACCENT[38] = { gap: [7, 15], fn: w => { accNoise(w, 2.6, 0.04, 300, 0.7, 180, 'lowpass', rnd(-0.5, 0.5)); if (Math.random() < 0.35) { accTone(w + rnd(0.8, 1.6), 880, 660, 0.5, 0.016, 'triangle', rnd(-0.7, 0.7)); accTone(w + rnd(1.8, 2.6), 660, 520, 0.4, 0.012, 'triangle', rnd(-0.7, 0.7)); } } };   // 38 黄昏都市：车流低鸣+远处喇叭双音（都市街道氛围）
-AMB_ACCENT[39] = { gap: [6, 14], fn: w => { accTone(w, 220, 110, 2.5, 0.014, 'sine', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accTone(w + rnd(1.2, 2.2), 440, 880, 1.8, 0.010, 'sine', rnd(-0.6, 0.6)); accTone(w + rnd(2.6, 3.6), 330, 660, 1.6, 0.008, 'sine', rnd(-0.6, 0.6)); } } };   // 39 折叠多维空间：低频空间嗡鸣+上行弯音对（维度折叠读感）
+AMB_ACCENT[39] = { gap: [6, 14], fn: w => { accTone(w, 220, 110, 2.5, 0.014, 'sine', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accTone(w + rnd(1.2, 2.2), 440, 880, 1.8, 0.010, 'sine', rnd(-0.6, 0.6)); accTone(w + rnd(2.6, 3.6), 330, 660, 1.6, 0.008, 'sine', rnd(-0.6, 0.6)); } } };   // 39 折叠空间：低频空间嗡鸣+上行弯音对（维度折叠读感）
 let accentTimer = 5;
 function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景签名音（过渡带按 t 权重选 a/b）
   if (!audio || !audio.accentGain || audio.ctx.state !== 'running') return;
@@ -5350,6 +5370,7 @@ function animate() {
     state.camS += state.speed * dt * (state.reverse ? -1 : 1);
     if (state.camS < 0) state.camS = 0;
     state.time += dt;
+    if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
   }
   const s = state.camS;
   const speedNorm = state.speed / MAX_SPEED;
@@ -5376,9 +5397,8 @@ function animate() {
   hemi.color.copy(biomeNow.hemiSky); hemi.groundColor.copy(biomeNow.hemiGnd);
   sun.color.copy(biomeNow.sun);
   ground.material.color.copy(biomeNow.ground);
-  roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
-  roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
+  roadMat.emissive.copy(biomeNow.roadTint);   // 标线发光跟场景色系：emissiveMap 只亮标线区（暗区颗粒近黑几乎不受影响），曾先写 glow 再被此行覆盖=每帧死写（删）
   skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
   roadGlowColor.copy(biomeNow.glow);   // 边线呼吸光晕色=场景 glow 色（画进路面贴图=边线自己的光，无独立 mesh）
   dialGlow = biomeNow.glow;            // 仪表表圈主题色（dialFace 每帧重绘时消费，三个表圈=环形灯跟场景）
@@ -5951,7 +5971,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
-  if (BIOMES.length < 99) {   // ➕ 随机新增场景（上限 99 号=两位键盘跳转天花板）：URL gen+1 落盘+sessionStorage 存骑行态→reload→加载尾恢复=无感衔接
+  if (BIOMES.length < 99) {   // ➕ 随机新增场景（上限 99 号=两位键盘跳转天花板；♾️ 模式自动续生成不受此限）
     const add = document.createElement('div');
     add.className = 'dbgItem';
     add.style.opacity = '0.55';
@@ -5963,15 +5983,22 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     };
     dbgList.appendChild(add);
   }
-  if (BIOMES.length > 48) {   // ↺ 重置生成场景（仅生成过时显示；48=手写场景总数，加手写场景时同步改）
+  if (BIOMES.length > 48 || infMode) {   // ↺ 重置生成场景（普通态仅生成过时显示；♾️ 态常驻=唯一退出口；48=手写场景总数，加手写场景时同步改）
     const rst = document.createElement('div');
     rst.className = 'dbgItem';
     rst.style.opacity = '0.55';
-    rst.textContent = '↺ 清除生成场景';
+    rst.textContent = infMode ? '↺ 退出无限模式' : '↺ 清除生成场景';
     rst.onclick = () => {
-      if (state.camS >= 48000) ride.setS(47500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删；47500=尾段中点）
-      while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（48=手写场景总数，加手写场景时同步改）
-      sceneOrder = null;   // 旧洗牌表引用已删段号，置空回顺序
+      if (infMode) {   // ♾️ 态：整表换回手写快照（纯生成场景全弃），骑手回手写尾段
+        swapTables(HANDWRITTEN.b, HANDWRITTEN.r, HANDWRITTEN.g);
+        ride.setS(47500);
+      } else {
+        if (state.camS >= 48000) ride.setS(47500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删；47500=尾段中点）
+        while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（48=手写场景总数，加手写场景时同步改）
+      }
+      sceneOrder = null;   // 旧洗牌表引用已作废，置空回顺序
+      infMode = false;
+      document.querySelector('#infBtn')?.classList.remove('on');
       rebuildDbgList();
       dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步
     };
@@ -5996,6 +6023,40 @@ document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fo
   sync();
   addEventListener('rideorder', sync);   // setShuffle 任何入口（按钮/控制台）变化都回同步 icon
   btn.addEventListener('click', e => { e.stopPropagation(); ride.setShuffle(!ride.shuffled); });
+}
+{   // ♾️ 纯生成模式按钮：不含手写集，开局 10 个、骑到末尾/列表到底续 10 个、上限 100（与随机互斥——无限的本体就是「永远有新场景在前方」）
+  const btn = document.querySelector('#infBtn');
+  const sync = () => { btn.classList.toggle('on', infMode); btn.title = infMode ? '♾️ 无限模式中：纯随机场景 10 个起步、骑到末尾自动续 10 个、上限 100（点击退出回手写集）' : '♾️ 无限模式：纯随机场景无限骑行，10 个起步（点击开启）'; };
+  sync();
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    infMode = !infMode;
+    sceneOrder = null;   // 顺序态（旧洗牌表已作废：inf 清表/恢复手写表后段号全变）
+    if (infMode) {   // 进 ♾️：快照手写集→整表清空→开局生成 10 个→骑手落新表段 0 中点（不含手写集，用户裁决）
+      if (!HANDWRITTEN.b) {
+        while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 弃普通态生成场景，快照只存纯手写集（用户 ➕ 过再进 inf 的次序）
+        HANDWRITTEN.b = BIOMES.slice(); HANDWRITTEN.r = ROAD_PH.slice(); HANDWRITTEN.g = BGM_TONE.slice();
+      }
+      BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0;
+      genBiomes(10);
+      ride.setS(500);   // 新表段 0 中点（BIOME_LEN=1000），首帧即生成场景
+    } else {   // 退 ♾️：整表换回手写快照→骑手回手写尾段中点
+      swapTables(HANDWRITTEN.b, HANDWRITTEN.r, HANDWRITTEN.g);
+      ride.setS(47500);
+    }
+    rebuildDbgList();
+    dispatchEvent(new CustomEvent('rideorder'));
+    sync();
+  });
+  {   // 列表到底续 10 个：scroll 常规路径 + wheel/touchmove 手势路径（inf 态 10 项不足一屏=无滚动距离，scroll 事件不发，手势是唯一入口——用户实拍反馈）；cap 100 由 genBiomes 拦=满员后空转不再 rebuild，杜绝「gen→rebuild→仍在底窗→再 gen」循环卡死
+    const maybeExtend = () => {
+      if (!infMode) return;
+      if (dbgList.scrollTop + dbgList.clientHeight >= dbgList.scrollHeight - 40) genBiomes(10);
+    };
+    dbgList.addEventListener('scroll', maybeExtend);
+    dbgList.addEventListener('wheel', e => { if (e.deltaY > 0) maybeExtend(); });   // 滚轮/触摸板下滑；不可滚时 scroll 不发但 wheel 照发
+    dbgList.addEventListener('touchmove', maybeExtend);   // 触屏滑动（竖屏手机主路径）
+  }
 }
 
 </script>
