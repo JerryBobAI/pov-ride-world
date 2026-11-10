@@ -622,11 +622,12 @@ BIOMES[15].evRate = 0.45;   // 量子晶洞（双日退场后 16→15）
 /* ---------- 43 海滨黄昏公路（维度扩充验收载体，2026-11-11）：左山右海 side 定向+晚霞云层+路灯+海面=参考图「海边日落公路」配方化 ----------
    暮紫天顶→晚橙地平线；sunArch 巨拱残阳=落日语义本体；sea 锁右侧岸线/mountain 锁左侧山脊（side 语法首用）；lamp 街道间隔+夜档点亮 */
 BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '#d8a080', hemiSky: '#e8b890', hemiGnd: '#6a5458',
-    sun: '#ffb870', glow: '#e8a068', rock: '#4a4252', ground: '#7a6458', roadTint: '#5a5a66',
-    giant: 'sunArch', ambIdx: 0,
+    sun: '#ffb870', glow: '#e8a068', rock: '#4a4252', ground: '#b89a6e', roadTint: '#5a5a66',   // ground 沙色（海滨堤路近岸地面板=参考图沙洲色调；v1 灰棕 0x7a6458 读成城郊土坡）
+    giant: 'sunArch', giant2: 'ridgeBeacon', ambIdx: 0,   // 伴生灯塔（ridgeBeacon 复用：正前 3000m 海平线引航塔+光束扫掠，40% 窗口率偶遇）
     road: { x1: [0.0009, 80], x2: [0.003, 12], y1: [0.0025, 7], y2: [0.009, 1.8] },   // 滨海缓弯舒展：兜风路感
-    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.15, willow: 0, arch: 0, pillar: 0, hill: 0.2, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0.85, lamp: 0.5 },   // sea 主导+mountain 副+lamp 街道底噪
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.15, willow: 0, arch: 0, pillar: 0, hill: 0.2, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0.85, lamp: 0.5, glitter: 0.8, shore: 0.95, surf: 1.0, palm: 0.9, reef: 0.3 },   // sea 主导+mountain 副+lamp 街道底噪+海滨五件套（反光路/沙滩/浪线/棕榈/礁石=2026-11-11 精细化批次）
     side: { sea: -1, mountain: 1 },   // side 定向语法首用：右海左山（口径：+x=画面左 → sea 取 -1 才在画面右；首版 1/-1 写反=左海右山与参考图相反）（参考图构图）
+    side: { sea: -1, mountain: 1, glitter: -1, shore: -1, surf: -1, palm: -1, reef: -1 },   // 五件套全锁海侧（画面右）
     blurMul: 1.0, fogFar: 780, expo: 1.08, roadW: 5.4,
     events: { meteor: 0, aurora: 0, fireflies: 0, migration: 0, whale: 0.3, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 海面鲸跃+岸信标
     weather: [0.75, 0, 0, 0, 0.15, 0, 0, 0, 0.1, 0, 0],   // 晴主导+薄雾+水雾（海滨湿气）
@@ -2911,6 +2912,11 @@ class PropField {
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isCanal) this._col.set(0x48707c).lerp(bio.fog, 0.2);
     else if (this.isSea) this._col.set(0x2a3050).lerp(bio.fog, 0.15);  // 暗蓝紫镜基+15%融雾；冷色存活靠 seaMat emissive（染色在暖光照乘法下蓝通道必死），此处只管暗镜基调  // 深紫褐镜基+25%融雾：明度压到低于地面 #7a6458 与雾 #d8a080 一档=「暗镜面」读感（v200 暗橙平板教训：色相融雾过头与地面同调）  // 海面：暗橙紫镜基+30%融雾（湖青 0x2f7f96 在海滨 fog #d8a080 橙雾罩染下整面读橙=读不出水；海读感=暗镜面与亮橙天/灰棕地拉开明度，日落海=映天暗镜）  // 水墨河道：黛青深基+20%轻融雾（首版 45% 重融雾把水色推到与 fog/地面同调=水面隐形，poseLake 同教训——水墨的「淡」靠低饱和基色而非融雾；水面须与地面拉开明度差才读得出）
+    else if (this.isGlitter) this._col.set(0xffdca8);   // 反光路：暖橙亮（材质色白×instanceColor=最终色；主循环 opacity 呼吸）
+    else if (this.isShore) this._col.set(0xc8a878).lerp(bio.fog, 0.15);   // 岸滩：暗档暖沙（v2 0xd8b890 仍偏亮）
+    else if (this.isSurf) this._col.set(0xfff6e8);   // 浪线：暖白
+    else if (this.isPalm) this._col.copy(bio.rock).lerp(bio.glow, 0.1 + this.rand[i] * 0.1);   // 棕榈：rock 剪影+glow 微染（同 tree 系）
+    else if (this.isReef) this._col.copy(bio.rock).lerp(bio.fog, 0.15);   // 礁石：rock 剪影融雾（同 isWreck 款）
     else if (this.isGrassBlade) this._col.copy(bio.rock).lerp(bio.glow, 0.15 + this.rand[i] * 0.25);   // 草茎：rock 深绿基+glow 叶隙光微染（透光草绿；纯 rock 在绿雾里近黑、纯 glow 读发光塔，两坑都绕开）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
@@ -3151,6 +3157,46 @@ function poseLamp(s, r, v, e, sc) {                    // 路灯（海滨公路�
   v.y = laneY(s) - 0.18;                               // 基座顶（geo y=0.3）高出路 0.12；墩底（geo y=-6.15）埋 ground 板（laneY-6）0.33
   e.set(0, (side < 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂原生朝 -x（=画面右，行 4970 口径）：side=-1 柱在画面右转 π 臂朝路；side=1 柱在画面左不转臂朝路
   const k = 0.92 + r * 0.2; sc.set(k, 1, k);           // 只缩粗细不缩高：平台贴路+墩锚地的高差 6m 不能被 y 缩放破坏（缩 y 则 k<1 墩离地/k>1 平台没入路面）
+  return v;
+}
+function poseGlitter(s, r, v, e, sc) {                 // 落日反光路（海滨五件套）：细长亮带铺海面沿路向海平线收束=太阳在海面的光路本体（参考图视觉核心）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : -1;
+  sidePoint(s, side * (30 + r * 30), v);               // lat 30-60：海面可见区（遮挡几何 30.6 实锤；v1 12-22.7/v2 24-60 起段皆被挡）
+  v.y = -6.82;                                         // 海面（-7）上方 0.18=贴水光带不悬浮
+  e.set(0, (r - 0.5) * 0.14, 0);
+  sc.set(0.6 + r * 0.7, 1, 0.7 + r * 0.8);             // 宽长双重抖动=光路宽度渐变（3-7m 宽 × 46-124m 长）
+  return v;
+}
+function poseShore(s, r, v, e, sc) {                   // 岸滩沙带（海滨五件套 v3 遮挡几何终版）：堤路视角海面 30.6m 外才可见（眼高1.5/坎高6/海面-7 的视线遮挡实锤，v2 斜坡斜率 0.5>视线降率 0.278=全段不可见+顶点抬降压反=倒坡白墙双bug）——岸带=海面上浮浅滩（远景带透视里与海共面）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : -1;
+  sidePoint(s, side * (30 + r * 6), v);                // lat 30-36：可见区（遮挡线 30.6 起即入岸带）
+  v.y = -6.55;                                         // 海面上 0.45=浅滩色带（透视远读=岸线）
+  e.set(0, (r - 0.5) * 0.06, 0);
+  sc.set(0.9 + r * 0.4, 1, 1);
+  return v;
+}
+function poseSurf(s, r, v, e, sc) {                    // 白色浪线（海滨五件套 v2）：白带贴坡脚水线=浪花拍岸（材质 opacity 主循环呼吸=浪光缓闪；v1 lat 8.8-12.2 在遮挡区内不可见）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : -1;
+  sidePoint(s, side * (29 + r * 4.0), v);              // lat 29-33：水线贴岸滩外缘（遮挡线 30.6 处即入画）
+  v.y = -6.85;                                          // 海面上方 0.1=贴水（坡脚该处 y≈-7.3 沉海底上）
+  e.set(0, (r - 0.5) * 0.08, 0);
+  sc.set(0.7 + r * 0.6, 1, 1);
+  return v;
+}
+function posePalm(s, r, v, e, sc) {                    // 棕榈树（海滨五件套）：弯干三段+9 叶下垂放射=签名植被（锥树通用件的海滨替换）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : -1;
+  sidePoint(s, side * (30 + r * 12), v);               // lat 30-42：岸滩外水线椰林（遮挡线 30.6 外全可见）
+  v.y = -6.7;                                          // 立坡脚水面（海面 -7 上方 0.3=椰林水滩感）
+  e.set((r - 0.5) * 0.12, r * 6.28, (r - 0.5) * 0.12);
+  sc.set(1.3 + r * 0.6, 1.3 + r * 0.6, 1.3 + r * 0.6);   // 1.3-1.9 倍（11-17m 高椰林：v1 0.8-1.3 倍远景读成灌木）
+  return v;
+}
+function poseReef(s, r, v, e, sc) {                    // 礁石簇（海滨五件套）：4 石低模群半沉海面=打破海面单调
+  const side = (this.sb ?? 0) !== 0 ? this.sb : -1;
+  sidePoint(s, side * (30 + r * 36), v);               // lat 30-66：海面可见区
+  v.y = -7.3;                                          // 半沉（海面 -7，石心 -7.3 露头 0.8-2m）
+  e.set(0, r * 6.28, 0);
+  sc.set(0.7 + r * 1.1, 0.7 + r * 1.1, 0.7 + r * 1.1);
   return v;
 }
 function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草茎巨林签名）：收分茎柱如千树擎天=昆虫尺度反差本体；段界窗缩没纪律（floatStep 教训）
@@ -3523,6 +3569,49 @@ function makeProps() {
   const lampMat = std({ color: '#2a2e36', roughness: 0.38, metalness: 0.2, emissive: '#ffd9a0', emissiveIntensity: 0 });   // roughness 0.38=柱身明暗过渡（首版 0.6 均匀米色无体积感）；metalness 0.2（页面无 env map，0.4+ 金属度=死黑面片）
   window.__lampMat = lampMat;   // 灯头夜档点亮调制（towerMat 同款 hook）
   mk(24, 48, lampGeo, lampMat, poseLamp, 122, 'lamp'); window.__fields && (window.__lampW = 1);   // 实验期权重后调
+  {   // 海滨五件套（2026-11-11 精细化批次）：反光路/沙滩/浪线走 MeshBasic（unlit=暖光照乘法铁律下染色确定存活）；棕榈/礁石走 std/rockMat 剪影系
+    const glitterGeo = new THREE.PlaneGeometry(7, 110); glitterGeo.rotateX(-Math.PI / 2);   // 平躺细长带=太阳光路
+    const glitterMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false });
+    const gf = mk(10, 110, glitterGeo, glitterMat, poseGlitter, 119, 'glitter'); gf.isGlitter = true;   // gap 110 密排=太阳光路沿岸连续；染色分支+主循环 opacity 呼吸
+    const shoreGeo = new THREE.PlaneGeometry(20, 130); shoreGeo.rotateX(-Math.PI / 2);   // 平铺岸滩带（v2 斜坡顶点改已废：抬降压反=倒坡白墙实锤+堤路视角坡段全低于视线不可见）
+    const shoreMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });   // 色由 instanceColor 定（暗档暖沙 0xd8b890）
+    mk(12, 100, shoreGeo, shoreMat, poseShore, 120, 'shore').isShore = true;   // gap 100 密排（12×100=1200m 岸线近乎连续，w 0.95 段内几乎全摆）
+    const surfGeo = new THREE.PlaneGeometry(1.6, 120); surfGeo.rotateX(-Math.PI / 2);
+    const surfMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false });
+    const sf = mk(14, 80, surfGeo, surfMat, poseSurf, 121, 'surf'); sf.isSurf = true;   // gap 80 密排=浪线沿岸连续
+    const palmGeo = (() => {                       // 棕榈：三段渐细圆柱逐段偏移弯干+9 片压扁锥叶下垂放射（叶变换序：压扁→根到原点→下垂翻→绕 Y 放射→移到干顶）
+      const parts = [];
+      const s1 = new THREE.CylinderGeometry(0.34, 0.44, 3.6, 8); s1.translate(0, 1.8, 0);
+      const s2 = new THREE.CylinderGeometry(0.26, 0.34, 3.4, 8); s2.rotateZ(-0.1); s2.translate(0.55, 5.1, 0.05);
+      const s3 = new THREE.CylinderGeometry(0.18, 0.26, 3.0, 8); s3.rotateZ(-0.16); s3.translate(0.95, 8.0, 0.12);
+      parts.push(s1, s2, s3);
+      for (let i = 0; i < 9; i++) {
+        const leaf = new THREE.ConeGeometry(0.5, 4.4, 4);
+        leaf.scale(1, 1, 0.24);
+        leaf.translate(0, 2.2, 0);
+        leaf.rotateZ(1.95 + (i % 3) * 0.14);
+        leaf.rotateY(i * 0.698 + 0.3);
+        leaf.translate(1.15, 9.3, 0.12);
+        parts.push(leaf);
+      }
+      return mergeGeometries(parts);
+    })();
+    const palmMat = std({ color: '#3e4a34', roughness: 0.55 });   // 暗棕绿受光剪影（海滨暖光下绿必压暗=棕榈剪影感反而成立）
+    mk(14, 88, palmGeo, palmMat, posePalm, 125, 'palm').mesh.castShadow = true;   // 盐 123→125（原盐 2096 派生 ihash 分布偏斜=0/12 全灭实锤）；w 0.45→0.9 椰林带密植
+    const reefGeo = (() => {                       // 礁石簇：4 石低模 icosahedron 压扁错位 merge
+      const parts = [];
+      for (let i = 0; i < 4; i++) {
+        const rr = 1.6 + (i % 3) * 0.9;
+        const rock = new THREE.IcosahedronGeometry(rr, 0);
+        rock.scale(1, 0.72 + (i % 2) * 0.2, 1);
+        rock.rotateY(i * 1.7);
+        rock.translate((i - 1.5) * 3.4, rr * 0.2 - 0.5, (i % 2) * 2.6 - 1.2);
+        parts.push(rock);
+      }
+      return mergeGeometries(parts);
+    })();
+    mk(8, 160, reefGeo, rockMat, poseReef, 124, 'reef').isReef = true;   // rockMat 共享=isWreck 同款 rock 剪影染色路径
+  }
   hf.isHill = true;
   window.__hillMat = hillMat;
   const boneArchGeo = (() => {                   // 骨架拱门：3 根渐细肋骨弧不闭合+5 节脊骨球=巨兽残骸跨路（vs arch 完整圆环的人造规整感）
@@ -5234,6 +5323,10 @@ function animate() {
   {
     const A = biomeNow.atmo;
     atmoMat.color.copy(A.color); atmoMat.opacity = A.opacity;
+    for (const f of fields) {   // 海滨五件套材质呼吸：反光路快闪（1.9rad/s）+浪线缓涌（0.85rad/s 错相）——海的「活」感本体，静态光带=死水
+      if (f.isGlitter) f.mesh.material.opacity = 0.26 + 0.13 * Math.sin(state.time * 1.9);
+      else if (f.isSurf) f.mesh.material.opacity = 0.42 + 0.16 * Math.sin(state.time * 0.85 + 1.2);
+    }
     const p = atmoPos, adt = state.paused ? 0 : dt, baseY = laneY(s);
     for (let i = 0; i < ATMO_N; i++) {
       const j = i * 3;
