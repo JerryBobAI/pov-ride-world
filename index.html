@@ -3233,7 +3233,7 @@ function renderMirror() {
     mirStem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mDir.clone().normalize());
     const mirShell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 40, 24), gripMat);            // 镜壳扁横椭圆：POV 里看到的是镜的背面（高分段：压扁后轮廓锯齿明显=「边缘锯齿」主诉，FXAA 救不了低分段多边形边）
     mirShell.scale.set(1.5, 0.9, 0.25); mirShell.position.set(side * 0.335, -0.12, -0.52); mirShell.rotation.y = side * -0.25;
-    const mirGeo = new THREE.CircleGeometry(0.042, 56);
+    const mirGeo = new THREE.CircleGeometry(0.047, 56);   // 镜面 0.042→0.047（用户裁决：去中间环、发光环内移、镜面积更大=看得更多）
     for (let k = 0; k < mirGeo.attributes.uv.count; k++) {   // WebGPU 后端 RT 纹理 uv 需 u+v 全轴翻转（2026-11-09 晚 7 色标尺球双镜对照实测：只翻 v 时画面整体水平镜像——骑手左后球组在双镜中都显示在画面右；翻 u 后左镜恢复「骑手左→画面左」映射、未动的右镜仍镜像=显示链路含 u 镜像实锤）。历史教训：11-08「误翻 u」与「勿再回退」两轮实测都没有标尺球对照，被弯道 laneX 偏移/当时的复合状态污染，结论互斥且都错——镜面验证必须注入标尺球
       mirGeo.attributes.uv.setY(k, 1 - mirGeo.attributes.uv.getY(k));
       mirGeo.attributes.uv.setX(k, 1 - mirGeo.attributes.uv.getX(k));
@@ -3244,15 +3244,10 @@ function renderMirror() {
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
     const mirRimMat = new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide });
     rimGlowMats.push({ m: mirRimMat, k: 1.0 });
-    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0417, 0.0448, 56), mirRimMat);       // 细包边：贴镜面外缘（色每帧跟场景 glow=镜圈环形灯；两端仍重叠式衔接：内缘<镜面 0.042、外缘>黑圈内缘 0.0445，对接缝在黑灰高对比下=1px 透底，z 序盖住重叠区=无缝）
-    const mirHaloMat = new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    rimGlowMats.push({ m: mirHaloMat, k: 1.0 });
-    const mirHalo = new THREE.Mesh(new THREE.RingGeometry(0.0448, 0.0475, 56), mirHaloMat);     // 镜圈柔光晕：additive 细条紧贴细环外缘（黑壳内边缘一条微光缝=真车镜圈灯；宽圈染黑壳曾被判「外圈不黑」）
+    const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0468, 0.0494, 56), mirRimMat);       // 细发光环：贴新镜面外缘（色每帧跟场景 glow=镜圈环形灯；中间环已删——镜面直接大到 0.047，环只留这一条=用户裁决）
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
-    mirHalo.scale.set(1.5, 0.9, 1);
-    mirHalo.position.set(side * 0.332, -0.118, -0.5005); mirHalo.rotation.y = side * -0.25;   // z 序：黑壳(-0.5010)之上、更靠相机
-    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), gripMat);           // 黑壳包边：与镜面同平面紧贴镜缘（外圈保持黑色是用户裁决——发光只属于细环+光晕缝；内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0492, 0.058, 56), gripMat);           // 黑壳包边：外推到 0.058 兜住放大后的镜面（外圈保持黑色是用户裁决——发光只属于细环；内缘 0.0492<环外缘 0.0494 重叠式衔接=无缝）
     mirBezel.scale.set(1.5, 0.9, 1);
     mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
     mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
@@ -3270,7 +3265,7 @@ function renderMirror() {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, fDir.length(), 12), darkSilver);   // 前叉管：上联板→前轮（画面外），车头与车架的可见机械连接
     fork.position.copy(fA).addScaledVector(fDir, 0.5);
     fork.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fDir.clone().normalize());
-    hud.add(grip, barEnd, lever, hand, fingers, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, mirHalo, mirBezel, bClamp, riser, fork);
+    hud.add(grip, barEnd, lever, hand, fingers, thumb, arm, cuff, mirStem, mirShell, mirFace, mirRim, mirBezel, bClamp, riser, fork);
   }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 12), barMat); // 横把中央平段：后弯把中央低段（两端接 riser 上翘到握把区）
   bar.rotation.z = Math.PI / 2; bar.position.set(0, -0.33, -0.65);
@@ -3316,10 +3311,18 @@ function dialFace(x, C) {         // 黑芯+主题色光晕圈：表圈=仪表�
   const gr = dialGlow ? Math.round(dialGlow.r * 190) : 172, gg = dialGlow ? Math.round(dialGlow.g * 190) : 182, gb = dialGlow ? Math.round(dialGlow.b * 190) : 196;   // ×0.75 压暗：表圈是环境呼应不是主角（用户裁决 1.0 全亮太抢眼）
   x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 5;                    // 内暗缘：色圈下的阴影线
   x.beginPath(); x.arc(C, C, 113, 0, Math.PI * 2); x.stroke();
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.85)`; x.lineWidth = 5;       // 主题色主圈（色暗 ×0.75 但实——低透明度在暗底发黑被判「细黑圈」；暗色调+光晕晕开才是仪表灯）
-  x.shadowColor = `rgba(${gr},${gg},${gb},0.5)`; x.shadowBlur = 11;      // 光晕晕开=泛光效果主体
+  const br = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 0.8);       // 极缓呼吸（周期 ~7.9s，用户点名「非常缓慢」）；performance.now 零依赖——state.time 在初始绘制调用点尚未初始化（TDZ 黑屏同款坑第二踩）
+  const pk = 0.62 + 0.38 * br;                                           // 峰谷强度包络 0.62..1.0
+  const rg = x.createRadialGradient(C, C, 104, C, C, 140);               // 渗透光晕环：径向渐变同时覆盖圈内外（用户点名「渗透到圈内外」）
+  rg.addColorStop(0, `rgba(${gr},${gg},${gb},0)`);
+  rg.addColorStop(0.42, `rgba(${gr},${gg},${gb},${(0.30 * pk).toFixed(3)})`);   // 圈内渗透
+  rg.addColorStop(0.62, `rgba(${gr},${gg},${gb},${(0.60 * pk).toFixed(3)})`);   // 主圈芯最亮
+  rg.addColorStop(0.82, `rgba(${gr},${gg},${gb},${(0.22 * pk).toFixed(3)})`);   // 圈外渗透
+  rg.addColorStop(1, `rgba(${gr},${gg},${gb},0)`);
+  x.strokeStyle = rg; x.lineWidth = 36;
+  x.beginPath(); x.arc(C, C, 120, 0, Math.PI * 2); x.stroke();           // 渐变环带 r102..138
+  x.strokeStyle = `rgba(${gr},${gg},${gb},0.9)`; x.lineWidth = 5;        // 主圈实芯线（色暗 ×0.75 但实）
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
-  x.shadowBlur = 0;
 }
 function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
   const x = gauge.cx, C = 128;
@@ -3386,7 +3389,7 @@ const state = {
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   time: 0, quality: 1,
 };
-const MIN_SPEED = 60 / 3.6, MAX_SPEED = 500 / 3.6, MAX_MANUAL = 500 / 3.6;   // 自动档 60..500（MAX_SPEED 兼作离心归一基准=物理一致性）；手动档 0..500（用户裁决：上限对齐自动档，弯道可控性交给驾驶者自己权衡）
+const MIN_SPEED = 60 / 3.6, MAX_SPEED = 500 / 3.6, MAX_MANUAL = 360 / 3.6;   // 自动档 60..500（MAX_SPEED 兼作离心归一基准=物理一致性）；手动档 0..360——手动极速低了甩力也小=弯更可控，且自动切手动瞬间超速被 clampSpeed 平滑压回（speed 2.2/s 追 targetSpeed=不猛坠）。手动上限曾改 500 对齐自动档，用户实测「切手动没降到 360」裁决恢复
 const clampSpeed = v => clamp(v, state.auto ? MIN_SPEED : 0, state.auto ? MAX_SPEED : MAX_MANUAL);   // 手动档允许 0（停车观赏/憋速过弯），自动巡航保底 60 防呆滞
 
 /* ---------- 音频层：BGM 内嵌 OGG 无缝循环（-16 LUFS）+ 车声实时合成（引擎嗡鸣+风声，随速度） ---------- */
@@ -3710,7 +3713,8 @@ function applyKeys(dt) {
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     state.steerHold = steer !== 0 ? Math.min(state.steerHold + dt, 2) : Math.max(state.steerHold - dt * 4, 0);   // 按住时长=转向力度：点按微调、长按 2s 爬满（松手快放，反向急打保留力度）
-    const vMax = 1.2 + (state.steerHold / 2) * 9.8;   // 起步 1.2 m/s → 按住 2s 爬到 11 m/s 全速横移（灵敏度渐进=点按不窜出去不掉沟）
+    const vSpd = 0.45 + 0.75 * Math.min(1.1, state.speed / (360 / 3.6));   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；360+ 封顶防失控）
+    const vMax = (1.2 + (state.steerHold / 2) * 9.8) * vSpd;   // 起步 1.2 m/s → 按住 2s 爬满（灵敏度渐进=点按不窜出去不掉沟）×速度因子
     state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : 8));   // 横向速度追目标（松手 8/s 快衰减=点按滑行 ~0.2m 即停）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
