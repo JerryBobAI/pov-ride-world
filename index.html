@@ -3243,16 +3243,18 @@ function renderMirror() {
     mirFace.scale.set(1.5, 0.9, 1);                      // 与镜壳同比例的横椭圆
     mirFace.position.set(side * 0.332, -0.118, -0.502); mirFace.rotation.y = side * -0.25;
     const mirRimMat = new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.8, side: THREE.DoubleSide });
-    rimGlowMats.push(mirRimMat);
+    rimGlowMats.push({ m: mirRimMat, k: 1.0 });
     const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0417, 0.0448, 56), mirRimMat);       // 细包边：贴镜面外缘（色每帧跟场景 glow=镜圈环形灯；两端仍重叠式衔接：内缘<镜面 0.042、外缘>黑圈内缘 0.0445，对接缝在黑灰高对比下=1px 透底，z 序盖住重叠区=无缝）
     const mirHaloMat = new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    rimGlowMats.push(mirHaloMat);
+    rimGlowMats.push({ m: mirHaloMat, k: 1.0 });
     const mirHalo = new THREE.Mesh(new THREE.RingGeometry(0.0448, 0.052, 56), mirHaloMat);      // 镜圈柔光晕：additive 叠在黑壳外缘=真仪表盘背光环（opacity 低防亮景洗白）
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
     mirHalo.scale.set(1.5, 0.9, 1);
     mirHalo.position.set(side * 0.332, -0.118, -0.5005); mirHalo.rotation.y = side * -0.25;   // z 序：黑壳(-0.5010)之上、更靠相机
-    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), gripMat);           // 黑壳包边：与镜面同平面紧贴镜缘（内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝黑灰高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
+    const mirBezelMat = new THREE.MeshStandardMaterial({ color: '#23272f', roughness: 0.9, side: THREE.DoubleSide });   // 最外圈壳：原 gripMat 固定黑（用户裁决「最外圈还是原来的颜色」）——改独立材质跟主题色暗档
+    rimGlowMats.push({ m: mirBezelMat, k: 0.45 });
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), mirBezelMat);           // 最外圈包边：与镜面同平面紧贴镜缘，色=glow×0.45 暗主题壳（内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
     mirBezel.scale.set(1.5, 0.9, 1);
     mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
     mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
@@ -3313,14 +3315,14 @@ let dialGlow = null;              // 表圈主题色（每帧染色区从 biomeN
 function dialFace(x, C) {         // 黑芯+主题色光晕圈：表圈=仪表环形灯，色跟场景 glow（与路边标线同源），柔光晕=真仪表盘背光环
   x.clearRect(0, 0, 256, 256);
   x.fillStyle = 'rgba(10,12,16,0.96)'; x.beginPath(); x.arc(C, C, 126, 0, Math.PI * 2); x.fill();
-  const gr = dialGlow ? Math.round(dialGlow.r * 255) : 198, gg = dialGlow ? Math.round(dialGlow.g * 255) : 208, gb = dialGlow ? Math.round(dialGlow.b * 255) : 220;
+  const gr = dialGlow ? Math.round(dialGlow.r * 190) : 172, gg = dialGlow ? Math.round(dialGlow.g * 190) : 182, gb = dialGlow ? Math.round(dialGlow.b * 190) : 196;   // ×0.75 压暗：表圈是环境呼应不是主角（用户裁决 1.0 全亮太抢眼）
   x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 5;                    // 内暗缘：色圈下的阴影线
   x.beginPath(); x.arc(C, C, 113, 0, Math.PI * 2); x.stroke();
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.95)`; x.lineWidth = 5;       // 主题色主圈=环形灯
-  x.shadowColor = `rgba(${gr},${gg},${gb},0.55)`; x.shadowBlur = 12;     // 柔光晕：真仪表盘背光环效果
+  x.strokeStyle = `rgba(${gr},${gg},${gb},0.5)`; x.lineWidth = 5;        // 主题色主圈（0.5 淡+暗=仪表灯常亮态，不抢数字的戏）
+  x.shadowColor = `rgba(${gr},${gg},${gb},0.28)`; x.shadowBlur = 6;      // 微光晕：收敛后的柔光环
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
   x.shadowBlur = 0;
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.28)`; x.lineWidth = 2;       // 外缘细色线（低透明度防抢戏）
+  x.strokeStyle = `rgba(${gr},${gg},${gb},0.16)`; x.lineWidth = 2;       // 外缘细色线（更淡）
   x.beginPath(); x.arc(C, C, 124, 0, Math.PI * 2); x.stroke();
 }
 function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
@@ -3817,7 +3819,7 @@ function animate() {
   skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
   edgeMat.color.copy(biomeNow.glow);   // 边线光晕=场景标线发光色（与贴图边线 emissive 同色=边线自己的光，不是额外的线）
   dialGlow = biomeNow.glow;            // 仪表表圈主题色（dialFace 每帧重绘时消费，三个表圈=环形灯跟场景）
-  for (const m of rimGlowMats) m.color.copy(biomeNow.glow);   // 镜圈+镜圈光晕：同跟场景 glow
+  for (const { m, k } of rimGlowMats) m.color.copy(biomeNow.glow).multiplyScalar(k);   // 镜圈细环(1.0)+光晕(1.0)+最外圈壳(0.45 暗档)：同跟场景 glow，k 控亮度档
   edgeMat.opacity = 0.14 + 0.52 * (0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8));   // 萤火虫式不规则闪动：双 sin 相位调制（0.14~0.66 脉动，非机械呼吸）=暗处路缘一闪一闪
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
