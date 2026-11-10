@@ -3147,7 +3147,7 @@ function poseMountain(s, r, v, e, sc) {                // 近景山脉（海滨/
 }
 function poseLamp(s, r, v, e, sc) {                    // 路灯（海滨公路签名）：底座+细柱+弯臂+灯头，贴路缘街道间隔排布；灯臂横伸向路（2026-11-11 用户裁决重新引入：带造型大间隔≠已裁死的频闪柱阵）
   const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
-  sidePoint(s, side * (3.6 + r * 0.6), v);             // lat 3.6-4.2：基座外缘半径 0.7 → 内缘 2.9-3.5 紧贴路缘外（路半宽 2.7 不侵路面；首版 4.4-5.0 是给大平台让位，基座缩小后收回路缘）
+  sidePoint(s, side * (6.4 + r * 0.6), v);             // lat 6.4-7.0：roadW 本身是半宽（roadHW 行 2691 实锤，海滨 5.4=全宽 10.8）→ 灯必须 >5.4；基座内缘 5.7-6.3=路缘外 0.3-0.9（首版 3.6-4.2 误用窄场景「路半宽 2.7」口径=灯立路面内，用户实锤）
   v.y = laneY(s) - 0.18;                               // 基座顶（geo y=0.3）高出路 0.12；墩底（geo y=-6.15）埋 ground 板（laneY-6）0.33
   e.set(0, (side < 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂原生朝 -x（=画面右，行 4970 口径）：side=-1 柱在画面右转 π 臂朝路；side=1 柱在画面左不转臂朝路
   const k = 0.92 + r * 0.2; sc.set(k, 1, k);           // 只缩粗细不缩高：平台贴路+墩锚地的高差 6m 不能被 y 缩放破坏（缩 y 则 k<1 墩离地/k>1 平台没入路面）
@@ -3480,16 +3480,47 @@ function makeProps() {
   const seaMat = lakeMat.clone(); seaMat.emissive = new THREE.Color('#1a2850'); seaMat.emissiveIntensity = 0.75;   // 海专属材质：深蓝自发光底光（海滨全暖光照系乘法会吃掉染色蓝通道 57%——v203 深蓝紫染成暗褐实锤；emissive 不受光照=冷色确定存活）
   const seaf = mk(24, 130, lakeGeo, seaMat, poseSea, 118, 'sea');   // gap 130 加密（首版 260=段内仅 4 盘视野有空窗，用户实锤看不到海；签名道具段内 7-8 盘）   // 海面（海滨公路签名：大尺度横贯水面+side 定向锁岸线；复用 lake 染色=映天感）
   seaf.isSea = true;   // 专属海面染色分支（暗橙紫镜；isLake 湖青在海滨橙雾下罩成橙面读不出水）+receiveShadow
-  const lampGeo = (() => {                             // 路灯单 geo merge：底座+细柱+弯臂+灯头（单 field 单材质；亮=emissive 夜间调制走 __lampMat）
-    const pad = new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10); pad.translate(0, 0.15, 0);        // 柱脚基座：小圆台顶面 y=0.3（首版 r1.25-1.45 直径 2.9m 侵路面读成可骑行区=用户实拍；「外扩只给路灯不骑车」=路缘外小块基座）
-    const pier = new THREE.CylinderGeometry(0.18, 0.3, 6.4, 8); pier.translate(0, -2.95, 0);      // 支撑墩：y 0.25~-6.15 下探 ground 板（laneY-6）埋 0.34
-    const base = new THREE.CylinderGeometry(0.3, 0.38, 0.5, 8); base.translate(0, 0.75, 0);       // 柱底座
-    const pole = new THREE.CylinderGeometry(0.13, 0.18, 5.2, 6); pole.translate(0, 3.35, 0);      // 细柱 y 0.75~5.95
-    const arm = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 5); arm.rotateZ(Math.PI / 2 - 0.35); arm.translate(-0.72, 5.6, 0);
-    const head = new THREE.SphereGeometry(0.34, 8, 6); head.translate(-1.42, 5.82, 0);
-    return mergeGeometries([pad, pier, base, pole, arm, head]);
+  const lampGeo = (() => {                             // 路灯精细化（场景 39 叶耳先例：分段造型+曲线+段数拉满）：Lathe 连续收分柱消直筒棱柱感+Tube 曲臂+半球灯罩双层灯头+装饰环；比例参考 polyfork Arc Street Lamp（高 6m/臂 1.4）；堤式路面墩下探 ground 板
+    const parts = [];
+    {   // 柱脚基座：双层法兰（底板+收分台）——单梯形块读感粗糙
+      const f1 = new THREE.CylinderGeometry(0.72, 0.78, 0.1, 14); f1.translate(0, 0.05, 0);
+      const f2 = new THREE.CylinderGeometry(0.4, 0.66, 0.3, 14); f2.translate(0, 0.25, 0);
+      parts.push(f1, f2);
+    }
+    {   // 支撑墩：下探 ground 板（laneY-6）埋 0.34
+      const pier = new THREE.CylinderGeometry(0.16, 0.3, 6.4, 10); pier.translate(0, -2.95, 0);
+      parts.push(pier);
+    }
+    {   // 柱身：Lathe 连续收分曲线（底 r0.15→顶 r0.085，幂次 0.8=下部收得快上部挺直）
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        pts.push(new THREE.Vector2(0.15 - 0.065 * Math.pow(t, 0.8), 0.4 + t * 5.1));
+      }
+      parts.push(new THREE.LatheGeometry(pts, 14));
+    }
+    {   // 柱顶装饰环（真实街灯颈环细节）
+      const ring = new THREE.TorusGeometry(0.11, 0.028, 8, 16); ring.rotateX(Math.PI / 2); ring.translate(0, 5.42, 0);
+      parts.push(ring);
+    }
+    {   // 弯臂：Tube 沿 CatmullRom 曲线（柱顶外挑 1.4 端部微沉=街灯臂经典弧线；直棍臂读感粗糙根因之一）
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 5.3, 0),
+        new THREE.Vector3(-0.5, 5.62, 0),
+        new THREE.Vector3(-1.05, 5.66, 0),
+        new THREE.Vector3(-1.42, 5.52, 0),
+      ]);
+      parts.push(new THREE.TubeGeometry(curve, 12, 0.055, 8));
+    }
+    {   // 灯头三层：半球罩（开口朝下）+内发光球+颈圈——裸球灯头读感粗糙根因之二
+      const shade = new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62); shade.translate(-1.42, 5.42, 0);
+      const bulb = new THREE.SphereGeometry(0.19, 12, 8); bulb.translate(-1.42, 5.44, 0);
+      const neck = new THREE.CylinderGeometry(0.07, 0.07, 0.16, 10); neck.translate(-1.42, 5.6, 0);
+      parts.push(shade, bulb, neck);
+    }
+    return mergeGeometries(parts);
   })();
-  const lampMat = std({ color: '#2a2e36', roughness: 0.6, metalness: 0.4, emissive: '#ffd9a0', emissiveIntensity: 0 });
+  const lampMat = std({ color: '#2a2e36', roughness: 0.38, metalness: 0.2, emissive: '#ffd9a0', emissiveIntensity: 0 });   // roughness 0.38=柱身明暗过渡（首版 0.6 均匀米色无体积感）；metalness 0.2（页面无 env map，0.4+ 金属度=死黑面片）
   window.__lampMat = lampMat;   // 灯头夜档点亮调制（towerMat 同款 hook）
   mk(24, 48, lampGeo, lampMat, poseLamp, 122, 'lamp'); window.__fields && (window.__lampW = 1);   // 实验期权重后调
   hf.isHill = true;
