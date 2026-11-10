@@ -564,6 +564,7 @@ BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '
     road: { x1: [0.0008, 90], x2: [0.0026, 14], y1: [0.0035, 8], y2: [0.010, 2] },   // 版画缓起伏
     props: { island: 0, tower: 0.1, crystal: 0.12, cluster: 0, tree: 0, willow: 0, arch: 0.15, pillar: 0.18, hill: 0.1, monolith: 0.2, hive: 0, spire: 0.12, waterfall: 0, mushroom: 0 },   // 漂浮柱/拱/独石=折叠空间碎片
     blurMul: 0.9, fogFar: 900, expo: 1.05, roadW: 5.2,
+    events: { meteor: 0, aurora: 0, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.35, tunnel: 0.4, rider: 0, beacon: 0.3, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 环+穿隧+信标=维度不稳定（evRate 0.4 注释声称有事件=漏配修复）
     weather: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6],   // 星尘（多维空间感）
     atmo: { color: '#a8b4cc', size: 0.35, opacity: 0.3, vy: 0.4, vx: 1.6 } });   // 冷灰蓝浮尘横飘
 BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
@@ -575,6 +576,7 @@ BIOMES.push({ name: '水墨江南', top: '#c4d0d8', bot: '#eae6da', fog: '#dce2e
     road: { x1: [0.0008, 70], x2: [0.003, 10], y1: [0.002, 6], y2: [0.008, 1.8] },   // 江南缓弯窄起伏：河岸路散步感
     props: { island: 0, tower: 0, crystal: 0, cluster: 0.15, tree: 0.3, willow: 0.85, arch: 0.35, pillar: 0, hill: 0.45, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, canal: 0.75 },   // 垂柳主导+石拱+远山低丘+临河水道=水墨江南四件
     blurMul: 1.0, fogFar: 520, expo: 1.0, roadW: 5.0,   // 重雾=水墨留白核心
+    events: { meteor: 0, aurora: 0, fireflies: 0.3, migration: 0.35, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 萤火+白鹭鸟群=水墨留白点缀（evRate 0.28 注释漏配修复）
     weather: [0.2, 0.45, 0, 0, 0.3, 0, 0, 0, 0.05, 0, 0],   // 烟雨主导：雨+雾（槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#d8e2de', size: 0.45, opacity: 0.3, vy: 0.3, vx: 1.2 } });   // 水雾横飘
 BIOMES[40].style = { vignette: 0.45, grain: 0.22 };   // 水墨江南：宣纸暗角+纸纹颗粒（v177 风格档第二场景）
@@ -587,6 +589,7 @@ BIOMES.push({ name: '草茎巨林', top: '#8fbf6a', bot: '#3f6b3a', fog: '#b8d49
     road: { x1: [0.0009, 60], x2: [0.0034, 9], y1: [0.0028, 4.5], y2: [0.0085, 1.6] },   // 草间小径：缓弯贴地微起伏
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0.25, canal: 0, fernBush: 0.5, grassBlade: 0.9 },   // 草茎柱主导+蕨丛+林下菇=微观植被三件
     blurMul: 1.0, fogFar: 420, expo: 1.05, roadW: 4.6,   // fogFar 短=湿润绿雾（微观能见度低）
+    events: { meteor: 0, aurora: 0, fireflies: 0.4, migration: 0, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 萤火=孢子光尘同源读感（evRate 0.35 注释漏配修复）
     weather: [0.1, 0.25, 0, 0, 0.5, 0, 0, 0, 0.1, 0.35, 0],   // 雾+光雨主导（丁达尔叶隙光），雨后微雨
     atmo: { color: '#e8f8b8', size: 0.5, opacity: 0.4, vy: 0.15, vx: 0.8 } });   // 浮游孢子光尘（慢速漂浮）
 BIOMES[41].style = { vignette: 0.35, grain: 0.15 };   // 草茎巨林：轻暗角低颗粒（微观反差=透亮清新，与水墨宣纸档相反）
@@ -616,6 +619,21 @@ BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
 BIOMES[10].evRate = 0.45;   // 螺旋天穹
 BIOMES[12].evRate = 0.45;   // 星环虚空
 BIOMES[15].evRate = 0.45;   // 量子晶洞（双日退场后 16→15）
+/* ---------- 43 海滨黄昏公路（维度扩充验收载体，2026-11-11）：左山右海 side 定向+晚霞云层+路灯+海面=参考图「海边日落公路」配方化 ----------
+   暮紫天顶→晚橙地平线；sunArch 巨拱残阳=落日语义本体；sea 锁右侧岸线/mountain 锁左侧山脊（side 语法首用）；lamp 街道间隔+夜档点亮 */
+BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '#d8a080', hemiSky: '#e8b890', hemiGnd: '#6a5458',
+    sun: '#ffb870', glow: '#e8a068', rock: '#4a4252', ground: '#7a6458', roadTint: '#5a5a66',
+    giant: 'sunArch', ambIdx: 0,
+    road: { x1: [0.0009, 80], x2: [0.003, 12], y1: [0.0025, 7], y2: [0.009, 1.8] },   // 滨海缓弯舒展：兜风路感
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.15, willow: 0, arch: 0, pillar: 0, hill: 0.2, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0.85, lamp: 0.5 },   // sea 主导+mountain 副+lamp 街道底噪
+    side: { sea: 1, mountain: -1 },   // side 定向语法首用：右海左山（参考图构图）
+    blurMul: 1.0, fogFar: 780, expo: 1.08, roadW: 5.4,
+    events: { meteor: 0, aurora: 0, fireflies: 0, migration: 0, whale: 0.3, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 海面鲸跃+岸信标
+    weather: [0.75, 0, 0, 0, 0.15, 0, 0, 0, 0.1, 0, 0],   // 晴主导+薄雾+水雾（海滨湿气）
+    sunset: 1,   // 晚霞云条层全开（第 8 天穹签名）
+    atmo: { color: '#f0c090', size: 0.4, opacity: 0.3, vy: 0.3, vx: 1.5 } });   // 暖尘横飘（海风携雾）
+BIOMES[42].evRate = 0.25;   // 海滨黄昏：疏朗（鲸跃/信标低频彩蛋）
+BIOMES[42].style = { vignette: 0.4, grain: 0.2 };   // 晚霞胶片感（黄昏都市档系推广第 4 例）
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
@@ -2165,6 +2183,7 @@ function biomeAt(s, out = biomeOut) {
   out.caustic = (BIOMES[a].caustic || 0) * (1 - t) + (BIOMES[b].caustic || 0) * t;
   out.hex = (BIOMES[a].hex || 0) * (1 - t) + (BIOMES[b].hex || 0) * t;
   out.mistbow = (BIOMES[a].mistbow || 0) * (1 - t) + (BIOMES[b].mistbow || 0) * t;   // 雾虹桥同口径
+  out.sunset = (BIOMES[a].sunset || 0) * (1 - t) + (BIOMES[b].sunset || 0) * t;   // 晚霞云条同口径
   out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
   out.canyon = (BIOMES[a].canyon || 0) * (1 - t) + (BIOMES[b].canyon || 0) * t;       // 峡谷夹壁 ribbon 同口径（深峡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
@@ -2198,7 +2217,7 @@ function biomeAt(s, out = biomeOut) {
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
 const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
 const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构', inkPagoda: '水墨塔', dewSphere: '露珠巨球' };
-const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
+const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow', 'sunset'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
 const ROAD_TAGS = [   // 道路性格 4 档（频率/振幅从现有 24 配方实测值采样，非凭空造数）：[tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a]
@@ -2340,6 +2359,7 @@ const nebulaStr = uniform(0);            // skyPattern 旋钮：深空星云强�
 const causticStr = uniform(0);           // skyPattern 旋钮：水下焦散光网强度（深海之渊=1）
 const hexStr = uniform(0);               // skyPattern 旋钮：玻璃穹顶缝线强度（巨树穹谷=1）
 const mistbowStr = uniform(0);           // skyPattern 旋钮：雾虹桥层强度（悬空瀑布群=1，第 7 种天穹签名）
+const sunsetStr = uniform(0);            // skyPattern 旋钮：晚霞云条层强度（海滨公路=1，第 8 种天穹签名）
 const skyTime = uniform(0);              // 天空自转时间（涡旋缓慢卷动=朝涡心无尽深入感）
 const hash3 = Fn(([p]) => {
   const q = p.mul(0.3183099).add(0.1).fract().mul(17.0).toVar();
@@ -2420,6 +2440,12 @@ skyMat.colorNode = Fn(() => {
   const mbG = exp(mbH.abs().mul(-60.0));
   const mbB = exp(mbH.add(0.02).abs().mul(-60.0));
   col.assign(mix(col, vec3(mbR, mbG, mbB).mul(mbEnv).mul(2.2).clamp(0.0, 1.0), mistbowStr.mul(0.55)));
+  // skyPattern 晚霞层：低空平流云条带×霞光染色——横条纹云被低角度阳光染橙粉（sunsetStr 驱动，0=关闭；海滨公路签名）
+  const scH = d.y.mul(2.6).add(sin(d.x.mul(13.0)).mul(0.07)).add(sin(d.z.mul(8.0).add(d.x.mul(4.0))).mul(0.1));   // 云条相位：高度主频+双向扰动=平流层理
+  const scBand = smoothstep(0.02, 0.09, fract(scH)).mul(smoothstep(0.30, 0.17, fract(scH)));   // 条带脉冲（收窄=云条更锐）
+  const scEnv = smoothstep(0.0, 0.08, d.y).mul(smoothstep(0.55, 0.28, d.y));   // 低空带（地平线上渐显、中天渐隐）
+  const scCol = mix(vec3(1.0, 0.48, 0.24), vec3(0.94, 0.40, 0.44), d.y.mul(2.0).clamp(0.0, 1.0));   // 低处橙→高处粉（饱和+8%）
+  col.assign(mix(col, scCol, scBand.mul(scEnv).mul(sunsetStr).mul(0.95)));
   const star = step(0.9982, hash3(d.mul(620.0).floor())).mul(starStr).mul(smoothstep(0.06, 0.3, d.y));
   col.addAssign(star.mul(0.85));                       // 夜世界天空的程序化星点（亮度驱动，白昼自动归零）
   return col;
@@ -2835,6 +2861,7 @@ class PropField {
     const bio = biomeAt(this.s[i], fieldOut);           // 颜色/权重 = 放置时 biome（边界自然共存混色）；勿写 biomeOut，会覆盖左上角场景名
     if (this.propKey) {                                  // 道具亲和：按所在段权重放行，场景=专属道具组合（熔岩谷不再串出绿浮岛）
       const w = (BIOMES[bio.a].props[this.propKey] ?? DEF_PROP_W[this.propKey] ?? 0) * (1 - bio.t) + (BIOMES[bio.b].props[this.propKey] ?? DEF_PROP_W[this.propKey] ?? 0) * bio.t;   // ??：显式 0 优先（场景可关），未补键走 DEF_PROP_W 默认（新增通用道具旧场景表零改动），再兜 0 防 NaN
+      this.sb = ((BIOMES[bio.b].side && BIOMES[bio.b].side[this.propKey]) ?? (BIOMES[bio.a].side && BIOMES[bio.a].side[this.propKey]) ?? 0);   // side 定向语法：biome.side[propKey]=±1 锁单侧（b 场景语义优先）/缺省 0=双侧随机（现状）；pose 经 this.sb 消费（方法调用语法 this.pose() 内 this=field）
       if (ihash(this.s[i] | 0, this.kindSalt() * 17 + 5) > w) {   // 隐藏：染色照走（首次 setColorAt 才会创建 instanceColor buffer，跳过会让 update() 里 needsUpdate 撞 null）
         this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001));
         this.mesh.setColorAt(i, this._col.set(0));
@@ -2873,7 +2900,8 @@ class PropField {
     this.mesh.setMatrixAt(i, this._m);
     if (this.isHill) this._col.set(0xffffff);            // 远山：instanceColor 白，色相每帧由 hillMat 跟 biomeNow（融入光照层）
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
-    else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
+    else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18);
+    else if (this.isMountain) this._col.copy(bio.rock).lerp(bio.fog, 0.5);  // 近景山脉：rock 暗紫剪影融 50% 雾（默认 glow 主导=亮橙纪念碑感；参考图左山=暮紫剪影，融雾出空气透视远近层） // 岩柱：深色玄武岩剪影，熔岩光微染
     else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
     else if (this.isFloatStep) this._col.copy(bio.rock).lerp(bio.fog, 0.3).lerp(bio.glow, 0.08);   // 悬浮台阶：rock 剪影融 30% 雾（纯 rock 剪影在折叠多维暗光照下近黑=远看「悬空黑板」读感，用户实锤；融雾后读淡灰碎片）
     else if (this.isKerb) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.18); // 路缘护栏：rock 剪影+微 glow（同 pillar 款）
@@ -2881,7 +2909,8 @@ class PropField {
     else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
     else if (this.isCraterLake) this._col.set(0xffffff).lerp(bio.glow, 0.7).lerp(bio.fog, 0.15);  // 坑底镜湖：白心 glow 主体+15%雾（夜档弱光照把纯 glow 染色打到与暗地面同化实锤——往白推 30%=月光镜面基准亮度，亮档实拍湖可见后夜景回落复验）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
-    else if (this.isCanal) this._col.set(0x48707c).lerp(bio.fog, 0.2);  // 水墨河道：黛青深基+20%轻融雾（首版 45% 重融雾把水色推到与 fog/地面同调=水面隐形，poseLake 同教训——水墨的「淡」靠低饱和基色而非融雾；水面须与地面拉开明度差才读得出）
+    else if (this.isCanal) this._col.set(0x48707c).lerp(bio.fog, 0.2);
+    else if (this.isSea) this._col.set(0x2a3050).lerp(bio.fog, 0.15);  // 暗蓝紫镜基+15%融雾；冷色存活靠 seaMat emissive（染色在暖光照乘法下蓝通道必死），此处只管暗镜基调  // 深紫褐镜基+25%融雾：明度压到低于地面 #7a6458 与雾 #d8a080 一档=「暗镜面」读感（v200 暗橙平板教训：色相融雾过头与地面同调）  // 海面：暗橙紫镜基+30%融雾（湖青 0x2f7f96 在海滨 fog #d8a080 橙雾罩染下整面读橙=读不出水；海读感=暗镜面与亮橙天/灰棕地拉开明度，日落海=映天暗镜）  // 水墨河道：黛青深基+20%轻融雾（首版 45% 重融雾把水色推到与 fog/地面同调=水面隐形，poseLake 同教训——水墨的「淡」靠低饱和基色而非融雾；水面须与地面拉开明度差才读得出）
     else if (this.isGrassBlade) this._col.copy(bio.rock).lerp(bio.glow, 0.15 + this.rand[i] * 0.25);   // 草茎：rock 深绿基+glow 叶隙光微染（透光草绿；纯 rock 在绿雾里近黑、纯 glow 读发光塔，两坑都绕开）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
@@ -3099,6 +3128,31 @@ function poseCanal(s, r, v, e, sc) {                     // 水墨河道（水�
   e.set(0, (r - 0.5) * 0.16, 0);   // 长轴沿路 ±0.08rad 微偏（±0.15 实拍读作斜放的盘子=河道感尽失）
   return v;
 }
+function poseSea(s, r, v, e, sc) {                     // 海面（海滨公路签名）：lake 盘 2 倍级放大+沿路拉长=横贯海湾带；side 定向锁单侧=海岸线（语法首用）
+  const k = 1.9 + r * 0.6, kz = 2.2 + r * 0.6;
+  sc.set(k, 1, kz);                                    // 短半轴 106-140m / 长半轴 123-158m：盘放大=海面成「面」不成「带」
+  const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
+  sidePoint(s, side * (56 * k + 4 + r * 4), v);        // 岸带 4-8m=岸线贴路（参考图护栏外即海；内缘≥4.5 边线外铁律）
+  v.y = -7;                                            // 沉 1.4m 出岸坎阴影（与 ground 共面读成平台）
+  e.set(0, (r - 0.5) * 0.12, 0);
+  return v;
+}
+function poseMountain(s, r, v, e, sc) {                // 近景山脉（海滨/峡谷签名）：hill 远景剪影的近档放大版=主峰压天际线；side 定向支持（左山右海组合件）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
+  sidePoint(s, side * (190 + r * 190), v);             // 190-380m（hill 520-860 的近档；首版 240-450+gap420=验收窗内零入画）
+  v.y = groundY(s) - 30 + r * 60;
+  e.set(0, r * 6.28, 0);
+  const k = 1.8 + r * 1.2; sc.set(k * 1.5, k * 1.35, k);   // x 拉宽 1.5=山脊绵延感（锥 90r×210h → 高 570-850 近景巨山）
+  return v;
+}
+function poseLamp(s, r, v, e, sc) {                    // 路灯（海滨公路签名）：底座+细柱+弯臂+灯头，贴路缘街道间隔排布；灯臂横伸向路（2026-11-11 用户裁决重新引入：带造型大间隔≠已裁死的频闪柱阵）
+  const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
+  sidePoint(s, side * (8.6 + r * 1.6), v);             // lat 8.6-10.2：内缘≥roadW+0.6（边线外铁律）
+  v.y = laneY(s) - 0.35;                               // 柱底埋路肩
+  e.set(0, (side > 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂朝 -x 造：右侧柱转 π=臂朝路
+  const k = 0.92 + r * 0.2; sc.set(k, k, k);           // 高 5.9-6.9m
+  return v;
+}
 function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草茎巨林签名）：收分茎柱如千树擎天=昆虫尺度反差本体；段界窗缩没纪律（floatStep 教训）
   const m = s % 1000;
   if (m < 180 || m > 820) { sc.set(0.0001, 0.0001, 0.0001); return v; }   // 段界 blend 窗（±150m）内缩没：签名道具收拢本段腹地，blend 低权重淡入实例在邻段读成违和物（floatStep Image #21/#22 断根先例）
@@ -3112,6 +3166,7 @@ function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草�
 function makeProps() {
   const std = (extra) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0.05 }, extra));
   const fields = [];
+  window.__fields = fields;   // 调试口：实例枚举/pose 几何实锤（sea 不可见排查挂的，长期保留无害）
   const mk = (count, gap, geo, mat, pose, salt, propKey) => {
     const f = new PropField(count, gap, geo, mat, pose);
     f.kindSalt = () => salt; if (propKey) f.propKey = propKey;
@@ -3420,6 +3475,21 @@ function makeProps() {
   window.__lakeNormal = lakeMat.normalMap;   // animate 缓滚 offset=波光流动（跟 __hillMat 同款挂法）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
+  const mtf = mk(16, 300, new THREE.ConeGeometry(90, 210, 5), hillMat, poseMountain, 607, 'mountain');
+  mtf.isMountain = true;   // rock 剪影融雾染色（默认 glow 主导读成亮橙纪念碑） // 近景山脉（海滨/峡谷签名：hillMat 同染色=雾色×岩色剪影；16×300=4800m 窗口段内保 ~3 座）
+  const seaMat = lakeMat.clone(); seaMat.emissive = new THREE.Color('#1a2850'); seaMat.emissiveIntensity = 0.75;   // 海专属材质：深蓝自发光底光（海滨全暖光照系乘法会吃掉染色蓝通道 57%——v203 深蓝紫染成暗褐实锤；emissive 不受光照=冷色确定存活）
+  const seaf = mk(18, 260, lakeGeo, seaMat, poseSea, 118, 'sea');   // 海面（海滨公路签名：大尺度横贯水面+side 定向锁岸线；复用 lake 染色=映天感）
+  seaf.isSea = true;   // 专属海面染色分支（暗橙紫镜；isLake 湖青在海滨橙雾下罩成橙面读不出水）+receiveShadow
+  const lampGeo = (() => {                             // 路灯单 geo merge：底座+细柱+弯臂+灯头（单 field 单材质；亮=emissive 夜间调制走 __lampMat）
+    const base = new THREE.CylinderGeometry(0.3, 0.38, 0.5, 8); base.translate(0, 0.25, 0);
+    const pole = new THREE.CylinderGeometry(0.14, 0.2, 5.4, 6); pole.translate(0, 2.7, 0);
+    const arm = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 5); arm.rotateZ(Math.PI / 2 - 0.35); arm.translate(-0.72, 5.3, 0);
+    const head = new THREE.SphereGeometry(0.34, 8, 6); head.translate(-1.42, 5.52, 0);
+    return mergeGeometries([base, pole, arm, head]);
+  })();
+  const lampMat = std({ color: '#2a2e36', roughness: 0.6, metalness: 0.4, emissive: '#ffd9a0', emissiveIntensity: 0 });
+  window.__lampMat = lampMat;   // 灯头夜档点亮调制（towerMat 同款 hook）
+  mk(24, 48, lampGeo, lampMat, poseLamp, 122, 'lamp');   // gap 48m=街道照明间隔
   hf.isHill = true;
   window.__hillMat = hillMat;
   const boneArchGeo = (() => {                   // 骨架拱门：3 根渐细肋骨弧不闭合+5 节脊骨球=巨兽残骸跨路（vs arch 完整圆环的人造规整感）
@@ -4721,7 +4791,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500];   // +水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200];   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -5019,6 +5089,7 @@ function animate() {
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
   __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
+  __lampMat.emissiveIntensity = 0.08 + 1.1 * lightNow.dark;   // 路灯灯头夜档点亮（白昼 0.08 微余温、夜里 1.18 满亮）
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
   giantGroup.userData.giantHalo.material.color.copy(biomeNow.sun);       // 光环+柔核同语言：白天=暖金光环、夜里=冷月光（色温不换=夜空烛光烙印）
   giantGroup.userData.giantCoreGlow.material.color.copy(biomeNow.sun);
@@ -5031,6 +5102,7 @@ function animate() {
   causticStr.value = biomeNow.caustic;                  // skyPattern 水下焦散随场景过渡淡入淡出
   hexStr.value = biomeNow.hex;                          // skyPattern 玻璃穹顶随场景过渡淡入淡出
   mistbowStr.value = biomeNow.mistbow;                  // skyPattern 雾虹桥随场景过渡淡入淡出
+  sunsetStr.value = biomeNow.sunset;                    // 晚霞云条同口径
   skyTime.value = state.time;
   let giantSum = 0;   // 签名巨物总权重（≤1）：常驻光环天象按它连续让位——halo 与 ringPlanet 观感重复、交接窗里 halo+twinSun「三圆挤一屏」（2026-11-08 用户截图裁决）
   giantFogC.copy(biomeNow.fog);   // 巨物远雾雾色同步（giantFogInject 的共享 uniform，一次 copy 全体生效）
