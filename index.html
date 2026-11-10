@@ -72,6 +72,7 @@ import * as THREE from 'three';
 import { Fn, Loop, abs, cos, min, mod, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* ============================================================
@@ -2812,6 +2813,7 @@ class PropField {
     else if (this.isCrystal) this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.15); // 晶体：glow 主导，读得出色相
     else if (this.isPillar) this._col.copy(bio.rock).lerp(bio.glow, 0.08 + this.rand[i] * 0.18); // 岩柱：深色玄武岩剪影，熔岩光微染
     else if (this.isWreck) this._col.copy(bio.rock).lerp(bio.glow, 0.05 + this.rand[i] * 0.12); // 残骸：rock 主导更暗一档=沉睡巨物剪影（默认分支 glow 主导会读成发光纪念碑）
+    else if (this.isFloatStep) this._col.copy(bio.rock).lerp(bio.fog, 0.3).lerp(bio.glow, 0.08);   // 悬浮台阶：rock 剪影融 30% 雾（纯 rock 剪影在折叠多维暗光照下近黑=远看「悬空黑板」读感，用户实锤；融雾后读淡灰碎片）
     else if (this.isKerb) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.18); // 路缘护栏：rock 剪影+微 glow（同 pillar 款）
     else if (this.isStalac) this._col.copy(bio.rock).lerp(bio.glow, 0.12 + this.rand[i] * 0.22); // 洞窟岩：深岩剪影+生物光微染（同 pillar 款微亮一档=发光钟乳石）
     else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
@@ -2922,7 +2924,7 @@ function poseStall(s, r, v, e, sc) {                   // 市集摊位（钟楼�
   return v;
 }
 function poseFloatStep(s, r, v, e, sc) {               // 悬浮台阶段（折叠多维空间签名）：三级渐退叠=埃舍尔循环楼梯碎片，整段浮空
-  sidePoint(s, (r < 0.5 ? -1 : 1) * (5.0 + r * 5.0), v);
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (8.2 + r * 4.8), v);   // ≥8.2：内缘 = 8.2-半宽 2.4 ≈ 5.8 ≥ roadW 5.2+0.6（5.0 时内缘 2.76 深入路面上空=用户截图「三层黑板横在路中央上空」根因；悬浮语义保留在边线外）
   e.set(0, r * 6.28, (r - 0.5) * 0.16);
   sc.set(0.9 + r * 0.6, 1, 0.9 + r * 0.6);
   v.y = laneY(s) + 1.2 + r * 3.0;   // 折叠空间语义：台阶悬浮（楼梯段语义≠散方块）
@@ -3216,7 +3218,7 @@ function makeProps() {
     return mergeGeometries(parts);
   })();
   const fs2 = mk(130, 15, stairGeo, rockMat, poseFloatStep, 136, 'floatStep');
-  fs2.isKerb = true;   // rock 剪影染色（glow 主导默认分支会读成发光方块）
+  fs2.isFloatStep = true;   // rock 融雾染色（glow 主导默认分支会读成发光方块；纯 rock 剪影读黑板=换 isFloatStep 融 30% 雾）
   // ---------- 第二批场景专属路侧件（pose 工厂 mkGroundPose 通用贴地；geo 根全部在原点） ----------
   const fernGeo = (() => {   // 蕨叶丛（巨树穹谷林下）：三根羽叶锥斜叉
     const parts = [];
@@ -3382,6 +3384,10 @@ const fields = makeProps();
    skyscraper 3 型接管远景天际线（tower field 本段撤 0）；light-square 沿路。
    材质统一黄昏 tint+贴图当 emissiveMap（暖橙×k=楼里亮灯感）。资产缺失静默跳过，主流程不依赖 */
 const CITY_S0 = 38000, CITY_SPAN = 1000, CITY_GROUND = -6.2;
+const JIANGNAN_GATE_S = 40000 - 20;   // 水墨江南石牌坊（过渡构架维度第二例：村镇入口牌坊=「入画」仪式）
+const jiangnanGroup = new THREE.Group(); jiangnanGroup.visible = false; scene.add(jiangnanGroup);   // 牌坊+水乡行人静态组（world 坐标钉死零回收；animate 按里程开关）
+window.__jn = jiangnanGroup;   // debug 桥
+const GATES = [{ s: CITY_S0 - 20, dip: 0.45 }, { s: JIANGNAN_GATE_S, dip: 0.4 }];   // 过渡构架注册表：穿门曝光 dip 参数化（新场景加过渡=构架挂组+此表加一行）
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
 {
@@ -3411,9 +3417,13 @@ window.__city = cityGroup;   // debug 桥
   };
   const podMat = new THREE.MeshStandardMaterial({ color: '#4a3f38', roughness: 0.92, metalness: 0.02 });   // 裙楼基座：暗棕地块（黄昏雾里读作街区阴影）
   const slabM = new THREE.MeshStandardMaterial({ color: '#7a7064', roughness: 0.9, metalness: 0.02 });   // 人行道地块：暖灰亮于沥青路面一档——路侧本是虚空（路面窄带外无地面 mesh），楼无论钉哪都露雾悬浮，板=路缘到楼底的实体过渡
-  const putPod = (x, z, w, ly) => {   // 裙楼基座垫平楼底：只做「地基台」——顶略盖楼底 0.8（楼底 laneY-6.2 埋 0.8），底到 laneY-8.6，填实楼底与路面间露雾的高差区（首版顶抬到路面以上把楼埋了 7.6m=全变矮，教训：基座顶不得高于楼底）
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, w * 0.85), podMat);
-    pod.position.set(x, ly - 7, z);
+  const putPod = (x, z, w, ly, latEdge, s0) => {   // 裙楼基座垫平楼底：只做「地基台」——顶略盖楼底 0.8，底深埋 groundY=laneY-6 之下（厚 3.2 版在坡段 laneY(s) vs 骑手处 laneY 差 >2.4m 时基座自身悬空=漂浮楼根因之一）；宽 clamp：半宽 ≤ latEdge-roadW-1.2（直板基座弯道斜跨路面=用户截图侵路根因之一，v181）
+    const pw = Math.min(w, 2 * (latEdge - 6.6));
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(pw, 20, pw * 0.85), podMat);
+    pod.position.set(x, ly - 15.4, z);   // 顶 ly-5.4（盖楼底 0.8）、底 ly-25.4
+    const pA = new THREE.Vector3(), pB = new THREE.Vector3();
+    roadCenter(s0 + 3, pA); roadCenter(s0 - 3, pB);
+    pod.rotation.y = Math.atan2(pA.x - pB.x, 6);   // 沿路切向
     cityGroup.add(pod);
   };
   const storeWallM = new THREE.MeshStandardMaterial({ color: '#5a4638', roughness: 0.85 });   // 店面墙：暖棕深一档
@@ -3481,9 +3491,12 @@ window.__city = cityGroup;   // debug 桥
         const s = CITY_S0 + 40 + i * 64;   // gap 64×16 栋恰铺满 1000m 段（72m 空档=街区空地断裂感，商业街要连续店面）
         const inst = protos[(i + (side > 0 ? 2 : 0)) % protos.length].clone();
         const dim = fit(inst, 11 + ihash(s | 0, 61) * 8, 26);
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 64.5), slabM);   // 人行道板：宽 6（真实人行道比例，首版 12m 几乎与路等宽=广场高台读感）、lat 5.4-11.4、顶微高路面 0.12（路缘石读感）；楼骑板后缘=贴人行道外缘而建
-        sidePoint(s, side * 8.4, slab.position);
-        slab.position.y = laneY(s) - 1.38;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(6, 14, 60), slabM);   // 人行道板：宽 6（真实人行道比例，首版 12m 几乎与路等宽=广场高台读感）、内缘 6.0=roadW+0.6（8.4→9.0：64.5 直板弯道弦弓高 ~1.35m 切进路面=用户截图「错乱到道路中间」根因）、长 60 留缝、厚 14：板底 laneY-12.88 深埋 groundY=laneY-6 之下（板顶/楼底齐 s 处 laneY 而 ground 板跟随骑手处 laneY，BIOME 38 纵坡 ±12m 坡段高差=用户截图「悬空漂浮楼」根因；厚板侧墙=路堤读感）
+        sidePoint(s, side * 9.0, slab.position);
+        slab.position.y = laneY(s) - 5.88;   // 顶=laneY+0.12 微高路面（路缘石读感）
+        const tA = new THREE.Vector3(), tB = new THREE.Vector3();
+        roadCenter(s + 3, tA); roadCenter(s - 3, tB);
+        slab.rotation.y = Math.atan2(tA.x - tB.x, 6);   // 板沿路切向（直板斜跨弯道=侵线第二根因）
         cityGroup.add(slab);
         const inner = 8.0 + ihash(s | 0, 62) * 0.9;   // 内缘 8.0-8.9 恒定：骑板后缘（板 5.4-11.4），楼越深越往外让——内缘定位替代旧中心定位（旧 lat 10.5+d/2 在弯道 cosθ 挤压下内缘压路缘线，用户裁决侵线）
         sidePoint(s, side * (inner + dim.d / 2), inst.position);
@@ -3519,11 +3532,12 @@ window.__city = cityGroup;   // debug 桥
         const s = CITY_S0 + 90 + i * 168;
         const inst = skies[(i + (side > 0 ? 1 : 0)) % skies.length].clone();
         const dim = fit(inst, 55 + ihash(s | 0, 64) * 60);
-        sidePoint(s, side * (48 + ihash(s | 0, 65) * 72), inst.position);
+        const latSk = 48 + ihash(s | 0, 65) * 72;
+        sidePoint(s, side * latSk, inst.position);
         inst.position.y = laneY(s) + CITY_GROUND;
         inst.rotation.y = ihash(s | 0, 66) * 6.28;
         cityGroup.add(inst);
-        putPod(inst.position.x, inst.position.z, dim.w + 10, laneY(s));
+        putPod(inst.position.x, inst.position.z, dim.w + 10, laneY(s), latSk, s);
       }
     }
     const chars = [p1, p2, p3, p4].filter(Boolean);
@@ -3531,12 +3545,24 @@ window.__city = cityGroup;   // debug 桥
       for (let k = 0; k < 6; k++) {
         const s = CITY_S0 + 110 + k * 150;
         const side = k % 2 ? 1 : -1;
-        const inst = chars[k % chars.length].clone();
+        const inst = skClone(chars[k % chars.length]);   // SkeletonUtils.clone：SkinnedMesh 浅 clone 不重建 skeleton 绑定=顶点被旧骨骼拉走隐形
         fit(inst, 1.75);
         sidePoint(s, side * 7.4, inst.position);
         inst.position.y = laneY(s);
         inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 71) - 0.5) * 1.2;
         cityGroup.add(inst);
+      }
+    }
+    if (chars.length) {   // 水乡行人（poseNPC 通用化）：水墨江南段稀疏分布同款 mini-characters，lat 6.2（roadW 5.0 边线外 1.2m 铁律）
+      for (let k = 0; k < 5; k++) {
+        const s2 = 40000 + 120 + k * 170;
+        const side2 = k % 2 ? 1 : -1;
+        const inst2 = skClone(chars[k % chars.length]);   // 同上：骨骼件必须 SkeletonUtils.clone
+        fit(inst2, 1.75);
+        sidePoint(s2, side2 * 6.2, inst2.position);
+        inst2.position.y = laneY(s2);
+        inst2.rotation.y = (side2 > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s2 | 0, 72) - 0.5) * 1.2;
+        jiangnanGroup.add(inst2);
       }
     }
     if (lamp) {   // 路灯：两侧交替 gap 56m，贴路缘 lat ±6.4
@@ -3567,11 +3593,39 @@ window.__city = cityGroup;   // debug 桥
       const lamp1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.75), gateLampM);
       lamp1.position.set(-6.3, 6.2, 0.95); gate.add(lamp1);   // 柱内侧灯笼光点
       const lamp2 = lamp1.clone(); lamp2.position.x = 6.3; gate.add(lamp2);
-      roadCenter(GATE_S, gate.position);
+      roadCenter(CITY_S0 - 20, gate.position);
       const gA = new THREE.Vector3(), gB = new THREE.Vector3();   // 局部临时向量（module 顶层 _pos 定义在更后面，回调里不依赖外部 TDZ 时序）
-      roadCenter(GATE_S + 3, gA); roadCenter(GATE_S - 3, gB);   // 路切向角定向
+      roadCenter(CITY_S0 - 20 + 3, gA); roadCenter(CITY_S0 - 20 - 3, gB);   // 路切向角定向
       gate.rotation.y = Math.atan2(gA.x - gB.x, 6);
       cityGroup.add(gate);
+    }
+    {   // 水墨石牌坊（过渡构架维度第二例）：村镇入口「入画」仪式——双柱+双层横枋+墨顶+匾额+灯笼，挂 jiangnanGroup（cityGroup visible 窗口只罩 37050-39950，罩不到 40000 段）
+      const GATE_S = JIANGNAN_GATE_S;
+      const pf = new THREE.Group();
+      const stoneM = new THREE.MeshLambertMaterial({ color: '#9a978e' });   // 石灰白坊柱
+      const inkM = new THREE.MeshLambertMaterial({ color: '#3a4448' });     // 墨色顶/匾
+      const pfGeos = [];
+      const ppush = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); pfGeos.push(g); };
+      ppush(1.3, 7.8, 1.3, -6.8, 3.9, 0);   // 双柱
+      ppush(1.3, 7.8, 1.3, 6.8, 3.9, 0);
+      ppush(15.5, 0.9, 1.5, 0, 7.2, 0);     // 下横枋
+      ppush(13.0, 0.7, 1.4, 0, 8.3, 0);     // 上横枋（双层收分=牌坊制式）
+      pf.add(new THREE.Mesh(mergeGeometries(pfGeos), stoneM));
+      const roofG = [];
+      const rpush = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); roofG.push(g); };
+      rpush(17.0, 0.6, 3.4, 0, 9.2, 0);     // 墨顶
+      rpush(17.6, 0.5, 0.9, 0, 9.75, 0);    // 正脊
+      rpush(2.6, 1.0, 0.22, 0, 7.2, 0.85);  // 匾额（中央前伸）
+      pf.add(new THREE.Mesh(mergeGeometries(roofG), inkM));
+      const pfLampM = new THREE.MeshBasicMaterial({ color: '#e8b86a' });   // 灯笼暖光（比都市门灯柔一档）
+      const pl1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.7), pfLampM);
+      pl1.position.set(-5.7, 5.9, 0.85); pf.add(pl1);
+      const pl2 = pl1.clone(); pl2.position.x = 5.7; pf.add(pl2);
+      roadCenter(GATE_S, pf.position);
+      const pA = new THREE.Vector3(), pB = new THREE.Vector3();
+      roadCenter(GATE_S + 3, pA); roadCenter(GATE_S - 3, pB);
+      pf.rotation.y = Math.atan2(pA.x - pB.x, 6);
+      jiangnanGroup.add(pf);
     }
     cityGroup.visible = true;   // 加载完成即亮（animate 每帧按里程再关）
   });
@@ -4762,7 +4816,8 @@ function animate() {
   const flashWin = weatherNow.i === 6 ? 27 : 37;   // 雷暴闪电窗更短=更密
   const flash = flashOn
     ? (ihash(Math.floor(s / flashWin), 911) < 0.22 ? Math.max(0, 1 - (s % flashWin) / flashWin * 3.5) : 0) * 0.85 : 0;
-  const gateDip = Math.exp(-((s - (CITY_S0 - 20)) ** 2) / 392) * 0.45;   // 城门穿行曝光 dip：高斯钟形 ±14m（2σ²=392），进城瞬间压光=「进入结界」节奏（39 试点）
+  let gateDip = 0;   // 穿门曝光 dip：GATES 注册表驱动（高斯钟形 ±14m，2σ²=392），进城瞬间压光=「进入结界」节奏（39 试点机制通用化）
+  for (const G of GATES) { const d = Math.exp(-((s - G.s) ** 2) / 392) * G.dip; if (d > gateDip) gateDip = d; }
   renderer.toneMappingExposure = biomeNow.expo * weatherNow.expoMul * (1 + flash * 1.2) * (1 - gateDip);   // 曝光：场景分级 × 天气修正 × 雷光脉冲 × 城门 dip
   skyTop.value.copy(biomeNow.top);
   skyBot.value.copy(biomeNow.bot);
@@ -4825,6 +4880,7 @@ function animate() {
   /* 景物回收（倒骑时窗口方向翻转，倒放所见与正骑完全一致——放置是 (s,rand) 纯函数） */
   for (const f of fields) f.update(s, state.reverse);
   cityGroup.visible = s > CITY_S0 - 950 && s < CITY_S0 + CITY_SPAN + 950;   // 骑手在都市±雾程内才亮组（世界坐标钉死零回收；无守卫——守卫会让 false 单向锁死）
+  jiangnanGroup.visible = s > 39050 && s < 41950;   // 水墨江南静态组（牌坊+行人）±雾程窗口同口径
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
      弯道瞬时摆头不注入（否则和景物横扫反向=月亮「漂来漂去」，开车看月亮其实不怎么动），
