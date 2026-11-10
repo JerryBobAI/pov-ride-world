@@ -21,14 +21,14 @@
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { top: 104px; left: 22px; font-size: 11px; letter-spacing: .3em; opacity: .55; cursor: pointer; pointer-events: auto; padding: 8px 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; background: rgba(8,10,16,.4); user-select: none; display: none; }   /* 驾驶模式切换（触屏专属显示=手机没有 G 键；桌面隐藏不占位） */
   #modeBtn:hover { opacity: 1; }
-  #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; }   /* 标题与列表拉开（v191 用户实测挨太近） */
+  #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { display: none; }
   #dbg.fold #dbgThumbBar { display: none; }
-  #dbgThumbBar { position: absolute; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出 */
+  #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
   #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
   #dbg.scrolling #dbgThumbBar { opacity: 1; }
-  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none;   /* 场景列表按窗口高度封顶，超出滚动；原生滚动条全隐（自绘 #dbgThumbBar 管指示） */
+  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; padding-right: 9px;   /* 场景列表按窗口高度封顶，超出滚动；原生滚动条全隐（自绘 #dbgThumbBar 管指示）；右让 9px=文字与 thumb(3px) 间留空隙不盖字（text-align:right 贴边会叠上） */
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
   #dbgList::-webkit-scrollbar { display: none; }
