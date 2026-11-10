@@ -626,7 +626,7 @@ BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '
     giant: 'sunArch', ambIdx: 0,
     road: { x1: [0.0009, 80], x2: [0.003, 12], y1: [0.0025, 7], y2: [0.009, 1.8] },   // 滨海缓弯舒展：兜风路感
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.15, willow: 0, arch: 0, pillar: 0, hill: 0.2, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0.85, lamp: 0.5 },   // sea 主导+mountain 副+lamp 街道底噪
-    side: { sea: 1, mountain: -1 },   // side 定向语法首用：右海左山（参考图构图）
+    side: { sea: -1, mountain: 1 },   // side 定向语法首用：右海左山（口径：+x=画面左 → sea 取 -1 才在画面右；首版 1/-1 写反=左海右山与参考图相反）（参考图构图）
     blurMul: 1.0, fogFar: 780, expo: 1.08, roadW: 5.4,
     events: { meteor: 0, aurora: 0, fireflies: 0, migration: 0, whale: 0.3, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 海面鲸跃+岸信标
     weather: [0.75, 0, 0, 0, 0.15, 0, 0, 0, 0.1, 0, 0],   // 晴主导+薄雾+水雾（海滨湿气）
@@ -2316,7 +2316,7 @@ const canvas = document.querySelector('#view');
 let renderer;                                         // WebGPU adapter 偶发 null（系统 GPU 竞争瞬态）：重建重试防整页崩死
 for (let tries = 0; ; tries++) {
   try {
-    renderer = new THREE.WebGPURenderer({ canvas, antialias: false });   // WebGPU backend(不可用时自动回退 WebGL2)
+    renderer = new THREE.WebGPURenderer({ canvas, antialias: true })   // MSAA 4x（false 是迁移初始提交遗留=边缘锯齿读感「没有精细渲染」）;   // WebGPU backend(不可用时自动回退 WebGL2)
     await renderer.init();                            // WebGPURenderer 必须显式 init（node 管线编译）
     break;
   } catch (e) { if (tries >= 5) throw e; await new Promise(r => setTimeout(r, 800)); }
@@ -3149,7 +3149,7 @@ function poseLamp(s, r, v, e, sc) {                    // 路灯（海滨公路�
   const side = (this.sb ?? 0) !== 0 ? this.sb : (r < 0.5 ? -1 : 1);
   sidePoint(s, side * (8.6 + r * 1.6), v);             // lat 8.6-10.2：内缘≥roadW+0.6（边线外铁律）
   v.y = laneY(s) - 0.35;                               // 柱底埋路肩
-  e.set(0, (side > 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂朝 -x 造：右侧柱转 π=臂朝路
+  e.set(0, (side < 0 ? Math.PI : 0) + (r - 0.5) * 0.3, 0);   // geo 弯臂原生朝 +x（=画面左，行 4970 口径）：左侧柱转 π 臂才朝路（首版条件写反=双侧臂全背路，用户实锤）：右侧柱转 π=臂朝路
   const k = 0.92 + r * 0.2; sc.set(k, k, k);           // 高 5.9-6.9m
   return v;
 }
@@ -3478,7 +3478,7 @@ function makeProps() {
   const mtf = mk(16, 300, new THREE.ConeGeometry(90, 210, 5), hillMat, poseMountain, 607, 'mountain');
   mtf.isMountain = true;   // rock 剪影融雾染色（默认 glow 主导读成亮橙纪念碑） // 近景山脉（海滨/峡谷签名：hillMat 同染色=雾色×岩色剪影；16×300=4800m 窗口段内保 ~3 座）
   const seaMat = lakeMat.clone(); seaMat.emissive = new THREE.Color('#1a2850'); seaMat.emissiveIntensity = 0.75;   // 海专属材质：深蓝自发光底光（海滨全暖光照系乘法会吃掉染色蓝通道 57%——v203 深蓝紫染成暗褐实锤；emissive 不受光照=冷色确定存活）
-  const seaf = mk(18, 260, lakeGeo, seaMat, poseSea, 118, 'sea');   // 海面（海滨公路签名：大尺度横贯水面+side 定向锁岸线；复用 lake 染色=映天感）
+  const seaf = mk(24, 130, lakeGeo, seaMat, poseSea, 118, 'sea');   // gap 130 加密（首版 260=段内仅 4 盘视野有空窗，用户实锤看不到海；签名道具段内 7-8 盘）   // 海面（海滨公路签名：大尺度横贯水面+side 定向锁岸线；复用 lake 染色=映天感）
   seaf.isSea = true;   // 专属海面染色分支（暗橙紫镜；isLake 湖青在海滨橙雾下罩成橙面读不出水）+receiveShadow
   const lampGeo = (() => {                             // 路灯单 geo merge：底座+细柱+弯臂+灯头（单 field 单材质；亮=emissive 夜间调制走 __lampMat）
     const base = new THREE.CylinderGeometry(0.3, 0.38, 0.5, 8); base.translate(0, 0.25, 0);
