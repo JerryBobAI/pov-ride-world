@@ -690,6 +690,19 @@ BIOMES.push({ name: '雪原灯柱大道', top: '#141c30', bot: '#8aa4c0', fog: '
     atmo: { color: '#dfe8f2', size: 0.42, opacity: 0.5, vy: -1.2, vx: 2.6 } });   // 雪尘横飘
 BIOMES[46].evRate = 0.3;   // 雪夜大道：疏朗（灯柱+雪幕已满配）
 BIOMES[46].style = { vignette: 0.4, grain: 0.2 };   // 雪夜胶片感
+/* ---------- 48 银杏林道（2026-11-11）：金秋昼治愈系——金黄树群主导（tree=银杏林本体，rockMat 随 rock 金褐=金冠剪影）+金叶飘落事件+傀儡村 ----------
+   维度增量：季节「秋」空白（春樱=夜/冬雪×2）×明亮暖金昼档（暖=残阳红橙/烬海暗红，明亮金没人）×治愈系第三色（春樱夜/翡翠湾之后） */
+BIOMES.push({ name: '银杏林道', top: '#ffd9a8', bot: '#fff3d0', fog: '#f0d8a8', hemiSky: '#fff2d8', hemiGnd: '#8a6a3a',
+    sun: '#fff0c8', glow: '#ffb860', rock: '#c89040', ground: '#b88a3c', roadTint: '#d8b878',   // rock 金褐=树群金冠（rockMat 取色）；ground 金秋大地
+    giant: 'villageGolem', ambIdx: 0,   // 签名：傀儡村（秋收田园的守护者=治愈系人文感）
+    blurMul: 1.0, fogFar: 720, expo: 1.15, roadW: 5.6,
+    road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },   // 波浪缓弯（浮岛之海同款开阔浅坡碎颠簸）
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.9, willow: 0, arch: 0, pillar: 0, hill: 0.3, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.2, post: 0.2, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // tree 主导=银杏林道本体+远山轮廓
+    events: { meteor: 0, aurora: 0, fireflies: 0.15, migration: 0.1, whale: 0, eruption: 0, ring: 0.04, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0, leaves: 1 },   // 金叶飘落主打+秋日光斑（fireflies 换金萤）+候鸟
+    weather: [0.85, 0, 0, 0, 0.1, 0, 0, 0, 0.05, 0, 0],   // 晴主导+薄雾（秋高气爽）
+    atmo: { color: '#ffd898', size: 0.36, opacity: 0.32, vy: 0.2, vx: 1.4 } });   // 金尘缓浮
+BIOMES[47].evRate = 0.4;   // 秋林：中频（落叶是常驻事件不占 evRate）
+BIOMES[47].style = { vignette: 0.3, grain: 0.12 };   // 明亮治愈低颗粒
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
@@ -2328,7 +2341,8 @@ function generateBiome(seed, prevTag) {
   })();
   if (A.night) weather[2] = 0;   // 夜×雪禁：白粒子+fogMul 0.6 会把暗场洗灰（烬海教训）
   const b = {
-    name: '⟳ ' + GIANT_ZH[giant] + '·' + tag,
+    name: GIANT_ZH[giant],   // 纯中文名与内置场景统一（曾用 '⟳ 巨物·路形' 双段式=列表里格格不入，用户裁决去分隔）；重名在 genBiomes 链内加地名字后缀
+    roadTag: tag,   // 路性格标签（prevTag 链内去重用；不进名字）
     night: A.night, bright: A.bright,   // 昼夜基调继承锚：明暗极性是色彩结构的骨架，随机翻转会炸过渡带
     giant,
     blurMul: jit(A.blurMul, 0.1), fogFar: jit(A.fogFar, 0.15), expo: jit(A.expo, 0.08),
@@ -2365,11 +2379,19 @@ function appendBiome(b) {   // 接线：BIOMES / ROAD_PH / BGM_TONE / 菜单—�
 }
 function genBiomes(n = 1, baseSeed) {   // baseSeed 给定=确定性序列（第 k 个 seed=base+k*7919）；缺省随机并回显可复现
   const out = [];
-  let prevTag = (BIOMES[BIOMES.length - 1]?.name || '').split('·')[1] || '';   // 接续已有列表尾tag 去重
+  let prevTag = BIOMES[BIOMES.length - 1]?.roadTag || '';   // 接续已有列表尾 roadTag 去重
+  const used = new Set(BIOMES.map(x => x.name));   // 防重名：生成名与内置/互生成撞名时加地名字后缀
+  const SUF = ['原', '谷', '港', '滩', '川', '泽', '岭', '坡'];
   for (let k = 0; k < Math.min(n, 99 - BIOMES.length); k++) {   // 上限 99 号：两位键盘跳转的硬天花板（dbgBuf*10+d-1≤98）
     const seed = baseSeed != null ? ((baseSeed + k * 7919) | 0) : ((Math.random() * 0x7fffffff) | 0);
     const b = generateBiome(seed, prevTag);
-    prevTag = b.name.split('·')[1] || '';
+    prevTag = b.roadTag;
+    if (used.has(b.name)) {   // 撞名加地名字：巨月→巨月原/巨月谷……（首现名不加后缀=与内置命名节奏一致）
+      let si = (Math.abs(seed) >> 4) % SUF.length;
+      while (used.has(b.name + SUF[si])) si = (si + 1) % SUF.length;
+      b.name += SUF[si];
+    }
+    used.add(b.name);
     out.push({ idx: appendBiome(b), name: b.name, seed });
   }
   return out;
@@ -4361,7 +4383,7 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
-const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 herd/fishSchool 权重则永不随机出现，新场景按需配
+const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
 const evBio = biomeShell();
 const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65% 无事件）；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），夜类光照下极光加成（层间联动）
   if (eventForce >= 0) return { type: eventForce, evS: eventAnchor, side: 1 };
@@ -4484,6 +4506,19 @@ const migration = new THREE.Group();
 }
 migration.visible = false; migration.frustumCulled = false;
 scene.add(migration);
+
+/* 金叶飘落：60 片银杏叶面片错峰下落（翻滚+正弦横漂），落地回顶循环——银杏林道的秋签名（叶色跟场景 glow=暖金）。叶 2.2m 超现实尺度：0.7m 真实尺度在 9-100m 外仅数像素，金雾背景直接隐形（v1 实拍不可见实锤） */
+const leaves = new THREE.Group();
+{
+  const leafGeo = new THREE.PlaneGeometry(2.2, 1.6);   // 扁面片=银杏叶剪影（DoubleSide 翻滚可见）
+  for (let i = 0; i < 60; i++) {
+    const m = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: '#e89820', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    m.userData.ph = i * 0.757;   // 错峰相位
+    leaves.add(m);
+  }
+}
+leaves.visible = false; leaves.frustumCulled = false;
+scene.add(leaves);
 
 /* 陨石雨：3 条错峰斜划流星（锥体 additive 拖尾+头部 glow），从路侧后上方高空掠向路面上空 */
 const meteor = new THREE.Group();
@@ -5706,6 +5741,20 @@ function animate() {
           f.rotation.y = Math.sin(state.time * 1.2 + ph) * 0.25;   // 游向微摆
           f.rotation.z = Math.sin(state.time * 1.6 + ph * 2) * 0.18;
         }
+      } else if (roll.type === 14) {   // 金叶飘落：银杏林道签名——叶片错峰下落（翻滚+正弦横漂），落地回顶循环，色跟场景 glow（暖金）
+        leaves.visible = true;
+        leaves.position.set(pos.x, laneY(roll.evS), roll.evS + 60);
+        for (const m of leaves.children) {
+          const ph = m.userData.ph;
+          const fy = ((state.time * 2.2 + ph * 7) % 22);   // 下落循环 0..20m（速度 2.2m/s=慢飘）
+          m.position.set(
+            Math.sin(ph * 2.1) * 26 + Math.sin(state.time * 1.3 + ph) * 5,   // 路侧 ±26m 散布+风横漂
+            20 - fy,                                                          // 20m 高→路面循环
+            ((ph * 13.7) % 100) - 20);                                        // 前方可视带 -20..80m（160m 散布摊薄了密度）
+          m.rotation.set(state.time * 1.8 + ph, state.time * 1.1 + ph * 2, 0);   // 翻滚
+          m.material.opacity = env * 0.9;
+          m.material.color.copy(biomeNow.glow).lerp(_tmpA.set('#ffffff'), 0.15);   // 叶色跟场景 glow（与萤火/兽群同口径）
+        }
       } else {   // 莫比乌斯巨环（epic）：横跨天空的巨大双环缓慢自旋
         mring.visible = true;
         mring.position.set(pos.x + roll.side * 60, laneY(roll.evS) + 150, roll.evS + 420);
@@ -5856,7 +5905,7 @@ window.ride = {
   audioState() { return audio ? { ctx: audio.ctx.state, bgm: !!audio.bgmReady, amb: audio.ambReady + '/' + audio.ambGains.length, ambGains: audio.ambGains.map(g => +g.gain.value.toFixed(2)), bgmHz: Math.round(audio.bgmFilter.frequency.value), accent: !!audio.accentGain } : null; },
   accentNow() { if (audio && audio.accentGain && AMB_ACCENT[biomeNow.a]) { AMB_ACCENT[biomeNow.a].fn(audio.ctx.currentTime + 0.05); return biomeNow.name; } return null; },   // 调试：强制触发当前场景点缀音
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
-  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列 12 兽群迁徙 13 鱼群跃迁，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
+  setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列 12 兽群迁徙 13 鱼群跃迁 14 金叶飘落，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
   gen: (n = 1, seed) => genBiomes(n, seed),   // ⟳ 场景生成器：gen(4) 随机 4 个；gen(4, 123) 种子 123 可复现；返回 [{idx,name,seed}]
   reset,
@@ -5908,44 +5957,31 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     add.style.opacity = '0.55';
     add.textContent = '＋ 随机新增场景';
     add.onclick = () => {
-      const q = new URLSearchParams(location.search);
-      const gen = (parseInt(q.get('gen')) || 0) + 1;   // gen 递增；gseed 首次生成后固定=旧场景确定性不变（base+k*7919 序列），只增不扰
-      if (!q.get('gseed')) q.set('gseed', (Math.random() * 0x7fffffff) | 0);
-      const base = parseInt(q.get('gseed'));
       const order = sceneOrder ? [...sceneOrder] : null;
-      const r = ride.gen(1, base + (gen - 1) * 7919)[0];   // 热加载：appendBiome 直接接线三表，骑到段尾无缝进新场景，零 reload
+      const r = ride.gen(1)[0];   // 热加载随机生成（纯会话态：刷新即清，用户裁决——URL 持久化已退役）；appendBiome 接线三表，骑到段尾无缝进新场景
       if (order) { sceneOrder = order; sceneOrder.push(r.idx); dispatchEvent(new CustomEvent('rideorder')); }   // 洗牌表垫尾=新场景排尾，播放序零扰动
-      q.set('gen', gen);
-      history.replaceState(null, '', '?' + q.toString());   // 无导航写 URL：刷新/分享仍可复现同批
     };
     dbgList.appendChild(add);
   }
-  if (BIOMES.length > 47) {   // ↺ 重置生成场景（仅生成过时显示；47=手写场景总数，加手写场景时同步改）
+  if (BIOMES.length > 48) {   // ↺ 重置生成场景（仅生成过时显示；48=手写场景总数，加手写场景时同步改）
     const rst = document.createElement('div');
     rst.className = 'dbgItem';
     rst.style.opacity = '0.55';
     rst.textContent = '↺ 清除生成场景';
     rst.onclick = () => {
-      if (state.camS >= 47000) ride.setS(46500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删）
-      while (BIOMES.length > 47) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（47=手写场景总数，加手写场景时同步改）
+      if (state.camS >= 48000) ride.setS(47500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删；47500=尾段中点）
+      while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（48=手写场景总数，加手写场景时同步改）
       sceneOrder = null;   // 旧洗牌表引用已删段号，置空回顺序
       rebuildDbgList();
       dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步
-      const q = new URLSearchParams(location.search);
-      q.delete('gen'); q.delete('gseed');
-      history.replaceState(null, '', '?' + q.toString());   // URL 清生成参数=刷新不重放
     };
     dbgList.appendChild(rst);
   }
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
-{   // URL ?gen=N&gseed=S：启动即生成（gseed 给定=刷新可复现同一批）；ride.gen() 交互态生成同款
-  const q = new URLSearchParams(location.search), gn = parseInt(q.get('gen'));
-  if (gn > 0) {
-    const r = genBiomes(gn, q.get('gseed') != null ? parseInt(q.get('gseed')) : undefined);
-    console.log('[pov-ride] ⟳ 生成场景:', r.map(x => `${x.idx + 1} ${x.name} (seed ${x.seed})`).join(' | '));
-  }
+{   // 生成场景=纯会话态（用户裁决：➕/自动生成刷新即清，URL gen 重放退役）；ride.gen() 交互态生成，genBiomes(n, seed) 控制台可复现
+  const q = new URLSearchParams(location.search);
   const s0 = parseFloat(q.get('s'));   // ?s=里程&g2=巨物key：加载即落位/强制伴生出窗——首帧渲染前执行，headless 合成器活跃窗（加载后约 3s）内首帧即目标场景，绕开运行中跳段的截图竞态
   if (s0 > 0) ride.setS(s0);
   const g2k = q.get('g2');
