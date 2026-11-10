@@ -33,7 +33,7 @@
   #dist { bottom: 40px; right: 26px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
     background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(3,5,9,.42) 100%); }
-  @media (orientation: portrait) {   /* 竖屏：场景调试列表整块隐藏（桌面验证工具）+提示限宽缩字避免溢出；3D 相机 fov 双约束自适应无需处理 */
+  @media (orientation: portrait) and (max-width: 820px) {   /* 手机竖屏（宽≤820）：场景调试列表整块隐藏（桌面验证工具）+提示限宽缩字避免溢出；曾只判 orientation——桌面浏览器窗口竖长（高>宽）也命中=列表整块消失，用户实机踩中「整体画面显示不完整/列表看不到」；桌面竖长窗口（≥900 宽）保留列表 */
     #dbg { display: none; }
     #tips { font-size: 10px; max-width: 86vw; line-height: 1.6; bottom: 10px; }
     #biome { font-size: 17px; }
@@ -2141,8 +2141,8 @@ function rewriteEdgeLine(headIndex) {
       const hw = roadHW(worldS);
       const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：光晕贴坡（路面 y+6mm 防 z-fight）
       const j = i * 6;
-      pos[j]     = _rp.x + side * hw * 0.906; pos[j + 1] = _rp.y - side * hw * roll + 0.06; pos[j + 2] = _rp.z;   // 内缘（距缘 9.4%：贴图 u 是距左缘比例，芯线中心 u=17.5/512 换算距边=×2=6.84% hw——第一版没 ×2 光带贴在 3.5% 处与芯线错开，用户截图实锤两条线）
-      pos[j + 3] = _rp.x + side * hw * 0.958; pos[j + 4] = _rp.y - side * hw * roll + 0.06; pos[j + 5] = _rp.z;   // 外缘（距缘 4.2%：光带中心 6.8% 对准芯线中心，渐变亮芯盖贴图线、透明边外扩成光晕）
+      pos[j]     = _rp.x + side * hw * 0.906; pos[j + 1] = _rp.y - side * hw * roll + 0.012; pos[j + 2] = _rp.z;   // 内缘（距缘 9.4%：贴图 u 是距左缘比例，芯线中心 u=17.5/512 换算距边=×2=6.84% hw；+0.012 贴地——曾 +0.06 悬空 6cm，透视投影后光带向地平线偏=与贴地图线分成上下两条，用户竖截图实锤「粉上白下」）
+      pos[j + 3] = _rp.x + side * hw * 0.958; pos[j + 4] = _rp.y - side * hw * roll + 0.012; pos[j + 5] = _rp.z;   // 外缘（距缘 4.2%：光带中心 6.8% 对准芯线中心；防 z-fighting 靠 additive+depthWrite:false+后于路面渲染，贴地不闪）
     }
     geo.geometry.attributes.position.needsUpdate = true;
   }
@@ -3313,15 +3313,15 @@ function dialFace(x, C) {         // 黑芯+主题色光晕圈：表圈=仪表�
   x.beginPath(); x.arc(C, C, 113, 0, Math.PI * 2); x.stroke();
   const br = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 0.8);       // 极缓呼吸（周期 ~7.9s，用户点名「非常缓慢」）；performance.now 零依赖——state.time 在初始绘制调用点尚未初始化（TDZ 黑屏同款坑第二踩）
   const pk = 0.62 + 0.38 * br;                                           // 峰谷强度包络 0.62..1.0
-  const rg = x.createRadialGradient(C, C, 104, C, C, 140);               // 渗透光晕环：径向渐变同时覆盖圈内外（用户点名「渗透到圈内外」）
+  const rg = x.createRadialGradient(C, C, 104, C, C, 126);               // 渗透光晕环：径向渐变同时覆盖圈内外（外缘必须 ≤126=黑芯半径——曾画到 r140 超出 canvas 半径 128 被方形裁剪=光晕割裂，用户截图实锤）
   rg.addColorStop(0, `rgba(${gr},${gg},${gb},0)`);
-  rg.addColorStop(0.42, `rgba(${gr},${gg},${gb},${(0.30 * pk).toFixed(3)})`);   // 圈内渗透
-  rg.addColorStop(0.62, `rgba(${gr},${gg},${gb},${(0.60 * pk).toFixed(3)})`);   // 主圈芯最亮
-  rg.addColorStop(0.82, `rgba(${gr},${gg},${gb},${(0.22 * pk).toFixed(3)})`);   // 圈外渗透
+  rg.addColorStop(0.25, `rgba(${gr},${gg},${gb},${(0.28 * pk).toFixed(3)})`);   // 圈内渗透
+  rg.addColorStop(0.6, `rgba(${gr},${gg},${gb},${(0.60 * pk).toFixed(3)})`);    // 主圈芯最亮（r≈117）
+  rg.addColorStop(0.85, `rgba(${gr},${gg},${gb},${(0.20 * pk).toFixed(3)})`);   // 圈外渗透
   rg.addColorStop(1, `rgba(${gr},${gg},${gb},0)`);
-  x.strokeStyle = rg; x.lineWidth = 36;
-  x.beginPath(); x.arc(C, C, 120, 0, Math.PI * 2); x.stroke();           // 渐变环带 r102..138
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.9)`; x.lineWidth = 5;        // 主圈实芯线（色暗 ×0.75 但实）
+  x.strokeStyle = rg; x.lineWidth = 22;
+  x.beginPath(); x.arc(C, C, 115, 0, Math.PI * 2); x.stroke();           // 渐变环带 r104..126 全在画布内
+  x.strokeStyle = `rgba(${gr},${gg},${gb},0.9)`; x.lineWidth = 3;        // 主圈实芯线（色暗 ×0.75 但实；曾 5 偏粗，用户要「颜色圈更细、光晕不变」）
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
 }
 function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
@@ -4355,7 +4355,6 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
 }
-document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 {   // 播放序切换按钮：播放器风格两态 icon（顺序=列表三横线+下箭头 / 随机=交叉双箭头），点击切换不打折面板（stopPropagation 拦 fold 冒泡）
   const btn = document.querySelector('#shufBtn');
