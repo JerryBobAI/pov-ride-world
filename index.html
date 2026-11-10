@@ -3330,6 +3330,7 @@ const state = {
   yaw: 0, yawTarget: 0,      // 鼠标拖动的视角偏航
   lat: 0, latVel: 0,         // 手动驾驶：相对路中心的横向偏移(m)+横向速度（离心漂移/按键横移共用）
   steerHold: 0,              // ←/→ 连按住时长(s)：驱动转向灵敏度渐进爬升（点按微调/长按全速）
+  lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   time: 0, quality: 1,
@@ -4167,7 +4168,10 @@ function animate() {
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
-  camera.rotateZ(steerAt(s) * 0.2 + state.latVel * 0.02);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）。**符号=用户实测裁决（2026-11-10）**：原 −steerAt−latVel 两项都向弯外/移动反侧倾（体感「按左倾右」「弯道像平的」根因=反向压弯把 banking 正确侧倾抵消掉），翻正后压弯向弯内/移动侧：手动满横移≈13°、自动过弯=banking 9.5°+压弯 4.5°≈14° 向弯内=真实赛道感。方向判读教训再现：截图判读两次搞反，体感才是金标准
+  const leanTarget = state.auto ? steerAt(s) * 0.28   // 自动=弯道曲率驱动（过弯压向弯内，叠加 banking≈16° 赛道感）
+    : (keys['ArrowLeft'] ? 0.30 : keys['ArrowRight'] ? -0.30 : 0) + steerAt(s) * 0.12;   // 手动=转向输入驱动：按住即压 17°（原 latVel 驱动被灵敏度爬升拖累=短按峰值 4° 不可感知=用户「直挺挺横移」实锤；弯道仍随曲率小额跟随）
+  state.lean += (leanTarget - state.lean) * Math.min(1, dt * 6);   // 平滑跟踪（按住 0.3s 内压满、松手 0.4s 回正=车身惯性感）
+  camera.rotateZ(state.lean);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）。符号=用户实测裁决（2026-11-10）：原两项反向压弯把 banking 正确侧倾抵消=「按左倾右/弯道像平的」根因，翻正后压弯向弯内/移动侧。方向判读教训：截图判读两次搞反，体感才是金标准
   const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
