@@ -2276,13 +2276,17 @@ const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPea
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow', 'sunset'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
-const ROAD_TAGS = [   // 道路性格 4 档（频率/振幅从现有 24 配方实测值采样，非凭空造数）：[tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a]
+const ROAD_TAGS = [   // 道路性格 8 档（频率/振幅从现有 24+ 配方实测值采样，非凭空造数）：[tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a]。4 档时代「史诗直道」25% 连排观感塌方（5 连生成 4 次直道），扩 8 档摊薄+相邻去重
   ['史诗直道', 0.0005, 95, 0.0025, 22, 0.0035, 24, 0.012, 2.6],
   ['标准弯', 0.0010, 150, 0.0040, 30, 0.0045, 15, 0.015, 2.6],
   ['S弯', 0.0018, 200, 0.0060, 44, 0.0060, 10, 0.018, 2.2],
   ['发卡急弯', 0.0026, 320, 0.0050, 52, 0.0040, 22, 0.013, 3.0],
+  ['长坡高架', 0.0005, 100, 0.0025, 20, 0.008, 30, 0.014, 3],    // 云上高桥同款：全场最大长坡=高架爬升感
+  ['丘陵起伏', 0.0010, 170, 0.0050, 30, 0.0045, 22, 0.018, 3.5], // 巨树穹谷同款：弯中等+大坡丘陵
+  ['窄谷穿梭', 0.0018, 260, 0.0065, 48, 0.0070, 8, 0.020, 1.8],  // 深海之渊同款：x 振幅大坡小，与 S 弯区分
+  ['波浪缓弯', 0.0006, 140, 0.0040, 22, 0.0050, 6, 0.020, 2],    // 浮岛之海同款：开阔浅坡碎颠簸
 ];
-function generateBiome(seed) {
+function generateBiome(seed, prevTag) {
   const R = mulberry32(seed | 0);
   const pick = arr => arr[(R() * arr.length) | 0];
   const jit = (v, k) => v * (1 + (R() - 0.5) * 2 * k);   // ±k 比例抖动
@@ -2297,7 +2301,9 @@ function generateBiome(seed) {
     col[k] = '#' + c.getHexString();
   }
   const giant = pick(GIANT_KEYS.filter(k => k !== A.giant));   // 巨物换件（避开锚同款；池 23/24）
-  const [tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a] = pick(ROAD_TAGS);
+  let t = pick(ROAD_TAGS);
+  if (t[0] === prevTag) t = pick(ROAD_TAGS);   // 相邻场景同路性格重采一次（打散连排；genBiomes 链内 prevTag 同源于确定性随机流，URL gseed 复现不受影响）
+  const [tag, x1f, x1a, x2f, x2a, y1f, y1a, y2f, y2a] = t;
   const keepProps = R() < 0.3;   // 30% 保留锚道具语法（有的世界观自带道具绑定），70% 换件主导
   const props = keepProps ? { ...A.props } : (() => {   // 换件：主导 1 + 副 1 + hill 底噪（异世界混搭正是生成器的趣味）
     const p = {}; PROP_KEYS.forEach(k => p[k] = 0);
@@ -2359,9 +2365,11 @@ function appendBiome(b) {   // 接线：BIOMES / ROAD_PH / BGM_TONE / 菜单—�
 }
 function genBiomes(n = 1, baseSeed) {   // baseSeed 给定=确定性序列（第 k 个 seed=base+k*7919）；缺省随机并回显可复现
   const out = [];
+  let prevTag = (BIOMES[BIOMES.length - 1]?.name || '').split('·')[1] || '';   // 接续已有列表尾tag 去重
   for (let k = 0; k < Math.min(n, 99 - BIOMES.length); k++) {   // 上限 99 号：两位键盘跳转的硬天花板（dbgBuf*10+d-1≤98）
     const seed = baseSeed != null ? ((baseSeed + k * 7919) | 0) : ((Math.random() * 0x7fffffff) | 0);
-    const b = generateBiome(seed);
+    const b = generateBiome(seed, prevTag);
+    prevTag = b.name.split('·')[1] || '';
     out.push({ idx: appendBiome(b), name: b.name, seed });
   }
   return out;
@@ -5894,6 +5902,23 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
+  if (BIOMES.length < 99) {   // ➕ 随机新增场景（上限 99 号=两位键盘跳转天花板）：URL gen+1 落盘+sessionStorage 存骑行态→reload→加载尾恢复=无感衔接
+    const add = document.createElement('div');
+    add.className = 'dbgItem';
+    add.style.opacity = '0.55';
+    add.textContent = '＋ 随机新增场景';
+    add.onclick = () => {
+      const q = new URLSearchParams(location.search);
+      q.set('gen', (parseInt(q.get('gen')) || 0) + 1);   // gen 递增；gseed 首次生成后固定=旧场景确定性不变（base+k*7919 序列），只增不扰
+      if (!q.get('gseed')) q.set('gseed', (Math.random() * 0x7fffffff) | 0);
+      sessionStorage.setItem('prwResume', JSON.stringify({
+        s: state.camS, w: weatherNow.i, l: lightNow.i,
+        order: sceneOrder ? [...sceneOrder] : null,   // 洗牌表整存整还：shuffle 态 ➕ 生成会置 null（appendBiome 表长变），恢复块注回=播放序零扰动
+      }));
+      location.search = q.toString();   // reload：URL 即场景持久化（?gen&gseed 启动确定性重放）
+    };
+    dbgList.appendChild(add);
+  }
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
@@ -5907,6 +5932,24 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   if (s0 > 0) ride.setS(s0);
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
+  {   // ➕ reload 后无感衔接：恢复骑行态（s/天气/光照/洗牌表），用后即焚。须在 URL gen 生成之后（表长校验依赖完整 BIOMES）
+    const raw = sessionStorage.getItem('prwResume');
+    if (raw) {
+      sessionStorage.removeItem('prwResume');
+      try {
+        const sv = JSON.parse(raw);
+        if (sv.order && sv.order.length === BIOMES.length - 1 && !sceneOrder) {   // 旧表长=新表长-1（➕ 生成必 +1）：尾部补新段号=新场景垫尾，其余播放序原样（表长失配=真残档，丢弃回顺序）
+          sceneOrder = sv.order;
+          sceneOrder.push(BIOMES.length - 1);
+          dispatchEvent(new CustomEvent('rideorder'));
+        }
+        if (sv.s > 0) ride.setS(sv.s);
+        if (sv.w != null && sv.w >= 0) ride.setWeather(sv.w);
+        if (sv.l != null && sv.l >= 0) ride.setLight(sv.l);
+        console.log('[pov-ride] ➕ 无感衔接：恢复 s=' + Math.round(sv.s) + ' 天气=' + sv.w + ' 光照=' + sv.l + ' 洗牌=' + !!sv.order);
+      } catch (e) { /* 残档容错：静默回全新启动 */ }
+    }
+  }
 }
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 {   // 播放序切换按钮：播放器风格两态 icon（顺序=列表三横线+下箭头 / 随机=交叉双箭头），点击切换不打折面板（stopPropagation 拦 fold 冒泡）
