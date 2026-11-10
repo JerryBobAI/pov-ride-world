@@ -2066,7 +2066,7 @@ function rewriteRoad(headIndex) {
   roadGeo.attributes.position.needsUpdate = true;
   roadGeo.attributes.uv.needsUpdate = true;
   roadGeo.computeVertexNormals();
-  rewriteSkirt(headIndex);   // 路缘侧裙与路面同帧重写（初始/reset/每帧推进三处调用点共用）
+  rewriteSkirt(headIndex); rewriteEdgeLine(headIndex);   // 路缘侧裙/警示线与路面同帧重写（初始/reset/每帧推进三处调用点共用）
 }
 
 /* 路缘侧裙：路板左右缘向下垂 1.2m 的截面条带——路从「纸片」变「厚板」（用户反馈路面无厚度感）。顶点色上亮下沉（截面受光/沉影渐变），固定深灰=沥青侧面本色；随 rewriteRoad 同步重写，banking roll 同步=路缘侧倾后裙边仍垂直贴合 */
@@ -2077,8 +2077,8 @@ function makeSkirtGeo() {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const col = new Float32Array(n * 3);
   for (let i = 0; i <= ROAD_SEG; i++) {
-    col[i * 6] = col[i * 6 + 1] = col[i * 6 + 2] = 0.40;     // 上缘：截面受光
-    col[i * 6 + 3] = col[i * 6 + 4] = col[i * 6 + 5] = 0.10; // 下缘：沉影
+    col[i * 6] = col[i * 6 + 1] = col[i * 6 + 2] = 1.0;      // 上缘：截面受光（相对明度，绝对色=材质 color×场景 tint）
+    col[i * 6 + 3] = col[i * 6 + 4] = col[i * 6 + 5] = 0.28; // 下缘：沉影
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const idx = [];
@@ -2100,6 +2100,36 @@ function rewriteSkirt(headIndex) {
       const j = i * 6;
       pos[j] = _rp.x + side * hw; pos[j + 1] = _rp.y - side * hw * roll; pos[j + 2] = _rp.z;         // 上缘：贴路缘
       pos[j + 3] = pos[j];         pos[j + 4] = _rp.y - side * hw * roll - 1.2; pos[j + 5] = _rp.z;   // 下缘：垂直下垂 1.2m=路板厚度读感
+    }
+    geo.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/* 路缘警示线 ribbon：两条发光条带覆盖贴图边线芯线位置（距缘 3.0%~7.2% 半宽，hw 缩放对齐），透明度每帧呼吸=暗场景路缘始终可读（用户反馈暗处看不清）；颜色白混场景 tint=醒目又跟色系 */
+const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, fog: true, side: THREE.DoubleSide, depthWrite: false });
+function makeEdgeGeo() {
+  const g = new THREE.BufferGeometry();
+  const n = (ROAD_SEG + 1) * 2;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const idx = [];
+  for (let i = 0; i < ROAD_SEG; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); }
+  g.setIndex(idx);
+  return g;
+}
+const edgeL = new THREE.Mesh(makeEdgeGeo(), edgeMat), edgeR = new THREE.Mesh(makeEdgeGeo(), edgeMat);
+edgeL.frustumCulled = edgeR.frustumCulled = false;
+scene.add(edgeL, edgeR);
+function rewriteEdgeLine(headIndex) {
+  for (const side of [-1, 1]) {
+    const geo = side < 0 ? edgeL : edgeR, pos = geo.geometry.attributes.position.array;
+    for (let i = 0; i <= ROAD_SEG; i++) {
+      const worldS = (headIndex + i) * ROAD_STEP;
+      roadCenter(worldS, _rp);
+      const hw = roadHW(worldS);
+      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：条带贴坡（路面 y+4mm 防 z-fight）
+      const j = i * 6;
+      pos[j]     = _rp.x + side * hw * 0.970; pos[j + 1] = _rp.y - side * hw * roll + 0.04; pos[j + 2] = _rp.z;   // 内缘（距缘 3.0%）
+      pos[j + 3] = _rp.x + side * hw * 0.928; pos[j + 4] = _rp.y - side * hw * roll + 0.04; pos[j + 5] = _rp.z;   // 外缘（距缘 7.2%）
     }
     geo.geometry.attributes.position.needsUpdate = true;
   }
@@ -3755,6 +3785,9 @@ function animate() {
   roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
   roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
+  skirtMat.color.copy(biomeNow.roadTint).multiplyScalar(0.55);   // 侧裙染场景色（白→场景色系暗化版=用户反馈；顶点色 1.0/0.28 相对明度=上缘截面受光/下缘沉影）
+  edgeMat.color.copy(biomeNow.roadTint).multiplyScalar(0.45).addScalar(0.55);   // 警示线=白为主微带场景色相（醒目优先），与贴图标线的 glow 染色不打架
+  edgeMat.opacity = 0.38 + 0.28 * (0.5 + 0.5 * Math.sin(state.time * 2.6));   // 呼吸发光：2.4s 周期 0.38~0.66，暗场景路缘始终可读
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
