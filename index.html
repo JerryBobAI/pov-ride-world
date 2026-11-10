@@ -2053,9 +2053,10 @@ function rewriteRoad(headIndex) {
     const worldS = (headIndex + i) * ROAD_STEP;
     roadCenter(worldS, _rp);
     const hw = roadHW(worldS);
+    const roll = steerAt(worldS) * 0.3;   // banking 侧倾：弯道外侧抬高（steerAt+=画面左弯、外侧=画面右=x−hw 缘 → y+hw×roll），最急弯≈6.7°=真实匝道超高水平
     const j = i * 6;
-    pos[j] = _rp.x - hw; pos[j + 1] = _rp.y; pos[j + 2] = _rp.z;
-    pos[j + 3] = _rp.x + hw; pos[j + 4] = _rp.y; pos[j + 5] = _rp.z;
+    pos[j] = _rp.x - hw; pos[j + 1] = _rp.y + hw * roll; pos[j + 2] = _rp.z;      // 左缘(x−hw)=画面右=弯外
+    pos[j + 3] = _rp.x + hw; pos[j + 4] = _rp.y - hw * roll; pos[j + 5] = _rp.z;  // 右缘(x+hw)=画面左=弯内
     uv[i * 4 + 1] = worldS * 0.18;   // 虚线加密 0.12→0.18：路面标线掠过频率×1.5=速度信号
     uv[i * 4 + 3] = worldS * 0.18;
   }
@@ -2098,8 +2099,9 @@ function rewriteCliff(headIndex) {
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const n1 = ihash(headIndex + i, 0xc11f), n2 = ihash(headIndex + i, 0xd22e), n3 = ihash(headIndex + i, 0xe33d);   // 世界里程确定性抖动（窗口重写不闪烁）
+      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：崖壁顶边贴的是路缘（缘 y 已随侧倾抬降）
       const j = i * 15;
-      pos[j] = _rp.x + side * (hw + 2.5);               pos[j + 1] = _rp.y - 1.2 - n1 * 2.5;         pos[j + 2] = _rp.z;   // 顶边：路缘外贴路面
+      pos[j] = _rp.x + side * (hw + 2.5);               pos[j + 1] = _rp.y - side * hw * roll - 1.2 - n1 * 2.5;   pos[j + 2] = _rp.z;   // 顶边：路缘外贴路面（缘 y=cy∓hw×roll）
       pos[j + 3] = _rp.x + side * (hw + 9 + n3 * 10);   pos[j + 4] = _rp.y - 1.2 - (24 + n3 * 14);   pos[j + 5] = _rp.z;   // AO 带底：坠 24-38m（12-20 在中远景屏幕空间 <1px 不可读实锤，×2 加宽）
       pos[j + 6] = pos[j + 3];                          pos[j + 7] = pos[j + 4];                     pos[j + 8] = _rp.z;   // 主面顶：同位硬折缝（明度跳变处）
       pos[j + 9] = _rp.x + side * (hw + 12 + n1 * 19);  pos[j + 10] = _rp.y - 1.2 - (48 + n2 * 34);  pos[j + 11] = _rp.z;  // 阶梯缝：主面 55% 深处第二折缝（下坠纵深证据）
@@ -2125,8 +2127,9 @@ function rewriteCanyon(headIndex) {
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const n1 = ihash(headIndex + i, 0xa11c), n2 = ihash(headIndex + i, 0xb22d), n3 = ihash(headIndex + i, 0xc33e);   // 世界里程确定性抖动（与 cliff 盐不同=锯齿不重影）
+      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：谷壁底边贴的是路缘（缘 y 已随侧倾抬降）
       const j = i * 15;
-      pos[j] = _rp.x + side * (hw + 3.5);              pos[j + 1] = _rp.y - 1.0;                    pos[j + 2] = _rp.z;   // 底边：路缘外贴路面
+      pos[j] = _rp.x + side * (hw + 3.5);              pos[j + 1] = _rp.y - side * hw * roll - 1.0;  pos[j + 2] = _rp.z;   // 底边：路缘外贴路面（缘 y=cy∓hw×roll）
       pos[j + 3] = _rp.x + side * (hw + 5 + n1 * 2.5); pos[j + 4] = _rp.y + 8 + n1 * 5;             pos[j + 5] = _rp.z;   // AO 带底：抬 8-13m 微外扩
       pos[j + 6] = pos[j + 3];                         pos[j + 7] = pos[j + 4];                     pos[j + 8] = _rp.z;   // 主面底：同位硬折缝
       pos[j + 9] = _rp.x + side * (hw + 4 + n2 * 3);   pos[j + 10] = _rp.y + 26 + n2 * 12;          pos[j + 11] = _rp.z;  // 阶梯缝：26-38m 开始内收
@@ -4064,9 +4067,10 @@ function animate() {
     if (Math.abs(state.lat) > roadHW(s) + hwMargin) { state.fallT = 0; state.fallVy = 0; }   // 车中心过路缘+余量=冲出路面坠落（hw 每帧随场景/过渡窗插值）
   }
   roadCenter(s, _pos);
+  const bankRoll = steerAt(s) * 0.3;   // 骑手所在里程的路面侧倾：骑手贴坡（lat 偏移处路高=cy−lat×roll）
   if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲，黑幕起=重置当前场景段首
     if (!state.paused) { state.fallT += dt; state.fallVy += 26 * dt; }   // 暂停时坠落也冻结（空格暂停在坠落中=一切定格）
-    camera.position.set(_pos.x + state.lat, _pos.y + 1.55 - state.fallVy * state.fallT, _pos.z);
+    camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - state.fallVy * state.fallT, _pos.z);
     state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑
     if (state.fallT > 1.25 && !state.paused) {
       ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 当前虚拟段段首+30（避开段界过渡窗）——随机模式下段基点即该场景完整重开
@@ -4074,7 +4078,7 @@ function animate() {
       state.fx = 1;   // 黑幕保持全黑，下方淡出渐显=重置无感衔接
     }
   } else {
-    camera.position.set(_pos.x + state.lat, _pos.y + 1.55, _pos.z);
+    camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55, _pos.z);
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
@@ -4092,7 +4096,7 @@ function animate() {
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
-  camera.rotateZ(-steerAt(s) * 0.5 - state.latVel * 0.008);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）；横移速度加倾斜=车身压向移动方向（手动驾驶操控反馈）
+  camera.rotateZ(-steerAt(s) * 0.2 - state.latVel * 0.008);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）；横移速度加倾斜=车身压向移动方向（手动驾驶操控反馈）。压弯系数 0.5→0.2：路面 banking 已随侧倾抬升承担 0.3，骑手相对路面净压弯不变、画面总倾角不再双重叠加
   const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
