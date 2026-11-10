@@ -1152,11 +1152,11 @@ function buildTitanGate() {   // 泰坦之门（泰坦巨构签名）：竖立�
   const gateM = new THREE.MeshBasicMaterial({ color: '#4a3c28', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 门环剪影：岩金褐（rock 同源）vs 金沙地平(#ecd2a0)
   const gate = new THREE.Mesh(new THREE.TorusGeometry(300, 24, 10, 60), gateM);
   g.add(gate);
-  const rimM = new THREE.MeshBasicMaterial({ color: '#ffc86e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 门框内缘金饰环（细发光 depthTest:false）
+  const rimM = new THREE.MeshBasicMaterial({ color: '#ffc86e', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 门框内缘金饰环（细发光）：曾 depthTest:false——恒画在一切像素上，骑手逼近时下半环压在近景路面上（用户截图「大圈盖在路面」实锤）；恢复深度测试与 gate 本体同待遇，远景环下段被山剪影自然裁切=门立在山后
   const rim = new THREE.Mesh(new THREE.TorusGeometry(300, 8, 6, 60), rimM);
   rim.position.z = 20;
   g.add(rim);
-  const filmM = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 门内金光幕：薄透光膜 depthTest:false
+  const filmM = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 门内金光幕：薄透光膜——同 rim 恢复深度测试（近景光幕罩整条路面同为穿帮）
   const film = new THREE.Mesh(new THREE.CircleGeometry(288, 48), filmM);
   film.position.z = 8;
   g.add(film);
@@ -1992,9 +1992,11 @@ scene.add(ground);
 
 /* ---------- 道路：拓扑固定、顶点按窗口重写（偷 01 sheet.js） ---------- */
 const ROAD_SEG = 200, ROAD_STEP = 6, ROAD_HALF = 5.2;
-function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线
-  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
-  const x = c.getContext('2d');
+let roadTexCtx = null, roadBaseCanvas = null, roadGlowCanvas = null, roadTexRef = null;   // 贴图双层：base 静态画一次、glow 呼吸层节流重绘，显示 canvas=两者 drawImage 合成
+let roadBreathePrev = -1, roadBreatheAt = 0, roadBreatheRGB = '';   // 节流账本：相位/颜色都没变就不重绘不重传
+const roadGlowColor = new THREE.Color(0.62, 0.98, 0.92);            // 呼吸光晕色（每帧 copy 场景 glow）
+
+function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+静态外晕+中央虚线（画一次永不动）
   const g = x.createLinearGradient(0, 0, 512, 0);           // 横向明暗：路拱微亮、路边略暗
   g.addColorStop(0, '#20242d'); g.addColorStop(0.5, '#2e3440'); g.addColorStop(1, '#20242d');
   x.fillStyle = g; x.fillRect(0, 0, 512, 1024);
@@ -2011,10 +2013,40 @@ function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.
   x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
   x.fillStyle = 'rgba(255,255,255,0.9)';                     // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）：一格纹理=8.3m，线 2.6m 隙 5.7m
   for (let y = 0; y < 1024; y += 1024) x.fillRect(250, y, 12, 320);
+}
+function drawRoadGlow(a) {            // 呼吸层：a=0..1（波谷≈0=只剩原样白边线，波峰=宽光晕外扩+芯线增亮），色=场景 glow
+  if (!roadTexCtx || !roadTexRef) return;
+  const s = roadGlowColor.clone().convertLinearToSRGB();   // linear Color→sRGB 像素值（canvas 像素按 sRGB 解码，直写 linear 分量=偏色）
+  const r = Math.round(s.r * 255), gg = Math.round(s.g * 255), b = Math.round(s.b * 255);
+  const key = r + ',' + gg + ',' + b;
+  if (Math.abs(a - roadBreathePrev) < 0.02 && key === roadBreatheRGB && performance.now() - roadBreatheAt < 400) return;   // 节流：512×1024 重传 ~2MB/次，慢呼吸 160ms 步进肉眼无台阶
+  roadBreathePrev = a; roadBreatheAt = performance.now(); roadBreatheRGB = key;
+  const gl = roadGlowCanvas.getContext('2d');
+  gl.clearRect(0, 0, 512, 1024);
+  if (a > 0.02) {
+    gl.fillStyle = `rgba(${r},${gg},${b},${(0.34 * a).toFixed(3)})`;   // 宽光晕（比静态外晕 30px 更宽=呼吸时向外晕开）
+    gl.fillRect(0, 0, 42, 1024); gl.fillRect(470, 0, 42, 1024);
+    gl.fillStyle = `rgba(${r},${gg},${b},${(0.62 * a).toFixed(3)})`;   // 芯线增亮叠层（波峰时线本体发光）
+    gl.fillRect(10, 0, 15, 1024); gl.fillRect(487, 0, 15, 1024);
+  }
+  const x = roadTexCtx;
+  x.clearRect(0, 0, 512, 1024);
+  x.drawImage(roadBaseCanvas, 0, 0);
+  if (a > 0.02) x.drawImage(roadGlowCanvas, 0, 0);
+  roadTexRef.needsUpdate = true;
+}
+function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线+边线呼吸光晕（双层合成）
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  roadTexCtx = c.getContext('2d');
+  roadBaseCanvas = document.createElement('canvas'); roadBaseCanvas.width = 512; roadBaseCanvas.height = 1024;
+  drawRoadBase(roadBaseCanvas.getContext('2d'));
+  roadGlowCanvas = document.createElement('canvas'); roadGlowCanvas.width = 512; roadGlowCanvas.height = 1024;
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
+  roadTexRef = tex;
+  drawRoadGlow(0);   // 初始波谷：合成 base（glow 层空）
   return tex;
 }
 const roadGeo = new THREE.BufferGeometry();
@@ -2066,7 +2098,7 @@ function rewriteRoad(headIndex) {
   roadGeo.attributes.position.needsUpdate = true;
   roadGeo.attributes.uv.needsUpdate = true;
   roadGeo.computeVertexNormals();
-  rewriteSkirt(headIndex); rewriteEdgeLine(headIndex);   // 路缘侧裙/边线光晕与路面同帧重写（初始/reset/每帧推进三处调用点共用）
+  rewriteSkirt(headIndex);   // 路缘侧裙与路面同帧重写（初始/reset/每帧推进三处调用点共用）；边线光晕在贴图里，无需重写几何
 }
 
 /* 路缘侧裙：路板左右缘向下垂 1.2m 的截面条带——路从「纸片」变「厚板」（用户反馈路面无厚度感）。颜色=场景主题色（材质 color 每帧融合 fog/rock=崖壁同款环境配方；顶点色 1.0/0.28 相对明度=截面受光/沉影）；随 rewriteRoad 同步重写，banking roll 同步=路缘侧倾后裙边仍垂直贴合 */
@@ -2105,48 +2137,9 @@ function rewriteSkirt(headIndex) {
   }
 }
 
-/* 路缘边线光晕 ribbon：盖在贴图边线芯线正上方（距缘 1.8%~5.2% 半宽随 hw 缩放，中心 3.5%=芯线中心 3.4%=完全覆盖成一条）——静态贴图边线做基底（主题色恒在），ribbon=呼吸光晕层：横向渐变纹理（中心亮两端透）+AdditiveBlending=朦胧光晕（用户:动起来要有光晕和朦胧感），低相位近隐形不加线感。颜色=场景 glow 色（与标线发光色一致=边线自己的光） */
-function makeGlowTex() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 8;
-  const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 64, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 8);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const edgeMat = new THREE.MeshBasicMaterial({ map: makeGlowTex(), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, side: THREE.DoubleSide });
-function makeEdgeGeo() {
-  const g = new THREE.BufferGeometry();
-  const n = (ROAD_SEG + 1) * 2;
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const uv = new Float32Array(n * 2);
-  for (let i = 0; i <= ROAD_SEG; i++) { uv[(i * 2) * 2] = 0; uv[(i * 2) * 2 + 1] = 0; uv[(i * 2 + 1) * 2] = 1; uv[(i * 2 + 1) * 2 + 1] = 1; }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const idx = [];
-  for (let i = 0; i < ROAD_SEG; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); }
-  g.setIndex(idx);
-  return g;
-}
-const edgeL = new THREE.Mesh(makeEdgeGeo(), edgeMat), edgeR = new THREE.Mesh(makeEdgeGeo(), edgeMat);
-edgeL.frustumCulled = edgeR.frustumCulled = false;
-scene.add(edgeL, edgeR);
-function rewriteEdgeLine(headIndex) {
-  for (const side of [-1, 1]) {
-    const geo = side < 0 ? edgeL : edgeR, pos = geo.geometry.attributes.position.array;
-    for (let i = 0; i <= ROAD_SEG; i++) {
-      const worldS = (headIndex + i) * ROAD_STEP;
-      roadCenter(worldS, _rp);
-      const hw = roadHW(worldS);
-      const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：光晕贴坡（路面 y+6mm 防 z-fight）
-      const j = i * 6;
-      pos[j]     = _rp.x + side * hw * 0.906; pos[j + 1] = _rp.y - side * hw * roll + 0.012; pos[j + 2] = _rp.z;   // 内缘（距缘 9.4%：贴图 u 是距左缘比例，芯线中心 u=17.5/512 换算距边=×2=6.84% hw；+0.012 贴地——曾 +0.06 悬空 6cm，透视投影后光带向地平线偏=与贴地图线分成上下两条，用户竖截图实锤「粉上白下」）
-      pos[j + 3] = _rp.x + side * hw * 0.958; pos[j + 4] = _rp.y - side * hw * roll + 0.012; pos[j + 5] = _rp.z;   // 外缘（距缘 4.2%：光带中心 6.8% 对准芯线中心；防 z-fighting 靠 additive+depthWrite:false+后于路面渲染，贴地不闪）
-    }
-    geo.geometry.attributes.position.needsUpdate = true;
-  }
-}
+/* 路缘边线光晕：独立 ribbon mesh 已删（用户裁决「就在原来的路边缘带上搞，干啥要 2 个」——两条线重叠对齐是多轮返工根源）。
+   呼吸光晕直接画进路面贴图：base 静态层（沥青/芯线/静态外晕，画一次）+ glow 呼吸层（场景 glow 色，按相位节流重绘），显示 canvas 两者合成。
+   波谷 alpha=0 → 只剩原样白边线（跟没加光带时一样）；波峰 → 宽光晕外扩+芯线增亮。实现见 makeRoadTexture 双层合成。 */
 rewriteRoad(0);
 
 /* ---------- 路缘崖壁 ribbon（发卡 cliff:1）：拓扑固定、顶点跟道路窗口重写——顶边贴路缘、底边外抛下坠 ----------
@@ -3817,10 +3810,10 @@ function animate() {
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
   roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
   skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
-  edgeMat.color.copy(biomeNow.glow);   // 边线光晕=场景标线发光色（与贴图边线 emissive 同色=边线自己的光，不是额外的线）
+  roadGlowColor.copy(biomeNow.glow);   // 边线呼吸光晕色=场景 glow 色（画进路面贴图=边线自己的光，无独立 mesh）
   dialGlow = biomeNow.glow;            // 仪表表圈主题色（dialFace 每帧重绘时消费，三个表圈=环形灯跟场景）
   for (const { m, k } of rimGlowMats) m.color.copy(biomeNow.glow).multiplyScalar(k);   // 镜圈细环(1.0)+光晕(1.0)+最外圈壳(0.45 暗档)：同跟场景 glow，k 控亮度档
-  edgeMat.opacity = 0.14 + 0.52 * (0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8));   // 萤火虫式不规则闪动：双 sin 相位调制（0.14~0.66 脉动，非机械呼吸）=暗处路缘一闪一闪
+  drawRoadGlow(0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8));   // 萤火虫式不规则闪动：双 sin 相位调制（0~1，非机械呼吸）=暗处路缘一闪一闪；波谷≈原样白线、波峰光晕亮起（用户口径）
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
