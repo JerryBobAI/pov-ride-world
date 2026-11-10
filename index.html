@@ -3436,7 +3436,8 @@ function initAudio() {
       }).catch(() => {});
   });
   const carGain = ctx.createGain(); carGain.gain.value = 0; carGain.connect(ctx.destination);   // 车声总线
-  const engFilter = ctx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 400; engFilter.Q.value = 0.8; engFilter.connect(carGain);   // 采样已在生成端调好音色，滤波只管随速度开合
+  const engFilter = ctx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 400; engFilter.Q.value = 0.8;   // 采样已在生成端调好音色，滤波只管随速度开合
+  const engGain = ctx.createGain(); engGain.gain.value = 1; engFilter.connect(engGain); engGain.connect(carGain);   // 引擎独立增益（engFilter 与 carGain 之间）：急加速轰鸣只爆引擎，不连坐风/轮胎配比
   const engSrc = ctx.createBufferSource(); engSrc.loop = true;   // 引擎=真实采样循环（合成锯齿波被判「像噪音不自然」，Stable Audio 实录质感；变速播放=RPM 爬升）
   fetch('data:audio/ogg;base64,' + AUDIO_ENG_B64)
     .then(r => r.arrayBuffer()).then(ab => ctx.decodeAudioData(ab)).then(buf => {
@@ -3450,12 +3451,12 @@ function initAudio() {
   const windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
   const windGain = ctx.createGain(); windGain.gain.value = 0;
   noise.connect(windFilter); windFilter.connect(windGain); windGain.connect(carGain);
-  const tyreFilter = ctx.createBiquadFilter(); tyreFilter.type = 'bandpass'; tyreFilter.frequency.value = 800; tyreFilter.Q.value = 1.4;
+  const tyreFilter = ctx.createBiquadFilter(); tyreFilter.type = 'bandpass'; tyreFilter.frequency.value = 900; tyreFilter.Q.value = 1.2;   // Q 1.4→1.2：稍宽带=摩擦「沙」感，尖啸靠每帧抬频
   const tyreGain = ctx.createGain(); tyreGain.gain.value = 0;
   noise.connect(tyreFilter); tyreFilter.connect(tyreGain); tyreGain.connect(carGain);   // 轮胎摩擦层：与风噪共用白噪声源，bandpass 中频=压弯啸叫
   noise.start();
   const accentGain = ctx.createGain(); accentGain.gain.value = 0.9; accentGain.connect(ctx.destination);   // 点缀层总线：音量统一在此调
-  audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, windFilter, windGain, tyreFilter, tyreGain, accentGain, noiseBuf: nb };
+  audio = { ctx, bgmGain, bgmFilter, ambGains, ambReady: 0, carGain, engSrc, engFilter, engGain, windFilter, windGain, tyreFilter, tyreGain, accentGain, noiseBuf: nb };
 }
 let audioReadyNotified = false;
 const tipsEl = document.getElementById('tips');
@@ -3521,19 +3522,22 @@ function engineRpm() {            // 伪档位 RPM 0..1：档内爬升、换档�
 function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速度；车声恒低于 BGM(0.5)
   if (!audio || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
+  const dT = Math.max(0.001, t - (updateAudio.lastT || t)); updateAudio.lastT = t;   // 音频时钟帧时长（rAF 帧率无关）
+  const dSpd = (state.speed - (updateAudio.lastSpd ?? state.speed)) / dT; updateAudio.lastSpd = state.speed;   // 有符号：正=加速（油门）负=减速（刹车）
+  const thr = Math.min(1, Math.max(0, dSpd) / 16);                            // 油门开度：正向加速度归一（16 m/s²≈弹射起步=满油门；减速不算轰鸣）
+  updateAudio.thr = (updateAudio.thr ?? 0) + (thr - (updateAudio.thr ?? 0)) * Math.min(1, dT * (thr > (updateAudio.thr ?? 0) ? 12 : 3));   // 快起慢落：拧油门瞬时响应、松油门轰鸣渐退（退比起慢 4 倍=余韵）
   const rpm = engineRpm();
   const tc = rpm < updateAudio.lastRpm - 0.1 ? 0.04 : 0.15;                   // 换档瞬间(RPM 骤落)快速收敛=换挡「咔」，档内爬升慢收敛
   updateAudio.lastRpm = rpm;
-  audio.engSrc.playbackRate.setTargetAtTime(0.72 + rpm * 0.88, t, tc);        // 变速播放=档内 RPM 爬升：0.72x 低转 → 1.60x 顶转（三轮提亮：0.50→0.62→0.72——慢放系数每降 0.1 基频砍一截=「闷」主因；顶转 1.60x 音高跨度 2.2 倍仍够）
-  audio.engFilter.frequency.setTargetAtTime(520 + rpm * 2100, t, tc);         // 低通随转速开合：低转 520 亮吼/顶转 2620（三轮提亮 350→520；旧 1840 刺点=当年音量配比下的蜂鸣感，现车声主导后高频不易露锋；仍闷再抬起步系数）
+  audio.engSrc.playbackRate.setTargetAtTime(0.72 + rpm * 0.88 + updateAudio.thr * 0.30, t, tc);   // 变速播放=档内 RPM 爬升（0.72x→1.60x，三轮提亮）+ 轰鸣拉转：急加速转速瞬飙越过档位（+0.30≈半档=「轰」的音高爆发）
+  audio.engFilter.frequency.setTargetAtTime(520 + rpm * 2100 + updateAudio.thr * 1600, t, tc);    // 低通随转速开合（三轮提亮 350→520/2150→2620）+ 轰鸣全开：顶转满油门 ≈4200 中高频全放=亮吼
+  audio.engGain.gain.setTargetAtTime(1 + updateAudio.thr * 0.9, t, 0.1);      // 轰鸣音量：急加速引擎单独爆（独立增益，风/轮胎配比不动）
   audio.windGain.gain.setTargetAtTime(norm * norm * 0.58, t, 0.15);           // 极速速度感主载=宽带风噪（不嗡不腻），引擎退为衬底
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
-  const dT = Math.max(0.001, t - (updateAudio.lastT || t)); updateAudio.lastT = t;   // 音频时钟帧时长（rAF 帧率无关）
-  const dSpd = Math.abs(state.speed - (updateAudio.lastSpd ?? state.speed)) / dT; updateAudio.lastSpd = state.speed;
-  const brakeT = Math.min(1, dSpd / 25);   // 纵向滑动量：急加/急刹轮胎摩擦（↑↓/WS/拖拽/滚轮调速同响=输入一致），dSpd 12m/s（急刹）≈0.5、弹射起步≈1
-  const tilt = Math.min(1, Math.abs(state.latVel) / 11 + Math.abs(steerAt(state.camS)) * (state.speed / MAX_SPEED) * 4 + brakeT * 0.8);   // 转向强度：手动=横移主导，自动=弯道×速度主导，加减速=纵向滑动（三维共响）
-  audio.tyreGain.gain.setTargetAtTime(Math.pow(tilt, 1.5) * 0.32, t, 0.12);   // 轮胎摩擦：1.5 次幂（原平方=轻转近乎无声=用户反馈「侧倾时听不到」，中转已可闻）+纵向分量，垫在风噪之下
-  audio.tyreFilter.frequency.setTargetAtTime(650 + tilt * 550, t, 0.15);      // 转向/滑动越狠频率越高=啸叫感（急刹高频尖啸/压弯中频摩擦自动区分）
+  const brakeT = Math.min(1, Math.abs(dSpd) / 25);   // 纵向滑动量：急加/急刹轮胎摩擦（↑↓/WS/拖拽/滚轮调速同响=输入一致），12 m/s（急刹）≈0.5、弹射≈1
+  const tilt = Math.min(1, Math.abs(state.latVel) / 6 + Math.abs(steerAt(state.camS)) * (state.speed / MAX_SPEED) * 10 + brakeT);   // 转向强度：手动=横移主导（满舵 latVel≈7.3/6=满），自动=弯道×速度主导，加减速=纵向滑动（三维共响）——旧系数 11/4 下弯道 tilt≈0.12→增益 0.013≈静音=用户再报「拐弯没有轮胎声」
+  audio.tyreGain.gain.setTargetAtTime(Math.pow(tilt, 1.2) * 0.42, t, 0.12);   // 轮胎摩擦：1.2 次幂（1.5 仍衰减太狠 tilt 0.3→0.10 不可闻）×0.42 上限（急刹/压弯尖啸是瞬态主角感，真实机车轮胎啸叫很响）
+  audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
 const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉
