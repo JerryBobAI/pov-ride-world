@@ -677,6 +677,19 @@ BIOMES.push({ name: '潮汐栈桥', top: '#2a6a78', bot: '#8ad0c0', fog: '#58a8a
     atmo: { color: '#c8f0e0', size: 0.38, opacity: 0.3, vy: 0.3, vx: 1.6 } });   // 海风盐尘
 BIOMES[45].evRate = 0.35;   // 潮汐栈桥：中频（鲸跃彩蛋）
 BIOMES[45].style = { vignette: 0.35, grain: 0.15 };   // 清爽海桥感
+/* ---------- 47 雪原灯柱大道（2026-11-11）：雪夜笔直大道——windFarm 风磨巨阵=雪原风车群+密集 lamp/post 灯柱大道+淡极光雪幕 ----------
+   与极光冰原（11）差异化：冰原=冰晶塔+巨月；本场景=笔直大道+密集灯柱+风车群（灯柱大道语义本体） */
+BIOMES.push({ name: '雪原灯柱大道', top: '#141c30', bot: '#8aa4c0', fog: '#4a5a74', hemiSky: '#8aa4c8', hemiGnd: '#4a5a6a',
+    sun: '#f0f6ff', glow: '#8fc6e8', rock: '#3a4656', ground: '#c8d4e0', roadTint: '#3e4650',
+    night: 1, aurora: 0.5, giant: 'windFarm',   // 签名：雪夜+淡极光带+风磨巨阵（雪原风电场=大道尽头群剪影）
+    blurMul: 0.9, fogFar: 760, expo: 1.1, roadW: 6.0,   // roadW 6.0：大道感（最宽路档）
+    road: { x1: [0.0002, 400], x2: [0.0008, 60], y1: [0.0015, 6], y2: [0.006, 1.5] },   // 笔直大道：400m 超长波+低幅=近乎直线
+    props: { island: 0, tower: 0, crystal: 0.4, cluster: 0.25, tree: 0.25, willow: 0, arch: 0.1, pillar: 0.15, hill: 0.15, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.9, post: 0.85, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // 灯柱大道主导（lamp/post 密排）+雪原散件（crystal/tree 少量点缀）
+    events: { meteor: 0.3, aurora: 0.5, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 淡极光+雪夜流星+夜路骑者
+    weather: [0, 0, 0.6, 0, 0.25, 0, 0, 0, 0, 0, 0],   // 雪幕主打+雾（雪原签名）
+    atmo: { color: '#dfe8f2', size: 0.42, opacity: 0.5, vy: -1.2, vx: 2.6 } });   // 雪尘横飘
+BIOMES[46].evRate = 0.3;   // 雪夜大道：疏朗（灯柱+雪幕已满配）
+BIOMES[46].style = { vignette: 0.4, grain: 0.2 };   // 雪夜胶片感
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
