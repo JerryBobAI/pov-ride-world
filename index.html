@@ -3524,8 +3524,8 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   const rpm = engineRpm();
   const tc = rpm < updateAudio.lastRpm - 0.1 ? 0.04 : 0.15;                   // 换档瞬间(RPM 骤落)快速收敛=换挡「咔」，档内爬升慢收敛
   updateAudio.lastRpm = rpm;
-  audio.engSrc.playbackRate.setTargetAtTime(0.62 + rpm * 0.95, t, tc);        // 变速播放=档内 RPM 爬升：0.62x 低转 → 1.57x 顶转（原低转 0.50x 慢放=基频砍半=「闷」主因之一=用户两轮反馈；整体上移提通透，音高跨度 2.5 倍仍够）
-  audio.engFilter.frequency.setTargetAtTime(350 + rpm * 1800, t, tc);         // 低转 350 闷吼/高转开到 2150：用户两轮反馈「闷」，提亮优先（旧 1840 刺点=当年音量配比下的蜂鸣感，现车声主导后高频不易露锋）
+  audio.engSrc.playbackRate.setTargetAtTime(0.72 + rpm * 0.88, t, tc);        // 变速播放=档内 RPM 爬升：0.72x 低转 → 1.60x 顶转（三轮提亮：0.50→0.62→0.72——慢放系数每降 0.1 基频砍一截=「闷」主因；顶转 1.60x 音高跨度 2.2 倍仍够）
+  audio.engFilter.frequency.setTargetAtTime(520 + rpm * 2100, t, tc);         // 低通随转速开合：低转 520 亮吼/顶转 2620（三轮提亮 350→520；旧 1840 刺点=当年音量配比下的蜂鸣感，现车声主导后高频不易露锋；仍闷再抬起步系数）
   audio.windGain.gain.setTargetAtTime(norm * norm * 0.58, t, 0.15);           // 极速速度感主载=宽带风噪（不嗡不腻），引擎退为衬底
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   const dT = Math.max(0.001, t - (updateAudio.lastT || t)); updateAudio.lastT = t;   // 音频时钟帧时长（rAF 帧率无关）
