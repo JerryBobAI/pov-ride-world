@@ -663,6 +663,20 @@ BIOMES.push({ name: '灯塔风暴崖路', top: '#3a4652', bot: '#6a7a86', fog: '
     atmo: { color: '#8aa0b0', size: 0.4, opacity: 0.42, vy: -2.0, vx: 3.5 } });   // 风暴雨尘横飘（vy 负=下落感）
 BIOMES[44].evRate = 0.32;   // 风暴崖：中频（鲸跃/信标彩蛋）
 BIOMES[44].style = { vignette: 0.42, grain: 0.22 };   // 风暴胶片感
+/* ---------- 46 潮汐栈桥（2026-11-11）：青绿浅海栈桥公路——whaleAlive 活鲸巡游主签名+pier 桥墩列深入海面（海面不透明=墩穿段自然遮蔽）+潮间带礁石 ----------
+   与跨渊长桥（27）差异化：跨渊=雾底无海面的深渊桥墩；本场景=海面浅桥+潮间带礁石滩+活鲸 */
+BIOMES.push({ name: '潮汐栈桥', top: '#2a6a78', bot: '#8ad0c0', fog: '#58a8a0', hemiSky: '#b8e8d8', hemiGnd: '#1a4a3e',
+    sun: '#fff4d8', glow: '#7ad0b8', rock: '#2e5a50', ground: '#4a7a68', roadTint: '#4e5a58',
+    giant: 'whaleAlive', ambIdx: 0,   // 签名：活鲸巡游（潮汐海的白色巨鲸=场景语义本体）
+    blurMul: 1.0, fogFar: 820, expo: 1.06, roadW: 5.4,
+    road: { x1: [0.0008, 110], x2: [0.003, 16], y1: [0.002, 8], y2: [0.008, 2.0] },   // 栈桥平直微起伏：海上长桥感
+    props: { island: 0.25, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0.1, pillar: 0.15, hill: 0, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0, lamp: 0.3, glitter: 0.7, shore: 0.85, surf: 1.0, palm: 0.25, reef: 0.5, pier: 0.9, post: 0.6 },   // 海主导+pier 栈桥墩列（gap 110 稀疏桥墩）+潮间带礁石/岸滩/浪线+少量棕榈（暖海栈桥）
+    side: { sea: -1, glitter: -1, shore: -1, surf: -1, palm: -1, reef: -1, pier: -1, post: -1, lamp: -1 },   // 桥体水系全锁海侧（栈桥=全海景路）
+    events: { meteor: 0.1, aurora: 0, fireflies: 0, migration: 0, whale: 0.6, eruption: 0, ring: 0.05, tunnel: 0, rider: 0.2, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0.5 },   // 活鲸跃主打+鱼群
+    weather: [0.75, 0, 0, 0, 0.15, 0, 0, 0, 0.1, 0, 0],   // 晴主导+薄雾+水雾
+    atmo: { color: '#c8f0e0', size: 0.38, opacity: 0.3, vy: 0.3, vx: 1.6 } });   // 海风盐尘
+BIOMES[45].evRate = 0.35;   // 潮汐栈桥：中频（鲸跃彩蛋）
+BIOMES[45].style = { vignette: 0.35, grain: 0.15 };   // 清爽海桥感
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
