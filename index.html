@@ -27,8 +27,9 @@
   #dbgList { max-height: calc(100vh - 190px); overflow-y: auto;   /* 场景列表按窗口高度封顶，超出滚动 */
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
-  #dbgList::-webkit-scrollbar { width: 2px; }   /* 只写 webkit 自定义：scrollbar-width/color 任一非 auto 会让 Chrome 忽略 webkit 伪元素回退系统粗条（v191 太粗根因） */
-  #dbgList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
+  #dbgList::-webkit-scrollbar { width: 3px; }   /* 只写 webkit 自定义：scrollbar-width/color 任一非 auto 会让 Chrome 忽略 webkit 伪元素回退系统粗条（v191 太粗根因） */
+  #dbgList::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }   /* macOS overlay 语言：默认隐形，滚动中/hover 短暂现身（渐隐遮罩+半项露出管「还有更多」暗示） */
+  #dbgList.scrolling::-webkit-scrollbar-thumb, #dbgList:hover::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); }
   #dbgList::-webkit-scrollbar-track { background: transparent; }
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
@@ -5519,6 +5520,12 @@ window.ride = {
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
 dbgRoot.addEventListener('wheel', e => e.stopPropagation(), { passive: true });   // 面板内滚动不透传调速（列表滚到底继续滚=误加速；stopPropagation 断冒泡，列表自身照滚）
+let dbgScrollT = 0;   // 滚动条 auto-hide：滚动中现身，停止 900ms 后淡出（macOS overlay 语言）
+dbgList.addEventListener('scroll', () => {
+  dbgList.classList.add('scrolling');
+  clearTimeout(dbgScrollT);
+  dbgScrollT = setTimeout(() => dbgList.classList.remove('scrolling'), 900);
+}, { passive: true });
 const styleVig = document.querySelector('#stylevig');   // 风格化渲染档·暗角 overlay（BIOME style.vignette 每帧直写）
 const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染档·胶片颗粒 overlay（BIOME style.grain 每帧直写+backgroundPosition 跳变）
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
