@@ -3356,25 +3356,53 @@ function makeProps() {
   })();
   const cf2 = mk(48, 26, clusterGeo, crystalMat, poseCrystal, 304, 'cluster');   // 晶簇（晶簇荒原/量子晶洞/极光冰原挂载）
   cf2.isCrystal = true; cf2.mesh.castShadow = true;
-  const willowGeo = (() => {                     // 垂柳冠巨树：锥尖朝下的双层垂冠=滴水垂柳剪影（vs tree 的上翘塔松感）
-    const trunk = new THREE.CylinderGeometry(0.6, 1.1, 14, 6); trunk.translate(0, 7, 0);
-    const w1 = new THREE.ConeGeometry(9, 14, 7); w1.rotateX(Math.PI); w1.translate(0, 25, 0);
-    const w2 = new THREE.ConeGeometry(6.2, 11, 7); w2.rotateX(Math.PI); w2.translate(0, 33, 0);
-    return mergeGeometries([trunk, w1, w2]);
+  const willowGeo = (() => {                     // 垂柳精细化（tree 同配方）：Lathe 收分干+4 层倒锥垂冠渐变=滴水垂柳剪影（原版双层光锥实锤）
+    const parts = [];
+    {   // 干：Lathe 收分曲线（同 tree：底 r1.3→顶 r0.35）
+      const pts = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(1.3 - 0.95 * t * t, t * 16)); }
+      parts.push(new THREE.LatheGeometry(pts, 12));
+    }
+    {   // 垂冠：4 层倒锥渐变（半径递减+间距收窄；尖朝下=垂柳滴水感；段数 7→12+scale z 0.8 厚度感）
+      const rings = [[9.0, 26, 15], [7.2, 31, 12], [5.2, 35, 9], [3.2, 38.5, 7]];
+      for (const [rad, y, h] of rings) {
+        const c = new THREE.ConeGeometry(rad, h, 12);
+        c.rotateX(Math.PI);
+        c.scale(1, 1, 0.8);
+        c.translate(0, y, 0);
+        parts.push(c);
+      }
+    }
+    return mergeGeometries(parts);
   })();
   mk(30, 44, willowGeo, rockMat, poseTree, 405, 'willow').mesh.castShadow = true;   // 垂柳巨树（巨树穹谷挂载）
-  const spireGeo = (() => {                      // 细尖塔：六棱收分塔身+针顶=哥特尖塔剪影（vs tower 的方盒楼感）
-    const body = new THREE.CylinderGeometry(1.2, 4.5, 52, 6); body.translate(0, 26, 0);
-    const tip = new THREE.ConeGeometry(1.3, 12, 6); tip.translate(0, 58, 0);
-    return mergeGeometries([body, tip]);
+  const spireGeo = (() => {                      // 细尖塔精细化：Lathe 幂次收分塔身（底 r4.5→顶 r1.1）+2 道装饰环+退台肩+12 段针顶+顶珠（原版 6 棱柱光板实锤）
+    const parts = [];
+    {   // 塔身：Lathe 幂次收分（t²曲线=下饱满上挺拔）
+      const pts = [];
+      for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(4.5 - 3.4 * t * t, t * 52)); }
+      parts.push(new THREE.LatheGeometry(pts, 14));
+    }
+    {   // 装饰环：2 道 Torus 抱箍（y 14 / y 38）
+      const r1 = new THREE.TorusGeometry(4.15, 0.32, 6, 18); r1.rotateX(Math.PI / 2); r1.translate(0, 14, 0); parts.push(r1);
+      const r2 = new THREE.TorusGeometry(2.3, 0.24, 6, 16); r2.rotateX(Math.PI / 2); r2.translate(0, 38, 0); parts.push(r2);
+    }
+    {   // 退台肩：塔顶小台面（接针顶）
+      const sh = new THREE.CylinderGeometry(1.7, 1.5, 1.6, 10); sh.translate(0, 53, 0); parts.push(sh);
+    }
+    {   // 针顶：12 段锥+顶珠
+      const tip = new THREE.ConeGeometry(1.35, 14, 12); tip.translate(0, 60.5, 0); parts.push(tip);
+      const orb = new THREE.SphereGeometry(0.6, 8, 6); orb.translate(0, 68, 0); parts.push(orb);
+    }
+    return mergeGeometries(parts);
   })();
   mk(36, 30, spireGeo, towerMat, poseTower, 203, 'spire').mesh.castShadow = true;   // 细尖塔（倒悬之城/泰坦巨构挂载）
   const wfGeo = (() => {                       // 垂挂水帘：3 条错位窄长条合并（原点=悬挂端，条向下垂；半透明不投影——投影会自遮挡出黑斑）
     const parts = []; const rr = mulberry32(SEED ^ 0x9c2d);
-    for (let i = 0; i < 3; i++) {
-      const w = 3 + rr() * 3, h = 30 + rr() * 26;   // a 帧实测 1.4-3m 窄条远看读成立柱，加宽=帘
+    for (let i = 0; i < 5; i++) {
+      const w = i < 3 ? 3 + rr() * 3 : 1.4 + rr() * 1.2, h = 30 + rr() * 26;   // 前 3 主帘+2 窄副帘错位=帘群层次
       const g = new THREE.BoxGeometry(w, h, 0.4);
-      g.translate((rr() - 0.5) * 4, -h / 2, (rr() - 0.5) * 2);
+      g.translate((rr() - 0.5) * (i < 3 ? 4 : 7), -h / 2, (rr() - 0.5) * 2);
       parts.push(g);
     }
     return mergeGeometries(parts);
@@ -3389,10 +3417,13 @@ function makeProps() {
   })();
   const mf2 = mk(52, 30, mushGeo, glowMat, poseMushroom, 112, 'mushroom');   // 荧光蘑菇群（蘑菇荧光林挂载；glowMat+isCrystal=glow 主导染色+更亮荧光——crystalMat 0.3 夜景读暗实锤）
   mf2.isCrystal = true; mf2.mesh.castShadow = true;
-  const stalacGeo = (() => {   // 钟乳石：根部短柱+细长倒锥（原点=挂点/顶，向下垂；基准总长 28m）
-    const root = new THREE.CylinderGeometry(2.2, 3.4, 6, 6); root.translate(0, -3, 0);
-    const cone = new THREE.ConeGeometry(2.2, 22, 6); cone.rotateX(Math.PI); cone.translate(0, -17, 0);
-    return mergeGeometries([root, cone]);
+  const stalacGeo = (() => {   // 钟乳石精细化：根柱+2 道钙化凸环+9 段倒锥（gap 18 密排件，小升不加面数负担）
+    const parts = [];
+    const root = new THREE.CylinderGeometry(2.2, 3.4, 6, 10); root.translate(0, -3, 0);
+    const ring1 = new THREE.TorusGeometry(3.1, 0.42, 5, 12); ring1.rotateX(Math.PI / 2); ring1.translate(0, -5.2, 0); parts.push(ring1);
+    const ring2 = new THREE.TorusGeometry(2.6, 0.3, 5, 12); ring2.rotateX(Math.PI / 2); ring2.translate(0, -7.6, 0); ring2.scale(1, 1, 0.2); parts.push(ring2);
+    const cone = new THREE.ConeGeometry(2.2, 22, 9); cone.rotateX(Math.PI); cone.translate(0, -17, 0);
+    return mergeGeometries(parts);
   })();
   const sf = mk(72, 18, stalacGeo, rockMat, poseStalactite, 113, 'stalactite');   // 钟乳石群（洞窟顶垂维度：gap 18 密排=石林天幕）
   sf.isStalac = true; sf.mesh.castShadow = true;
