@@ -68,6 +68,7 @@ import * as THREE from 'three';
 import { Fn, Loop, abs, cos, min, mod, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* ============================================================
    OTHERWORLD RIDE — 第一人称异世界骑行
@@ -544,7 +545,7 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     blurMul: 0.9, fogFar: 950, expo: 1.08, roadW: 5.4, roadTint: '#5a5a68',   // 沥青路读法
     giant: 'ferrisWheel', ambIdx: 0,
     road: { x1: [0.0005, 110], x2: [0.0022, 18], y1: [0.003, 10], y2: [0.009, 2] },   // 都市缓坡少弯：街道感
-    props: { island: 0, tower: 0.15, crystal: 0, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // 细塔+石柱=城内构筑物点缀
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // 石柱=城内构筑物点缀；tower/shop 撤（kenney 建筑群接管门脸+天际线）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
     weather: [0.5, 0.15, 0, 0, 0.2, 0, 0.15, 0, 0, 0, 0],   // 晴/雨/雾/雷暴（夏夜城雷暴氛围；槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.4 } });   // 暖尘横飘
@@ -560,7 +561,7 @@ BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
 BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（阿凡达夜光花草）
 BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
-BIOMES[38].props.shop = 0.75;   // 黄昏都市：沿街店面三件套
+BIOMES[38].props.shop = 0;   // 黄昏都市：店面三件套撤（kenney 建筑群接管门脸）
 BIOMES[39].props.floatStep = 0.6;   // 折叠多维空间：悬浮台阶段
 BIOMES[3].props.fernBush = 0.5;       // 巨树穹谷：林下蕨叶丛
 BIOMES[4].props.ruinedPillar = 0.55;  // 巨拱残阳：风化断碑
@@ -3282,6 +3283,86 @@ function makeProps() {
   return fields;
 }
 const fields = makeProps();
+/* ---------- 黄昏都市 kenney 建筑群（CC0 kenney city kit；GLB 世界坐标钉死+整组 visible 开关，零回收） ----------
+   街边门脸楼 4 型（building-a/d/f/j，真实凹凸窗+门脸细节+贴图）替换 shopGeo 方块三件套；
+   skyscraper 3 型接管远景天际线（tower field 本段撤 0）；light-square 沿路。
+   材质统一黄昏 tint+贴图当 emissiveMap（暖橙×k=楼里亮灯感）。资产缺失静默跳过，主流程不依赖 */
+const CITY_S0 = 38000, CITY_SPAN = 1000, CITY_GROUND = -6.2;
+const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
+window.__city = cityGroup;   // debug 桥
+{
+  /* kenney GLB 贴图是外部引用 Textures/colormap.png，两个 kit 各自一张——resourcePath 分 kit 指向（GLB 本体在 assets/kenney/ 根共用） */
+  const loaderC = new GLTFLoader(); loaderC.setResourcePath('assets/kenney/commercial/');
+  const loaderR = new GLTFLoader(); loaderR.setResourcePath('assets/kenney/roads/');
+  const tint = new THREE.Color('#f0d8bc');
+  const duskify = (root, emissiveK) => {   // 黄昏化：暖 tint+粗造面；贴图兼 emissiveMap=窗透暖光
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const src = o.material;
+      const m = src.clone();
+      m.color = tint.clone().lerp(new THREE.Color('#ffffff'), 0.45);   // tint 半浓——纯 tint 吃掉贴图本色，楼全成土黄一坨
+      m.roughness = 0.88; m.metalness = 0.02;
+      if (src.map && emissiveK > 0) { m.emissiveMap = src.map; m.emissive = new THREE.Color('#ff9a5a').multiplyScalar(emissiveK); }
+      o.material = m;
+    });
+  };
+  const fit = (root, targetH, maxW) => {   // 包围盒归一：缩放到目标高（可选宽上限），底面落地
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const k = Math.min(targetH / Math.max(size.y, 0.01), (maxW || 1e9) / Math.max(size.x, 0.01));
+    root.scale.setScalar(k);
+    root.position.y -= box.min.y * k;
+    return size.y * k;
+  };
+  const loadOne = (name, emissiveK, ld = loaderC) => new Promise(res => {
+    ld.load(`assets/kenney/${name}.glb`, gltf => { duskify(gltf.scene, emissiveK); res(gltf.scene); }, undefined, () => res(null));
+  });
+  Promise.all([
+    loadOne('building-a', 0.45), loadOne('building-d', 0.45), loadOne('building-f', 0.45), loadOne('building-j', 0.45),
+    loadOne('building-skyscraper-a', 0.55), loadOne('building-skyscraper-c', 0.55), loadOne('building-skyscraper-e', 0.55),
+    loadOne('light-square', 0, loaderR),
+  ]).then(([bA, bD, bF, bJ, sA, sC, sE, lamp]) => {
+    if (!bA) return;
+    const protos = [bA, bD, bF, bJ];
+    const skies = [sA, sC, sE].filter(Boolean);
+    for (let side = -1; side <= 1; side += 2) {   // 街边门脸楼：两侧各 14 栋 gap 72m，型轮换+参差
+      for (let i = 0; i < 14; i++) {
+        const s = CITY_S0 + 40 + i * 72;
+        const inst = protos[(i + (side > 0 ? 2 : 0)) % protos.length].clone();
+        fit(inst, 11 + ihash(s | 0, 61) * 8, 26);
+        sidePoint(s, side * (14 + ihash(s | 0, 62) * 6), inst.position);   // lat≥14：楼半宽最大 13，再近悬挑体块横进路上空
+        inst.position.y = laneY(s) + CITY_GROUND;
+        inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.14;   // 正面朝路（GLB 正面 +z 假设，截图校正）
+        cityGroup.add(inst);
+      }
+    }
+    for (let side = -1; side <= 1; side += 2) {   // 摩天楼天际线：两侧各 6 栋 gap 168m，远景侧距，高 55-115m
+      for (let i = 0; i < 6; i++) {
+        if (!skies.length) break;
+        const s = CITY_S0 + 90 + i * 168;
+        const inst = skies[(i + (side > 0 ? 1 : 0)) % skies.length].clone();
+        fit(inst, 55 + ihash(s | 0, 64) * 60);
+        sidePoint(s, side * (48 + ihash(s | 0, 65) * 72), inst.position);
+        inst.position.y = laneY(s) + CITY_GROUND;
+        inst.rotation.y = ihash(s | 0, 66) * 6.28;
+        cityGroup.add(inst);
+      }
+    }
+    if (lamp) {   // 路灯：两侧交替 gap 56m，贴路缘 lat ±6.4
+      for (let i = 0; i < 18; i++) {
+        const s = CITY_S0 + 30 + i * 56;
+        const side = i % 2 ? 1 : -1;
+        const inst = lamp.clone();
+        fit(inst, 7.2);
+        sidePoint(s, side * 6.4, inst.position);
+        inst.position.y = laneY(s) + CITY_GROUND;
+        cityGroup.add(inst);
+      }
+    }
+    cityGroup.visible = true;   // 加载完成即亮（animate 每帧按里程再关）
+  });
+}
+
 window.__fields = fields;   // 调试口
 window.__biomes = BIOMES;   // 调试口：热验证用（改 props 权重后调 __fields 对应字段 seedAll 重摆，免刷新）
 
@@ -4528,6 +4609,7 @@ function animate() {
 
   /* 景物回收（倒骑时窗口方向翻转，倒放所见与正骑完全一致——放置是 (s,rand) 纯函数） */
   for (const f of fields) f.update(s, state.reverse);
+  cityGroup.visible = s > CITY_S0 - 950 && s < CITY_S0 + CITY_SPAN + 950;   // 骑手在都市±雾程内才亮组（世界坐标钉死零回收；无守卫——守卫会让 false 单向锁死）
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
      弯道瞬时摆头不注入（否则和景物横扫反向=月亮「漂来漂去」，开车看月亮其实不怎么动），
