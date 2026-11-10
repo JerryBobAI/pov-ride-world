@@ -575,6 +575,18 @@ BIOMES.push({ name: '水墨江南', top: '#c4d0d8', bot: '#eae6da', fog: '#dce2e
     atmo: { color: '#d8e2de', size: 0.45, opacity: 0.3, vy: 0.3, vx: 1.2 } });   // 水雾横飘
 BIOMES[40].style = { vignette: 0.45, grain: 0.22 };   // 水墨江南：宣纸暗角+纸纹颗粒（v177 风格档第二场景）
 BIOMES[40].evRate = 0.28;   // 水墨江南：疏淡事件密度=留白
+/* ---------- 42 草茎巨林（新场景三连之二，2026-11-10 用户裁决方向：水墨江南/草茎巨林/敦煌窟廊）----------
+   微观反差世界：骑手缩至昆虫尺度，路=苔藓间踩出的土径，草茎如千树擎天、露珠=折射巨球、孢子光尘浮游；湿润绿雾=叶隙散射光（fogFar 短=微观能见度） */
+BIOMES.push({ name: '草茎巨林', top: '#8fbf6a', bot: '#3f6b3a', fog: '#b8d49a', hemiSky: '#cfe8b0', hemiGnd: '#2f5230',
+    sun: '#fff2b8', glow: '#d8f0a0', rock: '#3a5533', ground: '#4a7040', roadTint: '#8a9a6a',   // 苔藓地面+土径
+    giant: 'dewSphere', ambIdx: 0,
+    road: { x1: [0.0009, 60], x2: [0.0034, 9], y1: [0.0028, 4.5], y2: [0.0085, 1.6] },   // 草间小径：缓弯贴地微起伏
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0.25, canal: 0, fernBush: 0.5, grassBlade: 0.9 },   // 草茎柱主导+蕨丛+林下菇=微观植被三件
+    blurMul: 1.0, fogFar: 420, expo: 1.05, roadW: 4.6,   // fogFar 短=湿润绿雾（微观能见度低）
+    weather: [0.1, 0.25, 0, 0, 0.5, 0, 0, 0, 0.1, 0.35, 0],   // 雾+光雨主导（丁达尔叶隙光），雨后微雨
+    atmo: { color: '#e8f8b8', size: 0.5, opacity: 0.4, vy: 0.15, vx: 0.8 } });   // 浮游孢子光尘（慢速漂浮）
+BIOMES[41].style = { vignette: 0.35, grain: 0.15 };   // 草茎巨林：轻暗角低颗粒（微观反差=透亮清新，与水墨宣纸档相反）
+BIOMES[41].evRate = 0.35;   // 草茎巨林：湿润静谧中密度
 BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（阿凡达夜光花草）
 BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
@@ -2003,6 +2015,36 @@ function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白�
   g.userData.spin = 0;
   return g;
 }
+function buildDewSphere() {   // 露珠巨球（草茎巨林签名）：半埋苔藓的巨大露珠=微观尺度反差本体——外层高透水膜+内核草绿折射影+顶高光点，「一滴露水里倒映整片草原」
+  const g = new THREE.Group();
+  const outerM = new THREE.MeshBasicMaterial({ color: '#dff4ea', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 水膜：高透白青
+  outerM.userData.fogFar2 = 2.0;
+  const outer = new THREE.Mesh(new THREE.SphereGeometry(38, 28, 20), outerM);
+  g.add(outer);
+  const innerM = new THREE.MeshBasicMaterial({ color: '#7fae6a', transparent: true, opacity: 0, fog: false });   // 折射核：草绿倒影（透镜倒像的简化读法）
+  innerM.userData.fogFar2 = 2.0;
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(26, 20, 14), innerM);
+  inner.scale.y = 0.72;   // 压扁核=水面折射像
+  g.add(inner);
+  const hiTex = (() => {   // 顶高光点
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rg.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const hiM = new THREE.SpriteMaterial({ map: hiTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });
+  const hi = new THREE.Sprite(hiM); hi.scale.set(60, 60, 1); hi.position.set(10, 30, 14);
+  g.add(hi);
+  g.userData.mats = [[outerM, 0.30], [innerM, 0.62], [hiM, 0.9]];   // 水膜淡入上限压低=透不挡景；核 0.62=折射影读得出
+  g.userData.scale0 = 1;
+  g.userData.anchor = { side: 240, dist: 760, height: -14 };   // 路右近景半埋：height 负=球底沉入苔藓（微观露珠就贴地），dist 760=「路边那颗露珠」逼近读感
+  g.userData.spin = 0;
+  return g;
+}
 function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条纹锥塔+灯室强光+双向旋转光束——「山脊尽头的灯仍在为谁引航」
   const g = new THREE.Group();
   const bandA = new THREE.MeshBasicMaterial({ color: '#f2ede4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 米白条纹段
@@ -2059,7 +2101,7 @@ function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条
   g.userData.spin = 0;   // 塔身不转；光束组单独转（驱动循环按 userData.beams 处理）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel, penrose: buildPenrose, inkPagoda: buildInkPagoda };
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel, penrose: buildPenrose, inkPagoda: buildInkPagoda, dewSphere: buildDewSphere };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -2135,7 +2177,7 @@ function biomeAt(s, out = biomeOut) {
    =保和谐，纯随机各自造色必脏），整组统一 HSL 色相旋转（只动 H 不动 S/L，相对色关系原样保留），
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
 const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
-const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构', inkPagoda: '水墨塔' };
+const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构', inkPagoda: '水墨塔', dewSphere: '露珠巨球' };
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
@@ -3497,8 +3539,10 @@ window.__city = cityGroup;   // debug 桥
         sidePoint(s, side * 9.0, slab.position);
         slab.position.y = laneY(s) - 5.88;   // 顶=laneY+0.12 微高路面（路缘石读感）
         const tA = new THREE.Vector3(), tB = new THREE.Vector3();
-        roadCenter(s + 3, tA); roadCenter(s - 3, tB);
-        slab.rotation.y = Math.atan2(tA.x - tB.x, 6);   // 板沿路切向（直板斜跨弯道=侵线第二根因）
+        roadCenter(s + 30, tA); roadCenter(s - 30, tB);   // 端点取 ±30m（=板全长）：3m 差分只对齐中点切向，纵坡段板两端不随坡=下端插坡面上端悬空压路（用户截图「还是有点突出道路」根因，纵坡振幅 10m×60m 板端差 ±2.9m）
+        tA.y = laneY(s + 30); tB.y = laneY(s - 30);
+        if (!cityGroup.userData.zax) cityGroup.userData.zax = new THREE.Vector3(0, 0, 1);
+        slab.quaternion.setFromUnitVectors(cityGroup.userData.zax, tA.sub(tB).normalize());   // 板长轴对齐 3D 弦向：横切向+纵坡 pitch 一次对齐（最短弧旋转轴⊥z=无 roll，板侧面不倾斜）
         cityGroup.add(slab);
         const inner = 8.0 + ihash(s | 0, 62) * 0.9;   // 内缘 8.0-8.9 恒定：骑板后缘（板 5.4-11.4），楼越深越往外让——内缘定位替代旧中心定位（旧 lat 10.5+d/2 在弯道 cosθ 挤压下内缘压路缘线，用户裁决侵线）
         sidePoint(s, side * (inner + dim.d / 2), inst.position);
