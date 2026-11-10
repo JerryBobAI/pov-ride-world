@@ -557,6 +557,11 @@ BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '
     weather: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6],   // 星尘（多维空间感）
     atmo: { color: '#a8b4cc', size: 0.35, opacity: 0.3, vy: 0.4, vx: 1.6 } });   // 冷灰蓝浮尘横飘
 BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
+BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（阿凡达夜光花草）
+BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
+BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
+BIOMES[38].props.shop = 0.75;   // 黄昏都市：沿街店面三件套
+BIOMES[39].props.floatStep = 0.6;   // 折叠多维空间：悬浮台阶段
 BIOMES[38].evRate = 0.32;   // 黄昏都市：都市节奏
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -2765,7 +2770,7 @@ function poseWaterfall(s, r, v, e, sc) {                // 垂挂水帘（悬空
   const k = 0.7 + r * 1.5; sc.set(k, k, k);
   return v;
 }
-const DEF_PROP_W = { kerb: 0.9, post: 0.5 };   // 通用路侧带默认权重（未补键场景的兜底；40 场景 props 表零改动）
+const DEF_PROP_W = { post: 0.5 };   // kerb 通用护栏已撤（用户否决统一方块护栏→改场景专属件路线；kerb 保留代码可场景级显式开）   // 通用路侧带默认权重（未补键场景的兜底；40 场景 props 表零改动）
 
 function poseKerb(s, r, v, e, sc) {                    // 路缘石墩护栏带：贴路缘分段连续排布（置身感=近景高频掠过，gap 8m→122km/h 每秒 4 次掠过脉冲；随 biome 自动染色=路缘/堤缘/古道石缘各场景自读）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (6.5 + r * 3.0), v);   // 6.5-9.5m：首版 4.8m 贴脸巨墙压画（三验实锤）；墙半宽 0.6×sc.x≈0.8 内沿≈5.7m 净 3m 不侵路面（路半宽≈2.7）
@@ -2780,6 +2785,49 @@ function posePost(s, r, v, e, sc) {                    // 路侧灯柱带：细�
   v.y = groundY(s) + 4 * sc.y;   // Cylinder 基准高 8：半高 4×sc.y
   e.set(0, 0, 0);
   const k = 0.9 + r * 0.5; sc.set(k, 1.0 + r * 0.7, k);   // 柱高 8-13.6m：脚埋坡地 groundY、顶探出堤面（groundY 比路面低 6m，矮柱顶仍在路面下=首验实锤）
+  return v;
+}
+function poseGlowReed(s, r, v, e, sc) {                // 夜光植物簇（发光生物湾签名）：细茎+穗盖阿凡达感，根埋堤坡、穗探出堤面
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (5.5 + r * 5.5), v);
+  e.set((r - 0.5) * 0.24, r * 6.28, (r - 0.5) * 0.3);   // 长势歪斜
+  sc.set(0.8 + r * 0.7, 0.55 + r * 0.65, 0.8 + r * 0.7);
+  v.y = groundY(s);   // geo 根在原点：植物长在坡地语义
+  return v;
+}
+function poseShop(s, r, v, e, sc) {                    // 沿街店面（黄昏都市签名）：店体+橱窗光带+楼顶招牌三字段同 pose（同 salt 同显隐）
+  const lat = (r < 0.5 ? -1 : 1) * (8 + r * 5);
+  sidePoint(s, lat, v);
+  e.set(0, (lat > 0 ? Math.PI : 0) + (r - 0.5) * 0.1, 0);   // 前脸（+x 橱窗）朝路：右侧店翻 180°
+  sc.set(0.85 + r * 0.5, 0.9 + r * 0.5, 0.9 + r * 0.4);
+  v.y = laneY(s) + 2.5 * sc.y;   // 店高 5：底齐路面（贴街读感）
+  return v;
+}
+function poseFence(s, r, v, e, sc) {                   // 木篱笆（方块村落签名）：双横杆双立柱段，贴路缘院墙语义
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (5.5 + r * 2.5), v);
+  e.set(0, 0, 0);
+  sc.set(1, 0.9 + r * 0.5, 1);
+  v.y = laneY(s);   // geo 根在原点：篱笆立在堤顶路缘
+  return v;
+}
+function poseBloom(s, r, v, e, sc) {                   // 方块花丛（方块村落签名）：发光小立方落地簇（MC 萤石感），不悬浮
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (4.5 + r * 3.5), v);
+  e.set(0, r * 6.28, 0);
+  const k = 0.6 + r * 1.0; sc.set(k, k, k);
+  v.y = laneY(s) + 0.28 * k;   // 落地微嵌
+  return v;
+}
+function poseStall(s, r, v, e, sc) {                   // 市集摊位（钟楼小镇签名）：台+斜棚，台面齐路面
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (6.5 + r * 3.5), v);
+  e.set(0, (r < 0.5 ? -1 : 1) * (0.25 + r * 0.2), 0);   // 斜摆市集感
+  sc.set(0.9 + r * 0.5, 0.95 + r * 0.35, 0.9 + r * 0.5);
+  v.y = laneY(s);
+  return v;
+}
+function poseFloatStep(s, r, v, e, sc) {               // 悬浮台阶段（折叠多维空间签名）：三级渐退叠=埃舍尔循环楼梯碎片，整段浮空
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (5.0 + r * 5.0), v);
+  e.set(0, r * 6.28, (r - 0.5) * 0.16);
+  sc.set(0.9 + r * 0.6, 1, 0.9 + r * 0.6);
+  v.y = laneY(s) + 1.2 + r * 3.0;   // 折叠空间语义：台阶悬浮（楼梯段语义≠散方块）
   return v;
 }
 function poseTree(s, r, v, e, sc) {                    // 参天巨树（树根=geometry 原点）
@@ -3008,6 +3056,54 @@ function makeProps() {
   const kb = mk(240, 8, new THREE.BoxGeometry(1.3, 1.1, 7), rockMat, poseKerb, 121, 'kerb');   // 段长 7+缝 1=连续护栏读感（5.5 首版块状分离感强）
   kb.isKerb = true;   // rock 主导染色：glow 主导默认分支在黄昏=警戒橙巨墙压画（三验实锤）   // 路缘石墩带：段长 5.5+缝 2.5=连续护栏读感，count×gap=1920m 周期盖住雾远
   mk(140, 14, new THREE.CylinderGeometry(0.22, 0.42, 8, 6), rockMat, posePost, 122, 'post');   // 灯柱带：单侧有效间距 36m
+  // —— 场景专属路侧件（propKey 只在签名场景权重>0，其余场景 0=不显示）——
+  const glowReedGeo = (() => {   // 夜光植物：细茎+中轮伞叶+顶穗（阿凡达螺旋草感；根在原点）
+    const parts = [];
+    parts.push(new THREE.CylinderGeometry(0.14, 0.5, 9, 5).translate(0, 4.5, 0));   // 细长茎
+    parts.push(new THREE.ConeGeometry(2.4, 1.3, 6).translate(0, 6.6, 0));   // 中轮伞叶
+    parts.push(new THREE.SphereGeometry(1.7, 8, 6).scale(1, 1.9, 1).translate(0, 10.4, 0));   // 顶穗下垂感
+    return mergeGeometries(parts);
+  })();
+  const gr = mk(220, 9, glowReedGeo, glowMat, poseGlowReed, 131, 'glowReed');
+  gr.isCrystal = true; gr.mesh.castShadow = true;   // glow 主导+更亮荧光（mushroom 同款）
+  const shopGeo = new THREE.BoxGeometry(9, 5, 7);   // 店体（前脸=+x）
+  const shopWinGeo = new THREE.BoxGeometry(0.3, 1.8, 7.5).translate(4.65, 2.7, 0);   // 橱窗光带贴前脸
+  const shopSignGeo = new THREE.BoxGeometry(0.4, 1.3, 3.4).translate(4.75, 5.6, 1.2);   // 楼顶招牌
+  mk(130, 15, shopGeo, rockMat, poseShop, 132, 'shop');
+  mk(130, 15, shopWinGeo, glowMat, poseShop, 132, 'shop');
+  const sg = mk(130, 15, shopSignGeo, glowMat, poseShop, 132, 'shop');
+  sg.mesh.castShadow = false;
+  const fenceGeo = (() => {   // 木篱笆段：双横杆+双立柱（z 向延伸沿路；根在原点）
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(0.14, 0.16, 3.6).translate(0, 0.55, 0));
+    parts.push(new THREE.BoxGeometry(0.14, 0.16, 3.6).translate(0, 0.95, 0));
+    parts.push(new THREE.BoxGeometry(0.18, 1.15, 0.18).translate(-1.6, 0.575, 0));
+    parts.push(new THREE.BoxGeometry(0.18, 1.15, 0.18).translate(1.6, 0.575, 0));
+    return mergeGeometries(parts);
+  })();
+  mk(240, 8, fenceGeo, rockMat, poseFence, 133, 'fence');
+  const bloomGeo = new THREE.BoxGeometry(0.6, 0.6, 0.6);   // 方块花：发光小立方
+  const bl = mk(330, 6, bloomGeo, glowMat, poseBloom, 134, 'bloomFlora');
+  bl.isCrystal = true;
+  const stallGeo = (() => {   // 市集摊位：台+斜棚+双后柱（根在原点）
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(3.0, 1.0, 2.4).translate(0, 0.5, 0));
+    parts.push(new THREE.BoxGeometry(3.4, 0.16, 2.8).rotateX(0.14).translate(0, 2.35, -0.2));
+    parts.push(new THREE.BoxGeometry(0.14, 2.4, 0.14).translate(-1.45, 1.2, -1.0));
+    parts.push(new THREE.BoxGeometry(0.14, 2.4, 0.14).translate(1.45, 1.2, -1.0));
+    return mergeGeometries(parts);
+  })();
+  const st = mk(110, 18, stallGeo, rockMat, poseStall, 135, 'stall');
+  st.mesh.castShadow = true;
+  const stairGeo = (() => {   // 悬浮台阶段：三级渐退叠（埃舍尔循环楼梯碎片）
+    const parts = [];
+    parts.push(new THREE.BoxGeometry(3.2, 0.35, 2.2));
+    parts.push(new THREE.BoxGeometry(3.2, 0.35, 2.2).translate(0, 0.7, -1.6));
+    parts.push(new THREE.BoxGeometry(3.2, 0.35, 2.2).translate(0, 1.4, -3.2));
+    return mergeGeometries(parts);
+  })();
+  const fs2 = mk(130, 15, stairGeo, rockMat, poseFloatStep, 136, 'floatStep');
+  fs2.isKerb = true;   // rock 剪影染色（glow 主导默认分支会读成发光方块）
   cf3.isStalac = true; cf3.mesh.castShadow = true;   // 投影=路面洞窟网状光斑
   const lakeGeo = new THREE.CircleGeometry(55, 24); lakeGeo.rotateX(-Math.PI / 2);   // 水平圆盘（躺平）
   const lakeMat = new THREE.MeshStandardMaterial({ color: '#f0f6fa', roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.92, normalMap: makeWaterNormal(), normalScale: new THREE.Vector2(1.5, 1.5) });   // 近白底让 instanceColor 染色直出（深底×染色=压暗成墨绿与地面同化，二验 VLM 实锤读不出）；roughness 0.18 拉宽高光带（0.05 太锐，掠射角整条高光缩成不可见点）；normalScale 1.5 掠射波光（十五验 VLM：0.9 在暗夜 biome 波纹不可见像纯色地贴）；法线扰动=波光（__lakeNormal 缓滚）
