@@ -3343,9 +3343,10 @@ window.__city = cityGroup;   // debug 桥
     const k = Math.min(targetH / Math.max(size.y, 0.01), (maxW || 1e9) / Math.max(size.x, 0.01));
     root.scale.setScalar(k);
     root.position.y -= box.min.y * k;
-    return { h: size.y * k, w: size.x * k };
+    return { h: size.y * k, w: size.x * k, d: size.z * k };
   };
   const podMat = new THREE.MeshStandardMaterial({ color: '#4a3f38', roughness: 0.92, metalness: 0.02 });   // 裙楼基座：暗棕地块（黄昏雾里读作街区阴影）
+  const slabM = new THREE.MeshStandardMaterial({ color: '#7a7064', roughness: 0.9, metalness: 0.02 });   // 人行道地块：暖灰亮于沥青路面一档——路侧本是虚空（路面窄带外无地面 mesh），楼无论钉哪都露雾悬浮，板=路缘到楼底的实体过渡
   const putPod = (x, z, w, ly) => {   // 裙楼基座垫平楼底：只做「地基台」——顶略盖楼底 0.8（楼底 laneY-6.2 埋 0.8），底到 laneY-8.6，填实楼底与路面间露雾的高差区（首版顶抬到路面以上把楼埋了 7.6m=全变矮，教训：基座顶不得高于楼底）
     const pod = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, w * 0.85), podMat);
     pod.position.set(x, ly - 7, z);
@@ -3357,21 +3358,31 @@ window.__city = cityGroup;   // debug 桥
   Promise.all([
     loadOne('building-a', 0.45), loadOne('building-d', 0.45), loadOne('building-f', 0.45), loadOne('building-j', 0.45),
     loadOne('building-skyscraper-a', 0.55), loadOne('building-skyscraper-c', 0.55), loadOne('building-skyscraper-e', 0.55),
-    loadOne('light-square', 0, loaderR),
-  ]).then(([bA, bD, bF, bJ, sA, sC, sE, lamp]) => {
+    loadOne('light-square', 0, loaderR), loadOne('detail-awning-wide', 0),
+  ]).then(([bA, bD, bF, bJ, sA, sC, sE, lamp, awn]) => {
     if (!bA) return;
     const protos = [bA, bD, bF, bJ];
     const skies = [sA, sC, sE].filter(Boolean);
-    for (let side = -1; side <= 1; side += 2) {   // 街边门脸楼：两侧各 14 栋 gap 72m，型轮换+参差
-      for (let i = 0; i < 14; i++) {
-        const s = CITY_S0 + 40 + i * 72;
+    for (let side = -1; side <= 1; side += 2) {   // 街边门脸楼：两侧各 14 栋 gap 72m——贴街而建：lat 中心 10.5-14、底齐路面（学原 poseShop「底齐路面贴街读感」；首版 lat 14-20+底沉 -6.2=雾中悬浮，用户裁决贴路）
+      for (let i = 0; i < 16; i++) {
+        const s = CITY_S0 + 40 + i * 64;   // gap 64×16 栋恰铺满 1000m 段（72m 空档=街区空地断裂感，商业街要连续店面）
         const inst = protos[(i + (side > 0 ? 2 : 0)) % protos.length].clone();
         const dim = fit(inst, 11 + ihash(s | 0, 61) * 8, 26);
-        sidePoint(s, side * (14 + ihash(s | 0, 62) * 6), inst.position);   // lat≥14：楼半宽最大 13，再近悬挑体块横进路上空
-        inst.position.y = laneY(s) + CITY_GROUND;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 64.5), slabM);   // 人行道板：宽 6（真实人行道比例，首版 12m 几乎与路等宽=广场高台读感）、lat 5.4-11.4、顶微高路面 0.12（路缘石读感）；楼骑板后缘=贴人行道外缘而建
+        sidePoint(s, side * 8.4, slab.position);
+        slab.position.y = laneY(s) - 1.38;
+        cityGroup.add(slab);
+        sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5), inst.position);
+        inst.position.y = laneY(s) - 0.2;   // 底齐人行道板（微沉 0.2 防 z-fight/露缝）贴街不断裂
         inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.14;   // 正面朝路（GLB 正面 +z 假设，截图校正）
         cityGroup.add(inst);
-        putPod(inst.position.x, inst.position.z, dim.w + 6, laneY(s));
+        if (awn && i % 3 === 0) {   // 门脸雨棚：贴街后雨棚才成立（1/3 楼 × 二层窗高；中心=楼中心，嵌楼半被吞、探出半=棚沿）
+          const aw = awn.clone();
+          fit(aw, 2.6);
+          aw.position.set(inst.position.x, laneY(s) + 4.2, inst.position.z);
+          aw.rotation.y = inst.rotation.y;
+          cityGroup.add(aw);
+        }
       }
     }
     for (let side = -1; side <= 1; side += 2) {   // 摩天楼天际线：两侧各 6 栋 gap 168m，远景侧距，高 55-115m
@@ -3393,8 +3404,8 @@ window.__city = cityGroup;   // debug 桥
         const side = i % 2 ? 1 : -1;
         const inst = lamp.clone();
         fit(inst, 7.2);
-        sidePoint(s, side * 6.4, inst.position);
-        inst.position.y = laneY(s) + CITY_GROUND;
+        sidePoint(s, side * 4.6, inst.position);   // 贴路缘（板从 5.25 起，灯 4.6 立路缘带上）
+        inst.position.y = laneY(s);   // 底齐路面——首版 +CITY_GROUND 把 7.2m 灯杆沉地下只露 1m=路灯一直隐身（现排查实锤）
         cityGroup.add(inst);
       }
     }
