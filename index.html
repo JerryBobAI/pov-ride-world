@@ -21,14 +21,15 @@
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { top: 104px; left: 22px; font-size: 11px; letter-spacing: .3em; opacity: .55; cursor: pointer; pointer-events: auto; padding: 8px 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; background: rgba(8,10,16,.4); user-select: none; display: none; }   /* 驾驶模式切换（触屏专属显示=手机没有 G 键；桌面隐藏不占位） */
   #modeBtn:hover { opacity: 1; }
-  #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; }
+  #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; }   /* 标题与列表拉开（v191 用户实测挨太近） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { display: none; }
-  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent;   /* 场景列表按窗口高度封顶，超出滚动；细半透明滚动条=「还有更多」可发现 */
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 30px), transparent 100%);   /* 底缘 30px 渐隐=尾部还有内容的视觉暗示（顶 12px 防硬切） */
-    mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 30px), transparent 100%); }
-  #dbgList::-webkit-scrollbar { width: 3px; }
-  #dbgList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 2px; }
+  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto;   /* 场景列表按窗口高度封顶，超出滚动 */
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
+    mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
+  #dbgList::-webkit-scrollbar { width: 2px; }   /* 只写 webkit 自定义：scrollbar-width/color 任一非 auto 会让 Chrome 忽略 webkit 伪元素回退系统粗条（v191 太粗根因） */
+  #dbgList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
+  #dbgList::-webkit-scrollbar-track { background: transparent; }
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
