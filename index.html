@@ -24,7 +24,11 @@
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; }
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { display: none; }
-  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; }   /* 场景列表按窗口高度封顶（~40 项满屏），超出滚动；隐藏滚动条保持面板干净 */
+  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent;   /* 场景列表按窗口高度封顶，超出滚动；细半透明滚动条=「还有更多」可发现 */
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 30px), transparent 100%);   /* 底缘 30px 渐隐=尾部还有内容的视觉暗示（顶 12px 防硬切） */
+    mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 30px), transparent 100%); }
+  #dbgList::-webkit-scrollbar { width: 3px; }
+  #dbgList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 2px; }
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
@@ -5513,6 +5517,7 @@ window.ride = {
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
+dbgRoot.addEventListener('wheel', e => e.stopPropagation(), { passive: true });   // 面板内滚动不透传调速（列表滚到底继续滚=误加速；stopPropagation 断冒泡，列表自身照滚）
 const styleVig = document.querySelector('#stylevig');   // 风格化渲染档·暗角 overlay（BIOME style.vignette 每帧直写）
 const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染档·胶片颗粒 overlay（BIOME style.grain 每帧直写+backgroundPosition 跳变）
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
