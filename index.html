@@ -3483,12 +3483,12 @@ function makeProps() {
   const lampGeo = (() => {                             // 路灯精细化（场景 39 叶耳先例：分段造型+曲线+段数拉满）：Lathe 连续收分柱消直筒棱柱感+Tube 曲臂+半球灯罩双层灯头+装饰环；比例参考 polyfork Arc Street Lamp（高 6m/臂 1.4）；堤式路面墩下探 ground 板
     const parts = [];
     {   // 柱脚基座：双层法兰（底板+收分台）——单梯形块读感粗糙
-      const f1 = new THREE.CylinderGeometry(0.72, 0.78, 0.1, 14); f1.translate(0, 0.05, 0);
-      const f2 = new THREE.CylinderGeometry(0.4, 0.66, 0.3, 14); f2.translate(0, 0.25, 0);
+      const f1 = new THREE.CylinderGeometry(0.5, 0.56, 0.1, 14); f1.translate(0, 0.05, 0);   // 底板收比例（首版 0.72-0.78 vs 柱 0.15 比例悬殊+近景暴露底面=悬空读感，用户实拍）
+      const f2 = new THREE.CylinderGeometry(0.3, 0.46, 0.3, 14); f2.translate(0, 0.25, 0);
       parts.push(f1, f2);
     }
     {   // 支撑墩：下探 ground 板（laneY-6）埋 0.34
-      const pier = new THREE.CylinderGeometry(0.16, 0.3, 6.4, 10); pier.translate(0, -2.95, 0);
+      const pier = new THREE.CylinderGeometry(0.26, 0.4, 6.5, 10); pier.translate(0, -2.85, 0);   // 墩加粗（首版 0.16-0.3 被基座完全挡住，近景看不到柱体延续=悬空读感，用户实拍）；顶 0.4 穿进基座保证任何角度有柱体衔接
       parts.push(pier);
     }
     {   // 柱身：Lathe 连续收分曲线（底 r0.15→顶 r0.085，幂次 0.8=下部收得快上部挺直）
