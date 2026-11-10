@@ -3355,22 +3355,50 @@ window.__city = cityGroup;   // debug 桥
   };
   const storeWallM = new THREE.MeshStandardMaterial({ color: '#5a4638', roughness: 0.85 });   // 店面墙：暖棕深一档
   const storeGlowM = new THREE.MeshBasicMaterial({ color: '#ffd898' });   // 橱窗暖光=店内亮灯（自发光读感）
-  const storeDarkM = new THREE.MeshStandardMaterial({ color: '#33291f', roughness: 0.9 });   // 门/摊位剪影
-  const mkStorefront = () => {   // 临街店面组：橱窗光+门口摊位剪影=「大门敞开看到里面卖东西」街面感（用户裁决）；kenney 楼 1 楼无门脸细节，程序化叠层补——3 mesh 同色 merge
+  const storeDarkM = new THREE.MeshStandardMaterial({ color: '#33291f', roughness: 0.9 });   // 门/摊位/货架剪影
+  const storeItemM = new THREE.MeshBasicMaterial({ color: '#c8783a' });   // 商品盒：暖橙中亮=橱窗光里可辨的陈列剪影
+  const doorGlowM = new THREE.MeshBasicMaterial({ color: '#b08850' });   // 大门门内微光：暗琥珀一档（与店面堂亮分层）
+  const mkStorefront = () => {   // 临街店面组：大门敞开透店内光+大橱窗商品陈列=「更大的门展示店铺里面有商品」（用户裁决 v175）——4 mesh 同色 merge
     const g = new THREE.Group();
-    const wGeos = [], gGeos = [], dGeos = [];
+    const wGeos = [], gGeos = [], dGeos = [], iGeos = [];
+    // 左半：大门（敞开门洞透店内光）
     wGeos.push(new THREE.BoxGeometry(5.5, 3.2, 0.3));   // 店墙（占楼宽中段）
-    wGeos.push(new THREE.BoxGeometry(0.24, 2.6, 0.36).translate(-2.05, 0.2, 0.02));   // 门框侧柱
-    wGeos.push(new THREE.BoxGeometry(0.24, 2.6, 0.36).translate(-0.55, 0.2, 0.02));
-    wGeos.push(new THREE.BoxGeometry(1.74, 0.24, 0.36).translate(-1.3, 1.5, 0.02));   // 门楣
-    gGeos.push(new THREE.BoxGeometry(3.1, 1.6, 0.12).translate(1.25, 0.5, 0.24));   // 大橱窗（凸向路）
-    dGeos.push(new THREE.BoxGeometry(1.2, 2.4, 0.16).translate(-1.3, -0.4, 0.2));   // 门（敞开=暗洞读感）
-    dGeos.push(new THREE.BoxGeometry(2.0, 0.8, 0.7).translate(1.25, -1.2, 0.55));   // 门口摊台（剪影挡光=摆摊卖货）
-    dGeos.push(new THREE.BoxGeometry(0.5, 0.4, 0.5).translate(0.7, -0.6, 0.6));   // 摊上货盒
-    dGeos.push(new THREE.BoxGeometry(0.4, 0.3, 0.4).translate(1.6, -0.65, 0.55));
+    wGeos.push(new THREE.BoxGeometry(0.24, 3.4, 0.4).translate(-2.25, 0.1, 0.09));   // 门框柱（落地）
+    wGeos.push(new THREE.BoxGeometry(0.24, 3.4, 0.4).translate(-0.35, 0.1, 0.09));
+    wGeos.push(new THREE.BoxGeometry(2.14, 0.24, 0.4).translate(-1.3, 1.7, 0.09));   // 门楣
+    gGeos.push(new THREE.BoxGeometry(1.46, 2.6, 0.1).translate(-1.3, -0.3, 0.23));   // 门洞内暖光=店里亮灯（敞开见堂）
+    dGeos.push(new THREE.BoxGeometry(1.2, 0.85, 0.28).translate(-1.3, -0.95, 0.18));   // 店内货架剪影（挡光=门内堆货）
+    // 右半：大橱窗（双格+层板商品陈列）
+    wGeos.push(new THREE.BoxGeometry(3.7, 0.2, 0.4).translate(1.25, 1.42, 0.09));   // 窗楣
+    wGeos.push(new THREE.BoxGeometry(3.7, 0.2, 0.4).translate(1.25, -0.62, 0.09));   // 窗台
+    wGeos.push(new THREE.BoxGeometry(0.16, 2.0, 0.34).translate(-0.42, 0.4, 0.11));   // 窗边梃
+    wGeos.push(new THREE.BoxGeometry(0.16, 2.0, 0.34).translate(2.92, 0.4, 0.11));
+    wGeos.push(new THREE.BoxGeometry(0.14, 1.9, 0.3).translate(1.25, 0.4, 0.11));   // 中竖梃分双格
+    gGeos.push(new THREE.BoxGeometry(3.2, 1.8, 0.1).translate(1.25, 0.4, 0.14));   // 橱窗暖光背板=店内亮
+    dGeos.push(new THREE.BoxGeometry(3.1, 0.09, 0.36).translate(1.8, -0.08, 0.19));   // 陈列层板上/下
+    dGeos.push(new THREE.BoxGeometry(3.1, 0.09, 0.36).translate(1.8, -0.42, 0.19));
+    [[0.7, 0.5, 0.34], [1.35, 0.44, 0.3], [1.95, 0.56, 0.36], [2.55, 0.4, 0.28], [0.95, 0.42, 0.3], [1.7, 0.5, 0.34], [2.4, 0.44, 0.3]].forEach(([bx, bw, bh], k) => {   // 商品盒错落=货架陈列
+      iGeos.push(new THREE.BoxGeometry(bw, bh, 0.26).translate(bx, (k < 4 ? -0.035 : -0.375) + bh / 2, 0.22));
+    });
+    dGeos.push(new THREE.BoxGeometry(2.0, 0.8, 0.7).translate(1.25, -1.2, 0.5));   // 门口摊台（窗下摆摊）
+    dGeos.push(new THREE.BoxGeometry(0.5, 0.4, 0.5).translate(0.7, -0.9, 0.55));   // 摊上货盒
+    dGeos.push(new THREE.BoxGeometry(0.4, 0.3, 0.4).translate(1.6, -0.95, 0.5));
     g.add(new THREE.Mesh(mergeGeometries(wGeos), storeWallM));
     g.add(new THREE.Mesh(mergeGeometries(gGeos), storeGlowM));
     g.add(new THREE.Mesh(mergeGeometries(dGeos), storeDarkM));
+    g.add(new THREE.Mesh(mergeGeometries(iGeos), storeItemM));
+    return g;
+  };
+  const mkDoor = () => {   // 非店面楼大门：门框+门洞暗+门内透光=一楼不再裸墙（用户裁决 v175：还有楼没大门）——3 mesh merge
+    const g = new THREE.Group();
+    const fGeos = [], kGeos = [];
+    fGeos.push(new THREE.BoxGeometry(0.24, 3.2, 0.34).translate(-0.95, 0, 0.06));   // 门框柱（落地）
+    fGeos.push(new THREE.BoxGeometry(0.24, 3.2, 0.34).translate(0.95, 0, 0.06));
+    fGeos.push(new THREE.BoxGeometry(2.14, 0.24, 0.34).translate(0, 1.55, 0.06));   // 门楣
+    kGeos.push(new THREE.BoxGeometry(1.66, 2.8, 0.14).translate(0, -0.2, 0.16));   // 门洞暗=深洞读感
+    g.add(new THREE.Mesh(mergeGeometries(fGeos), storeWallM));
+    g.add(new THREE.Mesh(mergeGeometries(kGeos), storeDarkM));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.5, 0.08).translate(0, -0.25, 0.09), doorGlowM));   // 门内暗琥珀微光=门缝透光（弱于店面堂亮，掠射不读作灯带）
     return g;
   };
   const loadOne = (name, emissiveK, ld = loaderC) => new Promise(res => {
@@ -3404,6 +3432,13 @@ window.__city = cityGroup;   // debug 桥
           store.position.y = laneY(s) + 1.6;   // 店墙底=人行道板
           store.rotation.y = inst.rotation.y;
           cityGroup.add(store);
+        }
+        else {   // 非店面楼：大门件贴 face（一楼不是裸墙）
+          const door = mkDoor();
+          sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5 - dim.d / 2 + 0.12), door.position);
+          door.position.y = laneY(s) + 1.6;
+          door.rotation.y = inst.rotation.y;
+          cityGroup.add(door);
         }
         if (awn && i % 3 === 0) {   // 门脸雨棚：贴街后雨棚才成立（1/3 楼 × 二层窗高；中心=楼中心，嵌楼半被吞、探出半=棚沿）
           const aw = awn.clone();
