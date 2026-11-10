@@ -562,6 +562,18 @@ BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '
     weather: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6],   // 星尘（多维空间感）
     atmo: { color: '#a8b4cc', size: 0.35, opacity: 0.3, vy: 0.4, vx: 1.6 } });   // 冷灰蓝浮尘横飘
 BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
+/* ---------- 41 水墨江南（新场景三连之一，2026-11-10 用户裁决方向：水墨江南/草茎巨林/敦煌窟廊）----------
+   宣纸白+黛青+重雾灰调=水墨画读法；临河水道+垂柳+雾中塔影=江南骨相；烟雨主导天气；style 渲染档=宣纸暗角纸纹 */
+BIOMES.push({ name: '水墨江南', top: '#c4d0d8', bot: '#eae6da', fog: '#dce2e0', hemiSky: '#e6eae6', hemiGnd: '#8a9494',
+    sun: '#f0e8d8', glow: '#b8c4c0', rock: '#5a6468', ground: '#9aa898', roadTint: '#b4b0a4',   // 青石板路暖灰
+    giant: 'inkPagoda', ambIdx: 0,
+    road: { x1: [0.0008, 70], x2: [0.003, 10], y1: [0.002, 6], y2: [0.008, 1.8] },   // 江南缓弯窄起伏：河岸路散步感
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0.15, tree: 0.3, willow: 0.85, arch: 0.35, pillar: 0, hill: 0.45, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, canal: 0.75 },   // 垂柳主导+石拱+远山低丘+临河水道=水墨江南四件
+    blurMul: 1.0, fogFar: 520, expo: 1.0, roadW: 5.0,   // 重雾=水墨留白核心
+    weather: [0.2, 0.45, 0, 0, 0.3, 0, 0, 0, 0.05, 0, 0],   // 烟雨主导：雨+雾（槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
+    atmo: { color: '#d8e2de', size: 0.45, opacity: 0.3, vy: 0.3, vx: 1.2 } });   // 水雾横飘
+BIOMES[40].style = { vignette: 0.45, grain: 0.22 };   // 水墨江南：宣纸暗角+纸纹颗粒（v177 风格档第二场景）
+BIOMES[40].evRate = 0.28;   // 水墨江南：疏淡事件密度=留白
 BIOMES[18].props.glowReed = 0.8;   // 翡翠发光生物湾：夜光植物簇（阿凡达夜光花草）
 BIOMES[36].props.fence = 0.7; BIOMES[36].props.bloomFlora = 0.55;   // 方块村落：篱笆+方块花丛
 BIOMES[37].props.stall = 0.5;   // 钟楼小镇：市集摊位
@@ -1957,6 +1969,39 @@ function buildMotherShroom() {   // 母菇伞盖之城（蘑菇荧光林签名�
   g.userData.spin = 0;
   return g;
 }
+function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白墙黛檐收分宝塔——「烟雨迷蒙里，远山的塔影淡得像一笔淡墨」
+  const g = new THREE.Group();
+  const wallM = new THREE.MeshBasicMaterial({ color: '#e2e0d6', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 宣纸白塔身（低饱和米白）
+  wallM.userData.fogFar2 = 2.2;
+  const eaveM = new THREE.MeshBasicMaterial({ color: '#3e4a50', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 黛青挑檐（唯一深色=水墨骨架）
+  eaveM.userData.fogFar2 = 2.2;
+  const L = 7, W0 = 150;   // 七层宝塔，层高递减、宽收分 0.82
+  let y = 0, w = W0;
+  for (let i = 0; i < L; i++) {
+    const h = 78 * (1 - i * 0.085);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), wallM);
+    body.position.y = y + h / 2; g.add(body);
+    const ew = w * 1.38;   // 挑檐出檐 19%=飞檐读法
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(ew, 7, ew), eaveM);
+    eave.position.y = y + h; g.add(eave);
+    y += h + 7; w *= 0.82;
+  }
+  const spireM = new THREE.MeshBasicMaterial({ color: '#2e383c', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 塔刹墨色
+  spireM.userData.fogFar2 = 2.2;
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, y * 0.22, 6), spireM);
+  spire.position.y = y + y * 0.11; g.add(spire);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), spireM);   // 刹顶宝珠
+  orb.position.y = y + y * 0.22; g.add(orb);
+  const baseM = new THREE.MeshBasicMaterial({ color: '#4a5458', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 石基
+  baseM.userData.fogFar2 = 2.2;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W0 * 1.5, 30, W0 * 1.5), baseM);
+  base.position.y = -15; g.add(base);
+  g.userData.mats = [[wallM, 0.6], [eaveM, 0.72], [spireM, 0.75], [baseM, 0.55]];   // opacity 峰值压低=淡墨（不与实景争深）
+  g.userData.scale0 = 0.75;   // 全高 ~410m
+  g.userData.anchor = { side: 0, dist: 1800, height: 120 };   // 雾中远山塔影：fogFar 520×fogFar2 2.2 下塔身大半融雾=淡墨剪影
+  g.userData.spin = 0;
+  return g;
+}
 function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条纹锥塔+灯室强光+双向旋转光束——「山脊尽头的灯仍在为谁引航」
   const g = new THREE.Group();
   const bandA = new THREE.MeshBasicMaterial({ color: '#f2ede4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 米白条纹段
@@ -2013,7 +2058,7 @@ function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条
   g.userData.spin = 0;   // 塔身不转；光束组单独转（驱动循环按 userData.beams 处理）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel, penrose: buildPenrose };
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel, penrose: buildPenrose, inkPagoda: buildInkPagoda };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -2089,7 +2134,7 @@ function biomeAt(s, out = biomeOut) {
    =保和谐，纯随机各自造色必脏），整组统一 HSL 色相旋转（只动 H 不动 S/L，相对色关系原样保留），
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
 const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
-const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构' };
+const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构', inkPagoda: '水墨塔' };
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
@@ -2772,6 +2817,7 @@ class PropField {
     else if (this.isPier) this._col.copy(bio.rock).lerp(bio.fog, 0.18);   // 桥墩：rock 剪影融 18% 雾（渊底结构柱，不抢路面主体）
     else if (this.isCraterLake) this._col.set(0xffffff).lerp(bio.glow, 0.7).lerp(bio.fog, 0.15);  // 坑底镜湖：白心 glow 主体+15%雾（夜档弱光照把纯 glow 染色打到与暗地面同化实锤——往白推 30%=月光镜面基准亮度，亮档实拍湖可见后夜景回落复验）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
+    else if (this.isCanal) this._col.set(0x48707c).lerp(bio.fog, 0.2);  // 水墨河道：黛青深基+20%轻融雾（首版 45% 重融雾把水色推到与 fog/地面同调=水面隐形，poseLake 同教训——水墨的「淡」靠低饱和基色而非融雾；水面须与地面拉开明度差才读得出）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
@@ -2976,6 +3022,14 @@ function poseCraterLake(s, r, v, e, sc) {                // 坑底镜湖（陨�
   sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 6 + r * 8), v);   // 侧距 = 半径+岸带 6-14m（原版近岸版再收：湖心大部分面积压进 50-110m 中距区=弯道帧可入画的窗口）
   v.y = -5.6;    // 挂 ground 板恒高（同 poseLake 口径：板上方 0.4m 不埋不悬）
   e.set(0, r * 6.28, 0);
+  return v;
+}
+function poseCanal(s, r, v, e, sc) {                     // 水墨河道（水墨江南签名）：lakeGeo 圆盘 z 向拉长 2.2-3.0=沿路长条河段，短轴缩 0.38-0.5；窄岸带贴路侧交替=临河水乡。长轴锁沿路向 ±0.15rad（全随机旋会让长轴横跨路面）
+  const k = 0.38 + r * 0.12, kz = 2.2 + r * 0.8;
+  sc.set(k, 1, kz);                                     // 短半轴 21-27m / 长半轴 121-181m
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 4 + r * 7), v);   // 侧距 = 短半轴+岸带 4-11m → 内缘离路缘 ≥4.5m（用户铁律：边线内禁物件；弯道 cos12° 挤压后仍安全）
+  v.y = -5.6;    // 挂 ground 板恒高（poseLake 同口径不埋不悬）
+  e.set(0, (r - 0.5) * 0.16, 0);   // 长轴沿路 ±0.08rad 微偏（±0.15 实拍读作斜放的盘子=河道感尽失）
   return v;
 }
 
@@ -3269,6 +3323,8 @@ function makeProps() {
   lf.isLake = true;   // 水面不投影（透明面 cast 无意义），receiveShadow=浮岛/巨物投影落湖面
   const clf = mk(28, 170, lakeGeo, lakeMat, poseCraterLake, 116, 'craterlake');   // 坑底镜湖（陨渊镜湖签名：同盘同材质，岸带缩窄=坑沿俯瞰角；count 28=回收窗 span 4760m 跨 4.7 段，段内保 ~6 盘——专属道具窗口 span>段长时窗口滑过本段只留 1000/span 比例实例，14 实例仅 ~1 盘存活实锤）
   clf.isCraterLake = true;   // 染色走 glow 映星分支（夜档湖面可见性）；透明面 cast 无意义同 lake，receiveShadow 接巨剑投影
+  const cnf = mk(28, 140, lakeGeo, lakeMat, poseCanal, 117, 'canal');   // 水墨河道（水墨江南签名：椭圆长条河段沿路交替两侧；count 28=窗口 3920m 跨 3.9 段，段内保 ~7 河段）
+  cnf.isCanal = true;   // 染色走水墨黛青分支；透明面 cast 无意义同 lake，receiveShadow 接投影
   window.__lakeNormal = lakeMat.normalMap;   // animate 缓滚 offset=波光流动（跟 __hillMat 同款挂法）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
@@ -4435,7 +4491,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600];   // +水墨江南烟雨柔润中低频（雨雾吸高频）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
