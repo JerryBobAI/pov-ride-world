@@ -3325,6 +3325,7 @@ window.__city = cityGroup;   // debug 桥
   /* kenney GLB 贴图是外部引用 Textures/colormap.png，两个 kit 各自一张——resourcePath 分 kit 指向（GLB 本体在 assets/kenney/ 根共用） */
   const loaderC = new GLTFLoader(); loaderC.setResourcePath('assets/kenney/commercial/');
   const loaderR = new GLTFLoader(); loaderR.setResourcePath('assets/kenney/roads/');
+  const loaderM = new GLTFLoader(); loaderM.setResourcePath('assets/kenney/mini/');   // mini-characters 行人
   const tint = new THREE.Color('#f0d8bc');
   const duskify = (root, emissiveK) => {   // 黄昏化：暖 tint+粗造面；贴图兼 emissiveMap=窗透暖光
     root.traverse(o => {
@@ -3352,6 +3353,26 @@ window.__city = cityGroup;   // debug 桥
     pod.position.set(x, ly - 7, z);
     cityGroup.add(pod);
   };
+  const storeWallM = new THREE.MeshStandardMaterial({ color: '#5a4638', roughness: 0.85 });   // 店面墙：暖棕深一档
+  const storeGlowM = new THREE.MeshBasicMaterial({ color: '#ffd898' });   // 橱窗暖光=店内亮灯（自发光读感）
+  const storeDarkM = new THREE.MeshStandardMaterial({ color: '#33291f', roughness: 0.9 });   // 门/摊位剪影
+  const mkStorefront = () => {   // 临街店面组：橱窗光+门口摊位剪影=「大门敞开看到里面卖东西」街面感（用户裁决）；kenney 楼 1 楼无门脸细节，程序化叠层补——3 mesh 同色 merge
+    const g = new THREE.Group();
+    const wGeos = [], gGeos = [], dGeos = [];
+    wGeos.push(new THREE.BoxGeometry(5.5, 3.2, 0.3));   // 店墙（占楼宽中段）
+    wGeos.push(new THREE.BoxGeometry(0.24, 2.6, 0.36).translate(-2.05, 0.2, 0.02));   // 门框侧柱
+    wGeos.push(new THREE.BoxGeometry(0.24, 2.6, 0.36).translate(-0.55, 0.2, 0.02));
+    wGeos.push(new THREE.BoxGeometry(1.74, 0.24, 0.36).translate(-1.3, 1.5, 0.02));   // 门楣
+    gGeos.push(new THREE.BoxGeometry(3.1, 1.6, 0.12).translate(1.25, 0.5, 0.24));   // 大橱窗（凸向路）
+    dGeos.push(new THREE.BoxGeometry(1.2, 2.4, 0.16).translate(-1.3, -0.4, 0.2));   // 门（敞开=暗洞读感）
+    dGeos.push(new THREE.BoxGeometry(2.0, 0.8, 0.7).translate(1.25, -1.2, 0.55));   // 门口摊台（剪影挡光=摆摊卖货）
+    dGeos.push(new THREE.BoxGeometry(0.5, 0.4, 0.5).translate(0.7, -0.6, 0.6));   // 摊上货盒
+    dGeos.push(new THREE.BoxGeometry(0.4, 0.3, 0.4).translate(1.6, -0.65, 0.55));
+    g.add(new THREE.Mesh(mergeGeometries(wGeos), storeWallM));
+    g.add(new THREE.Mesh(mergeGeometries(gGeos), storeGlowM));
+    g.add(new THREE.Mesh(mergeGeometries(dGeos), storeDarkM));
+    return g;
+  };
   const loadOne = (name, emissiveK, ld = loaderC) => new Promise(res => {
     ld.load(`assets/kenney/${name}.glb`, gltf => { duskify(gltf.scene, emissiveK); res(gltf.scene); }, undefined, () => res(null));
   });
@@ -3359,7 +3380,8 @@ window.__city = cityGroup;   // debug 桥
     loadOne('building-a', 0.45), loadOne('building-d', 0.45), loadOne('building-f', 0.45), loadOne('building-j', 0.45),
     loadOne('building-skyscraper-a', 0.55), loadOne('building-skyscraper-c', 0.55), loadOne('building-skyscraper-e', 0.55),
     loadOne('light-square', 0, loaderR), loadOne('detail-awning-wide', 0),
-  ]).then(([bA, bD, bF, bJ, sA, sC, sE, lamp, awn]) => {
+    loadOne('mini/character-female-a', 0, loaderM), loadOne('mini/character-male-b', 0, loaderM), loadOne('mini/character-female-c', 0, loaderM), loadOne('mini/character-male-e', 0, loaderM),
+  ]).then(([bA, bD, bF, bJ, sA, sC, sE, lamp, awn, p1, p2, p3, p4]) => {
     if (!bA) return;
     const protos = [bA, bD, bF, bJ];
     const skies = [sA, sC, sE].filter(Boolean);
@@ -3376,6 +3398,13 @@ window.__city = cityGroup;   // debug 桥
         inst.position.y = laneY(s) - 0.2;   // 底齐人行道板（微沉 0.2 防 z-fight/露缝）贴街不断裂
         inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.14;   // 正面朝路（GLB 正面 +z 假设，截图校正）
         cityGroup.add(inst);
+        if (i % 3 === 0) {   // 店面楼（与雨棚同楼=雨棚即店门棚）：店墙贴 face，橱窗光+门口摊位=街面感
+          const store = mkStorefront();
+          sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5 - dim.d / 2 + 0.12), store.position);   // 贴 face 微出 0.12
+          store.position.y = laneY(s) + 1.6;   // 店墙底=人行道板
+          store.rotation.y = inst.rotation.y;
+          cityGroup.add(store);
+        }
         if (awn && i % 3 === 0) {   // 门脸雨棚：贴街后雨棚才成立（1/3 楼 × 二层窗高；中心=楼中心，嵌楼半被吞、探出半=棚沿）
           const aw = awn.clone();
           fit(aw, 2.6);
@@ -3396,6 +3425,19 @@ window.__city = cityGroup;   // debug 桥
         inst.rotation.y = ihash(s | 0, 66) * 6.28;
         cityGroup.add(inst);
         putPod(inst.position.x, inst.position.z, dim.w + 10, laneY(s));
+      }
+    }
+    const chars = [p1, p2, p3, p4].filter(Boolean);
+    if (chars.length) {   // 街面行人：mini-characters 静态小人，人行道板上稀疏分布面向路=街面人气（用户裁决「配置一些人」）
+      for (let k = 0; k < 6; k++) {
+        const s = CITY_S0 + 110 + k * 150;
+        const side = k % 2 ? 1 : -1;
+        const inst = chars[k % chars.length].clone();
+        fit(inst, 1.75);
+        sidePoint(s, side * 7.4, inst.position);
+        inst.position.y = laneY(s);
+        inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 71) - 0.5) * 1.2;
+        cityGroup.add(inst);
       }
     }
     if (lamp) {   // 路灯：两侧交替 gap 56m，贴路缘 lat ±6.4
