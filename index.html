@@ -56,7 +56,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div></div>
-<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
+<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WS=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
 <div id="fallfx"></div>
@@ -2066,7 +2066,7 @@ function rewriteRoad(headIndex) {
   roadGeo.attributes.position.needsUpdate = true;
   roadGeo.attributes.uv.needsUpdate = true;
   roadGeo.computeVertexNormals();
-  rewriteSkirt(headIndex);   // 路缘侧裙与路面同帧重写（初始/reset/每帧推进三处调用点共用）
+  rewriteSkirt(headIndex); rewriteEdgeLine(headIndex);   // 路缘侧裙/边线光晕与路面同帧重写（初始/reset/每帧推进三处调用点共用）
 }
 
 /* 路缘侧裙：路板左右缘向下垂 1.2m 的截面条带——路从「纸片」变「厚板」（用户反馈路面无厚度感）。颜色=场景主题色（材质 color 每帧融合 fog/rock=崖壁同款环境配方；顶点色 1.0/0.28 相对明度=截面受光/沉影）；随 rewriteRoad 同步重写，banking roll 同步=路缘侧倾后裙边仍垂直贴合 */
@@ -2105,6 +2105,35 @@ function rewriteSkirt(headIndex) {
   }
 }
 
+/* 路缘边线光晕 ribbon：两条发光条带盖在贴图边线位置（距缘 3.0%~7.2% 半宽随 hw 缩放）——静态贴图边线做底，ribbon=边线的呼吸光晕层（用户要「萤火虫似的一闪一闪」暗处可见）。颜色=场景 glow 色（与标线发光色完全一致=不是加线，是边线自己在闪） */
+const edgeMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, fog: true, side: THREE.DoubleSide, depthWrite: false });
+function makeEdgeGeo() {
+  const g = new THREE.BufferGeometry();
+  const n = (ROAD_SEG + 1) * 2;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const idx = [];
+  for (let i = 0; i < ROAD_SEG; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); }
+  g.setIndex(idx);
+  return g;
+}
+const edgeL = new THREE.Mesh(makeEdgeGeo(), edgeMat), edgeR = new THREE.Mesh(makeEdgeGeo(), edgeMat);
+edgeL.frustumCulled = edgeR.frustumCulled = false;
+scene.add(edgeL, edgeR);
+function rewriteEdgeLine(headIndex) {
+  for (const side of [-1, 1]) {
+    const geo = side < 0 ? edgeL : edgeR, pos = geo.geometry.attributes.position.array;
+    for (let i = 0; i <= ROAD_SEG; i++) {
+      const worldS = (headIndex + i) * ROAD_STEP;
+      roadCenter(worldS, _rp);
+      const hw = roadHW(worldS);
+      const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：光晕贴坡（路面 y+6mm 防 z-fight）
+      const j = i * 6;
+      pos[j]     = _rp.x + side * hw * 0.970; pos[j + 1] = _rp.y - side * hw * roll + 0.06; pos[j + 2] = _rp.z;   // 内缘（距缘 3.0%）
+      pos[j + 3] = _rp.x + side * hw * 0.928; pos[j + 4] = _rp.y - side * hw * roll + 0.06; pos[j + 5] = _rp.z;   // 外缘（距缘 7.2%）
+    }
+    geo.geometry.attributes.position.needsUpdate = true;
+  }
+}
 rewriteRoad(0);
 
 /* ---------- 路缘崖壁 ribbon（发卡 cliff:1）：拓扑固定、顶点跟道路窗口重写——顶边贴路缘、底边外抛下坠 ----------
@@ -3416,10 +3445,10 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入�
 const tipsText = () => {   // 操作说明随模式/输入设备切换（G/按钮切换、声音提示恢复共用一份=文案永不错位）
   if (state.auto) return IS_TOUCH
     ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
-    : '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
+    : '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WS=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
   return IS_TOUCH
     ? '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航'
-    : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓=油门刹车 · 弯道会甩车,贴缘红光=坠落预警,冲出路缘从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
+    : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓/WS=油门刹车 · 弯道会甩车,贴缘红光=坠落预警,冲出路缘从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
 };
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
@@ -3629,6 +3658,7 @@ addEventListener('wheel', e => {
   state.targetSpeed = clampSpeed(state.targetSpeed + clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -25, 25) * 0.16);
 }, { passive: true });
 const keys = {};
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' };   // WASD↔箭头键同义归一（用户:左右手分工,S 刹车与 ↑ 油门可同时调;下游全部只认箭头键名=零分支扩散）
 addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
   unlockAudio();
@@ -3641,12 +3671,12 @@ addEventListener('keydown', e => {
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
     else { const n = dbgBuf * 10 + d - 1; dbgBuf = -1; clearTimeout(dbgBufTm); dbgBufEcho(); if (n >= 0 && n < BIOMES.length) dbgJump(n); }   // 1 基：按 0→1=索引 0（与列表编号一致）；00=-1 不跳
   }
-  else keys[e.code] = true;
+  else keys[WASD[e.code] || e.code] = true;
 });
-addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('keyup', e => keys[WASD[e.code] || e.code] = false);
 function applyKeys(dt) {
   const rate = e => (keys[e] ? 22 * dt : 0);
-  state.targetSpeed = clampSpeed(state.targetSpeed + rate('KeyW') + rate('ArrowUp') - rate('KeyS') - rate('ArrowDown'));
+  state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
     state.yawTarget = clamp(state.yawTarget + (keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =看左）
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
@@ -3758,6 +3788,8 @@ function animate() {
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
   roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
   skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
+  edgeMat.color.copy(biomeNow.glow);   // 边线光晕=场景标线发光色（与贴图边线 emissive 同色=边线自己的光，不是额外的线）
+  edgeMat.opacity = 0.14 + 0.52 * (0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8));   // 萤火虫式不规则闪动：双 sin 相位调制（0.14~0.66 脉动，非机械呼吸）=暗处路缘一闪一闪
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
@@ -4169,8 +4201,8 @@ function animate() {
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
   const leanTarget = state.auto ? steerAt(s) * 0.28   // 自动=弯道曲率驱动（过弯压向弯内，叠加 banking≈16° 赛道感）
-    : (keys['ArrowLeft'] ? 0.30 : keys['ArrowRight'] ? -0.30 : 0) + steerAt(s) * 0.12;   // 手动=转向输入驱动：按住即压 17°（原 latVel 驱动被灵敏度爬升拖累=短按峰值 4° 不可感知=用户「直挺挺横移」实锤；弯道仍随曲率小额跟随）
-  state.lean += (leanTarget - state.lean) * Math.min(1, dt * 6);   // 平滑跟踪（按住 0.3s 内压满、松手 0.4s 回正=车身惯性感）
+    : steerAt(s) * 0.12 + Math.atan(state.latVel / 17.8);   // 手动=tanφ∝v 物理比例（压弯角随横移速度连续缩放）：轻拐 latVel 2.5≈8° 微倾/中按 6≈19°/满按 2s 11≈32° 深压=「拐一点倾一点，拐多了倾多」；latVel 一阶惯性（6/s 爬升 8/s 衰减）自带平滑=无阶跃晃眼（前版按住即压 0.30rad 阶跃=轻拐也 17°=用户「晃得厉害头晕」实锤）
+  state.lean += (leanTarget - state.lean) * Math.min(1, dt * 6);   // 平滑跟踪（低通防帧噪声，响应稍缓=不晕）
   camera.rotateZ(state.lean);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）。符号=用户实测裁决（2026-11-10）：原两项反向压弯把 banking 正确侧倾抵消=「按左倾右/弯道像平的」根因，翻正后压弯向弯内/移动侧。方向判读教训：截图判读两次搞反，体感才是金标准
   const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
