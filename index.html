@@ -3489,7 +3489,7 @@ window.__city = cityGroup;   // debug 桥
         const side = i % 2 ? 1 : -1;
         const inst = lamp.clone();
         fit(inst, 7.2);
-        sidePoint(s, side * 4.6, inst.position);   // 贴路缘（板从 5.25 起，灯 4.6 立路缘带上）
+        sidePoint(s, side * 6.2, inst.position);   // 立路缘线外 0.8m（roadW 5.4；旧 4.6 在边线内=侵线，用户裁决：道路边线内禁止路边物件侵入，特意设计的除外）
         inst.position.y = laneY(s);   // 底齐路面——首版 +CITY_GROUND 把 7.2m 灯杆沉地下只露 1m=路灯一直隐身（现排查实锤）
         cityGroup.add(inst);
       }
