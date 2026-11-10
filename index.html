@@ -361,7 +361,7 @@ const BIOMES = [
     cliff: 1, islandSink: 1, rail: 1,   // 签名加成：路缘下坠崖壁 ribbon（近景落差参照——空旷侧原读作「云海栈道」）+island 沉雾（岛顶压雾面=「雾海山头」谷底暗示）
     blurMul: 0.85, fogFar: 680, expo: 1.08, roadW: 4.6, roadTint: '#8a9490', roadRough: 0.4,
     road: { x1: [0.0026, 330], x2: [0.005, 55], y1: [0.004, 24], y2: [0.013, 3] },   // 全库最急发卡：0.0011 实测=段内仅 1 个缓 S 弯周期读不出发卡；0.0026=段内 ~3 个连发急弯（频率+振幅双双超熔岩窄谷）+山脊起伏爬升：道路本身是签名
-    props: { island: 0.35, tower: 0, crystal: 0, cluster: 0, tree: 0.08, arch: 0.1, pillar: 0, hill: 0.7, monolith: 0.05, hive: 0, waterfall: 0, mushroom: 0 },   // 山脊近侧留空=悬崖读感（tree 0.25/monolith 0.15 路侧遮挡悬崖实锤砍至近无）；island 低悬=雾海孤岛；远山层峦
+    props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.08, arch: 0.1, pillar: 0, hill: 0.7, monolith: 0, hive: 0, waterfall: 0, mushroom: 0 },   // 山脊近侧留空=悬崖读感（monolith 0.05 残留=带窗方柱塔悬空「悬浮方块」用户裁决全砍；island 撤：7 棱倒锥低空沉雾侧视同罪；tree 0.25 路侧遮挡悬崖砍至 0.08）；远山层峦
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0.2, migration: 0.35, meteor: 0.1, ring: 0, tunnel: 0.15, rider: 0.45, beacon: 0.4 },   // 骑行者事件高权（山脊骑士互勉）+鸟群迁徙
     weather: [0.35, 0, 0, 0, 0.55, 0, 0, 0, 0, 0, 0],   // 雾海主场（fogMul 0.38 收雾最狠档）：脚下雾海+晴隙
     atmo: { color: '#dce8e4', size: 0.35, opacity: 0.35, vy: 0.4, vx: 2.6 } });          // 山风横掠
@@ -570,7 +570,7 @@ BIOMES[13].props.emberStump = 0.5;    // 烬海平原：焦木残桩
 BIOMES[14].props.duneStone = 0.45;    // 时环荒漠：风蚀石蛋
 BIOMES[17].props.gearBit = 0.5;       // 机械齿轮巨构：齿轮残件
 BIOMES[20].props.sakuraLantern = 0.5; // 绯樱夜原：石灯笼
-BIOMES[22].props.kerb = 0.75;         // 发卡山脊：险路护栏（复用已撤通用件，场景级开）
+BIOMES[22].props.kerb = 0;            // 发卡山脊：撤销险路护栏（用户裁决：急弯段 7m 方块段与切线斜交=「一堆悬浮方块」读感翻车；悬崖读感由 cliff 崖壁 ribbon 自己扛）
 BIOMES[29].props.relicColumn = 0.55;  // 洞廊遗迹：断柱群
 BIOMES[32].props.bookStack = 0.55;    // 天空书库：叠书塔
 BIOMES[35].props.crimsonHedge = 0.5;  // 永昼猩红庭园：猩红篱丛
@@ -2783,7 +2783,7 @@ function poseWaterfall(s, r, v, e, sc) {                // 垂挂水帘（悬空
   const k = 0.7 + r * 1.5; sc.set(k, k, k);
   return v;
 }
-const DEF_PROP_W = { post: 0.5 };   // kerb 通用护栏已撤（用户否决统一方块护栏→改场景专属件路线；kerb 保留代码可场景级显式开）   // 通用路侧带默认权重（未补键场景的兜底；40 场景 props 表零改动）
+const DEF_PROP_W = {};   // 通用件全部退出默认（kerb/post 均撤：光杆无细节无场景语义，贴脸=纯色柱占半屏；17 组场景专属件已接管路侧内容；代码保留可场景级显式开）
 
 function poseKerb(s, r, v, e, sc) {                    // 路缘石墩护栏带：贴路缘分段连续排布（置身感=近景高频掠过，gap 8m→122km/h 每秒 4 次掠过脉冲；随 biome 自动染色=路缘/堤缘/古道石缘各场景自读）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (6.5 + r * 3.0), v);   // 6.5-9.5m：首版 4.8m 贴脸巨墙压画（三验实锤）；墙半宽 0.6×sc.x≈0.8 内沿≈5.7m 净 3m 不侵路面（路半宽≈2.7）
