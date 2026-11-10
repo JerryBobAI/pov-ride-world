@@ -24,6 +24,7 @@
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; }
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { display: none; }
+  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; }   /* 场景列表按窗口高度封顶（~40 项满屏），超出滚动；隐藏滚动条保持面板干净 */
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
@@ -31,8 +32,6 @@
   #shufBtn:hover { opacity: 1; }
   #shufBtn svg { display: block; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
-  #time { bottom: 40px; left: 22px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
-  #dist { bottom: 40px; right: 26px; font-size: 13px; letter-spacing: .3em; font-variant-numeric: tabular-nums; opacity: .8; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
     background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(3,5,9,.42) 100%); }
   @media (orientation: portrait) and (max-width: 820px) {   /* 手机竖屏（宽≤820）：场景调试列表整块隐藏（桌面验证工具）+提示限宽缩字避免溢出；曾只判 orientation——桌面浏览器窗口竖长（高>宽）也命中=列表整块消失，用户实机踩中「整体画面显示不完整/列表看不到」；桌面竖长窗口（≥900 宽）保留列表 */
@@ -64,8 +63,6 @@
 <div id="stylevig"></div>
 <div id="stylegrain"></div>
 <div id="fallfx"></div>
-<div class="ui" id="time">00:00</div>
-<div class="ui" id="dist">0.0 KM</div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -2039,7 +2036,23 @@ function buildDewSphere() {   // 露珠巨球（草茎巨林签名）：半埋�
   const hiM = new THREE.SpriteMaterial({ map: hiTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });
   const hi = new THREE.Sprite(hiM); hi.scale.set(60, 60, 1); hi.position.set(10, 30, 14);
   g.add(hi);
-  g.userData.mats = [[outerM, 0.24], [innerM, 0.7], [hiM, 0.9]];   // 水膜更淡反衬核（0.30 时膜在亮绿雾里抢戏读成环）；核 0.7 主导=实心露珠
+  const causticTex = (() => {   // 底部焦散光斑（精细化）：玻璃珠聚焦阳光在地面成亮斑=露珠「透镜感」本体（sprite 永远面向相机不像贴地，用平铺椭圆面片）
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,240,0.9)');
+    rg.addColorStop(0.4, 'rgba(215,255,225,0.32)');
+    rg.addColorStop(1, 'rgba(215,255,225,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const caM = new THREE.MeshBasicMaterial({ map: causticTex, transparent: true, opacity: 0, fog: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  caM.userData.fogFar2 = 2.0;
+  const ca = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), caM);
+  ca.rotation.x = -Math.PI / 2;
+  ca.position.set(6, -34, 24);   // 球底偏阳侧：光穿露珠聚焦成斑（y 验证图定夺）
+  g.add(ca);
+  g.userData.mats = [[outerM, 0.24], [innerM, 0.7], [hiM, 0.9], [caM, 0.75]];   // 焦散斑进淡入淡出系统随距离浮现   // 水膜更淡反衬核（0.30 时膜在亮绿雾里抢戏读成环）；核 0.7 主导=实心露珠
   g.userData.scale0 = 1;
   g.userData.anchor = { side: 240, dist: 760, height: -14 };   // 路右近景半埋：height 负=球底沉入苔藓（微观露珠就贴地），dist 760=「路边那颗露珠」逼近读感
   g.userData.spin = 0;
@@ -3384,10 +3397,14 @@ function makeProps() {
   const grassGeo = (() => {   // 草茎巨柱：收分主茎+两片反折叶耳（merge 单几何进 InstancedMesh）
     const parts = [];
     parts.push(new THREE.CylinderGeometry(0.35, 1.5, 90, 6).translate(0, 45, 0));   // 主茎：底粗顶细 90m 基准
-    const leaf1 = new THREE.ConeGeometry(1.1, 26, 4); leaf1.rotateZ(1.1); leaf1.translate(2.2, 52, 0);   // 叶耳反折
-    parts.push(leaf1);
-    const leaf2 = new THREE.ConeGeometry(1.0, 22, 4); leaf2.rotateZ(-1.15); leaf2.translate(-2.0, 44, 0);
-    parts.push(leaf2);
+    const leafSpecs = [   // 叶耳 4 片大弯垂（精细化：原 2 片小叶 26/22m 读成光杆；径 1.2-1.7 弯垂 76-86°=草叶读感本体）
+      [1.7, 40, 1.32, 4.6, 50], [1.5, 36, -1.38, -4.2, 42],
+      [1.3, 32, 1.44, 5.6, 64], [1.2, 28, -1.5, -5.0, 72],
+    ];
+    for (const [rw, lh, rz, tx, ty] of leafSpecs) {
+      const leaf = new THREE.ConeGeometry(rw, lh, 4); leaf.rotateZ(rz); leaf.translate(tx, ty, 0);
+      parts.push(leaf);
+    }
     return mergeGeometries(parts);
   })();
   const grassMat = new THREE.MeshStandardMaterial({ color: '#f0f4e0', roughness: 0.72 });   // 近白底让 instanceColor 染色直出（lake 教训）
@@ -3452,6 +3469,7 @@ const fields = makeProps();
 const CITY_S0 = 38000, CITY_SPAN = 1000, CITY_GROUND = -6.2;
 const JIANGNAN_GATE_S = 40000 - 20;   // 水墨江南石牌坊（过渡构架维度第二例：村镇入口牌坊=「入画」仪式）
 const jiangnanGroup = new THREE.Group(); jiangnanGroup.visible = false; scene.add(jiangnanGroup);   // 牌坊+水乡行人静态组（world 坐标钉死零回收；animate 按里程开关）
+const villagerGroup = new THREE.Group(); villagerGroup.visible = false; scene.add(villagerGroup);   // 村落+小镇行人静态组（NPC 通用化第三/四例；world 坐标钉死零回收）
 window.__jn = jiangnanGroup;   // debug 桥
 const GRASS_GATE_S = 41000 - 20;   // 草茎巨林草拱门（过渡构架维度第三例：两茎相向弯垂交叉=「钻入草丛根部」仪式）
 const grassGroup = new THREE.Group(); grassGroup.visible = false; scene.add(grassGroup);   // 草拱门静态组（world 坐标钉死零回收）
@@ -3477,6 +3495,17 @@ const GATES = [{ s: CITY_S0 - 20, dip: 0.45 }, { s: JIANGNAN_GATE_S, dip: 0.4 },
   const qB = new THREE.Vector3(); roadCenter(GRASS_GATE_S - 3, qB);
   arch.rotation.y = Math.atan2(qA.x - qB.x, 6);   // 跨路横切向对齐（牌坊同口径）
   grassGroup.add(arch);
+}
+{   // 丁达尔光带×3（草茎巨林氛围精细化）：雾中斜射光柱穿林=「光雨」天气语义的常驻弱化版（additive 面片；grassGroup world 坐标钉死）
+  const tyM = new THREE.MeshBasicMaterial({ color: '#fffbe0', transparent: true, opacity: 0.055, fog: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  for (const [sPos, lat, wid, tilt] of [[41200, -13, 34, 0.42], [41480, 12, 46, 0.36], [41720, -11, 28, 0.48]]) {
+    const ray = new THREE.Mesh(new THREE.PlaneGeometry(wid, 130), tyM);
+    sidePoint(sPos, lat, ray.position);
+    ray.position.y = laneY(sPos) + 60;
+    ray.rotation.z = tilt;
+    ray.rotation.y = Math.PI / 2;   // 面片平行路轴=骑手永远看窄侧（首版随机朝向正对相机读成实心白板）
+    grassGroup.add(ray);
+  }
 }
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
@@ -3655,6 +3684,54 @@ window.__city = cityGroup;   // debug 桥
         inst2.position.y = laneY(s2);
         inst2.rotation.y = (side2 > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s2 | 0, 72) - 0.5) * 1.2;
         jiangnanGroup.add(inst2);
+      }
+    }
+    if (chars.length) {   // 村落+小镇行人（NPC 通用化第三/四例）：方块村落 lat 7.2（roadW 5.4 边线外 1.8m）/钟楼小镇 lat 7.0（5.2 边线外 1.8m；市集摊位街上补人气）
+      for (let k = 0; k < 5; k++) {
+        const s3 = 36000 + 130 + k * 160;
+        const side3 = k % 2 ? 1 : -1;
+        const inst3 = skClone(chars[k % chars.length]);
+        fit(inst3, 1.75);
+        sidePoint(s3, side3 * 7.2, inst3.position);
+        inst3.position.y = laneY(s3);
+        inst3.rotation.y = (side3 > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s3 | 0, 73) - 0.5) * 1.2;
+        villagerGroup.add(inst3);
+      }
+      for (let k = 0; k < 6; k++) {
+        const s4 = 37000 + 110 + k * 145;
+        const side4 = k % 2 ? 1 : -1;
+        const inst4 = skClone(chars[k % chars.length]);
+        fit(inst4, 1.75);
+        sidePoint(s4, side4 * 7.0, inst4.position);
+        inst4.position.y = laneY(s4);
+        inst4.rotation.y = (side4 > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s4 | 0, 74) - 0.5) * 1.2;
+        villagerGroup.add(inst4);
+      }
+    }
+    {   // 草茎巨林微观资产组（3d-hub 维度）：kenney nature 红菇群/树桩/花丛 + polyfork 蜗牛/锹甲=大型生物 NPC（微观反差：都比骑手显眼；贴图内嵌零配置直载；bbox 高度归一化到目标读感高度）
+      const loaderN = new GLTFLoader();
+      const microSpecs = [
+        ['assets/kenney/nature/mushroom_redGroup.glb', [[41120, 8.5], [41560, -9.5]], 9],
+        ['assets/kenney/nature/stump_roundDetailed.glb', [[41320, -11]], 5],
+        ['assets/kenney/nature/flower_purpleA.glb', [[41260, 7.2], [41680, -7.4]], 3.5],
+        ['assets/kenney/nature/flower_redA.glb', [[41400, 7.6], [41820, 8.2]], 3.2],
+        ['assets/polyfork/snail-base.glb', [[41180, -7.8], [41620, 7.0]], 3.2],
+        ['assets/polyfork/stag-beetle-base.glb', [[41380, 12]], 4.5],
+      ];
+      for (const [url, spots, th] of microSpecs) {
+        loaderN.load(url, gltf => {
+          const obj = gltf.scene;
+          const mbox = new THREE.Box3().setFromObject(obj);
+          const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
+          for (const [sPos, lat] of spots) {
+            const inst = obj.clone(true);
+            inst.scale.setScalar(k);
+            sidePoint(sPos, lat, inst.position);
+            inst.position.y = laneY(sPos);
+            inst.rotation.y = ihash(sPos | 0, 47) * 6.28;
+            grassGroup.add(inst);
+          }
+        }, undefined, err => console.warn('micro asset fail', url, err));
       }
     }
     if (lamp) {   // 路灯：两侧交替 gap 56m，贴路缘 lat ±6.4
@@ -4878,7 +4955,6 @@ const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
-const elTime = document.querySelector('#time'), elDist = document.querySelector('#dist');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 
 function animate() {
@@ -4974,6 +5050,7 @@ function animate() {
   cityGroup.visible = s > CITY_S0 - 950 && s < CITY_S0 + CITY_SPAN + 950;   // 骑手在都市±雾程内才亮组（世界坐标钉死零回收；无守卫——守卫会让 false 单向锁死）
   jiangnanGroup.visible = s > 39050 && s < 41950;   // 水墨江南静态组（牌坊+行人）±雾程窗口同口径
   grassGroup.visible = s > 40030 && s < 41930;   // 草茎巨林静态组（草拱门 40980）±雾程窗口同口径
+  villagerGroup.visible = s > 35930 && s < 38930;   // 村落+小镇行人组窗口（36000-38000 两段 ±950 雾程同口径）
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
      弯道瞬时摆头不注入（否则和景物横扫反向=月亮「漂来漂去」，开车看月亮其实不怎么动），
@@ -5376,9 +5453,6 @@ function animate() {
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
     for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length);   // DEBUG 面板高亮当前播放位（列表按播放序排列；顺序模式下播放位=配置段）
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
-    const sec = state.time | 0;
-    elTime.textContent = `${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    elDist.textContent = `${(state.camS / 1000).toFixed(1)} KM`;
     lastDom = now;
   }
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
