@@ -5909,13 +5909,14 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     add.textContent = '＋ 随机新增场景';
     add.onclick = () => {
       const q = new URLSearchParams(location.search);
-      q.set('gen', (parseInt(q.get('gen')) || 0) + 1);   // gen 递增；gseed 首次生成后固定=旧场景确定性不变（base+k*7919 序列），只增不扰
+      const gen = (parseInt(q.get('gen')) || 0) + 1;   // gen 递增；gseed 首次生成后固定=旧场景确定性不变（base+k*7919 序列），只增不扰
       if (!q.get('gseed')) q.set('gseed', (Math.random() * 0x7fffffff) | 0);
-      sessionStorage.setItem('prwResume', JSON.stringify({
-        s: state.camS, w: weatherNow.i, l: lightNow.i,
-        order: sceneOrder ? [...sceneOrder] : null,   // 洗牌表整存整还：shuffle 态 ➕ 生成会置 null（appendBiome 表长变），恢复块注回=播放序零扰动
-      }));
-      location.search = q.toString();   // reload：URL 即场景持久化（?gen&gseed 启动确定性重放）
+      const base = parseInt(q.get('gseed'));
+      const order = sceneOrder ? [...sceneOrder] : null;
+      const r = ride.gen(1, base + (gen - 1) * 7919)[0];   // 热加载：appendBiome 直接接线三表，骑到段尾无缝进新场景，零 reload
+      if (order) { sceneOrder = order; sceneOrder.push(r.idx); dispatchEvent(new CustomEvent('rideorder')); }   // 洗牌表垫尾=新场景排尾，播放序零扰动
+      q.set('gen', gen);
+      history.replaceState(null, '', '?' + q.toString());   // 无导航写 URL：刷新/分享仍可复现同批
     };
     dbgList.appendChild(add);
   }
@@ -5925,14 +5926,14 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     rst.style.opacity = '0.55';
     rst.textContent = '↺ 清除生成场景';
     rst.onclick = () => {
+      if (state.camS >= 47000) ride.setS(46500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删）
+      while (BIOMES.length > 47) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（47=手写场景总数，加手写场景时同步改）
+      sceneOrder = null;   // 旧洗牌表引用已删段号，置空回顺序
+      rebuildDbgList();
+      dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步
       const q = new URLSearchParams(location.search);
-      q.delete('gen'); q.delete('gseed');   // URL 清生成参数=fresh 回 47 手写场景
-      sessionStorage.setItem('prwResume', JSON.stringify({
-        s: Math.min(state.camS, 46500),   // s clamp 回手写范围（生成段号 47+ 重置后越界）；尾段中点兜底
-        w: weatherNow.i, l: lightNow.i,
-        order: null,   // 旧洗牌表引用已删段号，跨重置不可保留（恢复块长度校验也会拦）→回顺序，icon 随 rideorder 自动同步
-      }));
-      location.search = q.toString();
+      q.delete('gen'); q.delete('gseed');
+      history.replaceState(null, '', '?' + q.toString());   // URL 清生成参数=刷新不重放
     };
     dbgList.appendChild(rst);
   }
@@ -5949,24 +5950,6 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   if (s0 > 0) ride.setS(s0);
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
-  {   // ➕ reload 后无感衔接：恢复骑行态（s/天气/光照/洗牌表），用后即焚。须在 URL gen 生成之后（表长校验依赖完整 BIOMES）
-    const raw = sessionStorage.getItem('prwResume');
-    if (raw) {
-      sessionStorage.removeItem('prwResume');
-      try {
-        const sv = JSON.parse(raw);
-        if (sv.order && sv.order.length === BIOMES.length - 1 && !sceneOrder) {   // 旧表长=新表长-1（➕ 生成必 +1）：尾部补新段号=新场景垫尾，其余播放序原样（表长失配=真残档，丢弃回顺序）
-          sceneOrder = sv.order;
-          sceneOrder.push(BIOMES.length - 1);
-          dispatchEvent(new CustomEvent('rideorder'));
-        }
-        if (sv.s > 0) ride.setS(sv.s);
-        if (sv.w != null && sv.w >= 0) ride.setWeather(sv.w);
-        if (sv.l != null && sv.l >= 0) ride.setLight(sv.l);
-        console.log('[pov-ride] ➕ 无感衔接：恢复 s=' + Math.round(sv.s) + ' 天气=' + sv.w + ' 光照=' + sv.l + ' 洗牌=' + !!sv.order);
-      } catch (e) { /* 残档容错：静默回全新启动 */ }
-    }
-  }
 }
 document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
 {   // 播放序切换按钮：播放器风格两态 icon（顺序=列表三横线+下箭头 / 随机=交叉双箭头），点击切换不打折面板（stopPropagation 拦 fold 冒泡）
