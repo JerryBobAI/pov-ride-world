@@ -1451,10 +1451,12 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   const bldM = new THREE.MeshBasicMaterial({ color: '#3a4254', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 后排高楼深蓝灰
   const bldM2 = new THREE.MeshBasicMaterial({ color: '#4a5468', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 前排楼浅蓝灰
   const antM = new THREE.MeshBasicMaterial({ color: '#5a6478', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 天线灰蓝
+  const winM = new THREE.MeshBasicMaterial({ color: '#ffb870', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 窗光暖橙：黄昏亮灯点阵（与吊舱暖白同一「都市活着」光点语言）
   const animRefs = { cabins: [] };
   const wheel = new THREE.Group(); wheel.position.y = 220; g.add(wheel);
   // —— 轮圈+辐条+轴 ——
   wheel.add(new THREE.Mesh(new THREE.TorusGeometry(200, 6, 8, 48), wheelM));
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(184, 2.6, 6, 48), wheelM));   // 内副圈：轮体厚度读感
   for (let i = 0; i < 8; i++) {   // 辐条 ×8 放射
     const sp = new THREE.Mesh(new THREE.BoxGeometry(5, 400, 2), spokeM); sp.rotation.z = i * Math.PI / 4; wheel.add(sp);
   }
@@ -1463,7 +1465,8 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   for (let i = 0; i < 8; i++) {
     const th = i * Math.PI / 4;
     const cg = new THREE.Group(); cg.position.set(Math.cos(th) * 200, Math.sin(th) * 200, 0); wheel.add(cg);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 20), cabinM); cg.add(cab);
+    cg.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 16, 2.4), spokeM));   // 吊架：吊舱挂杆（重力吊舱读感）
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 20), cabinM); cab.position.y = -16; cg.add(cab);
     animRefs.cabins.push(cg);
   }
   // —— A 字支架——
@@ -1471,15 +1474,35 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(9, 13, 300, 8), spokeM);
     leg.position.set(sx * 90, 130, 0); leg.rotation.z = sx * 0.42; g.add(leg);
   }
-  // —— 城市天际线两排（轮后 z=+80）——
-  const mkBld = (x, w, h, m, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 60), m); b.position.set(x, h / 2, z); g.add(b); return b; };
-  mkBld(-320, 70, 380, bldM, 80); mkBld(-190, 60, 300, bldM2, 80); mkBld(60, 80, 420, bldM, 80); mkBld(230, 65, 340, bldM2, 80);   // 后排 4 高楼
-  mkBld(-420, 80, 210, bldM2, 100); mkBld(120, 75, 240, bldM2, 100); mkBld(400, 85, 190, bldM2, 100);   // 前排 3 矮楼
-  for (const bx of [mkBld(-320, 70, 380, bldM, 80), mkBld(60, 80, 420, bldM, 80)]) {   // 两座主楼加天线
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 90, 6), antM); ant.position.set(bx.position.x, bx.position.y + 45 + 45, bx.position.z); g.add(ant);
-  }
+  // —— 城市天际线（轮后 z=+80）：分段堆叠楼+顶部轮廓件+窗光点阵，同色 merge 成单 mesh 控 draw call——1900m 外贴图无意义，「粗」的根源是光杆 box：楼层节奏/顶部轮廓/亮灯才是远景精化三件套 ——
+  const bldGeos = [], bldGeos2 = [], antGeos = [], winGeos = [];
+  const put = (arr, geo, x, y, z) => { geo.translate(x, y, z); arr.push(geo); };
+  const mkTower = (x, w, h, deep, z, geos, seed) => {   // 分段堆叠楼：2-3 段收分+顶部天线/水塔变体（seed 确定性变体，ihash 同款）
+    let y0 = 0, wCur = w;
+    const segs = 2 + (seed % 2);
+    for (let i = 0; i < segs; i++) {
+      const sh = (i === segs - 1) ? h - y0 : h / segs * (0.8 + (ihash(x | 0, seed * 7 + i) % 40) / 100);
+      put(geos, new THREE.BoxGeometry(wCur, sh, 60), x, y0 + sh / 2, z);
+      const rows = Math.max(2, Math.floor(sh / 34)), cols = Math.max(2, Math.floor(wCur / 22));   // 窗光点阵：段正面网格随机点亮 ~40%（黄昏亮灯率）
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        if (ihash(seed * 131 + r * 17 + c * 7, x | 0) % 100 < 40) put(winGeos, new THREE.BoxGeometry(7, 10, 2), x - wCur / 2 + (c + 0.5) * (wCur / cols), y0 + (r + 0.5) * (sh / rows), z - 31);
+      }
+      y0 += sh; wCur *= 0.78;   // 上段收分
+    }
+    const top = h + (seed % 3) * 18;   // 顶部轮廓件变体：0=裸顶 1=天线 2=水塔
+    if (top > h) {
+      if (seed % 3 === 1) put(antGeos, new THREE.CylinderGeometry(2.5, 2.5, 60 + (seed % 40), 6), x, h + (60 + (seed % 40)) / 2, z);
+      else { put(antGeos, new THREE.CylinderGeometry(11, 11, 16, 8), x, h + 26, z); put(antGeos, new THREE.CylinderGeometry(3, 3, 18, 6), x, h + 9, z); }
+    }
+  };
+  mkTower(-380, 70, 440, 60, 80, bldGeos, 11); mkTower(-240, 60, 330, 60, 80, bldGeos2, 22); mkTower(-90, 75, 390, 60, 80, bldGeos, 33);   // 后排 6 高楼
+  mkTower(80, 85, 460, 60, 80, bldGeos, 44); mkTower(230, 65, 340, 60, 80, bldGeos2, 55); mkTower(390, 72, 300, 60, 80, bldGeos, 66);
+  mkTower(-450, 80, 210, 60, 100, bldGeos2, 77); mkTower(-150, 70, 240, 60, 100, bldGeos, 88);   // 前排 4 矮楼
+  mkTower(150, 78, 225, 60, 100, bldGeos2, 99); mkTower(420, 85, 180, 60, 100, bldGeos, 12);
+  const addMerged = (geos, m) => { if (geos.length) g.add(new THREE.Mesh(mergeGeometries(geos), m)); };
+  addMerged(bldGeos, bldM); addMerged(bldGeos2, bldM2); addMerged(antGeos, antM); addMerged(winGeos, winM);
   g.userData.animRefs = animRefs;   // anim 回调经 userData 访问（标准模式同 buildClockTower）
-  g.userData.mats = [[wheelM, 0.95], [spokeM, 0.9], [cabinM, 0.92], [bldM, 0.92], [bldM2, 0.88], [antM, 0.85]];
+  g.userData.mats = [[wheelM, 0.95], [spokeM, 0.9], [cabinM, 0.92], [bldM, 0.92], [bldM2, 0.88], [antM, 0.85], [winM, 0.9]];
   g.userData.scale0 = 1.7;   // 轮径 400×1.7=680 世界；轮心高 220×1.7=374
   g.userData.anchor = { side: 0, dist: 1900, height: -10 };   // 轮底近地平线：路直通都市之眼
   g.userData.spin = 0;   // 巨物不进动，轮自己转
