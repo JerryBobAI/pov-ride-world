@@ -5919,6 +5919,23 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     };
     dbgList.appendChild(add);
   }
+  if (BIOMES.length > 47) {   // ↺ 重置生成场景（仅生成过时显示；47=手写场景总数，加手写场景时同步改）
+    const rst = document.createElement('div');
+    rst.className = 'dbgItem';
+    rst.style.opacity = '0.55';
+    rst.textContent = '↺ 清除生成场景';
+    rst.onclick = () => {
+      const q = new URLSearchParams(location.search);
+      q.delete('gen'); q.delete('gseed');   // URL 清生成参数=fresh 回 47 手写场景
+      sessionStorage.setItem('prwResume', JSON.stringify({
+        s: Math.min(state.camS, 46500),   // s clamp 回手写范围（生成段号 47+ 重置后越界）；尾段中点兜底
+        w: weatherNow.i, l: lightNow.i,
+        order: null,   // 旧洗牌表引用已删段号，跨重置不可保留（恢复块长度校验也会拦）→回顺序，icon 随 rideorder 自动同步
+      }));
+      location.search = q.toString();
+    };
+    dbgList.appendChild(rst);
+  }
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
