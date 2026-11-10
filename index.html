@@ -548,6 +548,15 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
     weather: [0.5, 0.15, 0, 0, 0.2, 0, 0.15, 0, 0, 0, 0],   // 晴/雨/雾/雷暴（夏夜城雷暴氛围；槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.4 } });   // 暖尘横飘
+BIOMES.push({ name: '折叠多维空间', top: '#3a4254', bot: '#9aa4bc', fog: '#98a2b8', hemiSky: '#d8e0ec', hemiGnd: '#4a5468',
+    sun: '#e8ecf4', glow: '#a8b4cc', rock: '#5a6478', ground: '#6a748c', roadTint: '#7a8296',   // 石板路
+    giant: 'penrose', ambIdx: 0,
+    road: { x1: [0.0008, 90], x2: [0.0026, 14], y1: [0.0035, 8], y2: [0.010, 2] },   // 版画缓起伏
+    props: { island: 0, tower: 0.1, crystal: 0.12, cluster: 0, tree: 0, willow: 0, arch: 0.15, pillar: 0.18, hill: 0.1, monolith: 0.2, hive: 0, spire: 0.12, waterfall: 0, mushroom: 0 },   // 漂浮柱/拱/独石=折叠空间碎片
+    blurMul: 0.9, fogFar: 900, expo: 1.05, roadW: 5.2,
+    weather: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6],   // 星尘（多维空间感）
+    atmo: { color: '#a8b4cc', size: 0.35, opacity: 0.3, vy: 0.4, vx: 1.6 } });   // 冷灰蓝浮尘横飘
+BIOMES[39].evRate = 0.4;   // 折叠多维空间：事件密集=维度不稳定
 BIOMES[38].evRate = 0.32;   // 黄昏都市：都市节奏
 BIOMES[6].evRate = 0.22;    // 深海之渊：寂静与幽深是身份
 BIOMES[9].evRate = 0.5;     // 泰坦巨构：史诗密度
@@ -1463,6 +1472,29 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   g.userData.animRefs.wheel = wheel;
   return g;
 }
+function buildPenrose() {   // 彭罗斯三角巨构（折叠多维空间签名）：三段方柱投影闭合三角环、3D 三层错位悬浮不接触——「不可能闭合」的 3D 读法（billboard 巨物只暴露正面视角=错觉恰好成立；转体会穿帮，故 spin:0 + 整组微浮动）
+  const g = new THREE.Group();
+  const beamM = new THREE.MeshBasicMaterial({ color: '#4a5468', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 板岩灰蓝（埃舍尔版画石板）
+  const beamM2 = new THREE.MeshBasicMaterial({ color: '#5a6478', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 中层浅一档
+  const beamM3 = new THREE.MeshBasicMaterial({ color: '#6a748c', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 顶层再浅一档（三层错层各一色=错层可读）
+  const L = 24;   // 方柱截面
+  // 三段方柱：x-y 投影闭合三角（A 顶(0,300) B 左下(-160,42) C 右下(160,42)），3D z 向三层错位
+  const mkBeam = (len, cx, cy, rz, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(len, L, L), m); b.position.set(cx, cy, z); b.rotation.z = rz; g.add(b); return b; };
+  mkBeam(320, 0, 42, 0, -32, beamM);     // 底边 B→C（z=-32 底层）
+  mkBeam(304, -80, 171, 1.017, 0, beamM2);   // 左边 B→A（z=0 中层）
+  mkBeam(314, 80, 165, -1.017, 32, beamM3);   // 右边 A→C（z=+32 顶层）——三段首尾投影相接、3D 悬浮错层
+  // 三顶点连接块：投影上补全拐角读感（3D 仍错层不接触）
+  const mkJoint = (cx, cy, z, m) => { const j = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 16), m); j.position.set(cx, cy, z); g.add(j); return j; };
+  mkJoint(-160, 42, -16, beamM);   // B 角
+  mkJoint(160, 42, 0, beamM2);   // C 角
+  mkJoint(0, 300, 16, beamM3);   // A 角
+  g.userData.mats = [[beamM, 0.92], [beamM2, 0.9], [beamM3, 0.88]];
+  g.userData.scale0 = 2.2;   // 三角环 ~300 局部 → 660 世界
+  g.userData.anchor = { side: 0, dist: 1800, height: -40 };
+  g.userData.spin = 0;   // 彭罗斯错觉只在正面视角成立，禁自转
+  g.userData.anim = (g, t) => { g.position.y = Math.sin(t * 0.3) * 8; };   // 微浮动：错层呼吸感
+  return g;
+}
 function buildBlackHole() {   // 黑洞视界（黑洞视界签名）：纯黑视界盘吞掉星空+橙金光子环+三层斜置吸积盘+过顶引力透镜光弧——「骑向万物的尽头」（全几何实现：黑盘=负空间读法，MeshBasic 纯 #000 比任何暗色都黑，远看=星空上抹掉一块圆）
   const g = new THREE.Group();
   const holeM = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 事件视界：纯黑（负空间：黑洞的辨识度=比天幕更黑的本影；CircleGeometry 默认面朝 +z，相机在 -z 侧=背面被 FrontSide 剔除=核变雾灰，首验实锤）
@@ -1926,7 +1958,7 @@ function buildRidgeBeacon() {   // 山脊灯塔（发卡山脊路签名）：条
   g.userData.spin = 0;   // 塔身不转；光束组单独转（驱动循环按 userData.beams 处理）
   return g;
 }
-const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel };
+const GIANT_BUILDERS = { ringPlanet: buildRingPlanet, twinSun: buildTwinSun, whaleSkeleton: buildWhaleSkeleton, moonPhase: buildMoonPhase, skyCity: buildSkyCity, gearRing: buildGearRing, whaleAlive: buildWhaleAlive, mantaRay: buildMantaRay, stagDeer: buildStagDeer, isleMother: buildIsleMother, hangCity: buildHangCity, crystalPeak: buildCrystalPeak, worldTree: buildWorldTree, sunArch: buildSunArch, ringFall: buildRingFall, sakuraShrine: buildSakuraShrine, motherShroom: buildMotherShroom, ridgeBeacon: buildRidgeBeacon, lavaVolcano: buildLavaVolcano, stormEye: buildStormEye, homeTree: buildHomeTree, titanGate: buildTitanGate, vortexSpire: buildVortexSpire, emberBlade: buildEmberBlade, hourglass: buildHourglass, quantumCore: buildQuantumCore, bookGate: buildBookGate, windFarm: buildWindFarm, blackHole: buildBlackHole, stoneRose: buildStoneRose, villageGolem: buildVillageGolem, clockTower: buildClockTower, ferrisWheel: buildFerrisWheel, penrose: buildPenrose };
 const GIANT_KEYS = Object.keys(GIANT_BUILDERS);
 // biome 参数插值（复用输出对象，避免每帧分配）
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
@@ -2000,7 +2032,7 @@ function biomeAt(s, out = biomeOut) {
    =保和谐，纯随机各自造色必脏），整组统一 HSL 色相旋转（只动 H 不动 S/L，相对色关系原样保留），
    巨物/天穹/道路性格/道具/事件/机制 ribbon 换件 + 数值抖动。种子确定=刷新可复现。 */
 const PRESET_N = BIOMES.length;   // 锚池快照：生成场景不再作锚（二阶混搭会级联稀释色彩结构）
-const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼' };
+const GIANT_ZH = { isleMother: '浮岛母舰', hangCity: '倒悬城', crystalPeak: '晶山', worldTree: '世界树', sunArch: '残阳巨拱', lavaVolcano: '火山', whaleSkeleton: '鲸骸', stormEye: '风暴眼', homeTree: '圣树', titanGate: '泰坦门', vortexSpire: '涡塔', moonPhase: '巨月', ringPlanet: '环行星', emberBlade: '烬剑', hourglass: '巨沙漏', twinSun: '双日', quantumCore: '量子核', skyCity: '云城', gearRing: '齿轮环', whaleAlive: '活鲸', mantaRay: '巨鳐', stagDeer: '荒漠巨鹿', ringFall: '环瀑', sakuraShrine: '樱神树', motherShroom: '母菇', ridgeBeacon: '脊灯', bookGate: '巨书', windFarm: '风磨巨阵', blackHole: '黑洞', stoneRose: '石玫瑰', villageGolem: '傀儡村', clockTower: '巨钟楼', ferrisWheel: '都市之眼', penrose: '彭罗斯巨构' };
 const SKY_KEYS = ['spiral', 'stripes', 'nebula', 'caustic', 'hex', 'mistbow'];   // 可换件天穹（aurora 常驻带与夜档强绑，不进随机池）
 const PROP_KEYS = ['island', 'tower', 'crystal', 'cluster', 'tree', 'willow', 'arch', 'pillar', 'hill', 'monolith', 'hive', 'spire', 'waterfall', 'mushroom'];
 const EV_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool'];
@@ -3928,7 +3960,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -4028,6 +4060,7 @@ AMB_ACCENT[35] = { gap: [6, 13], fn: w => { accNoise(w, 1.6, 0.03, 1100, 2.8, 70
 AMB_ACCENT[36] = { gap: [6, 13], fn: w => { accNoise(w, 1.6, 0.035, 900, 2.8, 600, 'bandpass', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accBell(w + rnd(0.5, 1.2), rnd(1600, 2200), 0.5, 0.014, rnd(-0.7, 0.7)); accTone(w + rnd(1.4, 2.2), 240, 200, 0.5, 0.02, 'triangle', rnd(-0.3, 0.3)); } } };   // 36 方块村落：麦田风声+鸟鸣与村民低哼（田园牧歌）
 AMB_ACCENT[37] = { gap: [9, 20], fn: w => { accBell(w, 660, 3.2, 0.035, rnd(-0.5, 0.5)); if (Math.random() < 0.35) { accNoise(w + rnd(1, 2), 0.9, 0.03, 2400, 1.6, 1200, 'bandpass', rnd(-0.6, 0.6)); accNoise(w + rnd(1.2, 1.5), 0.8, 0.025, 2200, 1.5, 1100, 'bandpass', rnd(-0.6, 0.6)); } } };   // 37 钟楼小镇：教堂钟远响+鸽群扑翅掠过
 AMB_ACCENT[38] = { gap: [7, 15], fn: w => { accNoise(w, 2.6, 0.04, 300, 0.7, 180, 'lowpass', rnd(-0.5, 0.5)); if (Math.random() < 0.35) { accTone(w + rnd(0.8, 1.6), 880, 660, 0.5, 0.016, 'triangle', rnd(-0.7, 0.7)); accTone(w + rnd(1.8, 2.6), 660, 520, 0.4, 0.012, 'triangle', rnd(-0.7, 0.7)); } } };   // 38 黄昏都市：车流低鸣+远处喇叭双音（都市街道氛围）
+AMB_ACCENT[39] = { gap: [6, 14], fn: w => { accTone(w, 220, 110, 2.5, 0.014, 'sine', rnd(-0.5, 0.5)); if (Math.random() < 0.4) { accTone(w + rnd(1.2, 2.2), 440, 880, 1.8, 0.010, 'sine', rnd(-0.6, 0.6)); accTone(w + rnd(2.6, 3.6), 330, 660, 1.6, 0.008, 'sine', rnd(-0.6, 0.6)); } } };   // 39 折叠多维空间：低频空间嗡鸣+上行弯音对（维度折叠读感）
 let accentTimer = 5;
 function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景签名音（过渡带按 t 权重选 a/b）
   if (!audio || !audio.accentGain || audio.ctx.state !== 'running') return;
