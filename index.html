@@ -56,7 +56,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div></div>
-<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WS=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
+<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
 <div id="fallfx"></div>
@@ -2141,8 +2141,8 @@ function rewriteEdgeLine(headIndex) {
       const hw = roadHW(worldS);
       const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：光晕贴坡（路面 y+6mm 防 z-fight）
       const j = i * 6;
-      pos[j]     = _rp.x + side * hw * 0.982; pos[j + 1] = _rp.y - side * hw * roll + 0.06; pos[j + 2] = _rp.z;   // 内缘（距缘 1.8%=盖住贴图外晕内沿）
-      pos[j + 3] = _rp.x + side * hw * 0.948; pos[j + 4] = _rp.y - side * hw * roll + 0.06; pos[j + 5] = _rp.z;   // 外缘（距缘 5.2%=盖住芯线外沿，中心 3.5% 对准芯线中心 3.4%=单一光带）
+      pos[j]     = _rp.x + side * hw * 0.906; pos[j + 1] = _rp.y - side * hw * roll + 0.06; pos[j + 2] = _rp.z;   // 内缘（距缘 9.4%：贴图 u 是距左缘比例，芯线中心 u=17.5/512 换算距边=×2=6.84% hw——第一版没 ×2 光带贴在 3.5% 处与芯线错开，用户截图实锤两条线）
+      pos[j + 3] = _rp.x + side * hw * 0.958; pos[j + 4] = _rp.y - side * hw * roll + 0.06; pos[j + 5] = _rp.z;   // 外缘（距缘 4.2%：光带中心 6.8% 对准芯线中心，渐变亮芯盖贴图线、透明边外扩成光晕）
     }
     geo.geometry.attributes.position.needsUpdate = true;
   }
@@ -3247,14 +3247,12 @@ function renderMirror() {
     const mirRim = new THREE.Mesh(new THREE.RingGeometry(0.0417, 0.0448, 56), mirRimMat);       // 细包边：贴镜面外缘（色每帧跟场景 glow=镜圈环形灯；两端仍重叠式衔接：内缘<镜面 0.042、外缘>黑圈内缘 0.0445，对接缝在黑灰高对比下=1px 透底，z 序盖住重叠区=无缝）
     const mirHaloMat = new THREE.MeshBasicMaterial({ color: '#aeb9c6', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     rimGlowMats.push({ m: mirHaloMat, k: 1.0 });
-    const mirHalo = new THREE.Mesh(new THREE.RingGeometry(0.0448, 0.052, 56), mirHaloMat);      // 镜圈柔光晕：additive 叠在黑壳外缘=真仪表盘背光环（opacity 低防亮景洗白）
+    const mirHalo = new THREE.Mesh(new THREE.RingGeometry(0.0448, 0.0475, 56), mirHaloMat);     // 镜圈柔光晕：additive 细条紧贴细环外缘（黑壳内边缘一条微光缝=真车镜圈灯；宽圈染黑壳曾被判「外圈不黑」）
     mirRim.scale.set(1.5, 0.9, 1);
     mirRim.position.set(side * 0.332, -0.118, -0.5015); mirRim.rotation.y = side * -0.25;
     mirHalo.scale.set(1.5, 0.9, 1);
     mirHalo.position.set(side * 0.332, -0.118, -0.5005); mirHalo.rotation.y = side * -0.25;   // z 序：黑壳(-0.5010)之上、更靠相机
-    const mirBezelMat = new THREE.MeshStandardMaterial({ color: '#23272f', roughness: 0.9, side: THREE.DoubleSide });   // 最外圈壳：原 gripMat 固定黑（用户裁决「最外圈还是原来的颜色」）——改独立材质跟主题色暗档
-    rimGlowMats.push({ m: mirBezelMat, k: 0.45 });
-    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), mirBezelMat);           // 最外圈包边：与镜面同平面紧贴镜缘，色=glow×0.45 暗主题壳（内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
+    const mirBezel = new THREE.Mesh(new THREE.RingGeometry(0.0445, 0.053, 56), gripMat);           // 黑壳包边：与镜面同平面紧贴镜缘（外圈保持黑色是用户裁决——发光只属于细环+光晕缝；内缘 0.0445<灰圈外缘 0.0455 重叠式衔接：对接缝高对比下=1px 透底，z 序黑圈盖住重叠区=无缝）
     mirBezel.scale.set(1.5, 0.9, 1);
     mirBezel.position.set(side * 0.332, -0.118, -0.5010); mirBezel.rotation.y = side * -0.25;
     mirShell.scale.set(1.5, 0.9, 0.32);   // 壳加厚一点：侧面轮廓也大一号
@@ -3318,12 +3316,10 @@ function dialFace(x, C) {         // 黑芯+主题色光晕圈：表圈=仪表�
   const gr = dialGlow ? Math.round(dialGlow.r * 190) : 172, gg = dialGlow ? Math.round(dialGlow.g * 190) : 182, gb = dialGlow ? Math.round(dialGlow.b * 190) : 196;   // ×0.75 压暗：表圈是环境呼应不是主角（用户裁决 1.0 全亮太抢眼）
   x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 5;                    // 内暗缘：色圈下的阴影线
   x.beginPath(); x.arc(C, C, 113, 0, Math.PI * 2); x.stroke();
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.5)`; x.lineWidth = 5;        // 主题色主圈（0.5 淡+暗=仪表灯常亮态，不抢数字的戏）
-  x.shadowColor = `rgba(${gr},${gg},${gb},0.28)`; x.shadowBlur = 6;      // 微光晕：收敛后的柔光环
+  x.strokeStyle = `rgba(${gr},${gg},${gb},0.85)`; x.lineWidth = 5;       // 主题色主圈（色暗 ×0.75 但实——低透明度在暗底发黑被判「细黑圈」；暗色调+光晕晕开才是仪表灯）
+  x.shadowColor = `rgba(${gr},${gg},${gb},0.5)`; x.shadowBlur = 11;      // 光晕晕开=泛光效果主体
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
   x.shadowBlur = 0;
-  x.strokeStyle = `rgba(${gr},${gg},${gb},0.16)`; x.lineWidth = 2;       // 外缘细色线（更淡）
-  x.beginPath(); x.arc(C, C, 124, 0, Math.PI * 2); x.stroke();
 }
 function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
   const x = gauge.cx, C = 128;
@@ -3471,10 +3467,10 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入�
 const tipsText = () => {   // 操作说明随模式/输入设备切换（G/按钮切换、声音提示恢复共用一份=文案永不错位）
   if (state.auto) return IS_TOUCH
     ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
-    : '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WS=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
+    : '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
   return IS_TOUCH
     ? '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航'
-    : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓/WS=油门刹车 · 弯道会甩车,贴缘红光=坠落预警,冲出路缘从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
+    : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓/WF/S=油门刹车 · 弯道会甩车,贴缘红光=坠落预警,冲出路缘从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
 };
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
@@ -3687,7 +3683,7 @@ addEventListener('wheel', e => {
   state.targetSpeed = clampSpeed(state.targetSpeed + clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -25, 25) * 0.16);
 }, { passive: true });
 const keys = {};
-const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' };   // WASD↔箭头键同义归一（用户:左右手分工,S 刹车与 ↑ 油门可同时调;下游全部只认箭头键名=零分支扩散）
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight', KeyF: 'ArrowUp' };   // WASD↔箭头键同义归一（用户:左右手分工——左手 W/F 加速 S 刹车，右手方向键拐弯;下游全部只认箭头键名=零分支扩散）
 addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
   unlockAudio();
