@@ -24,13 +24,14 @@
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; }   /* 标题与列表拉开（v191 用户实测挨太近） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { display: none; }
-  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto;   /* 场景列表按窗口高度封顶，超出滚动 */
+  #dbg.fold #dbgThumbBar { display: none; }
+  #dbgThumbBar { position: absolute; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出 */
+  #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
+  #dbg.scrolling #dbgThumbBar { opacity: 1; }
+  #dbgList { max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none;   /* 场景列表按窗口高度封顶，超出滚动；原生滚动条全隐（自绘 #dbgThumbBar 管指示） */
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
-  #dbgList::-webkit-scrollbar { width: 3px; }   /* 只写 webkit 自定义：scrollbar-width/color 任一非 auto 会让 Chrome 忽略 webkit 伪元素回退系统粗条（v191 太粗根因） */
-  #dbgList::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }   /* macOS overlay 语言：默认隐形，滚动中/hover 短暂现身（渐隐遮罩+半项露出管「还有更多」暗示） */
-  #dbgList.scrolling::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); }   /* 只跟滚动动作绑定（hover 不算——点击场景后指针停在列表上=滚动条常驻，用户实测反馈；macOS overlay 语言同样不认 hover） */
-  #dbgList::-webkit-scrollbar-track { background: transparent; }
+  #dbgList::-webkit-scrollbar { display: none; }
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
@@ -62,7 +63,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div></div>
+<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span>场景</div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
@@ -5520,11 +5521,21 @@ window.ride = {
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
 dbgRoot.addEventListener('wheel', e => e.stopPropagation(), { passive: true });   // 面板内滚动不透传调速（列表滚到底继续滚=误加速；stopPropagation 断冒泡，列表自身照滚）
-let dbgScrollT = 0;   // 滚动条 auto-hide：滚动中现身，停止 900ms 后淡出（macOS overlay 语言）
+let dbgScrollT = 0;   // 滚动条 auto-hide：滚动中现身（0.35s 淡入淡出），停止 900ms 后淡出（macOS overlay 语言）
+const dbgThumbBar = document.querySelector('#dbgThumbBar'), dbgThumb = document.querySelector('#dbgThumb');
+function dbgThumbSync() {   // thumb 位置/长度按滚动比例（clientHeight/scrollHeight=可视占比，最小 36px 可抓握感）
+  const lr = dbgList.getBoundingClientRect(), dr = dbgRoot.getBoundingClientRect();
+  dbgThumbBar.style.top = (lr.top - dr.top + 2) + 'px';
+  dbgThumbBar.style.height = (lr.height - 4) + 'px';
+  const track = lr.height - 4, th = Math.max(36, dbgList.clientHeight / dbgList.scrollHeight * track);
+  dbgThumb.style.height = th + 'px';
+  dbgThumb.style.top = (dbgList.scrollTop / (dbgList.scrollHeight - dbgList.clientHeight) * (track - th)) + 'px';
+}
 dbgList.addEventListener('scroll', () => {
-  dbgList.classList.add('scrolling');
+  dbgThumbSync();
+  dbgRoot.classList.add('scrolling');
   clearTimeout(dbgScrollT);
-  dbgScrollT = setTimeout(() => dbgList.classList.remove('scrolling'), 900);
+  dbgScrollT = setTimeout(() => dbgRoot.classList.remove('scrolling'), 900);
 }, { passive: true });
 const styleVig = document.querySelector('#stylevig');   // 风格化渲染档·暗角 overlay（BIOME style.vignette 每帧直写）
 const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染档·胶片颗粒 overlay（BIOME style.grain 每帧直写+backgroundPosition 跳变）
