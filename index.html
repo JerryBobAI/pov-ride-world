@@ -544,7 +544,7 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     sun: '#ffd8a0', glow: '#ff9a5a', rock: '#3a4050', ground: '#3a3a48',   // 都市铺装灰
     blurMul: 0.9, fogFar: 950, expo: 1.08, roadW: 5.4, roadTint: '#5a5a68',   // 沥青路读法
     giant: 'ferrisWheel', ambIdx: 0,
-    road: { x1: [0.0005, 110], x2: [0.0022, 18], y1: [0.003, 10], y2: [0.009, 2] },   // 都市缓坡少弯：街道感
+    road: { x1: [0.0005, 55], x2: [0.0025, 12], y1: [0.003, 10], y2: [0.009, 2] },   // 都市缓坡少弯：街道感；弯幅 110→55（sidePoint x 平移近似在急弯处法向缩 cosθ 倍、弯 30° 时楼内缘压路缘线=用户裁决侵线根因，压到 θ 峰 ~15°）
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // pillar 光杆石柱同撤（光杆无细节裁决）；tower/shop 撤（kenney 建筑群接管门脸+天际线）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
     weather: [0.5, 0.15, 0, 0, 0.2, 0, 0.15, 0, 0, 0, 0],   // 晴/雨/雾/雷暴（夏夜城雷暴氛围；槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
@@ -3422,20 +3422,21 @@ window.__city = cityGroup;   // debug 桥
         sidePoint(s, side * 8.4, slab.position);
         slab.position.y = laneY(s) - 1.38;
         cityGroup.add(slab);
-        sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5), inst.position);
+        const inner = 8.0 + ihash(s | 0, 62) * 0.9;   // 内缘 8.0-8.9 恒定：骑板后缘（板 5.4-11.4），楼越深越往外让——内缘定位替代旧中心定位（旧 lat 10.5+d/2 在弯道 cosθ 挤压下内缘压路缘线，用户裁决侵线）
+        sidePoint(s, side * (inner + dim.d / 2), inst.position);
         inst.position.y = laneY(s) - 0.2;   // 底齐人行道板（微沉 0.2 防 z-fight/露缝）贴街不断裂
-        inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.14;   // 正面朝路（GLB 正面 +z 假设，截图校正）
+        inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.06;   // 正面朝路（偏转 ±0.07→±0.03：角前伸收敛防弯道擦线）
         cityGroup.add(inst);
         if (i % 3 === 0) {   // 店面楼（与雨棚同楼=雨棚即店门棚）：店墙贴 face，橱窗光+门口摊位=街面感
           const store = mkStorefront();
-          sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5 - dim.d / 2 + 0.12), store.position);   // 贴 face 微出 0.12
+          sidePoint(s, side * (inner + 0.12), store.position);   // 贴 face 微出 0.12
           store.position.y = laneY(s) + 1.6;   // 店墙底=人行道板
           store.rotation.y = inst.rotation.y;
           cityGroup.add(store);
         }
         else {   // 非店面楼：大门件贴 face（一楼不是裸墙）
           const door = mkDoor();
-          sidePoint(s, side * (10.5 + ihash(s | 0, 62) * 3.5 - dim.d / 2 + 0.12), door.position);
+          sidePoint(s, side * (inner + 0.12), door.position);
           door.position.y = laneY(s) + 1.6;
           door.rotation.y = inst.rotation.y;
           cityGroup.add(door);
