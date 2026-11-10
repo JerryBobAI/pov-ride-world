@@ -635,6 +635,20 @@ BIOMES.push({ name: '海滨黄昏公路', top: '#5a4a6e', bot: '#e8895a', fog: '
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.3, vy: 0.3, vx: 1.5 } });   // 暖尘横飘（海风携雾）
 BIOMES[42].evRate = 0.25;   // 海滨黄昏：疏朗（鲸跃/信标低频彩蛋）
 BIOMES[42].style = { vignette: 0.4, grain: 0.2 };   // 晚霞胶片感（黄昏都市档系推广第 4 例）
+/* ---------- 44 峡湾极光夜路（2026-11-11）：夜峡湾极光签名——左崖右水+巨月悬夜空+常驻极光带+雪雾 ----------
+   与极光冰原差异化：冰原=开阔平坦冰晶塔，本场景=峡湾陡崖夹水路（mountain/sea side 定向）+雪雾压视野 */
+BIOMES.push({ name: '峡湾极光夜路', top: '#0a1828', bot: '#3a5878', fog: '#1c3048', hemiSky: '#3a5a7e', hemiGnd: '#14222e',
+    sun: '#cfe4ff', glow: '#7fe8ff', rock: '#22303e', ground: '#2a3a46', roadTint: '#3e4650',
+    night: 1, aurora: 1.6, giant: 'moonPhase',   // 签名：极夜+常驻极光带（1.6 超额拉亮：带中心仰角 15° 被峡湾崖体遮挡大半，剩开口区须饱和显眼）+巨月悬峡湾上空（月+极光=峡湾夜经典构图；复用极光冰原巨物但构图差异=崖夹水）
+    blurMul: 0.9, fogFar: 820, expo: 1.1, roadW: 5.2,
+    road: { x1: [0.0007, 100], x2: [0.003, 18], y1: [0.003, 12], y2: [0.011, 2.4] },   // 沿水岸缓弯缓坡：峡湾公路感
+    props: { island: 0, tower: 0, crystal: 0.45, cluster: 0.3, tree: 0.3, willow: 0, arch: 0.1, pillar: 0.25, hill: 0.35, monolith: 0, hive: 0, spire: 0, waterfall: 0.15, mushroom: 0, sea: 1, mountain: 1.0, lamp: 0.6, glitter: 0.35, shore: 0.4, surf: 0.5, palm: 0, reef: 0.3 },   // mountain 峡湾陡崖主导+sea 锁右+lamp 夜路灯柱+crystal 冰晶点缀+岸带件低密（冷海无棕榈）
+    side: { sea: -1, mountain: 1, glitter: -1, shore: -1, surf: -1, reef: -1 },   // 水系全锁画面右、崖锁左（海滨 side 语法沿用）
+    events: { meteor: 0.35, aurora: 0.9, fireflies: 0, migration: 0, whale: 0.15, eruption: 0, ring: 0.05, tunnel: 0, rider: 0.3, beacon: 0.25, tornado: 0, fissure: 0, herd: 0, fishSchool: 0.3 },   // 极光拉满+峡湾夜空流星+水面鱼群
+    weather: [0.15, 0, 0.35, 0, 0.3, 0, 0, 0, 0.1, 0, 0],   // 雪幕+雾双主打（峡湾湿冷雪雾）
+    atmo: { color: '#a8c8e0', size: 0.38, opacity: 0.4, vy: -1.0, vx: 2.2 } });   // 雪尘横飘
+BIOMES[43].evRate = 0.3;   // 极光夜：疏朗（极光常驻签名不靠事件频率）
+BIOMES[43].style = { vignette: 0.45, grain: 0.18 };   // 夜路胶片感
 const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: i * 71.3 + 91.3, y2: i * 113.1 + 7.7 }));   // 每场景道路相位偏移（须在 BIOMES 之后定义）
 /* ---------- 签名巨物注册表（键名=BIOME.giant 字段值；实例化在巨物段——biome 插值层只认键名） ----------
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
@@ -2355,6 +2369,7 @@ const spiralStr = uniform(0);            // skyPattern 旋钮：螺旋天穹旋�
 const spiralCol = uniform(new THREE.Color('#dff3ff'));   // 旋臂云色（亮云白，蓝绿天穹通用）
 const auroraStr = uniform(0);            // skyPattern 旋钮：常驻极光带强度（极光冰原=1）
 const stripesStr = uniform(0);           // skyPattern 旋钮：黑金条纹带强度（机械齿轮巨构=1，spiral 之外第二种天穹签名）
+window.__sky = { auroraStr, spiralStr, stripesStr };   // skyPattern 调试口（热读强度旋钮）
 const stripesCol = uniform(new THREE.Color('#e8b868'));   // 纹带金（机械黄铜拉丝）
 const nebulaStr = uniform(0);            // skyPattern 旋钮：深空星云强度（星环虚空=1）
 const causticStr = uniform(0);           // skyPattern 旋钮：水下焦散光网强度（深海之渊=1）
@@ -2392,9 +2407,9 @@ skyMat.colorNode = Fn(() => {
   col.assign(mix(col, spiralCol, coreRings.mul(spiralStr).mul(0.4)));
   // skyPattern 常驻极光带：高度带 exp 衰减×帘纹条+青→紫高度渐变（auroraStr 驱动，0=关闭）
   const az = tslAtan2(d.x, d.z).add(skyTime.mul(0.012));   // 缓慢漂移
-  const hBand = d.y.add(sin(az.mul(2.0)).mul(0.09)).add(sin(az.mul(5.0).add(skyTime.mul(0.05))).mul(0.04)).sub(0.26);   // 中心高度 0.26（平视相机画面上部）波浪起伏
+  const hBand = d.y.add(sin(az.mul(2.0)).mul(0.09)).add(sin(az.mul(5.0).add(skyTime.mul(0.05))).mul(0.04)).sub(0.42);   // 中心高度 0.42（仰角 ~25°：0.26 旧值常被崖体/雾带地形遮挡=极光带从未实拍见过实锤，抬到画面上部全向环带）
   const rib = pow(sin(az.mul(9.0).add(sin(az.mul(3.0)).mul(1.2)).add(skyTime.mul(0.04))).mul(0.5).add(0.5), 2.2);   // 9 帘纹×pow2.2 垂直条纹感   // 帘纹
-  const band = exp(hBand.abs().mul(-11.0)).mul(rib);   // 对称衰减 11：带更厚（地平线侧不爆表）
+  const band = exp(hBand.abs().mul(-7.0)).mul(rib);   // 对称衰减 7（11 太窄：带半宽随中心抬高相应放宽）
   const aCol = mix(vec3(0.29, 1.0, 0.78), vec3(0.54, 0.35, 1.0), d.y.mul(1.6).clamp(0.0, 1.0));   // 青绿→紫随高度渐变
   col.assign(mix(col, aCol, band.mul(auroraStr).mul(0.8)));
   // skyPattern 黑金条纹带层：水平纹带×方位低频起伏×缓慢漂移——机械巨构内壁的黄铜拉丝天穹（stripesStr 驱动，0=关闭）
