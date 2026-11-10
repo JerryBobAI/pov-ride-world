@@ -2056,7 +2056,7 @@ function rewriteRoad(headIndex) {
     const worldS = (headIndex + i) * ROAD_STEP;
     roadCenter(worldS, _rp);
     const hw = roadHW(worldS);
-    const roll = steerAt(worldS) * 0.3;   // banking 侧倾：弯道外侧抬高（steerAt+=画面左弯、外侧=画面右=x−hw 缘 → y+hw×roll），最急弯≈6.7°=真实匝道超高水平
+    const roll = steerAt(worldS) * 0.42;   // banking 侧倾：弯道外侧抬高（steerAt+=画面左弯、外侧=画面右=x−hw 缘 → y+hw×roll），弯内降低=路面向弯内倾（右弯右倾=赛道大弯不平），幅度随弯道急度线性缩放，最急弯≈9.5°
     const j = i * 6;
     pos[j] = _rp.x - hw; pos[j + 1] = _rp.y + hw * roll; pos[j + 2] = _rp.z;      // 左缘(x−hw)=画面右=弯外
     pos[j + 3] = _rp.x + hw; pos[j + 4] = _rp.y - hw * roll; pos[j + 5] = _rp.z;  // 右缘(x+hw)=画面左=弯内
@@ -2066,10 +2066,10 @@ function rewriteRoad(headIndex) {
   roadGeo.attributes.position.needsUpdate = true;
   roadGeo.attributes.uv.needsUpdate = true;
   roadGeo.computeVertexNormals();
-  rewriteSkirt(headIndex); rewriteEdgeLine(headIndex);   // 路缘侧裙/警示线与路面同帧重写（初始/reset/每帧推进三处调用点共用）
+  rewriteSkirt(headIndex);   // 路缘侧裙与路面同帧重写（初始/reset/每帧推进三处调用点共用）
 }
 
-/* 路缘侧裙：路板左右缘向下垂 1.2m 的截面条带——路从「纸片」变「厚板」（用户反馈路面无厚度感）。顶点色上亮下沉（截面受光/沉影渐变），固定深灰=沥青侧面本色；随 rewriteRoad 同步重写，banking roll 同步=路缘侧倾后裙边仍垂直贴合 */
+/* 路缘侧裙：路板左右缘向下垂 1.2m 的截面条带——路从「纸片」变「厚板」（用户反馈路面无厚度感）。颜色=场景主题色（材质 color 每帧融合 fog/rock=崖壁同款环境配方；顶点色 1.0/0.28 相对明度=截面受光/沉影）；随 rewriteRoad 同步重写，banking roll 同步=路缘侧倾后裙边仍垂直贴合 */
 const skirtMat = new THREE.MeshBasicMaterial({ fog: true, side: THREE.DoubleSide, vertexColors: true });
 function makeSkirtGeo() {
   const g = new THREE.BufferGeometry();
@@ -2096,7 +2096,7 @@ function rewriteSkirt(headIndex) {
       const worldS = (headIndex + i) * ROAD_STEP;
       roadCenter(worldS, _rp);
       const hw = roadHW(worldS);
-      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：裙边上缘贴路缘（缘 y=cy∓hw×roll）
+      const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：裙边上缘贴路缘（缘 y=cy∓hw×roll）
       const j = i * 6;
       pos[j] = _rp.x + side * hw; pos[j + 1] = _rp.y - side * hw * roll; pos[j + 2] = _rp.z;         // 上缘：贴路缘
       pos[j + 3] = pos[j];         pos[j + 4] = _rp.y - side * hw * roll - 1.2; pos[j + 5] = _rp.z;   // 下缘：垂直下垂 1.2m=路板厚度读感
@@ -2105,35 +2105,6 @@ function rewriteSkirt(headIndex) {
   }
 }
 
-/* 路缘警示线 ribbon：两条发光条带覆盖贴图边线芯线位置（距缘 3.0%~7.2% 半宽，hw 缩放对齐），透明度每帧呼吸=暗场景路缘始终可读（用户反馈暗处看不清）；颜色白混场景 tint=醒目又跟色系 */
-const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, fog: true, side: THREE.DoubleSide, depthWrite: false });
-function makeEdgeGeo() {
-  const g = new THREE.BufferGeometry();
-  const n = (ROAD_SEG + 1) * 2;
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const idx = [];
-  for (let i = 0; i < ROAD_SEG; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); }
-  g.setIndex(idx);
-  return g;
-}
-const edgeL = new THREE.Mesh(makeEdgeGeo(), edgeMat), edgeR = new THREE.Mesh(makeEdgeGeo(), edgeMat);
-edgeL.frustumCulled = edgeR.frustumCulled = false;
-scene.add(edgeL, edgeR);
-function rewriteEdgeLine(headIndex) {
-  for (const side of [-1, 1]) {
-    const geo = side < 0 ? edgeL : edgeR, pos = geo.geometry.attributes.position.array;
-    for (let i = 0; i <= ROAD_SEG; i++) {
-      const worldS = (headIndex + i) * ROAD_STEP;
-      roadCenter(worldS, _rp);
-      const hw = roadHW(worldS);
-      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：条带贴坡（路面 y+4mm 防 z-fight）
-      const j = i * 6;
-      pos[j]     = _rp.x + side * hw * 0.970; pos[j + 1] = _rp.y - side * hw * roll + 0.04; pos[j + 2] = _rp.z;   // 内缘（距缘 3.0%）
-      pos[j + 3] = _rp.x + side * hw * 0.928; pos[j + 4] = _rp.y - side * hw * roll + 0.04; pos[j + 5] = _rp.z;   // 外缘（距缘 7.2%）
-    }
-    geo.geometry.attributes.position.needsUpdate = true;
-  }
-}
 rewriteRoad(0);
 
 /* ---------- 路缘崖壁 ribbon（发卡 cliff:1）：拓扑固定、顶点跟道路窗口重写——顶边贴路缘、底边外抛下坠 ----------
@@ -2169,7 +2140,7 @@ function rewriteCliff(headIndex) {
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const n1 = ihash(headIndex + i, 0xc11f), n2 = ihash(headIndex + i, 0xd22e), n3 = ihash(headIndex + i, 0xe33d);   // 世界里程确定性抖动（窗口重写不闪烁）
-      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：崖壁顶边贴的是路缘（缘 y 已随侧倾抬降）
+      const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：崖壁顶边贴的是路缘（缘 y 已随侧倾抬降）
       const j = i * 15;
       pos[j] = _rp.x + side * (hw + 2.5);               pos[j + 1] = _rp.y - side * hw * roll - 1.2 - n1 * 2.5;   pos[j + 2] = _rp.z;   // 顶边：路缘外贴路面（缘 y=cy∓hw×roll）
       pos[j + 3] = _rp.x + side * (hw + 9 + n3 * 10);   pos[j + 4] = _rp.y - 1.2 - (24 + n3 * 14);   pos[j + 5] = _rp.z;   // AO 带底：坠 24-38m（12-20 在中远景屏幕空间 <1px 不可读实锤，×2 加宽）
@@ -2197,7 +2168,7 @@ function rewriteCanyon(headIndex) {
       roadCenter(worldS, _rp); roadBlend(worldS, _rb);
       const hw = BIOMES[_rb.a].roadW * (1 - _rb.t) + BIOMES[_rb.b].roadW * _rb.t;
       const n1 = ihash(headIndex + i, 0xa11c), n2 = ihash(headIndex + i, 0xb22d), n3 = ihash(headIndex + i, 0xc33e);   // 世界里程确定性抖动（与 cliff 盐不同=锯齿不重影）
-      const roll = steerAt(worldS) * 0.3;   // 与路面 banking 同步：谷壁底边贴的是路缘（缘 y 已随侧倾抬降）
+      const roll = steerAt(worldS) * 0.42;   // 与路面 banking 同步：谷壁底边贴的是路缘（缘 y 已随侧倾抬降）
       const j = i * 15;
       pos[j] = _rp.x + side * (hw + 3.5);              pos[j + 1] = _rp.y - side * hw * roll - 1.0;  pos[j + 2] = _rp.z;   // 底边：路缘外贴路面（缘 y=cy∓hw×roll）
       pos[j + 3] = _rp.x + side * (hw + 5 + n1 * 2.5); pos[j + 4] = _rp.y + 8 + n1 * 5;             pos[j + 5] = _rp.z;   // AO 带底：抬 8-13m 微外扩
@@ -3505,14 +3476,14 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   const rpm = engineRpm();
   const tc = rpm < updateAudio.lastRpm - 0.1 ? 0.04 : 0.15;                   // 换档瞬间(RPM 骤落)快速收敛=换挡「咔」，档内爬升慢收敛
   updateAudio.lastRpm = rpm;
-  audio.engSrc.playbackRate.setTargetAtTime(0.50 + rpm * 0.92, t, tc);        // 变速播放=档内 RPM 爬升：0.50x 低转低吼 → 1.42x 顶转（原 1.6x 恒定尖啸「嗡嗡」听感差；顶转略降+音量让风声接管，音高跨度 2.8 倍仍够）
-  audio.engFilter.frequency.setTargetAtTime(300 + rpm * 1300, t, tc);         // 低转 300 闷吼/高转开到 1600：原压 1290 用户反馈「很闷」，提亮机械感；仍低于旧刺点 1840（蜂鸣不回头）
+  audio.engSrc.playbackRate.setTargetAtTime(0.62 + rpm * 0.95, t, tc);        // 变速播放=档内 RPM 爬升：0.62x 低转 → 1.57x 顶转（原低转 0.50x 慢放=基频砍半=「闷」主因之一=用户两轮反馈；整体上移提通透，音高跨度 2.5 倍仍够）
+  audio.engFilter.frequency.setTargetAtTime(350 + rpm * 1800, t, tc);         // 低转 350 闷吼/高转开到 2150：用户两轮反馈「闷」，提亮优先（旧 1840 刺点=当年音量配比下的蜂鸣感，现车声主导后高频不易露锋）
   audio.windGain.gain.setTargetAtTime(norm * norm * 0.58, t, 0.15);           // 极速速度感主载=宽带风噪（不嗡不腻），引擎退为衬底
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   const tilt = Math.min(1, Math.abs(state.latVel) / 11 + Math.abs(steerAt(state.camS)) * (state.speed / MAX_SPEED) * 4);   // 转向强度：手动=横移速度主导，自动=弯道×速度主导（两模式共响）
   audio.tyreGain.gain.setTargetAtTime(tilt * tilt * 0.22, t, 0.12);           // 压弯轮胎摩擦：平方=轻转近乎无声，垫在风噪之下
   audio.tyreFilter.frequency.setTargetAtTime(650 + tilt * 550, t, 0.15);      // 转向越狠频率越高=啸叫感
-  audio.carGain.gain.setTargetAtTime(0.34 + rpm * 0.14, t, 0.2);              // 用户反馈车声过小：基底 0.26→0.34、高转 0.36→0.48（与 BGM 0.5 平齐，车声升为主音轨）；引擎/风/轮胎共用此总线=等比放大不破坏配比
+  audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
 const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200];   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
@@ -3785,9 +3756,7 @@ function animate() {
   roadMat.emissive.copy(biomeNow.glow);   // 标线色并入 9 色体系：emissiveMap 只亮标线，glow 色即标线色
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
   roadMat.emissive.copy(biomeNow.roadTint);   // 发光同步染场景色：标线亮区（emissiveMap）从恒白光变 tint 色光=夜间标线也跟色系（暗区颗粒近黑几乎不受影响）
-  skirtMat.color.copy(biomeNow.roadTint).multiplyScalar(0.55);   // 侧裙染场景色（白→场景色系暗化版=用户反馈；顶点色 1.0/0.28 相对明度=上缘截面受光/下缘沉影）
-  edgeMat.color.copy(biomeNow.roadTint).multiplyScalar(0.45).addScalar(0.55);   // 警示线=白为主微带场景色相（醒目优先），与贴图标线的 glow 染色不打架
-  edgeMat.opacity = 0.38 + 0.28 * (0.5 + 0.5 * Math.sin(state.time * 2.6));   // 呼吸发光：2.4s 周期 0.38~0.66，暗场景路缘始终可读
+  skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
@@ -4169,7 +4138,7 @@ function animate() {
     if (Math.abs(state.lat) > roadHW(s) + hwMargin) { state.fallT = 0; state.fallVy = 0; }   // 车中心过路缘+余量=冲出路面坠落（hw 每帧随场景/过渡窗插值）
   }
   roadCenter(s, _pos);
-  const bankRoll = steerAt(s) * 0.3;   // 骑手所在里程的路面侧倾：骑手贴坡（lat 偏移处路高=cy−lat×roll）
+  const bankRoll = steerAt(s) * 0.42;   // 骑手所在里程的路面侧倾：骑手贴坡（lat 偏移处路高=cy−lat×roll）
   if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲，黑幕起=重置当前场景段首
     if (!state.paused) { state.fallT += dt; state.fallVy += 26 * dt; }   // 暂停时坠落也冻结（空格暂停在坠落中=一切定格）
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - state.fallVy * state.fallT, _pos.z);
@@ -4198,7 +4167,7 @@ function animate() {
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
-  camera.rotateZ(-steerAt(s) * 0.2 - state.latVel * 0.02);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）；横移加倾角 0.008→0.02（满横移 5°→13°，原系数弱到感知不到=用户反馈「转向没侧倾不真实」；摩托车压弯 tanφ=v²/gR 高速理论 30°+，游戏取 13° 够读感不晕）。压弯系数 0.5→0.2：路面 banking 已随侧倾抬升承担 0.3，骑手相对路面净压弯不变、画面总倾角不再双重叠加
+  camera.rotateZ(steerAt(s) * 0.2 + state.latVel * 0.02);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）。**符号=用户实测裁决（2026-11-10）**：原 −steerAt−latVel 两项都向弯外/移动反侧倾（体感「按左倾右」「弯道像平的」根因=反向压弯把 banking 正确侧倾抵消掉），翻正后压弯向弯内/移动侧：手动满横移≈13°、自动过弯=banking 9.5°+压弯 4.5°≈14° 向弯内=真实赛道感。方向判读教训再现：截图判读两次搞反，体感才是金标准
   const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
