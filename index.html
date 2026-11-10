@@ -545,7 +545,7 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     blurMul: 0.9, fogFar: 950, expo: 1.08, roadW: 5.4, roadTint: '#5a5a68',   // 沥青路读法
     giant: 'ferrisWheel', ambIdx: 0,
     road: { x1: [0.0005, 110], x2: [0.0022, 18], y1: [0.003, 10], y2: [0.009, 2] },   // 都市缓坡少弯：街道感
-    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // 石柱=城内构筑物点缀；tower/shop 撤（kenney 建筑群接管门脸+天际线）
+    props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // pillar 光杆石柱同撤（光杆无细节裁决）；tower/shop 撤（kenney 建筑群接管门脸+天际线）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
     weather: [0.5, 0.15, 0, 0, 0.2, 0, 0.15, 0, 0, 0, 0],   // 晴/雨/雾/雷暴（夏夜城雷暴氛围；槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.4 } });   // 暖尘横飘
@@ -1457,13 +1457,21 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   // —— 轮圈+辐条+轴 ——
   wheel.add(new THREE.Mesh(new THREE.TorusGeometry(200, 6, 8, 48), wheelM));
   wheel.add(new THREE.Mesh(new THREE.TorusGeometry(184, 2.6, 6, 48), wheelM));   // 内副圈：轮体厚度读感
-  for (let i = 0; i < 8; i++) {   // 辐条 ×8 放射
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(5, 400, 2), spokeM); sp.rotation.z = i * Math.PI / 4; wheel.add(sp);
+  {   // 辐条 ×16 密网（8 根太稀=轮体单薄读感）+ 轮毂盘/环，同色 merge 单 mesh
+    const geos = [];
+    for (let i = 0; i < 16; i++) { const gg = new THREE.BoxGeometry(4, 400, 2); gg.rotateZ(i * Math.PI / 8); geos.push(gg); }
+    const hub = new THREE.CylinderGeometry(26, 26, 14, 12); hub.rotateX(Math.PI / 2); geos.push(hub);   // 毂盘（沿 z）
+    geos.push(new THREE.TorusGeometry(36, 4.5, 6, 20));   // 毂环
+    wheel.add(new THREE.Mesh(mergeGeometries(geos), spokeM));
+    const axis = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 44, 8), spokeM); axis.rotation.x = Math.PI / 2; wheel.add(axis);   // 轮心轴（沿 z）
   }
-  const axis = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 44, 8), spokeM); axis.rotation.x = Math.PI / 2; wheel.add(axis);   // 轮心轴（沿 z）
-  // —— 吊舱 ×8（挂轮缘，anim 反转保持竖直）——
-  for (let i = 0; i < 8; i++) {
-    const th = i * Math.PI / 4;
+  // —— 吊舱 ×16（挂轮缘，anim 反转保持竖直）+ 轮缘灯珠 ×24（暖白点环=夜景摩天轮灯珠原型，远景可读的精化主体）——
+  { const beadGeos = [];
+    for (let i = 0; i < 24; i++) { const th = i * Math.PI / 12; const gg = new THREE.BoxGeometry(8, 8, 8); gg.translate(Math.cos(th) * 200, Math.sin(th) * 200, 0); beadGeos.push(gg); }
+    wheel.add(new THREE.Mesh(mergeGeometries(beadGeos), cabinM));
+  }
+  for (let i = 0; i < 16; i++) {
+    const th = i * Math.PI / 8;
     const cg = new THREE.Group(); cg.position.set(Math.cos(th) * 200, Math.sin(th) * 200, 0); wheel.add(cg);
     cg.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 16, 2.4), spokeM));   // 吊架：吊舱挂杆（重力吊舱读感）
     const cab = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 20), cabinM); cab.position.y = -16; cg.add(cab);
@@ -3335,7 +3343,13 @@ window.__city = cityGroup;   // debug 桥
     const k = Math.min(targetH / Math.max(size.y, 0.01), (maxW || 1e9) / Math.max(size.x, 0.01));
     root.scale.setScalar(k);
     root.position.y -= box.min.y * k;
-    return size.y * k;
+    return { h: size.y * k, w: size.x * k };
+  };
+  const podMat = new THREE.MeshStandardMaterial({ color: '#4a3f38', roughness: 0.92, metalness: 0.02 });   // 裙楼基座：暗棕地块（黄昏雾里读作街区阴影）
+  const putPod = (x, z, w, ly) => {   // 裙楼基座垫平楼底：只做「地基台」——顶略盖楼底 0.8（楼底 laneY-6.2 埋 0.8），底到 laneY-8.6，填实楼底与路面间露雾的高差区（首版顶抬到路面以上把楼埋了 7.6m=全变矮，教训：基座顶不得高于楼底）
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, w * 0.85), podMat);
+    pod.position.set(x, ly - 7, z);
+    cityGroup.add(pod);
   };
   const loadOne = (name, emissiveK, ld = loaderC) => new Promise(res => {
     ld.load(`assets/kenney/${name}.glb`, gltf => { duskify(gltf.scene, emissiveK); res(gltf.scene); }, undefined, () => res(null));
@@ -3352,11 +3366,12 @@ window.__city = cityGroup;   // debug 桥
       for (let i = 0; i < 14; i++) {
         const s = CITY_S0 + 40 + i * 72;
         const inst = protos[(i + (side > 0 ? 2 : 0)) % protos.length].clone();
-        fit(inst, 11 + ihash(s | 0, 61) * 8, 26);
+        const dim = fit(inst, 11 + ihash(s | 0, 61) * 8, 26);
         sidePoint(s, side * (14 + ihash(s | 0, 62) * 6), inst.position);   // lat≥14：楼半宽最大 13，再近悬挑体块横进路上空
         inst.position.y = laneY(s) + CITY_GROUND;
         inst.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (ihash(s | 0, 63) - 0.5) * 0.14;   // 正面朝路（GLB 正面 +z 假设，截图校正）
         cityGroup.add(inst);
+        putPod(inst.position.x, inst.position.z, dim.w + 6, laneY(s));
       }
     }
     for (let side = -1; side <= 1; side += 2) {   // 摩天楼天际线：两侧各 6 栋 gap 168m，远景侧距，高 55-115m
@@ -3364,11 +3379,12 @@ window.__city = cityGroup;   // debug 桥
         if (!skies.length) break;
         const s = CITY_S0 + 90 + i * 168;
         const inst = skies[(i + (side > 0 ? 1 : 0)) % skies.length].clone();
-        fit(inst, 55 + ihash(s | 0, 64) * 60);
+        const dim = fit(inst, 55 + ihash(s | 0, 64) * 60);
         sidePoint(s, side * (48 + ihash(s | 0, 65) * 72), inst.position);
         inst.position.y = laneY(s) + CITY_GROUND;
         inst.rotation.y = ihash(s | 0, 66) * 6.28;
         cityGroup.add(inst);
+        putPod(inst.position.x, inst.position.z, dim.w + 10, laneY(s));
       }
     }
     if (lamp) {   // 路灯：两侧交替 gap 56m，贴路缘 lat ±6.4
