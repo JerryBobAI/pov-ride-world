@@ -2021,10 +2021,10 @@ function buildDewSphere() {   // 露珠巨球（草茎巨林签名）：半埋�
   outerM.userData.fogFar2 = 2.0;
   const outer = new THREE.Mesh(new THREE.SphereGeometry(38, 28, 20), outerM);
   g.add(outer);
-  const innerM = new THREE.MeshBasicMaterial({ color: '#7fae6a', transparent: true, opacity: 0, fog: false });   // 折射核：草绿倒影（透镜倒像的简化读法）
+  const innerM = new THREE.MeshBasicMaterial({ color: '#5f9452', transparent: true, opacity: 0, fog: false });   // 折射核：草绿倒影加饱和（首版 7fae6a 太淡+核太小=远读「空心白环」而非露珠，验证图实锤）
   innerM.userData.fogFar2 = 2.0;
-  const inner = new THREE.Mesh(new THREE.SphereGeometry(26, 20, 14), innerM);
-  inner.scale.y = 0.72;   // 压扁核=水面折射像
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(31, 20, 14), innerM);   // 核占球体大半（31/38=82%）：膜只剩薄层=「水膜包露珠」实心读感
+  inner.scale.y = 0.8;    // 微压扁=水面折射像
   g.add(inner);
   const hiTex = (() => {   // 顶高光点
     const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -2039,7 +2039,7 @@ function buildDewSphere() {   // 露珠巨球（草茎巨林签名）：半埋�
   const hiM = new THREE.SpriteMaterial({ map: hiTex, color: '#ffffff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });
   const hi = new THREE.Sprite(hiM); hi.scale.set(60, 60, 1); hi.position.set(10, 30, 14);
   g.add(hi);
-  g.userData.mats = [[outerM, 0.30], [innerM, 0.62], [hiM, 0.9]];   // 水膜淡入上限压低=透不挡景；核 0.62=折射影读得出
+  g.userData.mats = [[outerM, 0.24], [innerM, 0.7], [hiM, 0.9]];   // 水膜更淡反衬核（0.30 时膜在亮绿雾里抢戏读成环）；核 0.7 主导=实心露珠
   g.userData.scale0 = 1;
   g.userData.anchor = { side: 240, dist: 760, height: -14 };   // 路右近景半埋：height 负=球底沉入苔藓（微观露珠就贴地），dist 760=「路边那颗露珠」逼近读感
   g.userData.spin = 0;
@@ -2862,6 +2862,7 @@ class PropField {
     else if (this.isCraterLake) this._col.set(0xffffff).lerp(bio.glow, 0.7).lerp(bio.fog, 0.15);  // 坑底镜湖：白心 glow 主体+15%雾（夜档弱光照把纯 glow 染色打到与暗地面同化实锤——往白推 30%=月光镜面基准亮度，亮档实拍湖可见后夜景回落复验）
     else if (this.isLake) this._col.set(0x2f7f96).lerp(bio.fog, 0.15);  // 静水：亮青主体+15%雾（十五验 VLM：暗夜 biome 25% 融雾把青拉向紫雾同化读不出水——降融雾保异质水色；提亮基色与低亮地面拉开对比；远端雾化自动湖天一线）
     else if (this.isCanal) this._col.set(0x48707c).lerp(bio.fog, 0.2);  // 水墨河道：黛青深基+20%轻融雾（首版 45% 重融雾把水色推到与 fog/地面同调=水面隐形，poseLake 同教训——水墨的「淡」靠低饱和基色而非融雾；水面须与地面拉开明度差才读得出）
+    else if (this.isGrassBlade) this._col.copy(bio.rock).lerp(bio.glow, 0.15 + this.rand[i] * 0.25);   // 草茎：rock 深绿基+glow 叶隙光微染（透光草绿；纯 rock 在绿雾里近黑、纯 glow 读发光塔，两坑都绕开）
     else if (this.isIsland) this._col.copy(bio.rock).lerp(bio.glow, 0.3 + this.rand[i] * 0.2); // 浮岛：岩石剪影+荧光微染（放大后暗色读作山体，glow 主导反而读成发光塔）
     else this._col.copy(bio.glow).lerp(bio.rock, this.rand[i] * 0.5);
     this.mesh.setColorAt(i, this._col);
@@ -3076,6 +3077,15 @@ function poseCanal(s, r, v, e, sc) {                     // 水墨河道（水�
   sidePoint(s, (r < 0.5 ? -1 : 1) * (55 * k + 4 + r * 7), v);   // 侧距 = 短半轴+岸带 4-11m → 内缘离路缘 ≥4.5m（用户铁律：边线内禁物件；弯道 cos12° 挤压后仍安全）
   v.y = -5.6;    // 挂 ground 板恒高（poseLake 同口径不埋不悬）
   e.set(0, (r - 0.5) * 0.16, 0);   // 长轴沿路 ±0.08rad 微偏（±0.15 实拍读作斜放的盘子=河道感尽失）
+  return v;
+}
+function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草茎巨林签名）：收分茎柱如千树擎天=昆虫尺度反差本体；段界窗缩没纪律（floatStep 教训）
+  const m = s % 1000;
+  if (m < 180 || m > 820) { sc.set(0.0001, 0.0001, 0.0001); return v; }   // 段界 blend 窗（±150m）内缩没：签名道具收拢本段腹地，blend 低权重淡入实例在邻段读成违和物（floatStep Image #21/#22 断根先例）
+  sidePoint(s, (r < 0.5 ? -1 : 1) * (9.0 + r * 26), v);   // lat 9-35：内缘-底半径 1.5 ≥ roadW 4.6+0.6（边线外铁律），林带外散
+  v.y = laneY(s);                                        // 茎底埋苔藓
+  e.set((r - 0.5) * 0.09, r * 6.28, (r - 0.5) * 0.07);   // 微倾风摆+随机朝向
+  sc.set(0.6 + r * 0.9, 0.6 + r * 0.9, 0.6 + r * 0.9);   // 全尺度抖 0.6-1.5（几何高 90m → 54-135m 草茎巨树）
   return v;
 }
 
@@ -3371,6 +3381,18 @@ function makeProps() {
   clf.isCraterLake = true;   // 染色走 glow 映星分支（夜档湖面可见性）；透明面 cast 无意义同 lake，receiveShadow 接巨剑投影
   const cnf = mk(28, 140, lakeGeo, lakeMat, poseCanal, 117, 'canal');   // 水墨河道（水墨江南签名：椭圆长条河段沿路交替两侧；count 28=窗口 3920m 跨 3.9 段，段内保 ~7 河段）
   cnf.isCanal = true;   // 染色走水墨黛青分支；透明面 cast 无意义同 lake，receiveShadow 接投影
+  const grassGeo = (() => {   // 草茎巨柱：收分主茎+两片反折叶耳（merge 单几何进 InstancedMesh）
+    const parts = [];
+    parts.push(new THREE.CylinderGeometry(0.35, 1.5, 90, 6).translate(0, 45, 0));   // 主茎：底粗顶细 90m 基准
+    const leaf1 = new THREE.ConeGeometry(1.1, 26, 4); leaf1.rotateZ(1.1); leaf1.translate(2.2, 52, 0);   // 叶耳反折
+    parts.push(leaf1);
+    const leaf2 = new THREE.ConeGeometry(1.0, 22, 4); leaf2.rotateZ(-1.15); leaf2.translate(-2.0, 44, 0);
+    parts.push(leaf2);
+    return mergeGeometries(parts);
+  })();
+  const grassMat = new THREE.MeshStandardMaterial({ color: '#f0f4e0', roughness: 0.72 });   // 近白底让 instanceColor 染色直出（lake 教训）
+  const gbf = mk(46, 22, grassGeo, grassMat, poseGrassBlade, 118, 'grassBlade');   // 草茎巨柱（草茎巨林签名：count 46×gap 22=窗口 1012m≈1 段，段腹地 ~8 茎成林）
+  gbf.isGrassBlade = true;
   window.__lakeNormal = lakeMat.normalMap;   // animate 缓滚 offset=波光流动（跟 __hillMat 同款挂法）
   const hillMat = new THREE.MeshBasicMaterial({ fog: false });
   const hf = mk(30, 150, new THREE.ConeGeometry(90, 210, 5), hillMat, poseHill, 606, 'hill'); // 远山剪影（不投影；色相每帧跟 biomeNow）
@@ -3431,7 +3453,31 @@ const CITY_S0 = 38000, CITY_SPAN = 1000, CITY_GROUND = -6.2;
 const JIANGNAN_GATE_S = 40000 - 20;   // 水墨江南石牌坊（过渡构架维度第二例：村镇入口牌坊=「入画」仪式）
 const jiangnanGroup = new THREE.Group(); jiangnanGroup.visible = false; scene.add(jiangnanGroup);   // 牌坊+水乡行人静态组（world 坐标钉死零回收；animate 按里程开关）
 window.__jn = jiangnanGroup;   // debug 桥
-const GATES = [{ s: CITY_S0 - 20, dip: 0.45 }, { s: JIANGNAN_GATE_S, dip: 0.4 }];   // 过渡构架注册表：穿门曝光 dip 参数化（新场景加过渡=构架挂组+此表加一行）
+const GRASS_GATE_S = 41000 - 20;   // 草茎巨林草拱门（过渡构架维度第三例：两茎相向弯垂交叉=「钻入草丛根部」仪式）
+const grassGroup = new THREE.Group(); grassGroup.visible = false; scene.add(grassGroup);   // 草拱门静态组（world 坐标钉死零回收）
+const GATES = [{ s: CITY_S0 - 20, dip: 0.45 }, { s: JIANGNAN_GATE_S, dip: 0.4 }, { s: GRASS_GATE_S, dip: 0.45 }];   // 过渡构架注册表：穿门曝光 dip 参数化（新场景加过渡=构架挂组+此表加一行）
+{
+  const gm = new THREE.MeshStandardMaterial({ color: '#4f7038', roughness: 0.85 });   // 草拱门固定草绿（静态组不走 instanceColor）
+  const arch = new THREE.Group();
+  for (const side of [1, -1]) {
+    const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.6, 34, 6), gm);
+    blade.position.set(side * 7.6, 13.5, 0);   // lat ±7.6-底半径 1.6=6.0 ≥ roadW 4.6+0.6（边线外铁律）
+    blade.rotation.z = side * -0.24;   // 顶端相向倾斜
+    arch.add(blade);
+  }
+  for (let i = 0; i < 3; i++) {   // 交叉点上方三片垂叶（尖朝下=钻入草丛读感）
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.9, 10, 4), gm);
+    leaf.position.set((i - 1) * 3.2, 30 - i * 2.2, 0);
+    leaf.rotation.x = Math.PI;   // 原点在中心，翻转=尖朝下
+    arch.add(leaf);
+  }
+  const pv = new THREE.Vector3(); roadCenter(GRASS_GATE_S, pv);
+  arch.position.set(laneX(GRASS_GATE_S), laneY(GRASS_GATE_S), GRASS_GATE_S);
+  const qA = new THREE.Vector3(); roadCenter(GRASS_GATE_S + 3, qA);
+  const qB = new THREE.Vector3(); roadCenter(GRASS_GATE_S - 3, qB);
+  arch.rotation.y = Math.atan2(qA.x - qB.x, 6);   // 跨路横切向对齐（牌坊同口径）
+  grassGroup.add(arch);
+}
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
 {
@@ -4591,7 +4637,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600];   // +水墨江南烟雨柔润中低频（雨雾吸高频）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500];   // +水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布群水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/永昼猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
   if (!audio || !audio.ambGains || audio.ctx.state !== 'running') return;
@@ -4927,6 +4973,7 @@ function animate() {
   for (const f of fields) f.update(s, state.reverse);
   cityGroup.visible = s > CITY_S0 - 950 && s < CITY_S0 + CITY_SPAN + 950;   // 骑手在都市±雾程内才亮组（世界坐标钉死零回收；无守卫——守卫会让 false 单向锁死）
   jiangnanGroup.visible = s > 39050 && s < 41950;   // 水墨江南静态组（牌坊+行人）±雾程窗口同口径
+  grassGroup.visible = s > 40030 && s < 41930;   // 草茎巨林静态组（草拱门 40980）±雾程窗口同口径
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
      弯道瞬时摆头不注入（否则和景物横扫反向=月亮「漂来漂去」，开车看月亮其实不怎么动），
