@@ -23,13 +23,13 @@
   #modeBtn:hover { opacity: 1; }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
-  #dbg.fold #dbgList { max-height: min(240px, 30vh); }   /* 折叠=限高而非全隐藏（用户裁决）：10 场景+➕ 共 11 项×19.8px≈218px+底部渐隐 mask 14px=232px 内全见；小屏 30vh 自适应更少（5 项档）；仍可滚，展开态回到 calc(100vh - 190px) 全高 */
+  #dbg.fold #dbgList { min-height: 0; max-height: min(240px, 30vh); }   /* 折叠=限高而非全隐藏（用户裁决）：10 场景+➕ 共 11 项×19.8px≈218px+底部渐隐 mask 14px=232px 内全见；小屏 30vh 自适应更少（5 项档）；仍可滚，展开态回到 calc(100vh - 190px) 全高。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行大屏 40vh(>240px) 会撑破折叠限高 */
   #foldChev { display: inline-block; margin-left: 2px; opacity: .7; transition: transform .3s; vertical-align: 0; transform: rotate(180deg); }   /* 动作指示流派（用户纠偏）：展开态 ∧=点击将收起、折叠态 ∨=点击将展开；SVG 原形 ∨ 故展开态先转 180°；vertical-align 0=icon 几何中心对齐文字中心（-1px 曾致两态恒偏 1px 观感不一） */
   #dbg.fold #foldChev { transform: rotate(0deg); }
   #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
   #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
   #dbg.scrolling #dbgThumbBar { opacity: 1; }
-  #dbgList { min-height: 40vh; max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; padding-right: 9px;   /* 场景列表按窗口高度封顶、min 40vh 保底（♾️ 态 10 项内容不足时面板高度不跳，视觉稳定）；原生滚动条全隐（自绘 #dbgThumbBar 管指示）；右让 9px=文字与 thumb(3px) 间留空隙不盖字（text-align:right 贴边会叠上） */
+  #dbgList { min-height: 40vh; max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; padding-right: 9px; transition: max-height .3s ease, min-height .3s ease;   /* 收起/展开列表动效（用户裁决）：max/min-height 同步过渡（只过渡 max 会被 min 瞬变拖出跳变）；与 chevron .3s 同拍 */   /* 场景列表按窗口高度封顶、min 40vh 保底（♾️ 态 10 项内容不足时面板高度不跳，视觉稳定）；原生滚动条全隐（自绘 #dbgThumbBar 管指示）；右让 9px=文字与 thumb(3px) 间留空隙不盖字（text-align:right 贴边会叠上） */
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);   /* 顶 8/底 14px 渐隐=「还有更多」暗示且末项可读（30px 太宽把最后两项糊掉，用户实测反馈） */
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
   #dbgList::-webkit-scrollbar { display: none; }
@@ -6008,7 +6008,12 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
 }
-document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fold');
+document.querySelector('#dbgTitle').onclick = () => {
+  dbgRoot.classList.toggle('fold');
+  const t0 = performance.now();
+  const tick = () => { dbgThumbSync(); if (performance.now() - t0 < 350) requestAnimationFrame(tick); };   // 列表高度过渡期 thumb 逐帧跟手（track 随列表一起伸缩；transitionend 终点补一帧会突跳）
+  requestAnimationFrame(tick);
+};
 {   // 播放序切换按钮：播放器风格两态 icon（顺序=列表三横线+下箭头 / 随机=交叉双箭头），点击切换不打折面板（stopPropagation 拦 fold 冒泡）
   const btn = document.querySelector('#shufBtn');
   const SVG_SEQ = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h12"/><path d="M19 6v12"/><path d="M16 15l3 3 3-3"/></svg>';
