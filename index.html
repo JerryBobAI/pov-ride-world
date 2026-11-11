@@ -5076,10 +5076,12 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
   '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
+let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
+  tipsBooted = true;
 };
-const tipsSet = html => { tipsEl.innerHTML = html + TIPS_INFO; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore；icon 统一追加=任何消息态 i 都可点——曾只在常显态有 icon，解锁前提示期点 i 无效）
+const tipsSet = html => { tipsEl.innerHTML = html + TIPS_INFO; tipsBooted = true; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore；icon 统一追加=任何消息态 i 都可点）
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
@@ -5088,7 +5090,7 @@ const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮�
   if (IS_TOUCH) tipsSet(tipsText() + TIPS_INFO);   // 触屏换模式文案（桌面速查条内容不随模式变，亮档由 syncHints 管）
   syncMode();
 };
-tipsRestore();   // 初始渲染常显文案（HTML 留空=JS 单源，防双处维护错位）
+/* 初始速查条不在此直画（HTML 留空=JS 单源）：进场序列由下方声音初始化分支落定——先「♪ 声音已开启」再操作指南（用户裁决） */
 function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
   const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR');
   if (m) m.classList.toggle('lit', audioMuted);
@@ -5121,11 +5123,13 @@ function unlockAudio() {          // 首次用户手势调用：浏览器自动�
 /* 上来就有声：允许自动播放的环境(站点声音允许列表/带 flag 的浏览器/MEI 高分)直接出声；
    政策拒绝时 ctx 停在 suspended，回落到手势解锁(pointerdown/任意按键) */
 initAudio();
-{
-  if (audio && audio.ctx.state === 'suspended') {
-    tipsSet('♪ 点击 / 按任意键 / 滚轮 开启声音');   // Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置
-    audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});
-  } else if (audio && audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();
+{   // 进场序列（用户裁决：先「♪ 声音已开启」再操作指南）——速查条初始不直画，全部经由声音分支或兜底落定
+  if (audio) {
+    audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});   // 允许自动播放的环境（站点授权/MEI 高分）：resolve 即出声→notifySoundOn
+    if (audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();   // 构造即 running 的环境
+    else if (audio.ctx.state === 'suspended') tipsSet('♪ 点击 / 按任意键 / 滚轮 开启声音');   // 政策拒绝：Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置；手势解锁后会被 notifySoundOn 替换
+  } else tipsRestore();   // 音频建不起来：直接操作指南
+  setTimeout(() => { if (!tipsBooted) tipsRestore(); }, 2500);   // 兜底：异常环境（promise 双不落/interrupted 态）速查条必达
 }
 function setMuted(m) {            // 只改标志；ctx 状态由 animate 每帧 syncAudio 收敛
   audioMuted = m;
