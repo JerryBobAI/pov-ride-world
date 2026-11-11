@@ -2845,6 +2845,7 @@ scene.add(ground);
 /* ---------- 道路：拓扑固定、顶点按窗口重写（偷 01 sheet.js） ---------- */
 const ROAD_SEG = 200, ROAD_STEP = 6, ROAD_HALF = 5.2;
 let roadTexCtx = null, roadBaseCanvas = null, roadGlowCanvas = null, roadTexRef = null;   // 贴图双层：base 静态画一次、glow 呼吸层节流重绘，显示 canvas=两者 drawImage 合成
+const ROAD_DATA_TEX = {};   // roughness/bump 数据贴图账本（makeRoadTexture 内填充；数据层静态一次不参与呼吸合成）
 let roadBreathePrev = -1, roadBreatheAt = 0, roadBreatheRGB = '';   // 节流账本：相位/颜色都没变就不重绘不重传
 const roadGlowColor = new THREE.Color(0.62, 0.98, 0.92);            // 呼吸光晕色（每帧 copy 场景 glow）
 
@@ -2852,19 +2853,51 @@ function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+
   const g = x.createLinearGradient(0, 0, 512, 0);           // 横向明暗：路拱微亮、路边略暗
   g.addColorStop(0, '#20242d'); g.addColorStop(0.5, '#2e3440'); g.addColorStop(1, '#20242d');
   x.fillStyle = g; x.fillRect(0, 0, 512, 1024);
-  for (let i = 0; i < 2800; i++) {                          // 沥青颗粒
-    const v = 20 + Math.random() * 30 | 0;
-    x.fillStyle = `rgba(${v},${v + 3},${v + 8},${0.2 + Math.random() * 0.35})`;
-    x.fillRect(Math.random() * 512, Math.random() * 1024, 2, 2);
+  {                                                         // 细密砂粒：ImageData 逐像素明度扰动（2800 块 2×2 覆盖 2% 太稀=塑料感根因，52 万像素全覆盖）
+    const im = x.getImageData(0, 0, 512, 1024), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 34 | 0;
+      d[i] += n; d[i + 1] += n; d[i + 2] += (Math.random() - 0.5) * 20 | 0;
+    }
+    x.putImageData(im, 0, 0);
+  }
+  x.fillStyle = 'rgba(255,255,255,0.09)';                   // 骨料亮点：磨出的石子闪点（1px 撒 3600 个）
+  for (let i = 0; i < 3600; i++) x.fillRect(Math.random() * 512 | 0, Math.random() * 1024 | 0, 1, 1);
+  for (let i = 0; i < 46; i++) {                            // 低频斑块：修补/磨光差异（径向渐变软边，明暗随机）
+    const cx = Math.random() * 512, cy = Math.random() * 1024, rr = 40 + Math.random() * 120;
+    const lite = Math.random() < 0.45;
+    const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    rg.addColorStop(0, lite ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.13)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = rg; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
   }
   x.fillStyle = 'rgba(255,255,255,0.035)';                  // 摊铺机纵向条纹
   for (let bx = 30; bx < 512; bx += 74) x.fillRect(bx, 0, 22, 1024);
-  x.fillStyle = 'rgba(0,0,0,0.22)';                          // 轮迹磨光带（两车道）
-  x.fillRect(120, 0, 36, 1024); x.fillRect(356, 0, 36, 1024);
+  for (const cx of [138, 374]) {                            // 车道宏观磨亮带（80px 软渐变，低频信息 mip 不丢=远景也读得出车流感）
+    const lg = x.createLinearGradient(cx - 60, 0, cx + 60, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.055)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = lg; x.fillRect(cx - 60, 0, 120, 1024);
+  }
+  for (const [wx, ww] of [[120, 36], [356, 36]]) {          // 轮迹磨光带：磨白发白内芯+暗分界边（磨光=骨料抛光发白，不依赖光源可见；roughnessMap 里同区光滑→车灯下拉反光条）
+    x.fillStyle = 'rgba(0,0,0,0.20)'; x.fillRect(wx - 10, 0, ww + 20, 1024);
+    x.fillStyle = 'rgba(235,240,244,0.18)'; x.fillRect(wx - 5, 0, ww + 10, 1024);
+    x.fillStyle = 'rgba(235,240,244,0.14)'; x.fillRect(wx, 0, ww, 1024);
+  }
+  for (let i = 0; i < 5; i++) {                             // 油渍暗斑：轮迹带附近椭圆
+    const cx = (Math.random() < 0.5 ? 138 : 374) + (Math.random() - 0.5) * 24, cy = Math.random() * 1024;
+    x.save(); x.translate(cx, cy); x.scale(1, 1.8 + Math.random());
+    x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.arc(0, 0, 14 + Math.random() * 12, 0, 6.29); x.fill(); x.restore();
+  }
   x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
   x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
-  x.fillStyle = 'rgba(255,255,255,0.9)';                     // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）：一格纹理=8.3m，线 2.6m 隙 5.7m
-  for (let y = 0; y < 1024; y += 1024) x.fillRect(250, y, 12, 320);
+  x.fillStyle = 'rgba(30,34,42,0.5)';                        // 标线磨损侵蚀：暗沥青色小方块沿边线/虚线撒（低 alpha 覆盖模拟掉漆，不擦除防透明底）
+  for (let i = 0; i < 520; i++) {
+    const side = Math.random() < 0.5;
+    x.fillRect((side ? 11 : 488) + Math.random() * 13, Math.random() * 1024, 2 + Math.random() * 3, 2 + Math.random() * 6);
+    if (Math.random() < 0.5) x.fillRect(246 + Math.random() * 20, Math.random() * 1024, 2 + Math.random() * 4, 2 + Math.random() * 5);
+  }
+  x.fillStyle = 'rgba(255,255,255,0.9)';                     // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）；段长随机 240-320=断裂感（wrapT 平铺固定 320 太齐整）
+  x.fillRect(250, 0, 12, 240 + Math.random() * 80);
 }
 function drawRoadGlow(a) {            // 呼吸层：a=0..1（波谷≈0=只剩原样白边线，波峰=宽光晕外扩+芯线增亮），色=场景 glow
   if (!roadTexCtx || !roadTexRef) return;
@@ -2887,7 +2920,27 @@ function drawRoadGlow(a) {            // 呼吸层：a=0..1（波谷≈0=只剩�
   if (a > 0.02) x.drawImage(roadGlowCanvas, 0, 0);
   roadTexRef.needsUpdate = true;
 }
-function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线+边线呼吸光晕（双层合成）
+function drawRoughBump(rc, bc) {      // 数据层两张：粗糙度图（轮迹磨光=光滑反光条，POV 车灯前反光带的视觉根）+ 凹凸图（砂粒起伏）；均不设 colorSpace（线性数据）
+  for (const [cv, rough] of [[rc, 1], [bc, 0]]) {
+    const q = cv.getContext('2d');
+    q.fillStyle = rough ? '#b8b8b8' : '#808080'; q.fillRect(0, 0, 512, 1024);
+    if (rough) {                                          // 粗糙度：轮迹带暗=光滑（车灯拉反光条）、标线漆面中灰
+      for (const [wx, ww] of [[120, 36], [356, 36]]) {
+        q.fillStyle = '#2e2e2e'; q.fillRect(wx - 5, 0, ww + 10, 1024);
+        q.fillStyle = '#232323'; q.fillRect(wx, 0, ww, 1024);
+      }
+      q.fillStyle = '#6a6a6a'; q.fillRect(4, 0, 30, 1024); q.fillRect(478, 0, 30, 1024);
+      q.fillStyle = '#8a8a8a'; q.fillRect(250, 0, 12, 320);
+    }
+    const im = q.getImageData(0, 0, 512, 1024), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {               // 共用细密噪声（rough 幅度大=磨砂颗粒、bump 幅度小=微起伏）
+      const n = (Math.random() - 0.5) * (rough ? 46 : 26) | 0;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    q.putImageData(im, 0, 0);
+  }
+}
+function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线+边线呼吸光晕（双层合成）+roughness/bump 数据层（质感三件套）
   const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
   roadTexCtx = c.getContext('2d');
   roadBaseCanvas = document.createElement('canvas'); roadBaseCanvas.width = 512; roadBaseCanvas.height = 1024;
@@ -2896,8 +2949,17 @@ function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
+  tex.anisotropy = 16;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
   roadTexRef = tex;
+  const mkData = key => {              // roughness/bump 数据贴图：wrapT Repeat 与 map 同步、anisotropy 同 8、colorSpace 留默认（线性）
+    const dc = document.createElement('canvas'); dc.width = 512; dc.height = 1024;
+    const t = new THREE.CanvasTexture(dc);
+    t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 16;
+    ROAD_DATA_TEX[key] = t;
+    return dc;
+  };
+  drawRoughBump(mkData('rough'), mkData('bump'));
   drawRoadGlow(0);   // 初始波谷：合成 base（glow 层空）
   return tex;
 }
@@ -2918,8 +2980,9 @@ const roadGeo = new THREE.BufferGeometry();
 }
 const roadTex = makeRoadTexture();       // 一张贴图同时做 map 与 emissiveMap（省一半显存，发暗线不发沥青）
 const roadMat = new THREE.MeshStandardMaterial({
-  map: roadTex, roughness: 0.55, metalness: 0.05,
-  emissive: '#ffffff', emissiveMap: roadTex, emissiveIntensity: 0.5,
+  map: roadTex, roughness: 1.0, metalness: 0.05,   // roughness 1.0=声明全权（实际被 biome roadRough 0.22-0.4 每帧覆写当乘数，冰面段更反光的段级性格保留）
+  roughnessMap: ROAD_DATA_TEX.rough, bumpMap: ROAD_DATA_TEX.bump, bumpScale: 0.055,   // 质感三件套：磨光反光条+砂粒微起伏（数据层线性不染雾）
+  emissive: '#ffffff', emissiveMap: roadTex, emissiveIntensity: 0.3,   // 0.5→0.3：同图自发光摊平颗粒对比（emissive 加在明暗之上=动态范围压缩），0.3 仍够标线发光
 });
 const road = new THREE.Mesh(roadGeo, roadMat);
 road.frustumCulled = false;
@@ -4209,7 +4272,7 @@ const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group�
 const PAD_MATS = {};   // 地基盘材质缓存（段 idx→mat，色=biome ground；工厂各段共享）
 const PAD_GEO = new THREE.CylinderGeometry(1, 1.18, 0.9, 10);   // 地基盘几何：薄饼微锥=丘包读感（全段共享一个 geo）
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 322;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
+  window.__PRW_FACTORY_VER = 335;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
