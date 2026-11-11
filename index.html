@@ -99,7 +99,7 @@
   <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
   <div>鼠标拖拽 左右=扭头 · 上下=调速</div>
-  <div>两位编号 跳场景（如按 0 再按 7 = 07）</div>
+  <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
   <h4>触 屏</h4>
   <div>左上按钮 切换自动巡航 / 手动驾驶（描边胶囊小按钮，触屏设备才显示；桌面按 <b>D</b> 键，无此按钮）</div>
   <div>按住屏幕左 / 右半区 拐弯（手动驾驶）</div>
@@ -5798,7 +5798,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span> · <span class="hint"><b>N</b> 下一段</span>';
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -6078,6 +6078,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
   else if (e.code === 'KeyL') shareLink();   // L=link：分享链接复制到剪贴板（面板「分享（L）」同入口）
+  else if (e.code === 'KeyN') { const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length; dbgJumpPos((vp + 1) % BIOMES.length); }   // N=下一场景：播放位+1（洗牌序=播放器「下一首」语义，尾段回卷段 0）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
