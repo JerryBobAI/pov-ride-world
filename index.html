@@ -82,7 +82,7 @@
   <h4>键 盘</h4>
   <div><b>M</b> 静音 / 恢复声音</div>
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
-  <div><b>D</b> 自动巡航 ↔ 手动驾驶（旧键 <b>G</b> 仍有效）</div>
+  <div><b>D</b> 自动巡航 ↔ 手动驾驶</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
   <div><b>SPACE</b> 暂停 / 继续</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
@@ -5326,7 +5326,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
-  else if (e.code === 'KeyD' || e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（D=主键，用户裁决；G 保留兼容旧习惯。箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
+  else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
