@@ -54,6 +54,7 @@
   #gentleBtn { margin-right: 8px; opacity: 0.55; cursor: pointer; font-size: 11px; line-height: 1; vertical-align: -1px; }   /* 平稳模式：暗=关、亮+青=开（晕动软削 lean×0.35/shake×0.3/yaw×0.6/FOV×0.92） */
   #gentleBtn:hover { opacity: 1; }
   #gentleBtn.on { opacity: 1; color: #7fd8d8; }
+  #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
@@ -88,6 +89,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
+<div id="statsBox" hidden></div>
 <div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="heartBtn" title="收藏当前场景（H）：再次点击/按 H 取消">♥</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/扭头灵敏度/视野（晕动友好），切手动自动退出">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
@@ -2600,7 +2602,38 @@ for (let tries = 0; ; tries++) {
     break;
   } catch (e) { if (tries >= 5) throw e; await new Promise(r => setTimeout(r, 800)); }
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const basePR = Math.min(devicePixelRatio, 2);   // 档位上限（dpr 封顶 2）；Governor 在 [0.75, basePR] 内连续步进（×0.85/×1.08 自然落位，五档 0.75/1/1.25/1.5/basePR 为刻度参考）
+renderer.setPixelRatio(basePR);
+class Governor {   // 自适应画质（SPEC #7；ai-portals core/quality.js 移植裁剪版：去 tier 降级=只动分辨率一维）——降档试探→验证→无效回滚→指数退避，杜绝「降了没用还一直降」螺旋
+  constructor() { this.ft = []; this.fps = 0; this.reset(-1e9); }
+  reset(now) { this.ft.length = 0; this.futile = 0; this.naps = 0; this.sleepUntil = 0; this.pending = 0; this.before = 0; this.lastRaise = -1e9; this.raiseWait = 0; this.noRaiseUntil = 0; this.lastChange = now; }
+  // futile=连续无效试探轮数；naps=已退避次数（sleepUntil=now+300000*4^(naps-1)：5→20→80min）；pending/before=试探前帧均与档位；lastRaise/raiseWait/noRaiseUntil=被回滚过的回升等待翻倍（30s 起翻倍封顶 10min）
+  tick(raw, now, s) {
+    if (raw > 0.25) return null;                          // 世界构建 hitch 不算帧率（读表丢弃）
+    const ft = this.ft; ft.push(raw); if (ft.length < 90) return null;   // 90 帧滚动窗不满不决策（启动期自然免疫）
+    ft.sort((a, b) => a - b); let avg = 0; for (let i = 0; i < 81; i++) avg += ft[i]; avg /= 81; ft.length = 0;   // 剔除最慢 10%（hitch 尾巴）取均值
+    this.fps = 1 / avg;
+    if (now - this.lastChange < 2500 || now < this.sleepUntil) return null;   // 切换冷却 2.5s + 退避睡眠期内不动作
+    const set = pr => { this.lastChange = now; return { pr: Math.min(s.maxPR, Math.max(s.minPR, pr)) }; };   // clamp 在档位域 [0.75, basePR]
+    if (this.pending) {   // 上轮降档试探的验证窗：帧均没比试探前快 ≥7% =无效（瓶颈不在分辨率）
+      this.futile = avg < this.pending * 0.93 ? 0 : this.futile + 1; this.pending = 0;
+      if (this.futile >= 2) {
+        this.futile = 0; this.naps = Math.min(this.naps + 1, 5); this.sleepUntil = now + 300000 * 4 ** (this.naps - 1);   // 5→20→80min 指数退避
+        return set(this.before);   // 回滚到试探前档位
+      }
+    }
+    if (avg > 1 / 43) {   // 帧均 >23ms（<43 fps）→ 降档试探 ×0.85
+      if (now - this.lastRaise < 15000) { this.raiseWait = Math.min(this.raiseWait ? this.raiseWait * 2 : 30000, 600000); this.noRaiseUntil = now + this.raiseWait; this.lastRaise = -1e9; }   // 15s 内被回滚的回升→下次回升等待翻倍（封顶 10min）
+      if (s.pr > s.minPR + 0.01) { if (!this.futile) this.before = s.pr; this.pending = avg; return set(s.pr * 0.85); }   // 记录试探前帧均/档位
+      // 已到下限还慢=瓶颈不在分辨率（30Hz 屏/省电模式），到此为止不白降
+    } else if (avg < 1 / 57 && s.pr < s.maxPR - 0.01 && now > this.noRaiseUntil) {   // 帧均 <17.5ms（>57 fps）→ ×1.08 回升（静默期已过）
+      this.lastRaise = now; return set(s.pr * 1.08);
+    }
+    return null;
+  }
+}
+const governor = new Governor();
+const statsTrace = [];   // ?stats=1 档位变化轨迹（最近 8 条，governor 决策时推入）
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;                    // 近景投影：所有道具落地感的关键
@@ -5662,7 +5695,7 @@ const state = {
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   gentle: false,             // 平稳模式（晕动友好）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；只作用自动巡航（切手动自动关），会话级不保留
-  time: 0, quality: 1,
+  time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
 let gk = 0;   // 平稳系数 0..1（0=普通）：animate 里按 dt*4 低通跟踪 state.gentle——软削系数全走 gk 插值=切换无姿态跳变
 const MIN_SPEED = 60 / 3.6, MAX_SPEED = 500 / 3.6, MAX_MANUAL = 360 / 3.6;   // 自动档 60..500（MAX_SPEED 兼作离心归一基准=物理一致性）；手动档 0..360——手动极速低了甩力也小=弯更可控，且自动切手动瞬间超速被 clampSpeed 平滑压回（speed 2.2/s 追 targetSpeed=不猛坠）。手动上限曾改 500 对齐自动档，用户实测「切手动没降到 360」裁决恢复
@@ -6100,8 +6133,18 @@ let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，an
 
 function animate() {
   const now = performance.now();
-  const dt = Math.min((now - (animate.last || now)) / 1000, 0.05);
+  const rawDt = (now - (animate.last || now)) / 1000;   // 未 clamp 真实帧时长（Governor 输入）
+  const dt = Math.min(rawDt, 0.05);
   animate.last = now;
+  {   // Governor 自适应画质：90 帧窗决策一次，返回新档则应用（?stats=1 可观测轨迹）
+    const gAdj = governor.tick(rawDt, performance.now(), { pr: state.quality, minPR: 0.75, maxPR: basePR });
+    if (gAdj) {
+      state.quality = gAdj.pr;
+      renderer.setPixelRatio(gAdj.pr);
+      statsTrace.push({ t: now, pr: gAdj.pr });
+      if (statsTrace.length > 8) statsTrace.shift();
+    }
+  }
   if (!state.paused) applyKeys(dt);   // 暂停=输入冻结（keys[] 状态保留，恢复即续）；否则暂停中按住方向键照常横移出界，恢复瞬间直接坠落
   if (!state.paused) {
     state.speed += (state.targetSpeed - state.speed) * Math.min(1, dt * 2.2);
@@ -6641,6 +6684,11 @@ function animate() {
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     elGentle.classList.toggle('on', state.gentle);   // 平稳双态同步（涵盖 toggleDrive 自动退出路径）
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
+    {   // ?stats=1 观测：当前档+fps+轨迹（120ms 节流=肉眼流畅；hidden 直接短路）
+      const sb = document.getElementById('statsBox');
+      if (!sb.hidden) sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps'
+        + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
+    }
     elHeart.classList.toggle('on', (() => {   // 心形双态同步（120ms 节流）：当前物理段在收藏表=填充粉色
       const b = BIOMES[biomeNow.a];
       return !!b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a));
@@ -6850,6 +6898,7 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
   if (q.has('forget')) { seenMap = {}; seenIO.write({}); }   // ?forget=1：清 seen 记忆恢复纯随机（调试/演示用）
+  if (q.has('stats')) document.getElementById('statsBox').hidden = false;   // ?stats=1：左下角观测自适应画质（当前档+fps+档位轨迹）
 }
 document.querySelector('#dbgTitle').onclick = () => {
   dbgRoot.classList.toggle('fold');
