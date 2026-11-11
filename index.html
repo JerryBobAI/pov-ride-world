@@ -421,6 +421,7 @@ const BIOMES = [
 BIOMES.push({ name: '万骨葬原', top: '#8a9a80', bot: '#e4ead2', fog: '#bcc6aa', hemiSky: '#e2ecd0', hemiGnd: '#3c4632',
     sun: '#fff4da', glow: '#c2e8a8', rock: '#4e5844', ground: '#323a28',
     giant: 'whaleSkeleton',   // 签名：巨鲸骸骨拱立葬原（骨类主题三重奏：骨拱廊主导+鲸骨巨物+光魂兽群洄游=池内组合）
+    ambIdx: 14,   // 环境音锚=时环荒漠风沙轨（index 23 越界默认静音，预设段必须显式指锚）
     blurMul: 0.95, fogFar: 760, expo: 1.02, roadW: 5.6, roadTint: '#d4dcc2',
     road: { x1: [0.0008, 120], x2: [0.005, 24], y1: [0.005, 8], y2: [0.02, 2] },      // 开阔缓弯葬原平原
     props: { boneArch: 1, hill: 0.5, wreck: 0.15, lake: 0.15, pillar: 0.15, island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, monolith: 0, hive: 0 },   // 骨拱长廊主导（boneArch 首次做主导：gap 120 沿路成廊）+残骸/镜湖/岩柱点缀
@@ -430,6 +431,7 @@ BIOMES.push({ name: '万骨葬原', top: '#8a9a80', bot: '#e4ead2', fog: '#bcc6a
 BIOMES.push({ name: '残骸星港', top: '#5a3828', bot: '#e8a068', fog: '#a86048', hemiSky: '#ffc890', hemiGnd: '#40241a',
     sun: '#ffc88a', glow: '#ff9848', rock: '#523026', ground: '#362018',
     giant: 'ringFall',   // 签名：坠落巨环斜插地平=坟场中央的墓碑（坠毁巨构本体做巨物）
+    ambIdx: 12,   // 环境音锚=星环虚空深空轨（index 24 越界默认静音，显式指锚）
     blurMul: 1.0, fogFar: 720, expo: 1.1, roadW: 5.2, roadTint: '#e0b890',
     road: { x1: [0.0014, 190], x2: [0.0055, 38], y1: [0.006, 14], y2: [0.019, 2.6] }, // 碎裂带中等缓弯
     props: { wreck: 1, monolith: 0.25, pillar: 0.3, hill: 0.6, boneArch: 0.15, island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, hive: 0 },   // 残骸群主导（wreck 首次做主导：坠毁巨构坟场）+断塔/岩柱/骨拱点缀
@@ -439,6 +441,7 @@ BIOMES.push({ name: '残骸星港', top: '#5a3828', bot: '#e8a068', fog: '#a8604
 BIOMES.push({ name: '云海洄游', top: '#7ad0e0', bot: '#eefaf4', fog: '#b0e0d8', hemiSky: '#e0f8f0', hemiGnd: '#4a6a60',
     sun: '#fff6e0', glow: '#40e8d0', rock: '#4e6a62', ground: '#2e4640',
     giant: 'whaleAlive',   // 签名：云上活鲸母舰（洄游之王——fishSchool 小鱼群+whale 事件+鲸母舰三层洄游叙事）
+    ambIdx: 7,   // 环境音锚=风暴云海云层轨（index 25 越界默认静音，显式指锚）
     blurMul: 0.9, fogFar: 820, expo: 1.12, roadW: 5.4, roadTint: '#e8f4ee',
     road: { x1: [0.0009, 130], x2: [0.0045, 26], y1: [0.0045, 7], y2: [0.018, 2] },   // 云面滑行缓弯
     props: { lake: 0.9, island: 0.5, waterfall: 0.7, hill: 0, boneArch: 0.15, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0, monolith: 0, hive: 0 },   // 云镜湖主导（lake 首次高权：湖面=云海镜面读感）+浮岛/悬空瀑布；hill 禁用（云上世界山由雾海承担，云上高峰先例）
@@ -449,6 +452,7 @@ BIOMES.push({ name: '深峡甬道', top: '#3a3040', bot: '#6a5a6a', fog: '#4a405
     sun: '#8a7a9a', glow: '#60e8e0', rock: '#2e2836', ground: '#201c26',
     canyon: 1,   // 签名：两侧夹壁升起（拓扑维度 canyon 档——44-60m 岩壁内收挑出，封闭压迫感）
     giant: 'titanGate',   // 峡谷尽头的门（gate 跨谷=甬道的「出口」悬念）
+    ambIdx: 16,   // 环境音锚=云上高桥高空风轨（index 26 越界默认静音，显式指锚）
     blurMul: 1.05, fogFar: 620, expo: 1.0, roadW: 5.2, roadTint: '#8a8296',
     road: { x1: [0.001, 60], x2: [0.006, 18], y1: [0.004, 7], y2: [0.018, 2] },   // 夹壁间中速弯（曲率太大会穿壁）
     props: { pillar: 0.3, monolith: 0.25, arch: 0.25, boneArch: 0.3, hill: 0, lake: 0, tree: 0, crystal: 0, island: 0 },   // 跨路拱在峡内=天然门廊；sidePoint 系道具停用（会戳穿壁）
@@ -459,6 +463,7 @@ BIOMES.push({ name: '跨渊长桥', top: '#1c2434', bot: '#40506a', fog: '#303c5
     sun: '#9ab0d0', glow: '#58b8f0', rock: '#242c3a', ground: '#10141c',
     cliff: 1,   // 桥面拓扑：cliff 下坠壁当桥缘（两侧坠落）+ pier 桥墩列证明渊下无地
     giant: 'whaleSkeleton',   // 渊上鲸骸（长桥尽头的沉睡巨物）
+    ambIdx: 1,   // 环境音锚=倒悬之城结构体夜风轨（index 27 越界默认静音，显式指锚）
     blurMul: 0.95, fogFar: 780, expo: 1.02, roadW: 4.6, roadTint: '#5a6474',
     road: { x1: [0.0006, 90], x2: [0.004, 30], y1: [0.003, 9], y2: [0.015, 2] },   // 长桥大跨度缓弯
     props: { pier: 1, pillar: 0.15, boneArch: 0.12, hill: 0, lake: 0, tree: 0, monolith: 0, arch: 0 },   // 桥墩主导（桥面纯净感）
@@ -469,6 +474,7 @@ BIOMES.push({ name: '跨渊长桥', top: '#1c2434', bot: '#40506a', fog: '#303c5
 BIOMES.push({ name: '环雨圣域', top: '#2e4656', bot: '#b8a888', fog: '#7a8a88', hemiSky: '#c8d8d0', hemiGnd: '#3a4a44',
     sun: '#ffeec8', glow: '#7ae8d8', rock: '#4a5a56', ground: '#2e3e38',
     giant: 'ringFall',   // 签名：环形巨构列阵悬空（三用：瀑布/星港坟场/圣域环阵——光雨从环阵间洒落=圣光淋下的意象本体）
+    ambIdx: 18,   // 环境音锚=翡翠光湾水声轨（index 28 越界默认静音，显式指锚）
     blurMul: 0.95, fogFar: 820, expo: 1.04, roadW: 5.2, roadTint: '#b8ccc4',
     road: { x1: [0.0009, 140], x2: [0.0038, 26], y1: [0.004, 16], y2: [0.014, 2.6] },   // 圣域平顺缓弯：安宁感
     props: { lake: 0.7, island: 0.3, arch: 0.4, pillar: 0.2, hill: 0.4, tree: 0, crystal: 0, tower: 0, monolith: 0, hive: 0 },   // 镜湖主导（湖面映光雨=圣光落于镜上）+环拱点缀
@@ -478,6 +484,7 @@ BIOMES.push({ name: '环雨圣域', top: '#2e4656', bot: '#b8a888', fog: '#7a8a8
 BIOMES.push({ name: '洞廊遗迹', top: '#3a3a44', bot: '#8a7a68', fog: '#5a544c', hemiSky: '#8a8078', hemiGnd: '#2a2822',
     sun: '#ffd8a0', glow: '#ffc878', rock: '#4a463e', ground: '#26241e',
     giant: 'skyCity',   // 签名：遗迹上空的活城（洞顶残骸之上还有活着的世界=叙事悬念；skyCity 二用）
+    ambIdx: 15,   // 环境音锚=量子晶洞洞窟嗡鸣轨（index 29 越界默认静音，显式指锚）
     blurMul: 1.05, fogFar: 620, expo: 0.95, roadW: 5.0, roadTint: '#8a8276', roadRough: 0.4,
     road: { x1: [0.0013, 170], x2: [0.005, 34], y1: [0.005, 18], y2: [0.017, 2.8] },   // 廊柱间中速弯（洞顶盖下曲率大会穿顶）
     props: { cavern: 1, monolith: 0.4, pillar: 0.3, wreck: 0.3, boneArch: 0.2, hill: 0.2, island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, hive: 0, lake: 0 },   // 洞顶盖主导（cavern 首次有场景引用：95m 岩板跨路头顶拼断续天盖，明暗交替=室内外切换节奏）+断碑/残骸
@@ -488,6 +495,7 @@ BIOMES.push({ name: '暴风海崖', top: '#2e3a46', bot: '#6a7a86', fog: '#4a565
     sun: '#d8e4ea', glow: '#8ae0ff', rock: '#3a4650', ground: '#1e2830',
     cliff: 1, islandSink: 1,   // 签名拓扑两件套：cliff 路缘下坠崖壁（右侧入海）+island 沉雾（岛顶压雾面=海雾海面读感，发卡山脊同语言）；rail 不加（护栏 ribbon 已随用户裁决整体退场，字段无消费者）
     giant: 'whaleAlive',   // 签名：风暴海面的发光活鲸（三用：翡翠湾/云海洄游/海崖——暗风暴海里发光鲸若隐若现）
+    ambIdx: 7,   // 环境音锚=风暴云海风暴轨（index 30 越界默认静音，显式指锚）
     blurMul: 1.1, fogFar: 640, expo: 1.0, roadW: 4.8, roadTint: '#6a7884', roadRough: 0.35,
     road: { x1: [0.0016, 200], x2: [0.006, 42], y1: [0.005, 22], y2: [0.018, 3] },   // 崖路急弯+起伏：风暴中抓地感
     props: { island: 0.45, arch: 0.3, pillar: 0.2, hill: 0.3, tree: 0, crystal: 0, tower: 0, monolith: 0, hive: 0, lake: 0, wreck: 0 },   // 沉雾岛群（海雾海面）+崖拱点缀；lake 禁用（镜湖盘在路侧半空=穿帮，海面由沉雾岛+雾海承担）
@@ -498,6 +506,7 @@ BIOMES.push({ name: '陨渊镜湖', top: '#0a1220', bot: '#1c2a38', fog: '#121c2
     sun: '#c8d8ec', glow: '#7ab8e8', rock: '#202e3a', ground: '#101a24',
     night: 1, cliff: 1,   // 签名拓扑：cliff 坑沿环壁（第 3 语义——跨渊桥缘/海崖坠海之后=陨坑内壁，路缘向下折进坑）+夜档（星尘主打需暗天）
     giant: 'emberBlade',   // 签名：烬海巨剑二用——上古之剑坠地凿坑，剑插坑心，坑即剑冢（多段共享巨物=属段列表各自锚定「≥当前段最近属段」，非首段不可见的旧制缺陷已修）
+    ambIdx: 6,   // 环境音锚=深海之渊深水轨（index 31 越界默认静音，显式指锚）
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.0, roadTint: '#4a5662', roadRough: 0.3,
     road: { x1: [0.0019, 180], x2: [0.005, 30], y1: [0.004, 14], y2: [0.015, 2.6] },   // 坑沿环壁=持续中弯绕行感+缓伏（0.0019：弯道把路侧坑底摆进 FOV——湖/崖壁只在弯道帧入画，直道掠射角物理正确）
     props: { craterlake: 1, island: 0.25, pillar: 0.25, monolith: 0.15, boneArch: 0.15, hill: 0, tree: 0, crystal: 0, tower: 0, hive: 0, lake: 0, wreck: 0, arch: 0 },   // 坑底镜湖主打（俯瞰角）+坑内浮尘岛/断柱/碑石/骨拱点缀；lake 原版禁用（远岸带平视湖无坑感）
@@ -545,7 +554,7 @@ BIOMES.push({ name: '黑洞视界', top: '#04060f', bot: '#141e38', fog: '#0c142
     night: 1, nebula: 1,   // 深空极夜+星云天穹（星环虚空同层，色相跟 glow 橙金=吸积余晖星云）
     sun: '#ffd8a0', glow: '#ffa04a', rock: '#1a2234', ground: '#0a1020',
     blurMul: 0.92, fogFar: 950, expo: 1.05, roadW: 5.2, roadTint: '#7a6a58',   // fogFar 950：首验 1000 溢邻段书库棕塔群抢镜
-    band: 5, giant: 'blackHole', ambIdx: 0,   // band5=首轮黄金池（黑洞=巨物池里唯一的「负形」奇观）
+    band: 5, giant: 'blackHole', ambIdx: 12,   // band5=首轮黄金池（黑洞=巨物池里唯一的「负形」奇观）；环境音锚=星环虚空深空轨（原借路0 空灵失配）
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
     props: { island: 0, tower: 0, crystal: 0.15, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.2, hive: 0, boneArch: 0 },   // 碎石化吸积残余：晶簇+巨碑稀布
     events: { meteor: 0.9, aurora: 0, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.25, tunnel: 0.15, rider: 0.3, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 坠入黑洞的流星雨主导+吸积环呼应；暖 glow 红橙区禁极光有自动兜底
@@ -556,7 +565,7 @@ BIOMES.push({ name: '猩红庭园', top: '#c84a3a', bot: '#e8a080', fog: '#d8887
     bright: 1,   // 永昼锁定（用户点名「永昼」——白昼猩红天=与血月（夜+红月）划分）
     sun: '#ffd0a0', glow: '#ff6a4a', rock: '#6a3830', ground: '#402018',
     blurMul: 0.85, fogFar: 950, expo: 1.1, roadW: 5.4, roadTint: '#a88878',
-    giant: 'stoneRose', ambIdx: 0,
+    giant: 'stoneRose', ambIdx: 8,   // 环境音锚=潘多拉林异星丛林轨（原借路0 空灵失配）
     road: { x1: [0.0006, 110], x2: [0.0025, 20], y1: [0.0035, 14], y2: [0.012, 2.4] },
     props: { island: 0, tower: 0, crystal: 0, tree: 0.15, arch: 0.35, pillar: 0.15, hill: 0.15, monolith: 0.1, hive: 0, boneArch: 0 },   // 荆棘拱廊（arch 复用染猩红 glow）+庭园修剪树+石像柱
     events: { meteor: 0.1, aurora: 0, fireflies: 0.15, migration: 0, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.15, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 永昼庭园静谧：萤光+骑手影+信标点缀
@@ -569,7 +578,7 @@ BIOMES.push({ name: '方块村落', top: '#8ec4f4', bot: '#d8ecfa', fog: '#c4e2f
     bright: 1,   // MC 永昼晴空（体素世界的干净亮调）
     sun: '#fff8d8', glow: '#ffd868', rock: '#8a8a84', ground: '#5a9a3e',   // 草方块绿大地
     blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 5.4, roadTint: '#b8a078',   // 土路色=MC 砂砾路读法
-    giant: 'villageGolem', ambIdx: 0,
+    giant: 'villageGolem', ambIdx: 20,   // 环境音锚=绯樱夜原自然夜原轨（原借路0 空灵失配）
     road: { x1: [0.0005, 100], x2: [0.0022, 18], y1: [0.003, 3], y2: [0.01, 2.2] },   // 平缓乡路：穿村要顺（y1 振幅 12→3：板每帧贴骑手位 laneY-6 平面、kenney 件贴各自 s 起伏面，±12 坡差=坡顶件悬空穿帮实锤；压平后件板落差<3m 被件自身高度+雾吃掉）
     props: { island: 0, tower: 0, crystal: 0, tree: 0.2, arch: 0, pillar: 0, hill: 0.18, monolith: 0, hive: 0, boneArch: 0 },   // 纯净田园：低树+低丘（锥形丘当 MC 远山剪影）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.15, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0, fissure: 0, herd: 0.4, fishSchool: 0 },   // 兽群牧歌+流萤点缀
@@ -582,7 +591,7 @@ BIOMES.push({ name: '钟楼小镇', top: '#a8c4e4', bot: '#e0e8f0', fog: '#d0dce
     bright: 1,   // 欧式白昼亮调
     sun: '#fff0c8', glow: '#e0b868', rock: '#8a8880', ground: '#4a7038',   // 绿谷草地
     blurMul: 0.85, fogFar: 950, expo: 1.1, roadW: 5.2, roadTint: '#a89878',   // 鹅卵石灰路读法
-    giant: 'clockTower', ambIdx: 0,
+    giant: 'clockTower', ambIdx: 17,   // 环境音锚=齿轮巨构机械轨（原借路0 空灵失配）
     road: { x1: [0.0005, 100], x2: [0.0022, 18], y1: [0.003, 12], y2: [0.01, 2.2] },   // 平缓镇路
     props: { island: 0, tower: 0, crystal: 0, tree: 0.22, arch: 0, pillar: 0.1, hill: 0.2, monolith: 0, hive: 0, boneArch: 0 },   // 低树+低丘+石像柱点缀（丘陵绿谷）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.2, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.15, tornado: 0, fissure: 0, herd: 0.35, fishSchool: 0 },   // 牧歌兽群+飞鸟掠钟楼
@@ -594,7 +603,7 @@ BIOMES[37].evRate = 0.3;   // 钟楼小镇：小镇安宁（钟声即环境）
 BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a880', hemiSky: '#f0d8b8', hemiGnd: '#3a3a48',
     sun: '#ffd8a0', glow: '#ff9a5a', rock: '#3a4050', ground: '#3a3a48',   // 都市铺装灰
     blurMul: 0.9, fogFar: 950, expo: 1.08, roadW: 5.4, roadTint: '#5a5a68',   // 沥青路读法
-    giant: 'ferrisWheel', ambIdx: 0,
+    giant: 'ferrisWheel', ambIdx: 9,   // 环境音锚=泰坦巨构低鸣轨（原借路0 空灵失配）
     road: { x1: [0.0005, 55], x2: [0.0025, 12], y1: [0.003, 10], y2: [0.009, 2] },   // 都市缓坡少弯：街道感；弯幅 110→55（sidePoint x 平移近似在急弯处法向缩 cosθ 倍、弯 30° 时楼内缘压路缘线=用户裁决侵线根因，压到 θ 峰 ~15°）
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, boneArch: 0 },   // pillar 光杆石柱同撤（光杆无细节裁决）；tower/shop 撤（kenney 建筑群接管门脸+天际线）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.3, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.3, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 鸟群穿城+骑行者+信标灯
@@ -602,7 +611,7 @@ BIOMES.push({ name: '黄昏都市', top: '#4a5a80', bot: '#e8a870', fog: '#d8a88
     atmo: { color: '#f0c090', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.4 } });   // 暖尘横飘
 BIOMES.push({ name: '折叠空间', top: '#3a4254', bot: '#9aa4bc', fog: '#98a2b8', hemiSky: '#d8e0ec', hemiGnd: '#4a5468',
     sun: '#e8ecf4', glow: '#a8b4cc', rock: '#5a6478', ground: '#6a748c', roadTint: '#7a8296',   // 石板路
-    giant: 'penrose', ambIdx: 0,
+    giant: 'penrose', ambIdx: 15,   // 环境音锚=量子晶洞嗡鸣轨（原借路0 空灵失配）
     road: { x1: [0.0008, 90], x2: [0.0026, 14], y1: [0.0035, 8], y2: [0.010, 2] },   // 版画缓起伏
     props: { island: 0, tower: 0.1, crystal: 0.12, cluster: 0, tree: 0, willow: 0, arch: 0.15, pillar: 0.18, hill: 0.1, monolith: 0.2, hive: 0, spire: 0.12, waterfall: 0, mushroom: 0 },   // 漂浮柱/拱/独石=折叠空间碎片
     blurMul: 0.9, fogFar: 900, expo: 1.05, roadW: 5.2,
@@ -614,7 +623,7 @@ BIOMES[39].evRate = 0.4;   // 折叠空间：事件密集=维度不稳定
    宣纸白+黛青+重雾灰调=水墨画读法；临河水道+垂柳+雾中塔影=江南骨相；烟雨主导天气；style 渲染档=宣纸暗角纸纹 */
 BIOMES.push({ name: '水墨江南', top: '#b2c0c8', bot: '#e0dccf', fog: '#ccd4d1', hemiSky: '#dfe4e0', hemiGnd: '#7e8886',   // 全系压半档灰（v1 亮色系+fog 亮=全场景「白纸」洗白：墨分五色需要中灰层次，top/bot/fog/hemi 四处同步压远山黛青与塔檐深色才读得出）
     sun: '#f0e8d8', glow: '#b8c4c0', rock: '#5a6468', ground: '#9aa898', roadTint: '#b4b0a4',   // 青石板路暖灰
-    giant: 'inkPagoda', ambIdx: 0,
+    giant: 'inkPagoda', ambIdx: 18,   // 环境音锚=翡翠光湾水乡轨（原借路0 空灵失配）
     road: { x1: [0.0008, 70], x2: [0.003, 10], y1: [0.002, 6], y2: [0.008, 1.8] },   // 江南缓弯窄起伏：河岸路散步感
     props: { island: 0, tower: 0, crystal: 0, cluster: 0.15, tree: 0.3, willow: 0.85, arch: 0.35, pillar: 0, hill: 0.45, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, canal: 0.75 },   // 垂柳主导+石拱+远山低丘+临河水道=水墨江南四件
     blurMul: 1.0, fogFar: 650, expo: 1.0, roadW: 5.0,   // 重雾=水墨留白核心（520 时代全场景洗成白纸：远山黛青 rock #5a6468 全在雾外被吞，墨没了只剩纸；650 让 500-650 区山影透出=淡墨远山层次）
@@ -627,7 +636,7 @@ BIOMES[40].evRate = 0.28;   // 水墨江南：疏淡事件密度=留白
    微观反差世界：骑手缩至昆虫尺度，路=苔藓间踩出的土径，草茎如千树擎天、露珠=折射巨球、孢子光尘浮游；湿润绿雾=叶隙散射光（fogFar 短=微观能见度） */
 BIOMES.push({ name: '草茎巨林', top: '#8fbf6a', bot: '#3f6b3a', fog: '#b8d49a', hemiSky: '#cfe8b0', hemiGnd: '#2f5230',
     sun: '#fff2b8', glow: '#d8f0a0', rock: '#3a5533', ground: '#4a7040', roadTint: '#8a9a6a',   // 苔藓地面+土径
-    giant: 'dewSphere', ambIdx: 0,
+    giant: 'dewSphere', ambIdx: 3,   // 环境音锚=巨树穹谷林间轨（原借路0 空灵失配）
     road: { x1: [0.0009, 60], x2: [0.0034, 9], y1: [0.0028, 4.5], y2: [0.0085, 1.6] },   // 草间小径：缓弯贴地微起伏
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0, pillar: 0, hill: 0, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0.25, canal: 0, fernBush: 0.5, grassBlade: 0.9 },   // 草茎柱主导+蕨丛+林下菇=微观植被三件
     blurMul: 1.0, fogFar: 420, expo: 1.05, roadW: 4.6,   // fogFar 短=湿润绿雾（微观能见度低）
@@ -665,7 +674,7 @@ BIOMES[15].evRate = 0.45;   // 量子晶洞（双日退场后 16→15）
    暮紫天顶→晚橙地平线；sunArch 巨拱残阳=落日语义本体；sea 锁右侧岸线/mountain 锁左侧山脊（side 语法首用）；lamp 街道间隔+夜档点亮 */
 BIOMES.push({ name: '黄昏海滨', top: '#5a4a6e', bot: '#e8895a', fog: '#d8a080', hemiSky: '#e8b890', hemiGnd: '#6a5458',
     sun: '#ffb870', glow: '#e8a068', rock: '#4a4252', ground: '#b89a6e', roadTint: '#5a5a66',   // ground 沙色（海滨堤路近岸地面板=参考图沙洲色调；v1 灰棕 0x7a6458 读成城郊土坡）
-    giant: 'sunArch', giant2: 'ridgeBeacon', ambIdx: 0,   // 伴生灯塔（ridgeBeacon 复用：正前 3000m 海平线引航塔+光束扫掠，40% 窗口率偶遇）
+    giant: 'sunArch', giant2: 'ridgeBeacon', ambIdx: 18,   // 伴生灯塔（ridgeBeacon 复用：正前 3000m 海平线引航塔+光束扫掠，40% 窗口率偶遇）；环境音锚=翡翠光湾湾水轨（原借路0 空灵失配）
     road: { x1: [0.0009, 80], x2: [0.003, 12], y1: [0.0025, 7], y2: [0.009, 1.8] },   // 滨海缓弯舒展：兜风路感
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.15, willow: 0, arch: 0, pillar: 0, hill: 0.2, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0.85, lamp: 0.5, glitter: 0.8, shore: 0.95, surf: 1.0, palm: 0.9, reef: 0.3 },   // sea 主导+mountain 副+lamp 街道底噪+海滨五件套（反光路/沙滩/浪线/棕榈/礁石=2026-11-11 精细化批次）
     side: { sea: -1, mountain: 1 },   // side 定向语法首用：右海左山（口径：+x=画面左 → sea 取 -1 才在画面右；首版 1/-1 写反=左海右山与参考图相反）（参考图构图）
@@ -682,6 +691,7 @@ BIOMES[42].style = { vignette: 0.4, grain: 0.2 };   // 晚霞胶片感（黄昏�
 BIOMES.push({ name: '峡湾极光', top: '#0a1828', bot: '#3a5878', fog: '#1c3048', hemiSky: '#3a5a7e', hemiGnd: '#14222e',
     sun: '#cfe4ff', glow: '#7fe8ff', rock: '#22303e', ground: '#2a3a46', roadTint: '#3e4650',
     night: 1, aurora: 1.6, giant: 'moonPhase',   // 签名：极夜+常驻极光带（1.6 超额拉亮：带中心仰角 15° 被峡湾崖体遮挡大半，剩开口区须饱和显眼）+巨月悬峡湾上空（月+极光=峡湾夜经典构图；复用极光冰原巨物但构图差异=崖夹水）
+    ambIdx: 11,   // 环境音锚=极光冰原冰原轨（index 43 越界默认静音，显式指锚）
     blurMul: 0.9, fogFar: 820, expo: 1.1, roadW: 5.2,
     road: { x1: [0.0007, 100], x2: [0.003, 18], y1: [0.003, 12], y2: [0.011, 2.4] },   // 沿水岸缓弯缓坡：峡湾公路感
     props: { island: 0, tower: 0, crystal: 0.45, cluster: 0.3, tree: 0.3, willow: 0, arch: 0.1, pillar: 0.25, hill: 0.35, monolith: 0, hive: 0, spire: 0, waterfall: 0.15, mushroom: 0, sea: 1, mountain: 1.0, lamp: 0.6, glitter: 0.35, shore: 0.4, surf: 0.5, palm: 0, reef: 0.3 },   // mountain 峡湾陡崖主导+sea 锁右+lamp 夜路灯柱+crystal 冰晶点缀+岸带件低密（冷海无棕榈）
@@ -695,7 +705,7 @@ BIOMES[43].style = { vignette: 0.45, grain: 0.18 };   // 夜路胶片感
    与暴风海崖（28）差异化：暴风海崖=云海崖路无灯塔无海面件；本场景=灯塔+海面+海滨五件套冷海变体（无棕榈） */
 BIOMES.push({ name: '灯塔崖路', top: '#3a4652', bot: '#6a7a86', fog: '#4a565e', hemiSky: '#7a8a94', hemiGnd: '#222c34',
     sun: '#e8f0f4', glow: '#9ab8c8', rock: '#2e3844', ground: '#3a464e', roadTint: '#464e56',
-    giant: 'ridgeBeacon', ambIdx: 0,   // 签名：脊灯塔常驻（风暴海的引航灯=场景语义本体）
+    giant: 'ridgeBeacon', ambIdx: 7,   // 签名：脊灯塔常驻（风暴海的引航灯=场景语义本体）；环境音锚=风暴云海海崖轨（原借路0 空灵失配）
     blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 5.4,
     road: { x1: [0.0009, 90], x2: [0.0035, 20], y1: [0.0035, 14], y2: [0.012, 2.6] },   // 崖路起伏：贴崖蜿蜒
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0, pillar: 0.2, hill: 0.3, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 0.9, mountain: 0.95, lamp: 0.4, glitter: 0.2, shore: 0.9, surf: 0.9, palm: 0, reef: 0.4, post: 0.5 },   // 崖+风暴海主导+冷海岸带件（shore/surf/reef 海滨五件套复用，冷海无棕榈）+post 桩柱+lamp
@@ -709,7 +719,7 @@ BIOMES[44].style = { vignette: 0.42, grain: 0.22 };   // 风暴胶片感
    与跨渊长桥（27）差异化：跨渊=雾底无海面的深渊桥墩；本场景=海面浅桥+潮间带礁石滩+活鲸 */
 BIOMES.push({ name: '潮汐栈桥', top: '#2a6a78', bot: '#8ad0c0', fog: '#58a8a0', hemiSky: '#b8e8d8', hemiGnd: '#1a4a3e',
     sun: '#fff4d8', glow: '#7ad0b8', rock: '#2e5a50', ground: '#4a7a68', roadTint: '#4e5a58',
-    giant: 'whaleAlive', ambIdx: 0,   // 签名：活鲸巡游（潮汐海的白色巨鲸=场景语义本体）
+    giant: 'whaleAlive', ambIdx: 18,   // 签名：活鲸巡游（潮汐海的白色巨鲸=场景语义本体）；环境音锚=翡翠光湾潮水轨（原借路0 空灵失配）
     blurMul: 1.0, fogFar: 820, expo: 1.06, roadW: 5.4,
     road: { x1: [0.0008, 110], x2: [0.003, 16], y1: [0.002, 8], y2: [0.008, 2.0] },   // 栈桥平直微起伏：海上长桥感
     props: { island: 0.25, tower: 0, crystal: 0, cluster: 0, tree: 0, willow: 0, arch: 0.1, pillar: 0.15, hill: 0, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, sea: 1, mountain: 0, lamp: 0.3, glitter: 0.7, shore: 0.85, surf: 1.0, palm: 0.25, reef: 0.5, pier: 0.9, post: 0.6 },   // 海主导+pier 栈桥墩列（gap 110 稀疏桥墩）+潮间带礁石/岸滩/浪线+少量棕榈（暖海栈桥）
@@ -724,6 +734,7 @@ BIOMES[45].style = { vignette: 0.35, grain: 0.15 };   // 清爽海桥感
 BIOMES.push({ name: '雪原灯柱', top: '#141c30', bot: '#8aa4c0', fog: '#4a5a74', hemiSky: '#8aa4c8', hemiGnd: '#4a5a6a',
     sun: '#f0f6ff', glow: '#8fc6e8', rock: '#3a4656', ground: '#c8d4e0', roadTint: '#3e4650',
     night: 1, aurora: 0.5, giant: 'windFarm',   // 签名：雪夜+淡极光带+风磨巨阵（雪原风电场=大道尽头群剪影）
+    ambIdx: 11,   // 环境音锚=极光冰原冰原轨（index 46 越界默认静音，显式指锚）
     blurMul: 0.9, fogFar: 760, expo: 1.1, roadW: 6.0,   // roadW 6.0：大道感（最宽路档）
     road: { x1: [0.0002, 400], x2: [0.0008, 60], y1: [0.0015, 6], y2: [0.006, 1.5] },   // 笔直大道：400m 超长波+低幅=近乎直线
     props: { island: 0, tower: 0, crystal: 0.4, cluster: 0.25, tree: 0.25, willow: 0, arch: 0.1, pillar: 0.15, hill: 0.15, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.9, post: 0.85, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // 灯柱大道主导（lamp/post 密排）+雪原散件（crystal/tree 少量点缀）
@@ -736,7 +747,7 @@ BIOMES[46].style = { vignette: 0.4, grain: 0.2 };   // 雪夜胶片感
    维度增量：季节「秋」空白（春樱=夜/冬雪×2）×明亮暖金昼档（暖=残阳红橙/烬海暗红，明亮金没人）×治愈系第三色（春樱夜/翡翠湾之后） */
 BIOMES.push({ name: '银杏林道', top: '#ffd9a8', bot: '#fff3d0', fog: '#f0d8a8', hemiSky: '#fff2d8', hemiGnd: '#8a6a3a',
     sun: '#fff0c8', glow: '#ffb860', rock: '#c89040', ground: '#b88a3c', roadTint: '#d8b878',   // rock 金褐=树群金冠（rockMat 取色）；ground 金秋大地
-    giant: 'villageGolem', ambIdx: 0,   // 签名：傀儡村（秋收田园的守护者=治愈系人文感）
+    giant: 'villageGolem', ambIdx: 3,   // 签名：傀儡村（秋收田园的守护者=治愈系人文感）；环境音锚=巨树穹谷林间轨（原借路0 空灵失配）
     blurMul: 1.0, fogFar: 720, expo: 1.15, roadW: 5.6,
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },   // 波浪缓弯（浮岛之海同款开阔浅坡碎颠簸）
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.9, willow: 0, arch: 0, pillar: 0, hill: 0.3, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.2, post: 0.2, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // tree 主导=银杏林道本体+远山轮廓
@@ -5911,7 +5922,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
   audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
-const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200];   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/猩红庭园柔板温暖
+const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200, 11000, 8000, 6000, 12000, 4500];   // +峡湾极光冰晶通透/灯塔崖路开阔海风/潮汐栈桥水面闷润/雪原灯柱寒空清透/银杏林道暖林柔化（kenney 批次漏补 5 位已补齐，48=BIOMES 对齐）   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
 const ANCHORS_BGM = BGM_TONE.slice(0, PRESET_N);   // 锚音色快照：inf 纯生成模式清活表后 appendBiome 的 [ambIdx] 会错位取到生成段音色，从快照取才与 ANCHORS 对齐
 function updateAmbience() {   // 环境音随场景交叉淡化（biome a/b/t 插值）+ BGM 音色随场景滤波
