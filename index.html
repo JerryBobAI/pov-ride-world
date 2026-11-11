@@ -2383,15 +2383,7 @@ function heartToggle() {   // H 键/心形按钮：收藏/取消当前段（togg
     tipsFlash('♥ 已收藏「' + b.name + '」' + (b.genSeed != null ? '（含 seed，可随时重进）' : ''));
   }
   heartsIO.write(hearts);
-  rebuildDbgList();   // 收藏分区同步
-}
-function heartJump(h) {   // 收藏跳转：手写段按播放位落位；生成段表内查 seed、缺则 genBiomes(1, seed) 重建（同 seed 必出同场景，撞名后缀逻辑已防）
-  if (h.seed != null) {
-    let i = BIOMES.findIndex(b => b.genSeed === h.seed);
-    if (i < 0 && BIOMES.length < (infMode ? 100 : 99)) i = genBiomes(1, h.seed)[0]?.idx;   // appendBiome 必置 sceneOrder=null，重建路径无需反查
-    if (i != null && i >= 0) dbgJumpPos(sceneOrder ? sceneOrder.indexOf(i) : i);   // 表内已有 seed 时洗牌序可能仍在：物理段号≠播放位，同手写段反查
-    else tipsFlash('⚠️ 场景表已满，无法重建收藏场景');
-  } else dbgJumpPos(sceneOrder ? sceneOrder.indexOf(h.idx) : h.idx);
+  rebuildDbgList();   // 列表标红同步（收藏态变了重建=颜色即时翻转）
 }
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -6853,6 +6845,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const item = document.createElement('div');
     item.className = 'dbgItem';
     item.textContent = String(si + 1).padStart(2, '0') + ' ' + b.name;   // 编号 1 基跟场景走（用户裁决：从 01 起）
+    if (hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si))) item.style.color = '#ff7a9c';   // 已收藏标红（同 heartBtn.on 色；内联优先级高于 .on 黄=当前段兼收藏时红字加亮共存）
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
@@ -6881,26 +6874,6 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步
     };
     dbgList.appendChild(rst);
-  }
-  if (hearts.length) {   // ♥ 收藏分区：手写段=idx 落位；生成段=seed 表内查/缺则重建；× 删除同步 UI
-    const hdr = document.createElement('div');
-    hdr.className = 'dbgItem';
-    hdr.style.opacity = '0.55';
-    hdr.textContent = '♥ 收藏 ' + hearts.length;
-    hdr.onclick = e => e.stopPropagation();
-    dbgList.appendChild(hdr);
-    for (const h of hearts) {
-      const item = document.createElement('div');
-      item.className = 'dbgItem';
-      item.textContent = String(h.idx + 1).padStart(2, '0') + ' ' + h.name;   // 不显示收藏日期（用户裁决 2026-11-11：没必要备注；ts 仍在数据里留着）
-      const x = document.createElement('span');
-      x.textContent = ' ×';
-      x.style.cssText = 'opacity:.5;padding:0 2px;';
-      x.onclick = e => { e.stopPropagation(); hearts.splice(hearts.indexOf(h), 1); heartsIO.write(hearts); rebuildDbgList(); };
-      item.appendChild(x);
-      item.onclick = () => heartJump(h);
-      dbgList.appendChild(item);
-    }
   }
   // 操作/偏好区分隔线：内容管理（场景/新增/清除/收藏）在上，操作偏好在下（用户裁决 2026-11-11 排序反馈）
   const hr = document.createElement('div'); hr.style.cssText = 'border-top:1px solid rgba(255,255,255,.14);margin:6px 0;'; dbgList.appendChild(hr);
