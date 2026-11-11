@@ -46,7 +46,7 @@
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
   #tips .hint.lit b { color: #ffe2b0; }
-  #tipsInfo { display: inline-block; margin-left: 16px; width: 15px; height: 15px; line-height: 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; font-size: 10px; letter-spacing: 0; text-align: center; cursor: pointer; vertical-align: -2px; opacity: .75; }
+  #tipsInfo { display: inline-block; margin-left: 16px; width: 15px; height: 15px; line-height: 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; font-size: 10px; letter-spacing: 0; text-align: center; cursor: pointer; vertical-align: middle; position: relative; top: -1px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到（点击事件穿到 canvas）；top -1px=middle 基础上残差 1.2px 精修（Range 实测 icon 中心 vs「暂停」文字中心） */
   #tipsInfo:hover { opacity: 1; border-color: rgba(255,255,255,.8); }
   #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条） */
   #tipsDetail h4 { font-size: 10px; letter-spacing: .4em; color: #ffd9a0; opacity: .9; margin: 8px 0 2px; }
@@ -80,15 +80,15 @@
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
   <div><b>M</b> 静音 / 恢复声音</div>
-  <div><b>R</b> 重置回起点 · <b>Shift</b>+<b>R</b> 倒放</div>
-  <div><b>G</b> 自动巡航 ↔ 手动驾驶</div>
+  <div><b>R</b> 重置回起点 · <b>Shift</b>+<b>R</b> 倒放（倒放中 R 亮起）</div>
+  <div><b>D</b> 自动巡航 ↔ 手动驾驶（旧键 <b>G</b> 仍有效）</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
   <div><b>SPACE</b> 暂停 / 继续</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
   <div>鼠标拖拽 左右=扭头 · 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07）</div>
   <h4>触 屏</h4>
-  <div>左上按钮 切换自动巡航 / 手动驾驶</div>
+  <div>左上按钮 切换自动巡航 / 手动驾驶（描边胶囊小按钮，触屏设备才显示；桌面按 <b>D</b> 键，无此按钮）</div>
   <div>按住屏幕左 / 右半区 拐弯（手动驾驶）</div>
   <div>拖拽 左右=扭头（自动）· 上下=调速</div>
   <div>贴缘红光 = 坠落预警</div>
@@ -5073,12 +5073,12 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
     : '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航';
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明">i</span>';   // 详细入口 icon（键盘 i 键同效）
-const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/手动 G 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint"><b>R</b> 重置</span> · <span class="hint" id="hintG"><b>G</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
+const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 重置/倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
 };
-const tipsSet = html => { tipsEl.innerHTML = html; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore）
+const tipsSet = html => { tipsEl.innerHTML = html + TIPS_INFO; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore；icon 统一追加=任何消息态 i 都可点——曾只在常显态有 icon，解锁前提示期点 i 无效）
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
@@ -5089,10 +5089,11 @@ const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮�
 };
 tipsRestore();   // 初始渲染常显文案（HTML 留空=JS 单源，防双处维护错位）
 function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
-  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP');
+  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR');
   if (m) m.classList.toggle('lit', audioMuted);
   if (g) g.classList.toggle('lit', !state.auto);
   if (p) p.classList.toggle('lit', state.paused);
+  if (rr) rr.classList.toggle('lit', state.reverse);   // 倒放态亮 R（用户补：倒放无提示）——重置/倒放共用一项，倒放生效中=亮
 }
 {   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
   const d = document.getElementById('tipsDetail');
@@ -5314,7 +5315,7 @@ addEventListener('wheel', e => {
   state.targetSpeed = clampSpeed(state.targetSpeed + clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -25, 25) * 0.16);
 }, { passive: true });
 const keys = {};
-const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight', KeyF: 'ArrowUp' };   // WASD↔箭头键同义归一（用户:左右手分工——左手 W/F 加速 S 刹车，右手方向键拐弯;下游全部只认箭头键名=零分支扩散）
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyF: 'ArrowUp' };   // WASD↔箭头键同义归一（用户:左右手分工——左手 W/F 加速 S 刹车，右手方向键拐弯;下游全部只认箭头键名=零分支扩散）。KeyD 已让位给驾驶切换（用户裁决 D 驾驶；右拐仍有 → 键）
 addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
   const tdp = document.getElementById('tipsDetail');
@@ -5324,7 +5325,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
-  else if (e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
+  else if (e.code === 'KeyD' || e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（D=主键，用户裁决；G 保留兼容旧习惯。箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
