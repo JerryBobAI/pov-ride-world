@@ -48,6 +48,9 @@
   #shotBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 截图按钮：P 键等价入口（视觉语言同 shufBtn） */
   #shotBtn:hover { opacity: 1; }
   #shotBtn svg { display: block; }
+  #heartBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 13px; line-height: 1; vertical-align: -1px; }   /* 收藏按钮：描边=未收（♡ 不填充）、填充=已收——照 ai-portals 双态 icon 语义 */
+  #heartBtn:hover { opacity: 1; }
+  #heartBtn.on { opacity: 1; color: #ff7a9c; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
@@ -82,7 +85,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="heartBtn" title="收藏当前场景（H）：再次点击/按 H 取消">♥</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -2340,7 +2343,39 @@ const seenIO = {
 let seenMap = seenIO.read();
 function onSegChange(vi) {   // 段基点越过钩子（seen 记忆记录点；#8 性能档案共用此钩子避免每帧重复 floor）：vi=虚拟段号
   const pi = mapSeg(vi);   // 虚拟→物理（seen key 用物理段 idx——前 48 恒定）
-  if (!infMode && BIOMES[pi] && BIOMES[pi].genSeed == null) { seenMap[pi] = Date.now(); seenIO.write(seenMap); }   // 手写段才记（生成段 seed 复现自带确定性）；同段只写首抵（钩子只在段号变化时触发）
+  if (!infMode && BIOMES[pi] && BIOMES[pi].genSeed == null) { seenMap[pi] = Date.now(); seenIO.write(seenMap); }   // 手写段才记（生成段 seed 复现随时重建）；同段只写首抵（钩子只在段号变化时触发）
+}
+
+/* ---------- 收藏场景 = 存 seed（ai-portals hearts 语义 + 本项目独有机会：生成场景 seed 可重建） ---------- */
+const heartsIO = {
+  read: () => { try { return JSON.parse(localStorage.getItem('pov.hearts') || '[]'); } catch (e) { return []; } },
+  write: v => { try { localStorage.setItem('pov.hearts', JSON.stringify(v)); } catch (e) {} },
+};
+let hearts = heartsIO.read();
+function heartKeyOf(b, pi) { return b.genSeed != null ? 's' + b.genSeed : 'i' + pi; }   // 收藏身份：生成段=seed（可重建）、手写段=物理 idx（恒定）
+function heartToggle() {   // H 键/心形按钮：收藏/取消当前段（toggle 防重）
+  const vi = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
+  const pi = mapSeg(vi), b = BIOMES[pi];
+  if (!b) return;
+  const key = heartKeyOf(b, pi);
+  const at = hearts.findIndex(h => heartKeyOf({ genSeed: h.seed }, h.idx) === key);
+  if (at >= 0) {
+    const [h] = hearts.splice(at, 1);
+    tipsSet('已取消收藏「' + h.name + '」');
+  } else {
+    hearts.push(b.genSeed != null ? { idx: pi, name: b.name, seed: b.genSeed, ts: Date.now() } : { idx: pi, name: b.name, ts: Date.now() });
+    tipsSet('♥ 已收藏「' + b.name + '」' + (b.genSeed != null ? '（含 seed，可随时重进）' : ''));
+  }
+  heartsIO.write(hearts);
+  rebuildDbgList();   // 收藏分区同步
+}
+function heartJump(h) {   // 收藏跳转：手写段按播放位落位；生成段表内查 seed、缺则 genBiomes(1, seed) 重建（同 seed 必出同场景，撞名后缀逻辑已防）
+  if (h.seed != null) {
+    let i = BIOMES.findIndex(b => b.genSeed === h.seed);
+    if (i < 0 && BIOMES.length < (infMode ? 100 : 99)) i = genBiomes(1, h.seed)[0]?.idx;   // appendBiome 必置 sceneOrder=null，重建路径无需反查
+    if (i != null && i >= 0) dbgJumpPos(sceneOrder ? sceneOrder.indexOf(i) : i);   // 表内已有 seed 时洗牌序可能仍在：物理段号≠播放位，同手写段反查
+    else tipsSet('⚠️ 场景表已满，无法重建收藏场景');
+  } else dbgJumpPos(sceneOrder ? sceneOrder.indexOf(h.idx) : h.idx);
 }
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -5971,6 +6006,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
+  else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
@@ -6052,7 +6088,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elHeart = document.querySelector('#heartBtn');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
@@ -6596,6 +6632,10 @@ function animate() {
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
     for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length);   // DEBUG 面板高亮当前播放位（列表按播放序排列；顺序模式下播放位=配置段）
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
+    elHeart.classList.toggle('on', (() => {   // 心形双态同步（120ms 节流）：当前物理段在收藏表=填充粉色
+      const b = BIOMES[biomeNow.a];
+      return !!b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a));
+    })());
     lastDom = now;
   }
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
@@ -6763,6 +6803,27 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     };
     dbgList.appendChild(rst);
   }
+  if (hearts.length) {   // ♥ 收藏分区：手写段=idx 落位；生成段=seed 表内查/缺则重建；× 删除同步 UI
+    const hdr = document.createElement('div');
+    hdr.className = 'dbgItem';
+    hdr.style.opacity = '0.55';
+    hdr.textContent = '♥ 收藏 ' + hearts.length;
+    hdr.onclick = e => e.stopPropagation();
+    dbgList.appendChild(hdr);
+    for (const h of hearts) {
+      const item = document.createElement('div');
+      item.className = 'dbgItem';
+      const d = new Date(h.ts);
+      item.textContent = String(h.idx + 1).padStart(2, '0') + ' ' + h.name + ' · ' + (d.getMonth() + 1) + '/' + d.getDate();
+      const x = document.createElement('span');
+      x.textContent = ' ×';
+      x.style.cssText = 'opacity:.5;padding:0 2px;';
+      x.onclick = e => { e.stopPropagation(); hearts.splice(hearts.indexOf(h), 1); heartsIO.write(hearts); rebuildDbgList(); };
+      item.appendChild(x);
+      item.onclick = () => heartJump(h);
+      dbgList.appendChild(item);
+    }
+  }
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
@@ -6824,6 +6885,9 @@ document.querySelector('#dbgTitle').onclick = () => {
 }
 {   // 截图按钮：与 P 键同路径（置位+animate 末尾同帧取帧）
   document.querySelector('#shotBtn').addEventListener('click', e => { e.stopPropagation(); shotPending = true; });
+}
+{   // 收藏按钮：H 键等价入口（toggle 语义；心形填充态由 animate DOM 节流块按当前物理段同步）
+  document.querySelector('#heartBtn').addEventListener('click', e => { e.stopPropagation(); heartToggle(); });
 }
 
 </script>
