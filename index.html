@@ -737,7 +737,8 @@ const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: 
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
 function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）：脊柱+6 根递缩肋拱+头骨锥，幽幽悬在行进前方高空
   const g = new THREE.Group();
-  const boneMat = new THREE.MeshBasicMaterial({ color: '#d8ccb4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 暖骨色（v2 青白 #d5e4ea 在万骨/长桥晨昏亮天档读成「白色发光线框图腾」=负空间图形；暖骨黄在暗底（深海 night）依旧骨白读感，亮天档融进天色不再扎眼）
+  const boneMat = new THREE.MeshBasicMaterial({ color: '#d8ccb4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 暖骨色底档（亮天档融天色不扎眼——v1 青白 #d5e4ea 在万骨/长桥晨昏亮档读成「白色发光线框图腾」=负空间图形实锤）；深海夜档经 tintByBiome 切寒骨档
+  boneMat.userData.tintByBiome = { '深海之渊': new THREE.Color('#d5e4ea') };   // 分段寒骨档：深海夜=荧光鲸读感本体（青白骨+幽光晕），单一固定色无法同时伺候暗底荧光与亮档融色（v3 用户实锤暖骨在深海「不搭/没荧光感」）
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 420, 6), boneMat);
   spine.rotation.z = Math.PI / 2 - 0.09;   // 圆柱转平沿 x 横贯，再微沉尾端=骨架俯角（跟肋心下沉同拍）
   g.add(spine);
@@ -790,13 +791,15 @@ function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）�
     return new THREE.CanvasTexture(c);
   })();
   const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#49b8ea', transparent: true, opacity: 0, fog: false, depthWrite: false });
+  glowM.userData.weightByBiome = { '深海之渊': 0.85 };   // 深海幽光增亮档（荧光感本体；亮档场景保 0.5 防白线框图形感）
   const glow = new THREE.Sprite(glowM); glow.scale.set(1300, 480, 1); glow.position.set(0, -40, -1);
   g.add(glow);
   const soulM = new THREE.SpriteMaterial({ map: glowTex, color: '#8fe0ff', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 灵魂光点：残魂萤光沿骨架游移（夜档纯灰白几何贴暗底读作「一排挂钩」，幽光+光点=幽灵鲸的神秘感，2026-11-08 用户反馈）
+  soulM.userData.weightByBiome = { '深海之渊': 0.95 };   // 深海灵光点增亮档
   [[-130, 14, 26, 64], [15, -26, -18, 52], [150, -36, 14, 70]].forEach(([px, py, pz, s]) => {
     const soul = new THREE.Sprite(soulM); soul.scale.set(s, s, 1); soul.position.set(px, py, pz); g.add(soul);
   });
-  g.userData.mats = [[boneMat, 0.62], [glowM, 0.5], [soulM, 0.72]];   // 骨白主体+幽光+灵魂光点（0.85 时代亮天档白线框图形感实锤降权：暗底夜档深海仍足量，亮天档骨架淡入天色=远景骨影读感）
+  g.userData.mats = [[boneMat, 0.62], [glowM, 0.5], [soulM, 0.72]];   // 骨白主体+幽光+灵魂光点（0.85 时代亮天档白线框图形感实锤降权：暗底夜档深海仍足量，亮天档骨架淡入天色=远景骨影读感；深海档权重/色相经 weightByBiome/tintByBiome 覆写）
   g.userData.scale0 = 3.0;   // 组跨 ~560×3.0≈1700px@2900：横越天空的大而不压 HUD
   g.userData.anchor = { side: -450, dist: 2900, height: 900 };   // 仰角 ~17° 画面上部完整可见（height 1150 首轮顶部被裁）
   g.userData.spin = 0.002;   // 极缓进动=骨架在水中缓缓浮旋
@@ -5811,6 +5814,7 @@ function animate() {
   {   // 签名巨物统一驱动：地标制（2026-11-09 用户裁决「当时日月就这么要求了」）——地标类锚=本段基点+dist 路网点，骑手全段逼近、段边界锚跳恰逢 w=0 不可见（blend 窗在段尾 150m）；「目标物越来越近却无法抵达」原设计语义，跟车定距=贴纸感根源；天体类（sky）=固定世界方向跟相机平移=无穷远：转向时相对视野反向滑动（真视差）、平移无视差、永不逼近
     for (const k of GIANT_KEYS) {
       const g = GIANTS[k], w = biomeNow.giantW[k];
+      let ownSeg = -1;   // 中选属段配置号（分段自适应 tintByBiome/weightByBiome 的键；sky 天体恒 -1=不吃覆写）
       g.visible = w > 0.02;
       if (g.userData.sunDisk) g.userData.sunDisk.visible = g.userData.sunHalo.visible = g.visible;   // 拆出天体件同步可见性（挂 scene，g.visible 不级联）
       if (!g.visible) continue;
@@ -5823,9 +5827,9 @@ function animate() {
       } else {
         const wi = Math.floor(s / BIOME_LEN), nbi = BIOMES.length;   // wi=骑手世界里程段=虚拟序；属段配置号反查虚拟位再算环距（巨物挂骑手世界坐标：洗牌后配置段 23 可能在虚拟段 5 播放，若按配置号算环距会把锚推到几十 km 外）
         const segOf = sg => sceneOrder ? sceneOrder.indexOf(sg) : sg;   // 属段配置号→虚拟位（顺序模式恒等）
-        let rel = nbi;   // ≥当前段的最近属段距离：本段是属段时锚=本段基点（全段逼近语义保留）；多段共享巨物各自算距取最小——骑 23（whaleSkeleton 6/23/27）锚 23 而非旧制的 38（下一圈 15km 外不可见）
+        let rel = nbi;
         if (giant2Force) rel = 0;
-        else for (const sg of an.segs) { const r = ((segOf(sg) - wi) % nbi + nbi) % nbi; if (r < rel) rel = r; }
+        else for (const sg of an.segs) { const r = ((segOf(sg) - wi) % nbi + nbi) % nbi; if (r < rel) { rel = r; ownSeg = sg; } }
         const s0 = (wi + rel) * BIOME_LEN + an.dist;   // 属段基点+dist：淡入窗内下段巨物锚再远 1000m（两巨物不同深度不叠）、过段跳锚恰逢 w=0 不可见；force 时钉当前段基点（属段外权重已豁免）
         g.position.set(laneX(s0) + an.side, laneY(s0) + an.height, s0);
       }
@@ -5840,8 +5844,13 @@ function animate() {
       if (g.userData.beams) g.userData.beams.rotation.y = state.time * 0.6;   // 灯塔光束扫掠（~10s/圈，绕塔水平转；塔身不动=「活」感只在光源）
       if (g.userData.anim) g.userData.anim(g, state.time);   // 活物动画（巨鳐翼拍/巨鹿缓步）：builder 里闭包引用局部件，驱动只回调
       for (const [m, f] of g.userData.mats) {
-        m.opacity = w * f;
-        if (m.userData.baseC) m.color.copy(m.userData.baseC);   // 远雾已移入 shader（giantFogInject：600-6000m+垂直梯度）——CPU 端只重置原色，不再 lerp（双重雾=过灰）
+        let ff = f;
+        const wb = m.userData.weightByBiome, tb = m.userData.tintByBiome;
+        const bn = ownSeg >= 0 ? BIOMES[ownSeg].name : null;
+        if (wb && bn && wb[bn] !== undefined) ff = wb[bn];   // 分段权重覆写（深海鲸骸幽光增亮档）
+        m.opacity = w * ff;
+        if (tb && bn && tb[bn]) m.color.copy(m.userData.baseC).lerp(tb[bn], Math.min(1, w * 1.5));   // 分段染色随属段切换（w 门内渐变=过段跳锚时 w=0 无跳变）
+        else if (m.userData.baseC) m.color.copy(m.userData.baseC);   // 远雾已移入 shader（giantFogInject：600-6000m+垂直梯度）——CPU 端只重置原色，不再 lerp（双重雾=过灰）
       }
     }
   }
