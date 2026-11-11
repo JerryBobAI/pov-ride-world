@@ -42,7 +42,15 @@
   #infBtn { margin-right: 8px; opacity: .5; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色 */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; opacity: .45; }
+  #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
+  #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
+  #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
+  #tips .hint.lit b { color: #ffe2b0; }
+  #tipsInfo { display: inline-block; margin-left: 16px; width: 15px; height: 15px; line-height: 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; font-size: 10px; letter-spacing: 0; text-align: center; cursor: pointer; vertical-align: -2px; opacity: .75; }
+  #tipsInfo:hover { opacity: 1; border-color: rgba(255,255,255,.8); }
+  #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条） */
+  #tipsDetail h4 { font-size: 10px; letter-spacing: .4em; color: #ffd9a0; opacity: .9; margin: 8px 0 2px; }
+  #tipsDetail b { font-weight: 600; color: rgba(255,255,255,.92); }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
     background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(3,5,9,.42) 100%); }
   @media (orientation: portrait) and (max-width: 820px) {   /* 手机竖屏（宽≤820）：场景调试列表整块隐藏（桌面验证工具）+提示限宽缩字避免溢出；曾只判 orientation——桌面浏览器窗口竖长（高>宽）也命中=列表整块消失，用户实机踩中「整体画面显示不完整/列表看不到」；桌面竖长窗口（≥900 宽）保留列表 */
@@ -68,7 +76,23 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
-<div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
+<div class="ui" id="tips"></div>
+<div class="ui" id="tipsDetail" hidden>
+  <h4>键 盘</h4>
+  <div><b>M</b> 静音 / 恢复声音</div>
+  <div><b>R</b> 重置回起点 · <b>Shift</b>+<b>R</b> 倒放</div>
+  <div><b>G</b> 自动巡航 ↔ 手动驾驶</div>
+  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
+  <div><b>SPACE</b> 暂停 / 继续</div>
+  <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
+  <div>鼠标拖拽 左右=扭头 · 上下=调速</div>
+  <div>两位编号 跳场景（如按 0 再按 7 = 07）</div>
+  <h4>触 屏</h4>
+  <div>左上按钮 切换自动巡航 / 手动驾驶</div>
+  <div>按住屏幕左 / 右半区 拐弯（手动驾驶）</div>
+  <div>拖拽 左右=扭头（自动）· 上下=调速</div>
+  <div>贴缘红光 = 坠落预警</div>
+</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
@@ -5043,29 +5067,46 @@ function initAudio() {
 let audioReadyNotified = false;
 const tipsEl = document.getElementById('tips');
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入（手机/平板）：提示换触屏语义+显示模式切换按钮
-const tipsText = () => {   // 操作说明随模式/输入设备切换（G/按钮切换、声音提示恢复共用一份=文案永不错位）
-  if (state.auto) return IS_TOUCH
+const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）
+  return state.auto
     ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
-    : '自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→拐弯·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
-  return IS_TOUCH
-    ? '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航'
-    : '手动驾驶:←→=拐弯(车头转向+车身倾斜) · ↑↓/WF/S=油门刹车 · 弯道会甩车,贴缘红光=坠落预警,冲出路缘从本场景重开 · G 自动巡航 · 拖拽上下=调速 · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景';
+    : '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航';
 };
+const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明">i</span>';   // 详细入口 icon（键盘 i 键同效）
+const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/手动 G 亮/暂停 SPACE 亮，详见 syncHints）
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint"><b>R</b> 重置</span> · <span class="hint" id="hintG"><b>G</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
+const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
+  tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
+};
+const tipsSet = html => { tipsEl.innerHTML = html; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore）
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
   state.auto = !state.auto;
   if (state.auto) state.targetSpeed = Math.max(state.targetSpeed, MIN_SPEED);   // 手动刹停切回自动=立刻恢复巡航（不然车停着像自动模式坏了）
-  tipsEl.textContent = tipsText();
+  if (IS_TOUCH) tipsSet(tipsText() + TIPS_INFO);   // 触屏换模式文案（桌面速查条内容不随模式变，亮档由 syncHints 管）
   syncMode();
 };
+tipsRestore();   // 初始渲染常显文案（HTML 留空=JS 单源，防双处维护错位）
+function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
+  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP');
+  if (m) m.classList.toggle('lit', audioMuted);
+  if (g) g.classList.toggle('lit', !state.auto);
+  if (p) p.classList.toggle('lit', state.paused);
+}
+{   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
+  const d = document.getElementById('tipsDetail');
+  tipsEl.addEventListener('click', e => { if (e.target.id === 'tipsInfo') { e.stopPropagation(); d.hidden = !d.hidden; } });
+  d.addEventListener('click', e => e.stopPropagation());   // 面板内点击不关（可选中复制）
+  addEventListener('pointerdown', e => { if (!d.hidden && !d.contains(e.target) && e.target.id !== 'tipsInfo') d.hidden = true; });
+}
 syncMode();
 if (IS_TOUCH) modeBtn.style.display = 'block';   // 桌面有 G 键不显示
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
-  tipsEl.textContent = '♪ 声音已开启';
-  setTimeout(() => { tipsEl.textContent = tipsText(); }, 2200);
+  tipsSet('♪ 声音已开启');
+  setTimeout(tipsRestore, 2200);
 }
 function unlockAudio() {          // 首次用户手势调用：浏览器自动播放策略要求
   audioGestureSeen = true;
@@ -5079,9 +5120,8 @@ function unlockAudio() {          // 首次用户手势调用：浏览器自动�
    政策拒绝时 ctx 停在 suspended，回落到手势解锁(pointerdown/任意按键) */
 initAudio();
 {
-  const tips = document.getElementById('tips');
   if (audio && audio.ctx.state === 'suspended') {
-    tips.textContent = '♪ 点击 / 按任意键 / 滚轮 开启声音';   // Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置
+    tipsSet('♪ 点击 / 按任意键 / 滚轮 开启声音');   // Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置
     audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});
   } else if (audio && audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();
 }
@@ -5277,6 +5317,9 @@ const keys = {};
 const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight', KeyF: 'ArrowUp' };   // WASD↔箭头键同义归一（用户:左右手分工——左手 W/F 加速 S 刹车，右手方向键拐弯;下游全部只认箭头键名=零分支扩散）
 addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
+  const tdp = document.getElementById('tipsDetail');
+  if (e.code === 'KeyI') { tdp.hidden = !tdp.hidden; return; }   // i=详细操作说明开关
+  if (!tdp.hidden) { tdp.hidden = true; return; }   // 面板开着=任意键先关面板，不触发键位动作
   unlockAudio();
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
   else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
@@ -5383,6 +5426,7 @@ function animate() {
   const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 140) / 360);   // 拉丝专用阈值：140km/h 以下=0，140..500 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
   updateAudio(speedNorm);
   syncAudio();                     // 暂停/静音状态每帧收敛（暂停时整颗 ctx suspend，BGM 车声全停）
+  syncHints();                     // 键位速查条亮档每帧收敛（静音中 M/手动 G/暂停 SPACE）
 
   /* biome 驱动氛围（雾/天/灯/地面全部每帧插值） */
   biomeAt(s, biomeNow);
