@@ -763,12 +763,12 @@ function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）�
   const g = new THREE.Group();
   const boneMat = new THREE.MeshBasicMaterial({ color: '#d8ccb4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 暖骨色底档（亮天档融天色不扎眼——v1 青白 #d5e4ea 在万骨/长桥晨昏亮档读成「白色发光线框图腾」=负空间图形实锤）；深海夜档经 tintByBiome 切寒骨档
   boneMat.userData.tintByBiome = { '深海之渊': new THREE.Color('#d5e4ea') };   // 分段寒骨档：深海夜=荧光鲸读感本体（青白骨+幽光晕），单一固定色无法同时伺候暗底荧光与亮档融色（v3 用户实锤暖骨在深海「不搭/没荧光感」）
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 420, 6), boneMat);
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 420, 10), boneMat);
   spine.rotation.z = Math.PI / 2 - 0.09;   // 圆柱转平沿 x 横贯，再微沉尾端=骨架俯角（跟肋心下沉同拍）
   g.add(spine);
   for (let i = 0; i < 13; i++) {   // 椎节棘突：脊柱上缘等距骨节凸起——纯圆柱远读成「横梁」（骨梁=建筑读感），凸节列=脊椎生物读感（27 山体质感实锤：用户看到的「山」=鲸骸骨锥纯 MeshBasic 剪影，分节缢感让它读出「骨」）
     const vx = -190 + i * 31.5;
-    const vp = new THREE.Mesh(new THREE.SphereGeometry(2.7, 6, 5), boneMat);
+    const vp = new THREE.Mesh(new THREE.SphereGeometry(2.7, 14, 10), boneMat);
     vp.position.set(vx, 3.4, 0);
     g.add(vp);
   }
@@ -784,7 +784,7 @@ function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）�
   const skull = (() => {   // 头骨=三节骨板锥串（五棱面保持）：单锥纯色剪影远读成「灰三角山」（27 山体质感用户反馈实锤），分节缢痕=骨板缝读感
     const sg = new THREE.Group();
     [[-29, 30, 34], [2, 23, 30], [31, 15, 30]].forEach(([cy, rad, h]) => {   // [轴心 y, 底半径, 锥高] 三节递缩，斜率差=节间缢痕
-      const seg = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 5), boneMat);
+      const seg = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), boneMat);
       seg.position.y = cy;
       sg.add(seg);
     });
@@ -1103,13 +1103,13 @@ function buildStagDeer() {   // 荒漠巨鹿（时之荒漠伴生 giant2）：�
   const bodyG = new THREE.Group(); g.add(bodyG);
   const hideMat = new THREE.MeshBasicMaterial({ color: '#4a3a2b', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 深棕剪影：亮沙金雾背景强剪影（逆光巨影）
   const antlerMat = new THREE.MeshBasicMaterial({ color: '#b08a5c', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 角亮一档：剪影里可读出角枝（#93714c 首验斜前方压扁成 T 形横杆，VLM 判「角不可读」）
-  const body = new THREE.Mesh(new THREE.SphereGeometry(30, 18, 12), hideMat);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), hideMat);
   body.scale.set(2.6, 1.35, 1.1); bodyG.add(body);   // 躯干椭圆（x 体轴向）：短高比——鹿是「腿的动物」，躯干小才对
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(9, 15, 96, 6), hideMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(9, 15, 96, 10), hideMat);
   neck.scale.set(1, 1, 0.75); neck.rotation.z = -0.45; neck.position.set(80, 36, 0); bodyG.add(neck);   // 颈竖直警觉姿态（-0.85 斜杠首验顶部整组读成风车叶，VLM 判「头颈完全不可辨=识别失败主因」）：上端接进头球、下端沉入躯干
-  const head = new THREE.Mesh(new THREE.SphereGeometry(17, 12, 9), hideMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(17, 16, 12), hideMat);
   head.scale.set(2.3, 1.0, 0.9); head.position.set(126, 108, 0); bodyG.add(head);   // 头拉长椭球
-  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(9, 30, 6), hideMat);
+  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(9, 30, 8), hideMat);
   muzzle.rotation.z = -Math.PI / 2; muzzle.position.set(160, 106, 0); bodyG.add(muzzle);   // 吻部前伸锥：头+吻=「鹿头」剪影的决定性一笔（VLM：头颈是鹿 vs 构筑物的分界，其余部分保持抽象也行）
   const mkAntler = sgn => {   // 鹿角：主干后倾+三支分叉（剪影级 4 cone/侧）：分叉是「鹿」的认知锚点（VLM 判词）——展开加大（斜前方压扁成 T 两轮实锤，侧面视角才是角的展开面）
     const ag = new THREE.Group(); ag.position.set(118, 118, sgn * 6); ag.rotation.z = -0.4; ag.rotation.x = sgn * -0.15; bodyG.add(ag);
@@ -1120,7 +1120,7 @@ function buildStagDeer() {   // 荒漠巨鹿（时之荒漠伴生 giant2）：�
     return ag;
   };
   mkAntler(1); mkAntler(-1);
-  const legGeo = new THREE.CylinderGeometry(8, 5, 140, 5);   // 长腿加粗：真实鹿类腿长≈躯干深，140 长+8/5 粗=支撑柱不是吊绳
+  const legGeo = new THREE.CylinderGeometry(8, 5, 140, 8);   // 长腿加粗：真实鹿类腿长≈躯干深，140 长+8/5 粗=支撑柱不是吊绳
   const legs = [];
   for (const [lx, lz] of [[74, 20], [74, -20], [-80, 20], [-80, -20]]) {   // 四腿 pivot 在躯干下缘
     const pivot = new THREE.Group(); pivot.position.set(lx, -30, lz); bodyG.add(pivot);
@@ -1151,9 +1151,9 @@ function buildIsleMother() {   // 浮岛母舰（浮岛之海签名）：中央�
   const isleMat = new THREE.MeshBasicMaterial({ color: '#3d5f5a', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 比亮青天深两档的岛体剪影（亮天上浅色=隐形，skyCity '#c2d0e6' 首验同款教训）
   const mkIsle = (r, h) => {   // 浮岛=上圆台+倒锥根（浮空岛根语言与 skyCity 一致，8 棱低模）
     const grp = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, h, 8), isleMat);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, h, 10), isleMat);
     grp.add(top);
-    const root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.82, r * 1.45, 8), isleMat);
+    const root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.82, r * 1.45, 10), isleMat);
     root.rotation.x = Math.PI; root.position.y = -h / 2 - r * 0.72;
     grp.add(root);
     return grp;
@@ -1207,10 +1207,10 @@ function buildHangCity() {   // 倒悬母环（倒悬之城签名）：巨型霓
   const core = new THREE.Sprite(coreM); core.scale.set(230, 230, 1); core.position.set(0, 0, 6);
   g.add(core);
   const mkHanger = (r, h, tx) => {   // 环下缘垂挂的倒锥楼：城从环上长出来的意象
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.5, h, 6), cityMat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.5, h, 10), cityMat);
     body.position.set(tx, -260 - r - h / 2 + 14, 0);
     g.add(body);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, h * 0.5, 6), cityMat);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, h * 0.5, 8), cityMat);
     tip.rotation.x = Math.PI; tip.position.set(tx, -260 - r - h - h * 0.25 + 14, 0);
     g.add(tip);
   };
@@ -1266,17 +1266,17 @@ function buildWorldTree() {   // 世界树（巨树穹谷签名）：通天巨�
   const g = new THREE.Group();
   const trunkM = new THREE.MeshBasicMaterial({ color: '#5a4630', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深棕主干剪影：金绿天（#ffdf9e/#7fae6a）上可读
   const crownM = new THREE.MeshBasicMaterial({ color: '#5e8040', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深绿树冠：比 bot 天色深一档
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(52, 88, 420, 8), trunkM);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(52, 88, 420, 12), trunkM);
   trunk.position.y = 210;
   g.add(trunk);
   [[0, 430, 240], [-105, 520, 170], [100, 545, 185], [0, 610, 155]].forEach(([cx, cy, cr]) => {   // 三层叠穹：树冠团簇（y 递升 r 递减=天冠）
-    const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 10, 8), crownM);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 18, 14), crownM);
     c.scale.y = 0.72; c.position.set(cx, cy, 0);
     g.add(c);
   });
   for (let i = 0; i < 5; i++) {   // 气根垂帘：冠缘垂下的细根
     const rx = [-160, -70, 30, 120, 195][i];
-    const root = new THREE.Mesh(new THREE.CylinderGeometry(4, 2, 170 - i * 18, 4), trunkM);
+    const root = new THREE.Mesh(new THREE.CylinderGeometry(4, 2, 170 - i * 18, 6), trunkM);
     root.position.set(rx, 380 - (170 - i * 18) / 2 + 60, 20);
     g.add(root);
   }
@@ -1305,9 +1305,9 @@ function buildSunArch() {   // 跨天巨拱（巨拱残阳签名）：半圆巨�
   const g = new THREE.Group();
   const archMat = new THREE.MeshBasicMaterial({ color: '#3a2318', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 深棕剪影拱：橙昏亮天（#ffbe62）上可读
   const rimM = new THREE.MeshBasicMaterial({ color: '#ffc968', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // 拱内缘发光细环：逆光镶边（细发光 depthTest:false 防近景深度剔除）
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(320, 26, 8, 56, Math.PI), archMat);   // 半圆拱开口朝下
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(320, 26, 12, 56, Math.PI), archMat);   // 半圆拱开口朝下
   g.add(arch);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(320, 9, 6, 56, Math.PI), rimM);   // 内缘细环贴拱腹
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(320, 9, 8, 56, Math.PI), rimM);   // 内缘细环贴拱腹
   rim.position.z = 18;
   g.add(rim);
   const sunTex = (() => {   // 临边昏暗日盘贴图（图 62「像纸片」根修）：中心白热→金橙→深橙红临边→窄羽化（limb darkening 本义=边缘更暗更红）。曾试 ShaderMaterial 径向渐变——WebGPURenderer 不执行手写 GLSL（node 管线只转 built-in 材质），像素实测恒定单色 RGB(201,136,82) 全盘无渐变；canvas 渐变纹理与 halo/glow 同构双后端稳
@@ -1370,7 +1370,7 @@ function buildLavaVolcano() {   // 远锥火山（熔岩裂谷签名）：巨型
   const crater = new THREE.Sprite(craterM); crater.scale.set(320, 320, 1); crater.position.set(0, 490, 10);
   g.add(crater);
   const eruptM = new THREE.MeshBasicMaterial({ color: '#ff6a3a', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 喷发熔岩光柱
-  const erupt = new THREE.Mesh(new THREE.CylinderGeometry(30, 52, 460, 6, 1, true), eruptM);
+  const erupt = new THREE.Mesh(new THREE.CylinderGeometry(30, 52, 460, 10, 1, true), eruptM);
   erupt.position.y = 700;
   g.add(erupt);
   const bloomM = new THREE.SpriteMaterial({ map: craterTex, color: '#ffb35e', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 喷柱顶端溅射辉光
@@ -1387,7 +1387,7 @@ function buildStormEye() {   // 雷暴云塔（风暴云海签名）：巨型砧
   const cloudM = new THREE.MeshBasicMaterial({ color: '#3a4658', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 云塔剪影：暗蓝灰硬边（同 tower 道具语言，体量跳变 10 倍）
   const tiers = [[300, 210, 120], [360, 190, 330], [290, 175, 520], [170, 130, 680]];   // [半径, 半高, y]：四层摞叠=砧状积雨云
   for (const [r, hh, y] of tiers) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudM);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), cloudM);
     m.scale.y = 0.55;   // 压扁=云层感
     m.position.y = y;
     g.add(m);
@@ -1407,7 +1407,7 @@ function buildStormEye() {   // 雷暴云塔（风暴云海签名）：巨型砧
   g.add(core);
   const boltM = new THREE.MeshBasicMaterial({ color: '#8ae4ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 塔身放电：饱和电光青
   for (let i = 0; i < 3; i++) {   // 三道放电从塔腰向云海斜下劈（塔顶仰角 38° 出画，向下劈才是雷暴意象且留在画内）
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(7, 18, 320, 5), boltM);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(7, 18, 320, 8), boltM);
     b.position.set(Math.cos(i * 2.09) * 240, 320 - i * 40, Math.sin(i * 2.09) * 110);
     b.rotation.z = -Math.cos(i * 2.09) * 0.55;
     b.rotation.x = Math.sin(i * 2.09) * 0.4;
@@ -1422,15 +1422,15 @@ function buildStormEye() {   // 雷暴云塔（风暴云海签名）：巨型砧
 function buildHomeTree() {   // 荧光伞盖母树（潘多拉林签名）：瘦高巨树+荧光伞盖冠+垂藤发光点——家园树们的母体（与 treeBoost 道具树同语言但体量再跳变+荧光冠差异化）
   const g = new THREE.Group();
   const trunkM = new THREE.MeshBasicMaterial({ color: '#3a5c4c', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 主干 depthTest:false：08 悬浮山是实心 Mesh 写深度，2800m 主干正落其屏幕区被剔除（v3/v4 主干隐身根因，同 00 瀑布坑）
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(40, 110, 520, 8), trunkM);   // 主干加粗：28@2800m 细成线不可见（v1 教训）
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(40, 110, 520, 12), trunkM);   // 主干加粗：28@2800m 细成线不可见（v1 教训）
   trunk.position.y = 260;
   g.add(trunk);
   const crownM = new THREE.MeshBasicMaterial({ color: '#25e396', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 荧光伞盖冠：饱和绿对蓝天色相差明显（发光感靠色不靠透明）
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(230, 12, 9), crownM);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(230, 20, 14), crownM);
   crown.scale.y = 0.42; crown.position.y = 560;
   crown.renderOrder = 2;   // 冠 renderOrder 高于主干：透明排序按距离不稳定，主干后画会吞冠（v5 教训）
   g.add(crown);
-  const crown2 = new THREE.Mesh(new THREE.SphereGeometry(120, 10, 8), crownM);   // 副冠错落
+  const crown2 = new THREE.Mesh(new THREE.SphereGeometry(120, 18, 12), crownM);   // 副冠错落
   crown2.scale.y = 0.5; crown2.position.set(95, 620, 30);
   crown2.renderOrder = 2;
   g.add(crown2);
@@ -1448,7 +1448,7 @@ function buildHomeTree() {   // 荧光伞盖母树（潘多拉林签名）：瘦
   const glowM = new THREE.SpriteMaterial({ map: glowTex, color: '#3affbe', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 藤末端荧光点
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + 0.5, rx = Math.cos(a) * 175, rz = Math.sin(a) * 175;
-    const vine = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 160, 5), vineM);
+    const vine = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 160, 8), vineM);
     vine.position.set(rx, 470, rz);
     g.add(vine);
     const dot = new THREE.Sprite(glowM);
@@ -1493,7 +1493,7 @@ function buildStoneRose() {   // 石化巨玫瑰（猩红庭园签名）：大�
   const tipM = new THREE.MeshBasicMaterial({ color: '#b83a2e', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 瓣尖猩红
   const stemM = new THREE.MeshBasicMaterial({ color: '#5a5048', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 石茎灰
   const thornM = new THREE.MeshBasicMaterial({ color: '#4a3a34', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 巨刺深褐
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(9, 20, 210, 8), stemM);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(9, 20, 210, 10), stemM);
   stem.position.y = 105;
   g.add(stem);   // 石茎
   for (const s of [-1, 1]) {   // 两片巨刺叶：压扁锥面斜出
@@ -1501,7 +1501,7 @@ function buildStoneRose() {   // 石化巨玫瑰（猩红庭园签名）：大�
     lf.scale.set(1, 1, 0.22); lf.rotation.z = s * 1.15; lf.position.set(s * 44, 96, 0);
     g.add(lf);
   }
-  const bloom = new THREE.Mesh(new THREE.SphereGeometry(92, 16, 12), petalM);
+  const bloom = new THREE.Mesh(new THREE.SphereGeometry(92, 22, 16), petalM);
   bloom.scale.set(1, 0.62, 1);
   bloom.position.y = 228;
   g.add(bloom);   // 花冠主体：压扁球（径向张开=花苞馒头；球必须远大于瓣尖=「球上插瓣」读感，球小瓣长=瓣群碎化无主体，三轮实锤）
@@ -1513,7 +1513,7 @@ function buildStoneRose() {   // 石化巨玫瑰（猩红庭园签名）：大�
     tip.rotation.set(Math.sin(a) * tilt2, 0, -Math.cos(a) * tilt2);
     g.add(tip);
   }
-  const core = new THREE.Mesh(new THREE.SphereGeometry(24, 12, 9), tipM);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(24, 18, 12), tipM);
   core.position.y = 274;
   g.add(core);   // 中心花苞（猩红球=花的芯）
   g.userData.mats = [[petalM, 0.94], [tipM, 0.9], [stemM, 0.88], [thornM, 0.85]];
@@ -1655,8 +1655,8 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   const animRefs = { cabins: [] };
   const wheel = new THREE.Group(); wheel.position.y = 220; g.add(wheel);
   // —— 轮圈+辐条+轴 ——
-  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(200, 6, 8, 48), wheelM));
-  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(184, 2.6, 6, 48), wheelM));   // 内副圈：轮体厚度读感
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(200, 6, 10, 48), wheelM));
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(184, 2.6, 8, 48), wheelM));   // 内副圈：轮体厚度读感
   {   // 辐条 ×16 密网（8 根太稀=轮体单薄读感）+ 轮毂盘/环，同色 merge 单 mesh
     const geos = [];
     for (let i = 0; i < 16; i++) { const gg = new THREE.BoxGeometry(4, 400, 2); gg.rotateZ(i * Math.PI / 8); geos.push(gg); }
@@ -1679,7 +1679,7 @@ function buildFerrisWheel() {   // 摩天轮「都市之眼」（黄昏都市签
   }
   // —— A 字支架——
   for (const sx of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(9, 13, 300, 8), spokeM);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(9, 13, 300, 10), spokeM);
     leg.position.set(sx * 90, 130, 0); leg.rotation.z = sx * 0.42; g.add(leg);
   }
   // —— 城市天际线（轮后 z=+80）：分段堆叠楼+顶部轮廓件+窗光点阵，同色 merge 成单 mesh 控 draw call——1900m 外贴图无意义，「粗」的根源是光杆 box：楼层节奏/顶部轮廓/亮灯才是远景精化三件套 ——
@@ -1780,10 +1780,10 @@ function buildWindFarm() {   // 风磨巨阵（无垠草海签名）：五座巨
   const animRefs = { blades: [] };
   const mkMill = (x, h, ph) => {   // 一座风车：锥塔+四叶轮（ph=叶片初始相位错开，anim 里持续转）
     const tg = new THREE.Group(); tg.position.x = x; g.add(tg);
-    const tw = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, h, 8), towerM);
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, h, 10), towerM);
     tw.position.y = h / 2; tg.add(tw);
     const head = new THREE.Group(); head.position.y = h + 14; tg.add(head);
-    head.add(new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), hubM));
+    head.add(new THREE.Mesh(new THREE.SphereGeometry(12, 16, 12), hubM));
     const blades = new THREE.Group(); head.add(blades);
     for (let i = 0; i < 4; i++) {   // 四叶十字：叶根离轮心 74，叶尖 r≈138
       const b = new THREE.Mesh(new THREE.BoxGeometry(13, 128, 3), bladeM);
@@ -1905,10 +1905,10 @@ function buildEmberBlade() {   // 烬渊巨剑（烬海平原签名）：插地�
   guard.position.y = 24;
   inner.add(guard);
   const hiltM = new THREE.MeshBasicMaterial({ color: '#3a2a20', transparent: true, opacity: 0, fog: false, depthWrite: false });   // 剑柄+柄头
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 130, 8), hiltM);
+  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 130, 10), hiltM);
   hilt.position.y = -55;
   inner.add(hilt);
-  const pommel = new THREE.Mesh(new THREE.SphereGeometry(20, 8, 8), hiltM);
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), hiltM);
   pommel.position.y = -125;
   inner.add(pommel);
   const emberTex = (() => {
@@ -1958,7 +1958,7 @@ function buildHourglass() {   // 时之荒漠签名：巨沙漏——双锥沙�
   waist.rotation.x = Math.PI / 2;
   g.add(waist);
   const sandM = new THREE.MeshBasicMaterial({ color: '#ffd878', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 流沙柱：饱和亮金+加粗（v1 #ffc860 在金雾里不可见）
-  const sand = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 200, 6), sandM);
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 200, 10), sandM);
   sand.position.y = 10;   // 下端 y=-90 收在地面上方：v3 depthTest:false 下端穿路面像往路上漏沙
   g.add(sand);
   const pileTex = (() => {
@@ -2002,7 +2002,7 @@ function buildQuantumCore() {   // 量子晶洞签名：悬浮巨核——低 po
   }
   const boltM = new THREE.MeshBasicMaterial({ color: '#d0b8ff', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 放电须：核心随机向外的能量细柱
   for (const [bx, by, bz, ba] of [[150, 200, 40, 0.5], [-180, 160, -60, -0.7], [60, -220, 80, 0.25]]) {
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(4, 7, 150, 4), boltM);
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(4, 7, 150, 6), boltM);
     bolt.position.set(bx, by, bz);
     bolt.rotation.z = ba;
     inner.add(bolt);
@@ -2029,7 +2029,7 @@ function buildQuantumCore() {   // 量子晶洞签名：悬浮巨核——低 po
 function buildRingFall() {   // 环形大瀑布（悬空瀑布签名）：巨环悬空横跨行进前方、整圈水幕从环内侧垂落、幕底水雾——「天上的水环」
   const g = new THREE.Group();
   const ringMat = new THREE.MeshBasicMaterial({ color: '#3a9a88', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 深青环体：亮天下 0.85 白青对比弱读不出环形制（a 帧实测）
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(300, 22, 8, 56), ringMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(300, 22, 12, 56), ringMat);
   g.add(ring);
   const fallMat = new THREE.MeshBasicMaterial({ color: '#d0f2e8', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });
   const fall = new THREE.Mesh(new THREE.CylinderGeometry(252, 288, 280, 40, 1, true), fallMat);   // 开口筒=环内侧整圈垂落的水幕（上略收贴环内、下微张=水流下坠散开；openEnded 免顶盖封死环心）
@@ -2062,11 +2062,11 @@ function buildSakuraShrine() {   // 千年樱神树（绯樱夜原签名）：�
   crownM.userData.fogFar2 = 2.4;   // 部分雾过渡：远雾推远 2.4×（2800m 处 57%→23% 雾）——亮度保留且远景仍有大气衰减，免 noFog 的贴片感   // 亮粉花盖：比 bot 天色亮一档半=夜里的花被路灯感
   const deepM = new THREE.MeshBasicMaterial({ color: '#d888a4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
   deepM.userData.fogFar2 = 2.4;   // 部分雾过渡：远雾推远 2.4×（2800m 处 57%→23% 雾）——亮度保留且远景仍有大气衰减，免 noFog 的贴片感   // 深端粉团：花盖内部层次
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(64, 156, 250, 8), trunkM);   // 粗短干（250 vs worldTree 420 通天=矮壮神树；加粗=花盖与地面的连接感，细干读作「飘着的云」实锤）
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(64, 156, 250, 10), trunkM);   // 粗短干（250 vs worldTree 420 通天=矮壮神树；加粗=花盖与地面的连接感，细干读作「飘着的云」实锤）
   trunk.position.y = 125;
   g.add(trunk);
   [[0, 295, 215], [-265, 275, 150], [255, 285, 155], [-435, 255, 108], [420, 262, 112], [-135, 345, 128], [148, 352, 122]].forEach(([cx, cy, cr], i) => {   // 云朵花盖：7 团水平铺展（宽 ~1100）y 压 0.45=宽冠扁团
-    const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 10, 8), i % 2 ? deepM : crownM);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 18, 14), i % 2 ? deepM : crownM);
     c.scale.y = 0.45; c.position.set(cx, cy, (i % 3 - 1) * 60);
     g.add(c);
   });
@@ -2113,17 +2113,17 @@ function buildMotherShroom() {   // 母菇伞盖之城（荧光菇林签名）�
   const stipe = new THREE.Mesh(new THREE.CylinderGeometry(120, 200, 520, 10), stipeM);   // 粗柄（200 底径=巨菇的敦实）
   stipe.position.y = 260;
   g.add(stipe);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(460, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), capM);   // 主巨盖：直径 920 压扁 0.5=伞形
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(460, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM);   // 主巨盖：直径 920 压扁 0.5=伞形
   cap.scale.y = 0.5; cap.position.y = 520;
   g.add(cap);
-  const capUnder = new THREE.Mesh(new THREE.SphereGeometry(430, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), capDeepM);   // 盖底暗层（错半层=盖缘厚度读感）
+  const capUnder = new THREE.Mesh(new THREE.SphereGeometry(430, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), capDeepM);   // 盖底暗层（错半层=盖缘厚度读感）
   capUnder.scale.y = 0.4; capUnder.position.y = 515;
   g.add(capUnder);
   [[-560, 300, 200], [540, 280, 180], [-320, 420, 150], [380, 440, 140], [0, 200, 110]].forEach(([sx, sy, sr], i) => {   // 环绕递缩小菇群：柄+小盖（「城市」的聚落感）
-    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(sr * 0.26, sr * 0.42, sy, 8), stipeM);
+    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(sr * 0.26, sr * 0.42, sy, 10), stipeM);
     s2.position.set(sx, sy / 2, (i % 2 - 0.5) * 380);
     g.add(s2);
-    const c2 = new THREE.Mesh(new THREE.SphereGeometry(sr, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), i % 2 ? capDeepM : capM);
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(sr, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), i % 2 ? capDeepM : capM);
     c2.scale.y = 0.5; c2.position.set(sx, sy, (i % 2 - 0.5) * 380);
     g.add(c2);
   });
@@ -2192,9 +2192,9 @@ function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白�
   }
   const spireM = new THREE.MeshBasicMaterial({ color: '#2e383c', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 塔刹墨色
   spireM.userData.fogFar2 = 2.2;
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 4.6, y * 0.26, 8), spireM);   // 收分塔刹（旧直棍 6 棱→底粗顶细 8 棵）
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 4.6, y * 0.26, 10), spireM);   // 收分塔刹（旧直棍 6 棱→底粗顶细 8 棵）
   spire.position.y = y + y * 0.13; g.add(spire);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), spireM);   // 刹顶宝珠
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(12, 16, 12), spireM);   // 刹顶宝珠
   orb.position.y = y + y * 0.26; g.add(orb);
   const baseM = new THREE.MeshBasicMaterial({ color: '#4a5458', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 石基
   baseM.userData.fogFar2 = 2.2;
