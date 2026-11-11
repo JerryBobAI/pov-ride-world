@@ -227,7 +227,7 @@ const BIOMES = [
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
-    blurMul: 1.3, fogFar: 550, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35,
+    blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35,   // 550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
     giant: 'lavaVolcano',   // 签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
@@ -291,7 +291,7 @@ const BIOMES = [
     night: 1, aurora: 1, crystalBoost: 1, giant: 'moonPhase',   // 签名：极夜锁定+常驻极光带+巨月悬夜空（GIANT_BUILDERS 注册表）+冰晶巨塔=冰原纪念碑
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6, roadTint: '#c8dce8', roadRough: 0.22,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
-    props: { island: 0, tower: 0, crystal: 0.8, cluster: 0.6, tree: 0, arch: 0.15, pillar: 0.2, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘
+    props: { island: 0, tower: 0, crystal: 1.15, cluster: 0.95, tree: 0, arch: 0.15, pillar: 0.4, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘（0.8/0.6 时代两侧空旷实锤：1km 只有 2-3 簇冰晶掠过，近景密度拉满冰原纪念碑的石林感）
     events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25 },  // 极光拉满+冰原夜空流星
     weather: [0.15, 0.15, 0.5, 0, 0.2, 0, 0, 0, 0, 0, 0],   // 雪幕主场+雾
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
@@ -599,12 +599,12 @@ BIOMES.push({ name: '折叠空间', top: '#3a4254', bot: '#9aa4bc', fog: '#98a2b
 BIOMES[39].evRate = 0.4;   // 折叠空间：事件密集=维度不稳定
 /* ---------- 41 水墨江南（新场景三连之一，2026-11-10 用户裁决方向：水墨江南/草茎巨林/敦煌窟廊）----------
    宣纸白+黛青+重雾灰调=水墨画读法；临河水道+垂柳+雾中塔影=江南骨相；烟雨主导天气；style 渲染档=宣纸暗角纸纹 */
-BIOMES.push({ name: '水墨江南', top: '#c4d0d8', bot: '#eae6da', fog: '#dce2e0', hemiSky: '#e6eae6', hemiGnd: '#8a9494',
+BIOMES.push({ name: '水墨江南', top: '#b2c0c8', bot: '#e0dccf', fog: '#ccd4d1', hemiSky: '#dfe4e0', hemiGnd: '#7e8886',   // 全系压半档灰（v1 亮色系+fog 亮=全场景「白纸」洗白：墨分五色需要中灰层次，top/bot/fog/hemi 四处同步压远山黛青与塔檐深色才读得出）
     sun: '#f0e8d8', glow: '#b8c4c0', rock: '#5a6468', ground: '#9aa898', roadTint: '#b4b0a4',   // 青石板路暖灰
     giant: 'inkPagoda', ambIdx: 0,
     road: { x1: [0.0008, 70], x2: [0.003, 10], y1: [0.002, 6], y2: [0.008, 1.8] },   // 江南缓弯窄起伏：河岸路散步感
     props: { island: 0, tower: 0, crystal: 0, cluster: 0.15, tree: 0.3, willow: 0.85, arch: 0.35, pillar: 0, hill: 0.45, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, canal: 0.75 },   // 垂柳主导+石拱+远山低丘+临河水道=水墨江南四件
-    blurMul: 1.0, fogFar: 520, expo: 1.0, roadW: 5.0,   // 重雾=水墨留白核心
+    blurMul: 1.0, fogFar: 650, expo: 1.0, roadW: 5.0,   // 重雾=水墨留白核心（520 时代全场景洗成白纸：远山黛青 rock #5a6468 全在雾外被吞，墨没了只剩纸；650 让 500-650 区山影透出=淡墨远山层次）
     events: { meteor: 0, aurora: 0, fireflies: 0.3, migration: 0.35, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 萤火+白鹭鸟群=水墨留白点缀（evRate 0.28 注释漏配修复）
     weather: [0.2, 0.45, 0, 0, 0.3, 0, 0, 0, 0.05, 0, 0],   // 烟雨主导：雨+雾（槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#d8e2de', size: 0.45, opacity: 0.3, vy: 0.3, vx: 1.2 } });   // 水雾横飘
@@ -737,7 +737,7 @@ const ROAD_PH = BIOMES.map((_, i) => ({ x1: i * 131.7, x2: i * 97.3 + 37.7, y1: 
    新增巨物 = 加一个 builder 函数并在 GIANT_BUILDERS 注册一行 + 场景配方写 giant: '键名'，插值/驱动/镜剔除全零改动 */
 function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）：脊柱+6 根递缩肋拱+头骨锥，幽幽悬在行进前方高空
   const g = new THREE.Group();
-  const boneMat = new THREE.MeshBasicMaterial({ color: '#d5e4ea', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+  const boneMat = new THREE.MeshBasicMaterial({ color: '#d8ccb4', transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });   // 暖骨色（v2 青白 #d5e4ea 在万骨/长桥晨昏亮天档读成「白色发光线框图腾」=负空间图形；暖骨黄在暗底（深海 night）依旧骨白读感，亮天档融进天色不再扎眼）
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 420, 6), boneMat);
   spine.rotation.z = Math.PI / 2 - 0.09;   // 圆柱转平沿 x 横贯，再微沉尾端=骨架俯角（跟肋心下沉同拍）
   g.add(spine);
@@ -796,7 +796,7 @@ function buildWhaleSkeleton() {   // 漂浮巨鲸骨架（深海之渊签名）�
   [[-130, 14, 26, 64], [15, -26, -18, 52], [150, -36, 14, 70]].forEach(([px, py, pz, s]) => {
     const soul = new THREE.Sprite(soulM); soul.scale.set(s, s, 1); soul.position.set(px, py, pz); g.add(soul);
   });
-  g.userData.mats = [[boneMat, 0.85], [glowM, 0.6], [soulM, 0.85]];   // 骨白主体+强幽光+灵魂光点（深海 expo 0.72 偏暗，相对亮度给足）
+  g.userData.mats = [[boneMat, 0.62], [glowM, 0.5], [soulM, 0.72]];   // 骨白主体+幽光+灵魂光点（0.85 时代亮天档白线框图形感实锤降权：暗底夜档深海仍足量，亮天档骨架淡入天色=远景骨影读感）
   g.userData.scale0 = 3.0;   // 组跨 ~560×3.0≈1700px@2900：横越天空的大而不压 HUD
   g.userData.anchor = { side: -450, dist: 2900, height: 900 };   // 仰角 ~17° 画面上部完整可见（height 1150 首轮顶部被裁）
   g.userData.spin = 0.002;   // 极缓进动=骨架在水中缓缓浮旋
@@ -1187,9 +1187,10 @@ function buildHangCity() {   // 倒悬母环（倒悬之城签名）：巨型霓
     tip.rotation.x = Math.PI; tip.position.set(tx, -260 - r - h - h * 0.25 + 14, 0);
     g.add(tip);
   };
-  mkHanger(34, 120, -130);   // 左楼
-  mkHanger(42, 165, 0);      // 中楼（最长）
-  mkHanger(30, 95, 128);     // 右楼
+  mkHanger(34, 70, -130);    // 左楼（v2 缩短：原 120/165/95 楼底垂到雾平线下≈-1200 世界高，「倒悬之城」城本体永沉雾底不可见=名不副实；缩到环下缘弧段垂 60-100 即「环挂着城」剪影可读）
+  mkHanger(42, 100, 0);      // 中楼（最长）
+  mkHanger(30, 58, 128);     // 右楼
+  mkHanger(22, 42, -215);    // 远小楼（补环缘层次）
   g.userData.mats = [[ringMat, 0.85], [cityMat, 0.9], [coreM, 0.7]];
   g.userData.scale0 = 2.4;   // 环径 554×2.4≈1330px@2400→屏 ~500px：垂挂巨环的体量
   g.userData.anchor = { side: 380, dist: 2400, height: 720 };   // 右上高空：环上缘出画面、下缘弧线垂入=「从天垂下」的悬挂感
@@ -1943,7 +1944,7 @@ function buildHourglass() {   // 时之荒漠签名：巨沙漏——双锥沙�
     x.fillStyle = rg; x.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   })();
-  const pileM = new THREE.SpriteMaterial({ map: pileTex, color: '#ffd878', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false });   // 上下腔余沙辉光（v1 下堆 -255 浮空孤立光斑，收进腔内）
+  const pileM = new THREE.SpriteMaterial({ map: pileTex, color: '#ffd878', transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: true });   // 上下腔余沙辉光（v1 下堆 -255 浮空孤立光斑，收进腔内；depthTest true：false 时代辉光穿路恒亮=远景读成「路面上浮着金色光斑」的幻影）
   const pileT = new THREE.Sprite(pileM); pileT.scale.set(170, 60, 1); pileT.position.set(0, 165, 10);
   g.add(pileT);
   const pileB = new THREE.Sprite(pileM); pileB.scale.set(230, 85, 1); pileB.position.set(0, -230, 10);
