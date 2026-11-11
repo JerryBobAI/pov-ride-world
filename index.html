@@ -4234,16 +4234,16 @@ function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通�
     }, undefined, err => console.warn(tag + ' asset fail', url, err));
   }
 }
-{   // kenney 批量真资产组批 1（15 段）：scatter 伪随机撒点（gsSpots 同构，每段 80-100 件对齐草海密度档）+ biome rock/glow 染色（kenney 原色与极端段调冲突，向段基调 lerp 0.42 收敛）；lat 30-52=路缘视线可见带（近带 9-13 被裙边挡，v303 实测）
-  const scatter = (n, s0, step, salt) => Array.from({ length: n }, (_, i) => {
-    const s = s0 + i * step + (ihash(i, salt) * step * 0.4 | 0);
-    const lat = 30 + ihash(i, salt + 3) * 22;
-    return [s, ihash(i, salt + 7) < 0.5 ? -lat : lat];
-  });
-  const mk = (tag, segIdx, salt, items) => {   // items: [件路径(省 assets/kenney/), 件数, 目标高]; salt 每段错开
-    const base = segIdx * 1000;
-    makeAssetGroup(tag, segIdx, items.map(([u, n, th], j) => ['assets/kenney/' + u, scatter(n, base + 60 + j * 13, 52, salt + j * 11), th]), salt);
-  };
+const scatter = (n, s0, step, salt) => Array.from({ length: n }, (_, i) => {   // 批量真资产组伪随机撒点（gsSpots 同构；lat 30-52=路缘视线可见带，近带 9-13 被路板裙边挡，v303 实测）
+  const s = s0 + i * step + (ihash(i, salt) * step * 0.4 | 0);
+  const lat = 30 + ihash(i, salt + 3) * 22;
+  return [s, ihash(i, salt + 7) < 0.5 ? -lat : lat];
+});
+const mk = (tag, segIdx, salt, items) => {   // kenney 真资产组快捷注册（items: [件路径(省 assets/kenney/), 件数, 目标高]; salt 每段错开防同点位重叠）
+  const base = segIdx * 1000;
+  makeAssetGroup(tag, segIdx, items.map(([u, n, th], j) => ['assets/kenney/' + u, scatter(n, base + 60 + j * 13, 52, salt + j * 11), th]), salt);
+};
+{   // kenney 批量真资产组批 1（15 段）：biome rock/glow 染色 0.42（kenney 原色与极端段调冲突，向段基调 lerp 收敛）
   mk('浮岛之海', 0, 101, [   // 海面礁石带+遗迹环+海岛树（浮岛神域的海上引道读感）
     ['nature/rock_largeA.glb', 18, 6], ['nature/rock_tallA.glb', 12, 9],
     ['nature/tree_pineRoundE.glb', 12, 13], ['nature/statue_ring.glb', 3, 10], ['nature/hanging_moss.glb', 14, 5],
@@ -4305,6 +4305,69 @@ function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通�
   mk('暴风海崖', 30, 115, [   // 海崖：斜切崖壁件+崖顶迎风松+崖草（暴风海崖的崖路读感）
     ['nature/cliff_blockDiagonal_rock.glb', 10, 12], ['nature/rock_tallJ.glb', 14, 10],
     ['nature/tree_pineTallB_detailed.glb', 12, 14], ['nature/stone_largeB.glb', 14, 4.5], ['nature/grass_leafsLarge.glb', 16, 5],
+  ]);
+}
+{   // kenney 批量真资产组批 2（12 段，水系+太空系）：染色/撒点口径同批 1
+  mk('星环虚空', 12, 121, [   // 太空陨石带：陨石+晶体+宇航员（绝杀氛围件）+月坑
+    ['space/meteor_detailed.glb', 14, 10], ['space/meteor.glb', 12, 7],
+    ['space/rock_crystals.glb', 12, 6], ['space/satelliteDish_detailed.glb', 4, 8],
+    ['space/astronautA.glb', 4, 1.8], ['space/crater.glb', 8, 2.5], ['space/rocks_smallA.glb', 16, 3],
+  ]);
+  mk('量子晶洞', 15, 122, [   // 水晶洞：晶簇大小+碎石（crystal 代目之外的洞层晶体）
+    ['space/rock_crystals.glb', 16, 8], ['space/rock_crystalsLargeA.glb', 10, 13],
+    ['space/rocks_smallB.glb', 14, 3],
+  ]);
+  mk('云上高桥', 16, 123, [   // 桥堡件：桥墩塔+堡墙+门+旗（云上高架的桥堡读感）
+    ['castle/bridge-straight-pillar.glb', 8, 14], ['castle/wall-pillar.glb', 12, 11],
+    ['castle/tower-square-mid.glb', 6, 16], ['castle/gate.glb', 4, 13],
+    ['castle/flag-banner-long.glb', 6, 9], ['nature/stone_smallFlatA.glb', 12, 2.5],
+  ]);
+  mk('残骸星港', 24, 124, [   // 太空站残骸：集装箱阵+发电机+大天线+宇航员+小飞船残骸
+    ['space-station/container-tall.glb', 12, 9], ['space-station/container-wide.glb', 10, 7],
+    ['space-station/container-flat.glb', 8, 3.5], ['space-station/computer-wide.glb', 6, 2.2],
+    ['space-station/pipe-ring.glb', 10, 5], ['space/machine_generator.glb', 8, 8],
+    ['space/satelliteDish_large.glb', 4, 12], ['space/astronautA.glb', 3, 1.8],
+    ['space/craft_speederA.glb', 3, 4], ['space/crater.glb', 6, 2.5],
+  ]);
+  mk('跨渊长桥', 27, 125, [   // 渊底沉船湾：搁浅破船+桅杆+码头平台+桶箱+望塔（whaleSkeleton 巨骨下的深渊港废墟）
+    ['pirate/ship-wreck.glb', 3, 12], ['pirate/mast-ropes.glb', 8, 14],
+    ['pirate/structure-platform-dock.glb', 8, 6], ['pirate/barrel.glb', 12, 2.5],
+    ['pirate/crate.glb', 10, 2], ['pirate/tower-watch.glb', 4, 14], ['watercraft/buoy.glb', 8, 1.5],
+  ]);
+  mk('环雨圣域', 28, 126, [   // 圣域柱廊：堡柱+塔+门+旗+遗迹环+方尖碑+灯柱（环雨圣域的祭道读感）
+    ['castle/wall-pillar.glb', 14, 12], ['castle/tower-square-mid.glb', 6, 16],
+    ['castle/gate.glb', 4, 13], ['castle/flag-banner-long.glb', 8, 10],
+    ['nature/statue_ring.glb', 4, 10], ['graveyard/pillar-obelisk.glb', 6, 13], ['graveyard/lightpost-single.glb', 8, 9],
+  ]);
+  mk('陨渊镜湖', 31, 127, [   // 陨石湖面：陨石群+大坑+晶体+荷叶（镜湖的陨落湖读感）
+    ['space/meteor.glb', 14, 8], ['space/meteor_detailed.glb', 10, 11],
+    ['space/craterLarge.glb', 6, 3], ['space/rock_crystals.glb', 8, 5],
+    ['nature/lily_large.glb', 14, 1.5], ['nature/stone_smallFlatA.glb', 12, 2.5],
+  ]);
+  mk('黑洞视界', 34, 128, [   // 引力废墟：碎石+陨石+天线+宇航员（黑洞边的弃舱氛围）
+    ['space/rocks_smallA.glb', 16, 3.5], ['space/meteor_detailed.glb', 12, 9],
+    ['space/satelliteDish_detailed.glb', 5, 8], ['space/astronautA.glb', 4, 1.8],
+    ['space-station/container-flat.glb', 8, 3.5], ['space/crater.glb', 8, 2.5],
+  ]);
+  mk('猩红庭园', 35, 129, [   // 庭园矮墙+树+红花（stoneRose 玫瑰巨物之外的园层）
+    ['castle/wall-narrow.glb', 14, 9], ['castle/wall-narrow-stairs-rail.glb', 6, 11],
+    ['castle/tree-large.glb', 10, 14], ['castle/flag-banner-long.glb', 6, 9],
+    ['nature/flower_redA.glb', 20, 3.5], ['nature/plant_bushSmall.glb', 16, 3.5],
+  ]);
+  mk('方块村落', 36, 130, [   // 农田生活层：南瓜田+麦田+栅栏+陶罐+路牌+营火（villager 行人之外的作物层）
+    ['nature/crop_pumpkin.glb', 14, 2.5], ['nature/crops_wheatStageB.glb', 16, 3],
+    ['nature/fence_simple.glb', 12, 2], ['nature/pot_large.glb', 6, 2],
+    ['survival/signpost-single.glb', 4, 3], ['survival/campfire-pit.glb', 4, 2.2],
+  ]);
+  mk('黄昏海滨', 42, 131, [   // 海滨度假层：帆船+划艇+浮标+棕榈+桶+路牌（groundY=laneY-6 天然贴海面）
+    ['watercraft/boat-sail-a.glb', 4, 8], ['watercraft/boat-row-large.glb', 6, 3.5],
+    ['watercraft/buoy.glb', 10, 1.5], ['nature/tree_palmDetailedShort.glb', 10, 10],
+    ['pirate/barrel.glb', 8, 2.5], ['survival/signpost.glb', 4, 3],
+  ]);
+  mk('潮汐栈桥', 45, 132, [   // 码头生活层：码头平台+桅杆+桶箱+望塔+浮标+划艇（栈桥渔港读感）
+    ['pirate/structure-platform-dock.glb', 10, 6], ['pirate/mast-ropes.glb', 8, 14],
+    ['pirate/barrel.glb', 12, 2.5], ['pirate/crate.glb', 10, 2],
+    ['pirate/tower-watch.glb', 4, 14], ['watercraft/buoy.glb', 10, 1.5], ['watercraft/boat-row-large.glb', 6, 3.5],
   ]);
 }
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
