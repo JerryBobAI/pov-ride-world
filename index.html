@@ -45,6 +45,9 @@
   #shareBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 分享按钮：gseed 复现链接（视觉语言同 shufBtn） */
   #shareBtn:hover { opacity: 1; }
   #shareBtn svg { display: block; }
+  #shotBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 截图按钮：P 键等价入口（视觉语言同 shufBtn） */
+  #shotBtn:hover { opacity: 1; }
+  #shotBtn svg { display: block; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
@@ -79,7 +82,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -5954,6 +5957,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
+  else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
@@ -6037,6 +6041,7 @@ let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
+let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
 function animate() {
   const now = performance.now();
@@ -6579,9 +6584,54 @@ function animate() {
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
   if (camera.aspect >= 1) renderMirror();   // 后视镜真反射：主 pass 前先把朝后视图渲进 RT（低分辨率 256×128，成本可忽略）；竖屏后视镜出画（hudCam z=-0.5 处半宽 0.138<镜 x±0.332）跳省两张 RT/帧
   pipeline.render();
+  if (shotPending) {   // 同帧取帧：pipeline.render() 后 drawing buffer 尚未交 compositor（WebGL2/WebGPU 通用），下一帧/异步时序都取到空——P 键/相机按钮只置位，此处同帧消费
+    shotPending = false;
+    doShot();
+  }
 }
 for (const f of fields) f.seedAll(-40);
 renderer.setAnimationLoop(animate);
+
+/* ---------- 截图 + 水印（P 键 / dbgTitle 相机按钮） ---------- */
+function doShot() {   // 同帧抓 canvas→离屏复制→captioned 水印→PNG 下载（renderer.render 后同一 JS task 内 drawing buffer 内容有效）
+  const src = renderer.domElement;
+  const shot = document.createElement('canvas');
+  shot.width = src.width; shot.height = src.height;
+  shot.getContext('2d').drawImage(src, 0, 0);
+  const out = captioned(shot, biomeNow.name);   // 场景名=HUD 大字同名（过渡期取主导侧）
+  out.toBlob(blob => {
+    if (!blob) { tipsSet('⚠️ 截图失败'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pov-${biomeNow.name}-${Date.now()}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    tipsSet('📷 已截图：' + a.download);
+  }, 'image/png');
+}
+function captioned(src, name, site = 'pov-ride-world') {   // 水印合成（ai-portals ui/share.js captioned 裁剪版）：底部渐变遮带+左下场景名（衬线斜体）+右下站址（小号 sans 字距 0.09em）
+  const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const u = Math.max(11, Math.round(Math.min(w, h) * 0.024)), pad = Math.round(u * 1.2);
+  const serif = px => 'italic ' + px + 'px "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+  const sans = Math.max(9, Math.round(u * 0.66)) + 'px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const spaced = em => { if ('letterSpacing' in g) g.letterSpacing = em ? (u * em).toFixed(1) + 'px' : '0px'; };
+  g.font = serif(u); const nameW = g.measureText(name).width;
+  g.font = sans; spaced(0.09); const siteW = g.measureText(site).width; spaced(0);
+  const room = w - pad * 2;
+  const two = nameW + u * 1.8 + siteW > room;   // 两行退让：窄图站址落到名字下方（照抄 ai-portals 双行布局逻辑）
+  const lines = two ? 2 : 1, strip = Math.min(Math.round(u * (two ? 3.9 : 2.5)), Math.round(h / 8));
+  const shade = g.createLinearGradient(0, h - strip * 1.7, 0, h);
+  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.45, 'rgba(0,0,0,0.38)'); shade.addColorStop(1, 'rgba(0,0,0,0.62)');
+  g.fillStyle = shade; g.fillRect(0, Math.floor(h - strip * 1.7), w, Math.ceil(strip * 1.7));
+  g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = u * 0.5;
+  const base = h - Math.round(u * 0.85), top = lines === 2 ? base - Math.round(u * 1.45) : base;
+  g.fillStyle = 'rgba(255,255,255,0.94)'; g.font = serif(u); g.textAlign = 'left'; g.fillText(name, pad, top, room);
+  g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = sans; spaced(0.09);
+  if (two) g.fillText(site, pad, base, room); else { g.textAlign = 'right'; g.fillText(site, w - pad, base); }
+  spaced(0);
+  return c;
+}
 
 /* ---------- 调试 API（偷五天共有的 window.<name> 签名） ---------- */
 window.__biomes = BIOMES;   // debug 桥：daemon eval 够不着模块作用域，配方取证用（读 BIOMES[n] 实际生效值）
@@ -6753,6 +6803,9 @@ document.querySelector('#dbgTitle').onclick = () => {
     const url = location.origin + location.pathname + (infMode ? `?inf=1&gseed=${gseed}&s=` : '?s=') + Math.round(state.camS);
     navigator.clipboard.writeText(url).then(() => tipsSet('🔗 分享链接已复制：' + url), () => tipsSet('⚠️ 复制失败（剪贴板权限）'));
   });
+}
+{   // 截图按钮：与 P 键同路径（置位+animate 末尾同帧取帧）
+  document.querySelector('#shotBtn').addEventListener('click', e => { e.stopPropagation(); shotPending = true; });
 }
 
 </script>
