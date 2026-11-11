@@ -3066,6 +3066,13 @@ function sidePoint(s, lateral, out) {
   out.x += lateral;                                    // 近似垂直偏移即可，路面起伏小
   return out;
 }
+function sidePointT(s, lateral, out) {                 // 精确横切向版：路侧近景件（lat 8-14）在 S 弯段用——sidePoint 的 x+lat 近似在弯道反向段会被 laneX 差值吃掉，件甩进路面中央（巨树穹谷树桩实锤）
+  roadCenter(s, out);
+  const tx = laneX(s + 2) - laneX(s - 2), L = Math.hypot(4, tx);   // 路轴切向 (tx,0,4) 的横法向 (4,0,-tx)/L；直路退化为纯 x 偏=sidePoint 同口径
+  out.x += 4 / L * lateral;
+  out.z += -tx / L * lateral;
+  return out;
+}
 const groundY = s => laneY(s) - 6 + 0.01;
 
 /* 各类景物 pose：位置/朝向/缩放 全部由 (s, rand) 纯函数决定 —— 05 的场驱动摆放 */
@@ -3925,6 +3932,33 @@ const GATES = [{ s: CITY_S0 - 20, dip: 0.45 }, { s: JIANGNAN_GATE_S, dip: 0.4 },
     ray.rotation.z = tilt;
     ray.rotation.y = Math.PI / 2;   // 面片平行路轴=骑手永远看窄侧（首版随机朝向正对相机读成实心白板）
     grassGroup.add(ray);
+  }
+}
+const tvGroup = new THREE.Group(); tvGroup.visible = false; scene.add(tvGroup);   // 巨树穹谷真资产组（kenney nature pine 系静态组；顶层声明=激活行在 animate 循环可达，填充零依赖不绑都市 building 加载）
+window.__tvGroup = tvGroup;   // debug 桥
+{   // 巨树穹谷林下真资产组（3d-hub 维度二）：pine 高细/圆冠/贴地三形态+大倒木+老树桩——程序化云杉单一形态的真树多样性补充（草茎巨林微观组同构：bbox 高度归一化+ihash 随机朝向；world 坐标钉死零回收）
+  const loaderTV = new GLTFLoader();
+  const tvSpecs = [
+    ['assets/kenney/nature/tree_pineTallA_detailed.glb', [[3060, -12], [3340, 13], [3690, -11]], 14],
+    ['assets/kenney/nature/tree_pineRoundC.glb', [[3180, 14], [3520, -13.5]], 10],
+    ['assets/kenney/nature/tree_pineGroundA.glb', [[3120, 8.5], [3420, -9], [3760, 9.5]], 3.5],
+    ['assets/kenney/nature/log_large.glb', [[3260, -8.5], [3610, 8.8]], 2.2],
+    ['assets/kenney/nature/stump_old.glb', [[3470, 10.5]], 2.5],
+  ];
+  for (const [url, spots, th] of tvSpecs) {
+    loaderTV.load(url, gltf => {
+      const obj = gltf.scene;
+      const mbox = new THREE.Box3().setFromObject(obj);
+      const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
+      for (const [sPos, lat] of spots) {
+        const inst = obj.clone(true);
+        inst.scale.setScalar(k);
+        sidePointT(sPos, lat, inst.position);
+        inst.position.y = laneY(sPos);
+        inst.rotation.y = ihash(sPos | 0, 48) * 6.28;
+        tvGroup.add(inst);
+      }
+    }, undefined, err => console.warn('tv asset fail', url, err));
   }
 }
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
@@ -5514,6 +5548,7 @@ function animate() {
   cityGroup.visible = s > CITY_S0 - 950 && s < CITY_S0 + CITY_SPAN + 950;   // 骑手在都市±雾程内才亮组（世界坐标钉死零回收；无守卫——守卫会让 false 单向锁死）
   jiangnanGroup.visible = s > 39050 && s < 41950;   // 水墨江南静态组（牌坊+行人）±雾程窗口同口径
   grassGroup.visible = s > 40030 && s < 41930;   // 草茎巨林静态组（草拱门 40980）±雾程窗口同口径
+  tvGroup.visible = s > 2950 && s < 4050;   // 巨树穹谷真资产组（段 3000-4000）±雾程窗口同口径
   villagerGroup.visible = s > 35930 && s < 38930;   // 村落+小镇行人组窗口（36000-38000 两段 ±950 雾程同口径）
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
