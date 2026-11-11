@@ -2871,8 +2871,8 @@ const giantFogInject = m => {   // 巨物专用远雾（600-6000m 线性）+垂�
       .replace('#include <common>', '#include <common>\nvarying float vFogD2;\nvarying float vWy;\nuniform vec3 uFogC;\nuniform float uNear;\nuniform float uFar;')
       .replace('#include <fog_fragment>', [
         'float gfk = clamp((vFogD2 - uNear) / (uFar - uNear), 0.0, 1.0);',
-        'gfk *= mix(1.5, 0.55, clamp(vWy / 2600.0, 0.0, 1.0));',
-        'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, clamp(gfk, 0.0, 0.85));',
+        'gfk *= mix(1.5, 0.40, clamp(vWy / 2600.0, 0.0, 1.0));',   // P2 远糊治理（用户实测 2026-11-12）：高空 0.55→0.40=高塔/天体上部更透，贴地 1.5 不动（贴地气层浓=贴纸感根修的一半）
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, clamp(gfk, 0.0, 0.68));',   // 封顶 0.85→0.68：6000m 端巨物保留 32% 自体色=轮廓层次可辨（原 15% 闷进雾色=「远看发糊」主源）
       ].join('\n'));
   };
 };
