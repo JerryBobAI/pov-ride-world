@@ -2229,7 +2229,7 @@ const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOu
 const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
 let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
 let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁决），开局生成 10 个、骑到末尾/列表到底再续 10 个，上限 100；退出/↺ 回手写集
-const HANDWRITTEN = {};   // 手写 48 场景快照：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出/↺ 整表恢复
+const SNAPSHOT = {};   // 进 ♾️ 前完整表快照（含普通态 ➕ 生成场景，用户裁决：退出 inf 恢复它们，刷新才清）：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出整表恢复；前 48 项恒为手写集（↺ 清除仍 pop 到 48）
 const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮进出两态共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
 function biomeAt(s, out = biomeOut) {
@@ -2413,6 +2413,11 @@ function genBiomes(n = 1, baseSeed) {   // baseSeed 给定=确定性序列（第
     }
     used.add(b.name);
     out.push({ idx: appendBiome(b), name: b.name, seed });
+  }
+  if (out.length) {   // 有新场景才刷新列表（cap 满后 quota=0 空转不重渲染）——曾只在 inf 进出/开局显式 rebuild，滚到底续 10/➕/骑行触尾加的场景只进表不进列表 DOM（列表与表脱节=「续生成不生效」「➕ 后列表不变」两报真相）
+    const st = dbgList.scrollTop;   // 保持滚动位置：innerHTML 重建会归零 scrollTop，滚到底续 10 后跳顶=浏览被打断
+    rebuildDbgList();
+    dbgList.scrollTop = st;
   }
   return out;
 }
@@ -6025,23 +6030,22 @@ document.querySelector('#dbgTitle').onclick = () => {
 }
 {   // ♾️ 纯生成模式按钮：不含手写集，开局 10 个、骑到末尾/列表到底续 10 个、上限 100（与随机互斥——无限的本体就是「永远有新场景在前方」）
   const btn = document.querySelector('#infBtn');
-  const sync = () => { btn.classList.toggle('on', infMode); btn.title = infMode ? '♾️ 无限模式中：纯随机场景 10 个起步、骑到末尾自动续 10 个、上限 100（点击退出回手写集）' : '♾️ 无限模式：纯随机场景无限骑行，10 个起步（点击开启）'; };
+  const sync = () => { btn.classList.toggle('on', infMode); btn.title = infMode ? '♾️ 无限模式中：纯随机场景 10 个起步、骑到末尾自动续 10 个、上限 100（点击退出恢复进前列表）' : '♾️ 无限模式：纯随机场景无限骑行，10 个起步（点击开启）'; };
   sync();
   btn.addEventListener('click', e => {
     e.stopPropagation();
     infMode = !infMode;
     sceneOrder = null;   // 顺序态（旧洗牌表已作废：inf 清表/恢复手写表后段号全变）
-    if (infMode) {   // 进 ♾️：快照手写集→整表清空→开局生成 10 个→骑手落新表段 0 中点（不含手写集，用户裁决）
-      if (!HANDWRITTEN.b) {
-        while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 弃普通态生成场景，快照只存纯手写集（用户 ➕ 过再进 inf 的次序）
-        HANDWRITTEN.b = BIOMES.slice(); HANDWRITTEN.r = ROAD_PH.slice(); HANDWRITTEN.g = BGM_TONE.slice();
+    if (infMode) {   // 进 ♾️：快照完整进前表→整表清空→开局生成 10 个→骑手落新表段 0 中点
+      if (!SNAPSHOT.b) {
+        SNAPSHOT.b = BIOMES.slice(); SNAPSHOT.r = ROAD_PH.slice(); SNAPSHOT.g = BGM_TONE.slice();   // 含普通态 ➕ 生成场景（用户裁决：退出 inf 恢复它们，刷新才清）
       }
       BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0;
       genBiomes(10);
       while (dbgList.scrollHeight <= dbgList.clientHeight + 40 && BIOMES.length < 100) genBiomes(10);   // 开局填满列表（用户裁决：10 项不足一屏还得滑一下才长=体感「没反应」，一批 10 个循环补到可滚+触底窗 40px 内有内容，cap 100 封顶）
       ride.setS(500);   // 新表段 0 中点（BIOME_LEN=1000），首帧即生成场景
-    } else {   // 退 ♾️：整表换回手写快照→骑手回手写尾段中点
-      swapTables(HANDWRITTEN.b, HANDWRITTEN.r, HANDWRITTEN.g);
+    } else {   // 退 ♾️：整表换回进前快照（含生成场景）→骑手回手写尾段中点
+      swapTables(SNAPSHOT.b, SNAPSHOT.r, SNAPSHOT.g);
       ride.setS(47500);
     }
     rebuildDbgList();
