@@ -2876,36 +2876,29 @@ const giantFogInject = m => {   // 巨物专用远雾（600-6000m 线性）+垂�
       ].join('\n'));
   };
 };
-function bakeGiantShading(g) {   // 巨物伪光照 bake（低模感治理第二步：36 builder 全 Basic 平涂=纸片积木读感；mountainGeo 顶点色配方泛化成 retrofit——法线·SUN_DIR 漫反射 ±25%+竖向受光梯度 0.82→1.12+确定性噪声斑驳 ±6%；只动 MeshBasicMaterial（Lambert/Standard 已有真光照再叠=双重着色，additive/发光体 noFog/带 map 件跳过防乘暗）；builder 单实例不 clone，geometry 一次 bake 终身受益）
-  const mats = new Set();
+function upgradeGiantLighting(g) {   // 巨物材质升级（粗糙治理 P1：36 builder 全 Basic 平涂+bake 静态灰度=明暗不随视角、无色温分离=纸片感根因；Basic→Lambert 接入场景真光照 Hemi+Dir，受光/背光面随视角真实分离；不带 vertexColors（bake 灰度×真光照=双重着色，石茎黑死实锤）；emissive 深灰底光=背光面不死黑（Hemi groundColor 0x222 撑不住巨物大面积背光）；共享材质 Map 去重；userData 全量迁移（tintByBiome/weightByBiome/noFog 驱动链）；additive/发光 noFog/带 map 件跳过；fogInject 在 GIANTS 构建循环尾对新材质自然注入）
+  const map = new Map();
   g.traverse(o => {
-    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
     const m = o.material;
-    if (!m || Array.isArray(m) || !m.isMeshBasicMaterial) return;
+    if (!m.isMeshBasicMaterial) return;
     if (m.blending === THREE.AdditiveBlending || m.userData.noFog || m.map) return;
-    if (o.geometry.attributes.color) { mats.add(m); return; }   // 共享 geometry 复用已 bake 结果
-    const pos = o.geometry.attributes.position, nor = o.geometry.attributes.normal;
-    if (!nor) return;
-    o.geometry.computeBoundingBox();
-    const bb = o.geometry.boundingBox;
-    const hMax = Math.max(0.001, bb.max.y - bb.min.y);
-    const cnt = pos.count, col = new Float32Array(cnt * 3);
-    for (let i = 0; i < cnt; i++) {
-      const diff = nor.getX(i) * SUN_DIR.x + nor.getY(i) * SUN_DIR.y + nor.getZ(i) * SUN_DIR.z;   // -1..1 伪漫反射（面朝光亮背光暗=体积读感主体）
-      const t = (pos.getY(i) - bb.min.y) / hMax;
-      const hsh = Math.abs(Math.sin(i * 127.1 + pos.getX(i) * 3.7) * 43758.5453 % 1);
-      const lum = (0.9 + 0.25 * diff) * (0.86 + t * 0.26) * (0.94 + hsh * 0.12);
-      col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = Math.min(1.3, lum);
-    }
-    o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    mats.add(m);
+    if (map.has(m)) { o.material = map.get(m); return; }   // 共享材质：多 mesh 指向同一新材质
+    const cc = m.color, lum = cc.r * 0.299 + cc.g * 0.587 + cc.b * 0.114;
+    const lm = new THREE.MeshLambertMaterial({
+      color: m.color.clone(), transparent: m.transparent, opacity: m.opacity,
+      side: m.side, depthWrite: m.depthWrite, fog: m.fog,
+      emissive: lum > 0.8 ? new THREE.Color(cc.r, cc.g, cc.b).multiplyScalar(0.45) : 0x141414 });   // 亮度分档：亮色=builder 的「发光体」语义（晶芯/亮芯 #c8f2ff 实测 0.91）保留自亮读感，暗色实体=深灰底光防背光黑死
+    Object.assign(lm.userData, m.userData);
+    map.set(m, lm);
+    o.material = lm;
   });
-  for (const m of mats) m.vertexColors = true;
+  if (g.userData.mats) g.userData.mats = g.userData.mats.map(([m, f]) => [map.get(m) || m, f]);   // 驱动数组引用同步（opacity/tint 每帧 set 的目标）
 }
 const GIANTS = {};
 for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
-  bakeGiantShading(g);
+  upgradeGiantLighting(g);
   g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
   if (g.userData.anchor.sky) {   // 天体：side/dist 换算固定世界方位（sx,sz）——跟相机平移但不跟行进方向（挂在车头=假）
     const az = Math.atan2(g.userData.anchor.side, g.userData.anchor.dist);
