@@ -47,7 +47,7 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; color: #cfd8dc; }   /* 编号左侧 ♥ 槽：定宽占位=有/无 ♥ 编号都对齐；红 ♥=已收藏（点击取消）、白 ♡=当前行未收藏（点击收藏） */
+  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; color: #cfd8dc; vertical-align: -1px; }   /* 编号左侧心形槽：SVG 钉尺寸+vertical-align 钉死偏移（字符 ♥/♡ 字形基线随渲染漂移=竖向不齐实锤）；红实心=已收藏（点击取消）、灰空心=当前行未收藏（点击收藏） */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -6718,7 +6718,7 @@ function animate() {
       const it = dbgList.children[i];
       it.classList.toggle('on', i === vp);   // DEBUG 面板高亮当前播放位
       const hm = it.firstChild;
-      if (i === vp && hm && hm.className === 'hm') { hm.textContent = heartNow ? '♥' : '♡'; hm.style.color = heartNow ? '#ff7a9c' : ''; }   // 当前行 ♥ 双态（红=已收藏/白 ♡=未收藏）；非当前行已收藏 ♥ 标识由 rebuildDbgList 构建时定，节流不碰
+      if (i === vp && hm && hm.className === 'hm') { const s = heartNow ? HM_ON : HM_OFF; if (hm.innerHTML !== s) hm.innerHTML = s; }   // 当前行心形双态（实红=已收藏/空心=未收藏，字符串比较避免重复 innerHTML）；非当前行已收藏标识由 rebuildDbgList 构建时定，节流不碰
     }
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
@@ -6863,6 +6863,8 @@ const dbgJumpPos = v => { ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); r
 const dbgJump = n => dbgJumpPos(sceneOrder ? sceneOrder.indexOf(n) : n);   // 按场景号跳（键盘数字/调试习惯）：随机模式反查该场景所在播放位
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 let statsOn = false;   // ?stats=1 观测模式（URL 块置位；控制 ⏱ 性能档案面板项显隐）
+const HM_ON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="#ff7a9c" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';   // 实心红=已收藏
+const HM_OFF = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';   // 空心灰（stroke 继承 .hm color）=当前行未收藏
 const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模式=配置序（01-32 依序），随机模式=洗牌序（编号跟场景走=固定身份，只有排列变——播放器隐喻：切随机播放列表乱序，歌名不变）；ride.gen/URL gen 追加 ⟳ 场景后刷新
   dbgList.innerHTML = '';
   for (let v = 0; v < BIOMES.length; v++) {
@@ -6873,7 +6875,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const ed = hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si));   // 该场景收藏态
     const hm = document.createElement('span');   // 编号左侧 ♥ 槽：已收藏=红 ♥（点击取消该项）/当前行未收藏=白 ♡（DOM 节流块刷新，点击收藏）/其余空占位保编号对齐
     hm.className = 'hm';
-    if (ed) { hm.textContent = '♥'; hm.style.color = '#ff7a9c'; }
+    if (ed) hm.innerHTML = HM_ON;   // 已收藏实心红；未收藏空占位（仅当前行显示空心心形可点收藏）
     hm.onclick = e => {
       e.stopPropagation();
       const vp = (Math.floor(state.camS / BIOME_LEN) % BIOMES.length + BIOMES.length) % BIOMES.length;
@@ -6888,7 +6890,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const add = document.createElement('div');
     add.className = 'dbgItem';
     add.style.opacity = '0.55';
-    add.textContent = '＋ 随机新增场景';
+    add.textContent = '＋ 随机场景';
     add.onclick = () => {
       const order = sceneOrder ? [...sceneOrder] : null;
       const r = infMode ? genBiomes(10, gseed + BIOMES.length * 7919) : ride.gen(10);   // 一次加 10 个（用户裁决，普通/无限态一致；纯会话态刷新即清）；inf 态走 gseed 递推保链接复现纯度（普通态随机 seed）
@@ -6912,16 +6914,17 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
   }
   // 操作/偏好区分隔线：内容管理（场景/新增/清除/收藏 ♥ 在当前行左侧）在上，操作偏好在下（用户裁决 2026-11-11 排序反馈）
   const hr = document.createElement('div'); hr.style.cssText = 'border-top:1px solid rgba(255,255,255,.14);margin:6px 0;'; dbgList.appendChild(hr);
-  {   // 操作区：分享/截图（收藏入口已迁到列表当前行左侧 ♥，H 键不变——用户裁决 2026-11-11）
+  {   // 操作区：分享/截图（收藏入口已迁到列表当前行左侧 ♥，H 键不变——用户裁决 2026-11-11）；SVG 线框图标单色 currentColor（与 foldChev 同风格，替换原 📷 emoji=彩色与面板灰调打架）
+    const IC = 'width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1.5px;margin-right:6px"';
     const ops = [
-      ['分享（L）', () => shareLink()],   // L=link
-      ['📷 截图（P）', () => { shotPending = true; }],
+      [`<svg ${IC}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>分享（L）`, () => shareLink()],   // L=link：三节点连线 share 图标
+      [`<svg ${IC}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>截图（P）`, () => { shotPending = true; }],
     ];
     for (const [label, fn] of ops) {
       const op = document.createElement('div');
       op.className = 'dbgItem';
       op.style.opacity = '0.75';
-      op.textContent = label;
+      op.innerHTML = label;   // SVG 图标走 innerHTML
       op.onclick = fn;
       dbgList.appendChild(op);
     }
