@@ -240,7 +240,7 @@ const BIOMES = [
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
-    blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35,   // 550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
+    blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35, laneMark: 0,   // 550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
     band: 5, giant: 'lavaVolcano',   // band5=首轮黄金池；签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
@@ -322,7 +322,7 @@ const BIOMES = [
     sun: '#ffb070', glow: '#ff8a4a', rock: '#3a2a20', ground: '#160e0a',
     night: 1,   // 签名：极夜锁定——烬海是暗场余烬微光世界（13 场景夜档全是冷色，本场景=夜×暖空白档）
     giant: 'emberBlade',   // 签名：烬渊巨剑（GIANT_BUILDERS 注册表）——上古之战的遗剑仍在燃烧
-    blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c',
+    blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c', laneMark: 0,
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18, wreck: 0.5, boneArch: 0.2 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖；wreck=文明灰烬残骸主导副项+骨拱点缀
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
@@ -333,7 +333,7 @@ const BIOMES = [
     bright: 1,   // 签名：白天金黄暖阳锁定（明亮基调亲和：月夜/血月/日蚀自动退回默认档）
     giant: 'hourglass',   // 巨沙漏：计量的时间本身（GIANT_BUILDERS 注册表；吸收双日荒漠后升格时环主题）
     giant2: 'stagDeer',   // 伴生：荒漠巨鹿逆光剪影缓步（40% 窗口率偶遇）——时间尽头的生灵
-    blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2, roadTint: '#e8d8b0',
+    blurMul: 1.0, fogFar: 700, expo: 1.02, roadW: 6.2, roadTint: '#e8d8b0', laneMark: 0,
     road: { x1: [0.0008, 150], x2: [0.003, 22], y1: [0.003, 14], y2: [0.014, 2.5] },   // 荒漠长直道+缓坡：地平线辽阔感
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.5, pillar: 0.6, hill: 0.7, monolith: 0.15, hive: 0, lake: 0.3, wreck: 0.3, boneArch: 0.4 },   // 沙岩拱门+风蚀柱+沙丘+时碑低密；lake=沙海绿洲（沙金雾里亮青反差最强）；wreck=时碑残骸+骨拱=荒漠巨兽骸骨
     events: { eruption: 0, whale: 0, aurora: 0, fireflies: 0, migration: 0.1, meteor: 0, ring: 0.9, tunnel: 0, tornado: 1.2, fissure: 0 },   // 莫比乌斯时环主导（0.9，吸收双日荒漠后升格；ring 事件首次有场景主导）+沙暴龙卷副轴，migration 低配点缀
@@ -735,7 +735,7 @@ BIOMES.push({ name: '雪原灯柱', top: '#141c30', bot: '#8aa4c0', fog: '#4a5a7
     sun: '#f0f6ff', glow: '#8fc6e8', rock: '#3a4656', ground: '#c8d4e0', roadTint: '#3e4650',
     night: 1, aurora: 0.5, giant: 'windFarm',   // 签名：雪夜+淡极光带+风磨巨阵（雪原风电场=大道尽头群剪影）
     ambIdx: 11,   // 环境音锚=极光冰原冰原轨（index 46 越界默认静音，显式指锚）
-    blurMul: 0.9, fogFar: 760, expo: 1.1, roadW: 6.0,   // roadW 6.0：大道感（最宽路档）
+    blurMul: 0.9, fogFar: 760, expo: 1.1, roadW: 6.0, laneMark: 4,   // roadW 6.0：大道感（最宽路档）+四车道标线
     road: { x1: [0.0002, 400], x2: [0.0008, 60], y1: [0.0015, 6], y2: [0.006, 1.5] },   // 笔直大道：400m 超长波+低幅=近乎直线
     props: { island: 0, tower: 0, crystal: 0.4, cluster: 0.25, tree: 0.25, willow: 0, arch: 0.1, pillar: 0.15, hill: 0.15, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.9, post: 0.85, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // 灯柱大道主导（lamp/post 密排）+雪原散件（crystal/tree 少量点缀）
     events: { meteor: 0.3, aurora: 0.5, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 淡极光+雪夜流星+夜路骑者
@@ -3008,7 +3008,7 @@ const ROAD_DATA_TEX = {};   // roughness/bump 数据贴图账本（makeRoadTextu
 let roadBreathePrev = -1, roadBreatheAt = 0, roadBreatheRGB = '';   // 节流账本：相位/颜色都没变就不重绘不重传
 const roadGlowColor = new THREE.Color(0.62, 0.98, 0.92);            // 呼吸光晕色（每帧 copy 场景 glow）
 
-function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+静态外晕+中央虚线（画一次永不动）
+function drawRoadBase(x, lm = 2) {            // 静态层：沥青颗粒+轮迹+芯线+静态外晕+中央虚线（画一次永不动）；lm=车道标线布局（F1：0 野路无标线/2 双车道一条虚线=原版/3 三车道/4 四车道）
   const g = x.createLinearGradient(0, 0, 512, 0);           // 横向明暗：路拱微亮、路边略暗
   g.addColorStop(0, '#20242d'); g.addColorStop(0.5, '#2e3440'); g.addColorStop(1, '#20242d');
   x.fillStyle = g; x.fillRect(0, 0, 512, 1024);
@@ -3042,16 +3042,18 @@ function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+
     x.save(); x.translate(cx, cy); x.scale(1, 1.8 + Math.random());
     x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.arc(0, 0, 14 + Math.random() * 12, 0, 6.29); x.fill(); x.restore();
   }
-  x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
-  x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
-  x.fillStyle = 'rgba(30,34,42,0.5)';                        // 标线磨损侵蚀：暗沥青色小方块沿边线/虚线撒（低 alpha 覆盖模拟掉漆，不擦除防透明底）
-  for (let i = 0; i < 520; i++) {
-    const side = Math.random() < 0.5;
-    x.fillRect((side ? 11 : 488) + Math.random() * 13, Math.random() * 1024, 2 + Math.random() * 3, 2 + Math.random() * 6);
-    if (Math.random() < 0.5) x.fillRect(246 + Math.random() * 20, Math.random() * 1024, 2 + Math.random() * 4, 2 + Math.random() * 5);
+  if (lm > 0) {                                              // 标线层（F1 车道布局：野路 lm=0 全跳过=沥青板保留但无边线/虚线/磨损漆）
+    x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
+    x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
+    x.fillStyle = 'rgba(30,34,42,0.5)';                      // 标线磨损侵蚀：暗沥青色小方块沿边线/虚线撒（低 alpha 覆盖模拟掉漆，不擦除防透明底）
+    for (let i = 0; i < 520; i++) {
+      const side = Math.random() < 0.5;
+      x.fillRect((side ? 11 : 488) + Math.random() * 13, Math.random() * 1024, 2 + Math.random() * 3, 2 + Math.random() * 6);
+      if (Math.random() < 0.5) x.fillRect(246 + Math.random() * 20, Math.random() * 1024, 2 + Math.random() * 4, 2 + Math.random() * 5);
+    }
+    x.fillStyle = 'rgba(255,255,255,0.9)';                   // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）；段长随机 240-320=断裂感（wrapT 平铺固定 320 太齐整）
+    for (const lx of lm === 2 ? [250] : lm === 3 ? [170, 342] : [129, 256, 383]) x.fillRect(lx, 0, 12, 240 + Math.random() * 80);
   }
-  x.fillStyle = 'rgba(255,255,255,0.9)';                     // 中央虚线（画白，map×roadTint 后自动=每场景色系；黄像素×tint 恒偏黄=突兀根因）；段长随机 240-320=断裂感（wrapT 平铺固定 320 太齐整）
-  x.fillRect(250, 0, 12, 240 + Math.random() * 80);
 }
 function drawRoadGlow(a) {            // 呼吸层：a=0..1（波谷≈0=只剩原样白边线，波峰=宽光晕外扩+芯线增亮），色=场景 glow
   if (!roadTexCtx || !roadTexRef) return;
@@ -3095,18 +3097,34 @@ function drawRoughBump(rc, bc) {      // 数据层两张：粗糙度图（轮迹
     q.putImageData(im, 0, 0);
   }
 }
-function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线+边线呼吸光晕（双层合成）+roughness/bump 数据层（质感三件套）
-  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
-  roadTexCtx = c.getContext('2d');
-  roadBaseCanvas = document.createElement('canvas'); roadBaseCanvas.width = 512; roadBaseCanvas.height = 1024;
-  drawRoadBase(roadBaseCanvas.getContext('2d'));
-  roadGlowCanvas = document.createElement('canvas'); roadGlowCanvas.width = 512; roadGlowCanvas.height = 1024;
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 16;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
-  roadTexRef = tex;
-  const mkData = key => {              // roughness/bump 数据贴图：wrapT Repeat 与 map 同步、anisotropy 同 8、colorSpace 留默认（线性）
+const ROAD_TEX_CACHE = {};   // F1 车道标线变体缓存（lm 0/2/3/4 全量 ≤4 张；512×1024 canvas ~2MB/张，显存可控）
+let laneCur = -1;            // 当前激活变体（roadTexCtx/roadBaseCanvas/roadGlowCanvas/roadTexRef 四指针随激活变体重指向）
+function roadTexFor(lm) {             // 懒构建变体：drawRoadBase(lm) 出 base，glow 呼吸层与合成画布 per 变体
+  if (!ROAD_TEX_CACHE[lm]) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+    const base = document.createElement('canvas'); base.width = 512; base.height = 1024;
+    drawRoadBase(base.getContext('2d'), lm);
+    const glow = document.createElement('canvas'); glow.width = 512; glow.height = 1024;
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 16;   // WebGPURenderer 无 capabilities.getMaxAnisotropy，固定 8（斜视远端路面不再糊成一片）
+    ROAD_TEX_CACHE[lm] = { tex, ctx: c.getContext('2d'), base, glow };
+  }
+  return ROAD_TEX_CACHE[lm];
+}
+function switchLane(lm) {             // 激活变体：四指针重指向+材质换绑（同 slot 换引用不重编译）+按当前呼吸相位重合成（新纹理不重合成=呼吸状态错帧）
+  laneCur = lm;
+  const v = roadTexFor(lm);
+  roadTexCtx = v.ctx; roadBaseCanvas = v.base; roadGlowCanvas = v.glow; roadTexRef = v.tex;
+  if (roadMat) { roadMat.map = v.tex; roadMat.emissiveMap = v.tex; }
+  drawRoadGlow(Math.max(0, roadBreathePrev));   // 波谷 0 合成纯 base（roadBreathePrev 初始 -1=未呼吸过，取 0）
+}
+function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.js 的 canvas 贴图思路）：沥青颗粒+轮迹+发光标线+边线呼吸光晕（双层合成）+roughness/bump 数据层（质感三件套）；首变体 lm=2 原版布局
+  const v = roadTexFor(2);
+  roadTexCtx = v.ctx; roadBaseCanvas = v.base; roadGlowCanvas = v.glow; roadTexRef = v.tex;
+  laneCur = 2;
+  const mkData = key => {              // roughness/bump 数据贴图：wrapT Repeat 与 map 同步、anisotropy 同 8、colorSpace 留默认（线性）——全局两张不随变体（轮迹/漆面痕迹是微细节，跨布局复用视觉无感）
     const dc = document.createElement('canvas'); dc.width = 512; dc.height = 1024;
     const t = new THREE.CanvasTexture(dc);
     t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
@@ -3116,7 +3134,7 @@ function makeRoadTexture() {          // 程序化路面纹理（偷 02 surface.
   };
   drawRoughBump(mkData('rough'), mkData('bump'));
   drawRoadGlow(0);   // 初始波谷：合成 base（glow 层空）
-  return tex;
+  return v.tex;
 }
 const roadGeo = new THREE.BufferGeometry();
 {
@@ -6220,6 +6238,10 @@ function animate() {
 
   /* biome 驱动氛围（雾/天/灯/地面全部每帧插值） */
   biomeAt(s, biomeNow);
+  {   // F1 车道标线布局：过渡窗前半用 a 段布局后半用 b 段（布局突变藏在 150m 过渡带内，掠过频率下静态差异才显眼）
+    const lm = BIOMES[biomeNow.t < 0.5 ? biomeNow.a : biomeNow.b].laneMark ?? 2;
+    if (lm !== laneCur) switchLane(lm);
+  }
   applyLight(biomeNow);   // 光照时段修正：偏色+压暗+曝光，叠在场景配色之上（默认变体零修正直通）
   scene.fog.color.copy(biomeNow.fog);
   scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
