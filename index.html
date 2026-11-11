@@ -2873,18 +2873,15 @@ function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+
   }
   x.fillStyle = 'rgba(255,255,255,0.035)';                  // 摊铺机纵向条纹
   for (let bx = 30; bx < 512; bx += 74) x.fillRect(bx, 0, 22, 1024);
-  for (const cx of [138, 374]) {                            // 车道宏观磨亮带（80px 软渐变，低频信息 mip 不丢=远景也读得出车流感）
-    const lg = x.createLinearGradient(cx - 60, 0, cx + 60, 0);
-    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.055)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = lg; x.fillRect(cx - 60, 0, 120, 1024);
+  for (const lane of [128, 384]) {                          // 轮迹磨痕：每车道左右轮两条窄带（轮距~1.6m≈79px），软渐变边+低 alpha——磨痕是微妙的低对比痕迹，不是车道线（0.14+硬边 fillRect 在近景=两条大白带）
+    for (const wx of [lane - 40, lane + 40]) {
+      const lg = x.createLinearGradient(wx - 14, 0, wx + 14, 0);
+      lg.addColorStop(0, 'rgba(235,240,244,0)'); lg.addColorStop(0.5, 'rgba(235,240,244,0.07)'); lg.addColorStop(1, 'rgba(235,240,244,0)');
+      x.fillStyle = lg; x.fillRect(wx - 14, 0, 28, 1024);
+    }
   }
-  for (const [wx, ww] of [[120, 36], [356, 36]]) {          // 轮迹磨光带：磨白发白内芯+暗分界边（磨光=骨料抛光发白，不依赖光源可见；roughnessMap 里同区光滑→车灯下拉反光条）
-    x.fillStyle = 'rgba(0,0,0,0.20)'; x.fillRect(wx - 10, 0, ww + 20, 1024);
-    x.fillStyle = 'rgba(235,240,244,0.18)'; x.fillRect(wx - 5, 0, ww + 10, 1024);
-    x.fillStyle = 'rgba(235,240,244,0.14)'; x.fillRect(wx, 0, ww, 1024);
-  }
-  for (let i = 0; i < 5; i++) {                             // 油渍暗斑：轮迹带附近椭圆
-    const cx = (Math.random() < 0.5 ? 138 : 374) + (Math.random() - 0.5) * 24, cy = Math.random() * 1024;
+  for (let i = 0; i < 5; i++) {                             // 油渍暗斑：车道内随机椭圆
+    const cx = (Math.random() < 0.5 ? 128 : 384) + (Math.random() - 0.5) * 60, cy = Math.random() * 1024;
     x.save(); x.translate(cx, cy); x.scale(1, 1.8 + Math.random());
     x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.arc(0, 0, 14 + Math.random() * 12, 0, 6.29); x.fill(); x.restore();
   }
@@ -2924,10 +2921,11 @@ function drawRoughBump(rc, bc) {      // 数据层两张：粗糙度图（轮迹
   for (const [cv, rough] of [[rc, 1], [bc, 0]]) {
     const q = cv.getContext('2d');
     q.fillStyle = rough ? '#b8b8b8' : '#808080'; q.fillRect(0, 0, 512, 1024);
-    if (rough) {                                          // 粗糙度：轮迹带暗=光滑（车灯拉反光条）、标线漆面中灰
-      for (const [wx, ww] of [[120, 36], [356, 36]]) {
-        q.fillStyle = '#2e2e2e'; q.fillRect(wx - 5, 0, ww + 10, 1024);
-        q.fillStyle = '#232323'; q.fillRect(wx, 0, ww, 1024);
+    if (rough) {                                          // 粗糙度：轮迹窄带较光滑（车灯下轻微反光条）、标线漆面中灰；同色系随 map 窄带走，不造独立宽反光带
+      for (const lane of [128, 384]) for (const wx of [lane - 40, lane + 40]) {
+        const lg = q.createLinearGradient(wx - 14, 0, wx + 14, 0);
+        lg.addColorStop(0, '#b8b8b8'); lg.addColorStop(0.5, '#6a6a6a'); lg.addColorStop(1, '#b8b8b8');
+        q.fillStyle = lg; q.fillRect(wx - 14, 0, 28, 1024);
       }
       q.fillStyle = '#6a6a6a'; q.fillRect(4, 0, 30, 1024); q.fillRect(478, 0, 30, 1024);
       q.fillStyle = '#8a8a8a'; q.fillRect(250, 0, 12, 320);
@@ -4272,7 +4270,7 @@ const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group�
 const PAD_MATS = {};   // 地基盘材质缓存（段 idx→mat，色=biome ground；工厂各段共享）
 const PAD_GEO = new THREE.CylinderGeometry(1, 1.18, 0.9, 10);   // 地基盘几何：薄饼微锥=丘包读感（全段共享一个 geo）
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 335;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
+  window.__PRW_FACTORY_VER = 336;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
