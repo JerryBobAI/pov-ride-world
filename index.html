@@ -3701,7 +3701,7 @@ function poseGrassBlade(s, r, v, e, sc) {                // 草茎巨柱（草�
   const m = s % 1000;
   if (m < 180 || m > 820) { sc.set(0.0001, 0.0001, 0.0001); return v; }   // 段界 blend 窗（±150m）内缩没：签名道具收拢本段腹地，blend 低权重淡入实例在邻段读成违和物（floatStep Image #21/#22 断根先例）
   sidePoint(s, (r < 0.5 ? -1 : 1) * (9.0 + r * 26), v);   // lat 9-35：内缘-底半径 1.5 ≥ roadW 4.6+0.6（边线外铁律），林带外散
-  v.y = laneY(s);                                        // 茎底埋苔藓
+  v.y = groundY(s);                                      // 根埋坡地（groundY=laneY−6：原 laneY=堤顶高，lat>裙边的外侧茎整根悬空 6m，远处雾隐茎底只剩叶簇=「悬浮草」用户实锤；glowReed 同口径 geo 根在原点）
   e.set((r - 0.5) * 0.09, r * 6.28, (r - 0.5) * 0.07);   // 微倾风摆+随机朝向
   sc.set(0.6 + r * 0.9, 0.6 + r * 0.9, 0.6 + r * 0.9);   // 全尺度抖 0.6-1.5（几何高 90m → 54-135m 草茎巨树）
   return v;
