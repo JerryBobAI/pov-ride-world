@@ -557,7 +557,7 @@ BIOMES.push({ name: '方块村落', top: '#8ec4f4', bot: '#d8ecfa', fog: '#c4e2f
     sun: '#fff8d8', glow: '#ffd868', rock: '#8a8a84', ground: '#5a9a3e',   // 草方块绿大地
     blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 5.4, roadTint: '#b8a078',   // 土路色=MC 砂砾路读法
     giant: 'villageGolem', ambIdx: 0,
-    road: { x1: [0.0005, 100], x2: [0.0022, 18], y1: [0.003, 12], y2: [0.01, 2.2] },   // 平缓乡路：穿村要顺
+    road: { x1: [0.0005, 100], x2: [0.0022, 18], y1: [0.003, 3], y2: [0.01, 2.2] },   // 平缓乡路：穿村要顺（y1 振幅 12→3：板每帧贴骑手位 laneY-6 平面、kenney 件贴各自 s 起伏面，±12 坡差=坡顶件悬空穿帮实锤；压平后件板落差<3m 被件自身高度+雾吃掉）
     props: { island: 0, tower: 0, crystal: 0, tree: 0.2, arch: 0, pillar: 0, hill: 0.18, monolith: 0, hive: 0, boneArch: 0 },   // 纯净田园：低树+低丘（锥形丘当 MC 远山剪影）
     events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.15, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0, fissure: 0, herd: 0.4, fishSchool: 0 },   // 兽群牧歌+流萤点缀
     weather: [0.6, 0.1, 0, 0, 0.2, 0, 0, 0, 0, 0, 0],   // 晴为主+阵雨+薄雾（槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
