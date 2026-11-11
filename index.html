@@ -6712,7 +6712,7 @@ function animate() {
     }
     { const dh = document.getElementById('dbgHeart'); if (dh) {   // 收藏操作项双态（文字翻转；现取免疫列表重建）
       const b = BIOMES[biomeNow.a];
-      dh.textContent = (b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a)) ? '♥ 已收藏——点击取消' : '♥ 收藏当前场景（H）');
+      dh.textContent = (b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a)) ? '♥ 已收藏：点击取消' : '♥ 收藏当前场景（H）');
     } }
     lastDom = now;
   }
