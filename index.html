@@ -47,7 +47,9 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; color: #cfd8dc; vertical-align: -1px; }   /* 编号左侧心形槽：SVG 钉尺寸+vertical-align 钉死偏移（字符 ♥/♡ 字形基线随渲染漂移=竖向不齐实锤）；红实心=已收藏（点击取消）、灰空心=当前行未收藏（点击收藏） */
+  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; vertical-align: -1px; visibility: hidden; }   /* 编号左侧心形槽：SVG 钉尺寸+钉死偏移=零渲染漂移；默认隐藏，hover/当前行显现（用户裁决 2026-11-11：任意行悬浮可收藏） */
+  .dbgItem:hover .hm, .dbgItem.on .hm { visibility: visible; }   /* 红=已收藏常显可见、灰空心=未收藏行 hover 收藏入口 */
+  body.touch .dbgItem .hm { visibility: visible; opacity: .35; }   /* 触屏无 hover：空心心淡显常驻可点（tap 精确命中 13px 槽），hover 态由 tap 粘滞自然兼容 */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -5787,6 +5789,7 @@ function initAudio() {
 let audioReadyNotified = false;
 const tipsEl = document.getElementById('tips');
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入（手机/平板）：提示换触屏语义+显示模式切换按钮
+if (IS_TOUCH) document.body.classList.add('touch');   // CSS 分支钩子：触屏无 hover，列表心形淡显常驻（body.touch 规则）
 const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）
   return state.auto
     ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
@@ -6864,7 +6867,7 @@ const dbgJump = n => dbgJumpPos(sceneOrder ? sceneOrder.indexOf(n) : n);   // �
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 let statsOn = false;   // ?stats=1 观测模式（URL 块置位；控制 ⏱ 性能档案面板项显隐）
 const HM_ON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="#ff7a9c" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';   // 实心红=已收藏
-const HM_OFF = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';   // 空心灰（stroke 继承 .hm color）=当前行未收藏
+const HM_OFF = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#cfd8dc" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';   // 空心灰固定色（不用 currentColor：当前行橙黄描边心会外扩显大=视觉误读不齐）
 const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模式=配置序（01-32 依序），随机模式=洗牌序（编号跟场景走=固定身份，只有排列变——播放器隐喻：切随机播放列表乱序，歌名不变）；ride.gen/URL gen 追加 ⟳ 场景后刷新
   dbgList.innerHTML = '';
   for (let v = 0; v < BIOMES.length; v++) {
@@ -6875,12 +6878,12 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const ed = hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si));   // 该场景收藏态
     const hm = document.createElement('span');   // 编号左侧 ♥ 槽：已收藏=红 ♥（点击取消该项）/当前行未收藏=白 ♡（DOM 节流块刷新，点击收藏）/其余空占位保编号对齐
     hm.className = 'hm';
-    if (ed) hm.innerHTML = HM_ON;   // 已收藏实心红；未收藏空占位（仅当前行显示空心心形可点收藏）
+    hm.innerHTML = ed ? HM_ON : HM_OFF;   // 实红=已收藏（hover 常显）、空心灰=未收藏（hover/当前行显现；显隐由 CSS visibility 管）
     hm.onclick = e => {
       e.stopPropagation();
       const vp = (Math.floor(state.camS / BIOME_LEN) % BIOMES.length + BIOMES.length) % BIOMES.length;
-      if (si === mapSeg(vp)) heartToggle();   // 当前行：toggle 当前段（收藏/取消）
-      else if (ed) heartToggle(si);   // 非当前已收藏 ♥：直接取消该项
+      if (si === mapSeg(vp)) heartToggle();   // 当前行：toggle 当前段
+      else heartToggle(si);   // 其他行悬浮收藏/取消该段（heartToggle 天然 toggle 语义）
     };
     item.prepend(hm);
     item.onclick = () => dbgJumpPos(v);
