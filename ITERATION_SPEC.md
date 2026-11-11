@@ -278,7 +278,7 @@ DESIGN-audit 提出的 A–G 七缺口，截至批次一完成时的真实落地
 
 | # | 条目 | 优先级 | 工作量 | 依赖 | 状态 |
 |---|------|--------|--------|------|------|
-| C9 | 事件首见提示（收集感） | P1 | ~1h | seen 体系（`pov.seen` 同款 localStorage） | 未开始 |
+| C9 | 事件首见提示（收集感） | P1 | ~1h | seen 体系（`pov.seen` 同款 localStorage） | 已完成 |
 | F1 | 车道标线布局参数化 | P1 | ~2.5h | 无 | 未开始 |
 | E1 | 环境音覆盖补齐 | P2 | 0.5h（审计✓）+ 0.5h（E1-b 映射修复✓）+ 3–4h（E1-c 生成，可选） | audio-studio（仅 E1-c） | E1-a/b 已完成 |
 | E2 | 点缀空槽补齐 + 事件瞬态音效 | P2 | ~1.5h（E2-a 零体积）+ ~2h（E2-b） | audio-studio（仅 E2-b）；eventRoll | 未开始 |
@@ -296,13 +296,13 @@ DESIGN-audit 提出的 A–G 七缺口，截至批次一完成时的真实落地
 ### 设计
 
 - **存储**：`localStorage pov.evSeen`（JSON 数组，存事件名 key），与 `pov.seen` 并列，同一读写范式（`seenIO` 同款 try/catch 容错）。
-- **提示**：`eventRoll` 命中且 `u` 进入可视窗（事件起始段）时，若该事件 key ∉ evSeen → `tipsFlash('◈ 首见事件：' + EV_ZH[key], 3200)` + 写入 evSeen。`EV_ZH` 中文名表新增（14 条，与现有 EV_KEYS 一一对应）。
+- **提示**：`eventRoll` 命中且 `u` 进入可视窗（事件起始段）时，若该事件 key ∉ evSeen → `tipsFlash('◈ 首见事件：' + EV_ZH[key], 3200)` + 写入 evSeen。`EV_ZH` 中文名表新增（**15 条**——事件真源是 `EVENT_KEYS` 含 `leaves` 金叶飘落，立项时按旧 `EV_KEYS` 14 键口径写少了；键序=EVENT_KEYS 序）。
 - **不重复打扰**：每种事件只提示一次（即收集感来源）；`?stats=1` 下 console.debug 事件日志顺带打首见标记，方便 headless 验证。
 - **平稳模式兼容**：tipsFlash 走现有恢复链，无冲突。
 
 ### 验收
 
-- [ ] headless：`?s=` 落 `ring` 事件段（映射表指定一个），日志出现「◈ 首见事件」且 `localStorage pov.evSeen` 含 `ring`；二次加载同段不再提示（0 Uncaught 附加断言）
+- [x] headless：`?ev=N` 近锚强制事件（新增 URL 调试口，近锚=camS+50 首帧进窗）——实测 DOM 断言 `◈ 首见事件：星环异象` + console.debug `[evSeen] 首见: ring` + localStorage 持久化，二次加载同参数 tips 回速查条（不重复）；两轮 0 Uncaught——2026-11-12 完成
 - [ ] 顺序模式既有段无行为变化（不遇新事件无提示）
 - [ ] 人工：清站点数据骑行，遇事件见提示一次；第二次遇到不提示
 
