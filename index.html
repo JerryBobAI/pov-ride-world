@@ -47,9 +47,10 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; vertical-align: -1px; visibility: hidden; }   /* 编号左侧心形槽：SVG 钉尺寸+钉死偏移=零渲染漂移；默认隐藏，hover/当前行显现（用户裁决 2026-11-11：任意行悬浮可收藏） */
-  .dbgItem:hover .hm, .dbgItem.on .hm { visibility: visible; }   /* 红=已收藏常显可见、灰空心=未收藏行 hover 收藏入口 */
-  body.touch .dbgItem .hm { visibility: visible; opacity: .35; }   /* 触屏无 hover：空心心淡显常驻可点（tap 精确命中 13px 槽），hover 态由 tap 粘滞自然兼容 */
+  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; vertical-align: -1px; visibility: hidden; }   /* 编号左侧心形槽：SVG 钉尺寸+钉死偏移=零渲染漂移；默认隐藏（用户裁决 2026-11-12：已收藏 ♥ 常显、未收藏灰 ♡ 仅悬浮显现） */
+  .dbgItem:hover .hm, .dbgItem.on .hm, .dbgItem .hm.hed { visibility: visible; }   /* hed=已收藏常显；灰空心=未收藏行 hover/当前行显现，点击收藏后转常显 */
+  body.touch .dbgItem .hm { visibility: visible; opacity: .35; }   /* 触屏无 hover：未收藏空心淡显常驻可点（tap 精确命中 13px 槽） */
+  body.touch .dbgItem .hm.hed { opacity: 1; }   /* 触屏已收藏实红不淡 */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -6878,7 +6879,8 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const ed = hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si));   // 该场景收藏态
     const hm = document.createElement('span');   // 编号左侧 ♥ 槽：已收藏=红 ♥（点击取消该项）/当前行未收藏=白 ♡（DOM 节流块刷新，点击收藏）/其余空占位保编号对齐
     hm.className = 'hm';
-    hm.innerHTML = ed ? HM_ON : HM_OFF;   // 实红=已收藏（hover 常显）、空心灰=未收藏（hover/当前行显现；显隐由 CSS visibility 管）
+    if (ed) hm.classList.add('hed');   // 已收藏标记：CSS 常显（点击收藏后 rebuildDbgList 重建带标记=「点击后就一直在」）
+    hm.innerHTML = ed ? HM_ON : HM_OFF;   // 实红=已收藏常显、空心灰=未收藏（hover/当前行显现；显隐由 CSS visibility 管）
     hm.onclick = e => {
       e.stopPropagation();
       const vp = (Math.floor(state.camS / BIOME_LEN) % BIOMES.length + BIOMES.length) % BIOMES.length;
