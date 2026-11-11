@@ -46,8 +46,9 @@
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
   #tips .hint.lit b { color: #ffe2b0; }
-  #tipsInfo { display: inline-block; margin-left: 16px; width: 15px; height: 15px; line-height: 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; font-size: 10px; letter-spacing: 0; text-align: center; cursor: pointer; vertical-align: middle; position: relative; top: -1px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到（点击事件穿到 canvas）；top -1px=middle 基础上残差 1.2px 精修（Range 实测 icon 中心 vs「暂停」文字中心） */
-  #tipsInfo:hover { opacity: 1; border-color: rgba(255,255,255,.8); }
+  #tipsInfo { display: inline-block; margin-left: 14px; cursor: pointer; vertical-align: -2px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到（点击事件穿到 canvas） */
+  #tipsInfo:hover { opacity: 1; }
+  #tipsInfo svg { display: block; pointer-events: none; }   /* 点击统一落 span（closest 双保险之一） */
   #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条） */
   #tipsDetail h4 { font-size: 10px; letter-spacing: .4em; color: #ffd9a0; opacity: .9; margin: 8px 0 2px; }
   #tipsDetail b { font-weight: 600; color: rgba(255,255,255,.92); }
@@ -80,7 +81,7 @@
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
   <div><b>M</b> 静音 / 恢复声音</div>
-  <div><b>R</b> 重置回起点 · <b>Shift</b>+<b>R</b> 倒放（倒放中 R 亮起）</div>
+  <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
   <div><b>D</b> 自动巡航 ↔ 手动驾驶（旧键 <b>G</b> 仍有效）</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
   <div><b>SPACE</b> 暂停 / 继续</div>
@@ -5072,9 +5073,9 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
     ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
     : '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航';
 };
-const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明">i</span>';   // 详细入口 icon（键盘 i 键同效）
+const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 重置/倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
 };
@@ -5097,7 +5098,7 @@ function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio �
 }
 {   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
   const d = document.getElementById('tipsDetail');
-  tipsEl.addEventListener('click', e => { if (e.target.id === 'tipsInfo') { e.stopPropagation(); d.hidden = !d.hidden; } });
+  tipsEl.addEventListener('click', e => { if (e.target.closest('#tipsInfo')) { e.stopPropagation(); d.hidden = !d.hidden; } });   // closest：真点在 svg/path 上时 e.target 无 id，=== 检查会漏
   d.addEventListener('click', e => e.stopPropagation());   // 面板内点击不关（可选中复制）
   addEventListener('pointerdown', e => { if (!d.hidden && !d.contains(e.target) && e.target.id !== 'tipsInfo') d.hidden = true; });
 }
@@ -5323,7 +5324,7 @@ addEventListener('keydown', e => {
   if (!tdp.hidden) { tdp.hidden = true; return; }   // 面板开着=任意键先关面板，不触发键位动作
   unlockAudio();
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
-  else if (e.code === 'KeyR') e.shiftKey ? (state.reverse = !state.reverse) : reset();
+  else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD' || e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（D=主键，用户裁决；G 保留兼容旧习惯。箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
@@ -5354,7 +5355,7 @@ function applyKeys(dt) {
 }
 function reset() {
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
-  state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（R 重置=回到最初）
+  state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
