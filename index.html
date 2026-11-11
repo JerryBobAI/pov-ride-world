@@ -4206,12 +4206,16 @@ window.__dsGroup = dsGroup;   // debug 桥
   }
 }
 const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group；animate 按 userData.seg 统一开关窗口）
-function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛）
+const PAD_MATS = {};   // 地基盘材质缓存（段 idx→mat，色=biome ground；工厂各段共享）
+const PAD_GEO = new THREE.CylinderGeometry(1, 1.18, 0.9, 10);   // 地基盘几何：薄饼微锥=丘包读感（全段共享一个 geo）
+function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
+  window.__PRW_FACTORY_VER = 322;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
   const bio = BIOMES[segIdx] || {};
   const tintC = bio.rock ? new THREE.Color(bio.rock).lerp(new THREE.Color(bio.glow || bio.rock), 0.22) : null;   // 染色目标=段剪影基调（rock 为主+glow 微暖），只染不动 map
+  const padMat = PAD_MATS[segIdx] || (PAD_MATS[segIdx] = new THREE.MeshStandardMaterial({ color: new THREE.Color(bio.ground || bio.rock || '#5a7a5a'), roughness: 1 }));   // 地基盘材质每段共享（段地面色=与大地同色系）
   for (const [url, spots, th] of specs) {
     loader.load(url, gltf => {
       const obj = gltf.scene;
@@ -4223,14 +4227,43 @@ function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通�
       });
       const mbox = new THREE.Box3().setFromObject(obj);
       const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
+      const wrap = new THREE.Group();   // 包裹层：bbox 中心移原点+底面贴 y=0（kenney 件原点常在一角=侧偏压路+悬空的共同根因）
+      wrap.add(obj);
+      obj.position.set(-(mbox.min.x + mbox.max.x) / 2, -mbox.min.y, -(mbox.min.z + mbox.max.z) / 2);
+      const halfW = Math.hypot(mbox.max.x - mbox.min.x, mbox.max.z - mbox.min.z) * k / 2 + 0.6;   // 对角半径上界（随机朝向时矩形角永远最远）+0.6m 余量
+      const pads = new THREE.InstancedMesh(PAD_GEO, padMat, spots.length);   // 地基盘：件脚下薄饼微锥=起伏路段「丘包托件」（板=骑手位 laneY-6 平面、件贴各自 s 起伏面，坡顶件悬空穿帮的根治）；每件型 1 个 InstancedMesh=件型数级 draw call
+      const mm = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), s0v = new THREE.Vector3();
+      const np = new THREE.Vector3();
+      let pi = 0;
       for (const [sPos, lat] of spots) {
-        const inst = obj.clone(true);
+        const inst = wrap.clone(true);
         inst.scale.setScalar(k);
-        sidePointT(sPos, lat, inst.position);
+        const latUse = Math.abs(lat) < halfW + 3.8 ? (lat < 0 ? -1 : 1) * (halfW + 3.8) : lat;   // 净空钳制：lat 不足「对角半宽+路半宽2.7+护栏余1.1」外推（长件横伸压路实锤 25 段）
+        sidePointT(sPos, latUse, inst.position);
+        const minD = halfW + 6;   // 弯道叠路根治：净空对整条路而非仅自身 s 点——沿外向推至安全距，两轮防推入另一盘路
+        for (let it = 0; it < 2; it++) {
+          let bx = 0, bz = 0, bd = 1e9;
+          for (let ds = -400; ds <= 400; ds += 20) {
+            sidePointT(sPos + ds, 0, np);
+            const d = Math.hypot(inst.position.x - np.x, inst.position.z - np.z);
+            if (d < bd) { bd = d; bx = np.x; bz = np.z; }
+          }
+          if (bd >= minD) break;
+          let vx = inst.position.x - bx, vz = inst.position.z - bz;
+          const L = Math.hypot(vx, vz);
+          if (L < 1.5) { vx = lat < 0 ? -1 : 1; vz = 0; } else { vx /= L; vz /= L; }   // 件近骑路轴时推出方向退化（bd→0 零向量推不动=seg15 水晶实锤），退化时按 lat 符号横向推
+          inst.position.x = bx + vx * minD;
+          inst.position.z = bz + vz * minD;
+        }
         inst.position.y = groundY(sPos);   // 贴地面（统一口径）
         inst.rotation.y = ihash(sPos | 0, salt) * 6.28;
         g.add(inst);
+        const pr = Math.max(halfW * 1.35, 2.2);
+        mm.compose(v0.set(inst.position.x, inst.position.y - 0.45, inst.position.z), q0, s0v.set(pr, 1, pr));   // 盘埋半截：顶面=groundY 平（件底坐盘顶）
+        pads.setMatrixAt(pi++, mm);
       }
+      pads.instanceMatrix.needsUpdate = true;
+      g.add(pads);
     }, undefined, err => console.warn(tag + ' asset fail', url, err));
   }
 }
