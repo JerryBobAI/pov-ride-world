@@ -182,7 +182,7 @@ const BIOMES = [
   { name: '浮岛之海', top: '#6fc3de', bot: '#eef7ee', fog: '#cfe6e0', hemiSky: '#dff5ff', hemiGnd: '#3e5a52',
     sun: '#fff3d8', glow: '#2fd7bd', rock: '#4d6a66', ground: '#2c4440',
     blurMul: 0.85, fogFar: 900, expo: 1.15, roadW: 5.2, roadTint: '#e8f2ee',
-    giant: 'isleMother',   // 签名：浮岛母舰链（GIANT_BUILDERS 注册表）——岛海的王
+    band: 5, giant: 'isleMother',   // band5=首轮黄金池（开洗牌前 10 段只从顶级池抽，ai-portals 第一印象管理）；签名：浮岛母舰链（GIANT_BUILDERS 注册表）——岛海的王
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },      // 开阔缓弧浅坡
     props: { island: 1, tower: 0.22, crystal: 0.18, tree: 0, arch: 0.3, pillar: 0, hill: 1, monolith: 0, hive: 0 },   // 道具亲和：浮岛主导；arch 0.85→0.3：92m 连排=柱子走廊（穿门应是事件感不是栏杆）
     events: { eruption: 0, whale: 0.15, aurora: 0.9, fireflies: 0.2, migration: 1, meteor: 0, ring: 0.04, tunnel: 0 },   // 事件亲和：迁徙浮岛群主导
@@ -191,7 +191,7 @@ const BIOMES = [
   { name: '倒悬之城', top: '#181230', bot: '#4b3d7e', fog: '#302a58', hemiSky: '#7a6cc0', hemiGnd: '#141024',
     sun: '#ffd9f2', glow: '#ff5fd0', rock: '#2c2448', ground: '#191430',
     blurMul: 1.2, fogFar: 620, expo: 0.95, roadW: 4.4, roadTint: '#8a8498',
-    giant: 'hangCity',   // 签名：倒悬母城（GIANT_BUILDERS 注册表）——整座垂挂的天城
+    band: 5, giant: 'hangCity',   // band5=首轮黄金池；签名：倒悬母城（GIANT_BUILDERS 注册表）——整座垂挂的天城
     road: { x1: [0.0016, 240], x2: [0.006, 55], y1: [0.008, 5], y2: [0.022, 1.6] },   // 楼间急弯
     props: { island: 0.12, tower: 1, crystal: 0.08, tree: 0, arch: 0.7, pillar: 0, hill: 0.35, monolith: 0, hive: 0, spire: 0.5 },  // 倒悬楼主导+细尖塔群
     events: { eruption: 0, whale: 0, aurora: 0.5, fireflies: 0.15, migration: 0.1, meteor: 0, ring: 0.05, tunnel: 0, rider: 0.5, beacon: 0 },
@@ -219,7 +219,7 @@ const BIOMES = [
   { name: '巨拱残阳', top: '#4a2c1a', bot: '#ffbe62', fog: '#b07046', hemiSky: '#ffc98e', hemiGnd: '#4a2c18',
     sun: '#ffc44d', glow: '#ffc968', rock: '#5c3a2c', ground: '#42291c',
     blurMul: 0.9, fogFar: 760, expo: 1.18, roadW: 6.4, roadTint: '#e0c8a0',
-    giant: 'sunArch',   // 签名：跨天巨拱嵌残阳（GIANT_BUILDERS 注册表）——亘古之门
+    band: 5, giant: 'sunArch',   // band5=首轮黄金池；签名：跨天巨拱嵌残阳（GIANT_BUILDERS 注册表）——亘古之门
     road: { x1: [0.0005, 90], x2: [0.0035, 26], y1: [0.0035, 26], y2: [0.014, 3] },   // 史诗直道 + 长坡冲顶
     props: { island: 0, tower: 0, crystal: 0.15, tree: 0.04, arch: 0.3, pillar: 0.1, hill: 1, monolith: 0, hive: 0, boneArch: 0.35 },   // 远山主导的空旷戈壁；arch 归零被用户否（环形门要留）——恢复 0.3，残阳穿帮靠 renderOrder 分层兜底；boneArch=荒原巨兽骸骨
     events: { eruption: 0.1, whale: 0, aurora: 0.3, fireflies: 0, migration: 0.2, meteor: 0.15, ring: 0.06, tunnel: 0 },
@@ -228,7 +228,7 @@ const BIOMES = [
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
     blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35,   // 550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
-    giant: 'lavaVolcano',   // 签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
+    band: 5, giant: 'lavaVolcano',   // band5=首轮黄金池；签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
     events: { eruption: 1, whale: 0, aurora: 0.1, fireflies: 0, migration: 0, meteor: 0.5, ring: 0.03, tunnel: 0, tornado: 0, fissure: 0.6 },    // 喷发柱主导+地脉裂隙辅（裂隙色跟 glow=熔岩橙）
@@ -269,7 +269,7 @@ const BIOMES = [
     bright: 1,   // 明亮基调：禁月夜/血月/日蚀（明亮透彻看得远是用户口径的本场景身份）
     sun: '#ffd98e', glow: '#ffc86e', rock: '#4a3c28', ground: '#3a3226',
     blurMul: 0.9, fogFar: 980, expo: 1.1, roadW: 6.0, roadTint: '#d0c0a0',
-    giant: 'titanGate',   // 签名：泰坦之门（GIANT_BUILDERS 注册表）——穿过它去往彼方的太古之门
+    band: 5, giant: 'titanGate',   // band5=首轮黄金池；签名：泰坦之门（GIANT_BUILDERS 注册表）——穿过它去往彼方的太古之门
     road: { x1: [0.0004, 80], x2: [0.002, 18], y1: [0.003, 24], y2: [0.012, 3] },     // 通天大道：史诗直道+长缓坡
     props: { island: 0, tower: 0, crystal: 0.12, tree: 0, arch: 0.7, pillar: 0.35, hill: 0.4, monolith: 1, hive: 0, spire: 0.35 },  // 通天巨塔主导+尖塔群+巨型环门；白锯齿远山退场（廉价剪影抢戏，塔群当天际线）
     events: { eruption: 0, whale: 0, aurora: 0.2, fireflies: 0, migration: 0.6, meteor: 0.2, ring: 0.08, tunnel: 0 },   // 迁徙巨群掠巨构+莫比乌斯环
@@ -288,7 +288,7 @@ const BIOMES = [
     atmo: { color: '#dff3e0', size: 0.5, opacity: 0.5, vy: 2.0, vx: 0.8 } },          // 光絮缓升（朝涡心飘）
   { name: '极光冰原', top: '#122442', bot: '#dfe8f2', fog: '#b8c8d8', hemiSky: '#dfe9f2', hemiGnd: '#b0bcc8',
     sun: '#f0f6ff', glow: '#7fe8ff', rock: '#5a6a80', ground: '#c8d4e0',
-    night: 1, aurora: 1, crystalBoost: 1, giant: 'moonPhase',   // 签名：极夜锁定+常驻极光带+巨月悬夜空（GIANT_BUILDERS 注册表）+冰晶巨塔=冰原纪念碑
+    night: 1, aurora: 1, crystalBoost: 1, band: 5, giant: 'moonPhase',   // band5=首轮黄金池；签名：极夜锁定+常驻极光带+巨月悬夜空（GIANT_BUILDERS 注册表）+冰晶巨塔=冰原纪念碑
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6, roadTint: '#c8dce8', roadRough: 0.22,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
     props: { island: 0, tower: 0, crystal: 1.15, cluster: 0.95, tree: 0, arch: 0.15, pillar: 0.4, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘（0.8/0.6 时代两侧空旷实锤：1km 只有 2-3 簇冰晶掠过，近景密度拉满冰原纪念碑的石林感）
@@ -297,7 +297,7 @@ const BIOMES = [
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
   { name: '星环虚空', top: '#060a18', bot: '#1a2a4e', fog: '#101c36', hemiSky: '#24365a', hemiGnd: '#0a1224',
     sun: '#cfe4ff', glow: '#6ea8ff', rock: '#1c2c48', ground: '#0d1830',
-    night: 1, giant: 'ringPlanet',   // 签名：极夜锁定+环带行星巨物（GIANT_BUILDERS 注册表，权重淡入）；深空唯一档
+    night: 1, band: 5, giant: 'ringPlanet',   // band5=首轮黄金池；签名：极夜锁定+环带行星巨物（GIANT_BUILDERS 注册表，权重淡入）；深空唯一档
     nebula: 1,   // 签名：深空星云天穹（skyPattern nebula 层）——蓝白/紫青双团弥散星云
     blurMul: 0.92, fogFar: 1000, expo: 1.05, roadW: 5.2, roadTint: '#6a7488',
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
@@ -338,7 +338,7 @@ const BIOMES = [
     atmo: { color: '#a86aff', size: 0.4, opacity: 0.55, vy: 1.4, vx: 1.6 } },          // 紫光尘上浮
   { name: '云上高桥', top: '#5cb0e0', bot: '#ffd890', fog: '#e0c890', hemiSky: '#fff2d8', hemiGnd: '#e8ecd8',
     sun: '#fff6e0', glow: '#ffc878', rock: '#8aa0b0', ground: '#e4ecf2',
-    bright: 1, giant: 'skyCity',   // 签名：晨光锁定（亮系缺口）+悬空城邦剪影远挂云上（GIANT_BUILDERS 注册表）
+    bright: 1, band: 5, giant: 'skyCity',   // band5=首轮黄金池；签名：晨光锁定（亮系缺口）+悬空城邦剪影远挂云上（GIANT_BUILDERS 注册表）
     blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0, roadTint: '#e8e2d4', rail: 1,   // rail=桥面护栏+灯柱（高桥语义刚需）
     road: { x1: [0.0005, 100], x2: [0.0025, 20], y1: [0.008, 30], y2: [0.014, 3] },    // 全场最大长坡=高架爬升感+开阔缓直（云上俯瞰）
     props: { island: 0.5, tower: 0.15, crystal: 0, tree: 0, arch: 0.4, pillar: 0, hill: 0, monolith: 0, hive: 0 },   // 浮空山远景+桥拱；hill 禁用（锯齿山尖是地上意象，云上世界山=雾海承担，首验实锤抢戏）
@@ -356,7 +356,7 @@ const BIOMES = [
     atmo: { color: '#c8d8d0', size: 0.6, opacity: 0.5, vy: 2.6, vx: 0.8 } },           // 蒸汽上浮
   { name: '翡翠光湾', top: '#2e8860', bot: '#8ad0a0', fog: '#58a880', hemiSky: '#b8e8cc', hemiGnd: '#0e3022',
     sun: '#f0ffe0', glow: '#3affa0', rock: '#2a6a50', ground: '#14402e',
-    giant: 'whaleAlive',   // 签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
+    band: 5, giant: 'whaleAlive',   // band5=首轮黄金池；签名：活体发光鲸巡游（GIANT_BUILDERS 注册表）——深海之渊死寂骨架的白昼生机对照
     giant2: 'mantaRay',   // 伴生：暖金巨鳐贴湖面滑翔（40% 窗口率偶遇），与活鲸冷暖对峙成双活物生态
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2, roadTint: '#9cc0a8', roadRough: 0.35,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
     road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
@@ -368,7 +368,7 @@ const BIOMES = [
   BIOMES.push({ name: '悬空瀑布', top: '#3a8ab8', bot: '#c8ecdc', fog: '#a8dcd0', hemiSky: '#d8f2ec', hemiGnd: '#28544c',
     sun: '#f2fff6', glow: '#4ad8c8', rock: '#3a6860', ground: '#1e423a',
     mistbow: 1,   // 签名：雾虹桥天穹层（skyPattern 第 7 层）——水雾漫天处横跨前空的彩虹拱
-    giant: 'ringFall',   // 签名：环形大瀑布（GIANT_BUILDERS 注册表）——巨环悬空、整圈水幕垂落
+    band: 5, giant: 'ringFall',   // band5=首轮黄金池；签名：环形大瀑布（GIANT_BUILDERS 注册表）——巨环悬空、整圈水幕垂落
     blurMul: 0.9, fogFar: 820, expo: 1.06, roadW: 5.4, roadTint: '#c4ded2', roadRough: 0.26,
     road: { x1: [0.0008, 130], x2: [0.0035, 24], y1: [0.004, 18], y2: [0.013, 2.6] },   // 缓弯缓坡：水世界平顺
     props: { island: 0.55, waterfall: 1, crystal: 0.1, tree: 0.15, arch: 0.3, pillar: 0, hill: 0.6, monolith: 0, hive: 0, lake: 0.3 },   // 垂挂水帘主导+浮岛错层（岛悬高处、帘从空垂下=「悬空」双语言）；lake=水帘脚下汇水的镜湖
@@ -377,7 +377,7 @@ const BIOMES = [
     atmo: { color: '#8fe8d8', size: 0.5, opacity: 0.55, vy: 1.6, vx: 1.2 } });         // 水雾粒子上飘
   BIOMES.push({ name: '绯樱夜原', top: '#170f22', bot: '#8f4a68', fog: '#33203a', hemiSky: '#9a5a78', hemiGnd: '#1c1020',
     sun: '#ffd8e6', glow: '#ff9ec8', rock: '#38283e', ground: '#241628',
-    night: 1, giant: 'sakuraShrine',   // 签名：极夜锁定+千年樱神树（垂枝如帘）——夜档全冷色库里的首个夜×暖粉
+    night: 1, band: 5, giant: 'sakuraShrine',   // band5=首轮黄金池；签名：极夜锁定+千年樱神树（垂枝如帘）——夜档全冷色库里的首个夜×暖粉
     blurMul: 1.0, fogFar: 700, expo: 0.9, roadW: 5.6, roadTint: '#c8a0b8', roadRough: 0.3,
     road: { x1: [0.0006, 110], x2: [0.003, 20], y1: [0.0035, 14], y2: [0.012, 2.4] },   // 平原缓弯：夜原花海铺展
     props: { island: 0, tower: 0, crystal: 0.3, cluster: 0, tree: 0.45, arch: 0.6, pillar: 0.06, hill: 0.5, monolith: 0, hive: 0, waterfall: 0 },   // 樱树主导（暗剪影=夜樱意境）+粉晶提权（发光樱树补位）+粉色发光巨拱=夜路拱廊；pillar 岩柱夜染黑板感砍至近无
@@ -532,7 +532,7 @@ BIOMES.push({ name: '黑洞视界', top: '#04060f', bot: '#141e38', fog: '#0c142
     night: 1, nebula: 1,   // 深空极夜+星云天穹（星环虚空同层，色相跟 glow 橙金=吸积余晖星云）
     sun: '#ffd8a0', glow: '#ffa04a', rock: '#1a2234', ground: '#0a1020',
     blurMul: 0.92, fogFar: 950, expo: 1.05, roadW: 5.2, roadTint: '#7a6a58',   // fogFar 950：首验 1000 溢邻段书库棕塔群抢镜
-    giant: 'blackHole', ambIdx: 0,
+    band: 5, giant: 'blackHole', ambIdx: 0,   // band5=首轮黄金池（黑洞=巨物池里唯一的「负形」奇观）
     road: { x1: [0.0004, 90], x2: [0.002, 16], y1: [0.003, 10], y2: [0.012, 2.2] },
     props: { island: 0, tower: 0, crystal: 0.15, tree: 0, arch: 0, pillar: 0.1, hill: 0, monolith: 0.2, hive: 0, boneArch: 0 },   // 碎石化吸积残余：晶簇+巨碑稀布
     events: { meteor: 0.9, aurora: 0, fireflies: 0, migration: 0, whale: 0, eruption: 0, ring: 0.25, tunnel: 0.15, rider: 0.3, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 坠入黑洞的流星雨主导+吸积环呼应；暖 glow 红橙区禁极光有自动兜底
@@ -2304,6 +2304,24 @@ let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁�
 const SNAPSHOT = {};   // 进 ♾️ 前完整表快照（含普通态 ➕ 生成场景，用户裁决：退出 inf 恢复它们，刷新才清）：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出整表恢复；前 48 项恒为手写集（↺ 清除仍 pop 到 48）
 const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮进出两态共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
+const RUN_BAND = 10;   // 首轮黄金段数（开洗牌后前 10 个虚拟位=band5 池约束抽取）：段时长 ~30s×10=5min 开场黄金窗，与 ai-portals「第一印象管理」同构（pick.js RUN=12/45s≈9min）
+function arrangeOpening(arr, pin) {   // 首轮约束重排（setShuffle 开启时、钉当前之后调用）：前 RUN_BAND 个虚拟位从 band≥4 池抽（band5 不足 band4 补、全不足全量兜底），相邻 giant 不重复（首轮应像整个收藏一样拉开距离）；生成场景不标 band=不参与（♾️ 是纯随机本体，首轮只发生在手写集进站时）；pin=钉当前虚拟位，其值保留不动
+  const nb = arr.length, headN = Math.min(RUN_BAND, nb), slots = headN - (pin < headN ? 1 : 0);
+  let pool = arr.filter(i => i !== pin && (BIOMES[i].band ?? 3) >= 4);   // 洗牌序池=随机感保留；未标注缺省 band 3
+  if (pool.length < slots) pool = arr.filter(i => i !== pin);            // 顶级池削减后的兜底（当前 12 个 band5 全异巨物，正常不触发）
+  const head = [], gSeen = new Set(), hold = [];
+  for (const i of pool) {   // 贪心抽取：相邻 giant 撞车延后一轮（band 优先于 giant 距离——宁可池深处不同巨物也不把同巨物塞相邻）
+    if (head.length >= slots) break;
+    const g = BIOMES[i].giant;
+    if (gSeen.has(g)) hold.push(i); else { head.push(i); gSeen.add(g); }
+  }
+  while (head.length < slots && hold.length) head.push(hold.shift());   // 巨物池全撞时补满优先（12 band5 全异巨物，正常不触发）
+  const rest = arr.filter(i => i !== pin && !head.includes(i));   // 尾部=余下段保持洗牌序
+  for (let k = 0, hi = 0, ri = 0; k < nb; k++) {
+    if (k === pin) continue;   // 钉当前位原值即 pin（当前场景零跳变）
+    arr[k] = k < headN ? head[hi++] : rest[ri++];
+  }
+}
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
   const a = mapSeg(i), b = mapSeg(i + 1);   // 内容层（配色/道具/天气/巨物/事件）走播放序映射；b=虚拟序下一段（洗牌后物理相邻≠播放相邻，禁 (a+1)%n）
@@ -6553,6 +6571,7 @@ window.ride = {
       const arr = [...Array(nb).keys()];
       for (let i = arr.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [arr[i], arr[j]] = [arr[j], arr[i]]; }
       const p = arr.indexOf(m); if (p !== m) { arr[p] = arr[m]; arr[m] = m; }   // 钉当前：虚拟位 m 的物理段=正在看的段
+      arrangeOpening(arr, m);   // 首轮黄金 10 段约束重排（band5 池抽+相邻 giant 去重；钉当前位不动=当前场景零跳变）
       sceneOrder = arr;
     } else if (!on && sceneOrder) {
       const cur = sceneOrder[m], off = state.camS - wi * BIOME_LEN;
