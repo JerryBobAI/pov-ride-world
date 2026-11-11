@@ -2323,11 +2323,24 @@ function arrangeOpening(arr, pin) {   // 首轮约束重排（setShuffle 开启�
     if (gSeen.has(g)) hold.push(i); else { head.push(i); gSeen.add(g); }
   }
   while (head.length < slots && hold.length) head.push(hold.shift());   // 巨物池全撞时补满优先（12 band5 全异巨物，正常不触发）
-  const rest = arr.filter(i => i !== pin && !head.includes(i));   // 尾部=余下段保持洗牌序
+  const rest = arr.filter(i => i !== pin && !head.includes(i));   // 尾部=余下段保持洗牌序；seen 两池重排在下方（band 决定首轮、seen 决定其余位置的见过/未见过优先级）
+  const unseen = [], seenArr = [];
+  for (const i of rest) ((i in seenMap) ? seenArr : unseen).push(i);   // 分池保序=两池内部仍随机（Fisher-Yates 序不重排）；未见池 <10 时自然溢出=前部尽快接见过段
+  const seq = unseen.concat(seenArr);   // 未骑过排前、骑过排后（「新到你先看」）；band5 场景若全 seen 过仍进首轮（band 优先级高于 seen=第一印象优先）
   for (let k = 0, hi = 0, ri = 0; k < nb; k++) {
     if (k === pin) continue;   // 钉当前位原值即 pin（当前场景零跳变）
-    arr[k] = k < headN ? head[hi++] : rest[ri++];
+    arr[k] = k < headN ? head[hi++] : seq[ri++];
   }
+}
+/* ---------- seen 跨会话记忆（ai-portals「新到你先看」裁剪版） ---------- */
+const seenIO = {
+  read: () => { try { return JSON.parse(localStorage.getItem('pov.seen') || '{}'); } catch (e) { return {}; } },   // 隐私模式降级=无记忆照常玩
+  write: o => { try { localStorage.setItem('pov.seen', JSON.stringify(o)); } catch (e) {} },
+};
+let seenMap = seenIO.read();
+function onSegChange(vi) {   // 段基点越过钩子（seen 记忆记录点；#8 性能档案共用此钩子避免每帧重复 floor）：vi=虚拟段号
+  const pi = mapSeg(vi);   // 虚拟→物理（seen key 用物理段 idx——前 48 恒定）
+  if (!infMode && BIOMES[pi] && BIOMES[pi].genSeed == null) { seenMap[pi] = Date.now(); seenIO.write(seenMap); }   // 手写段才记（生成段 seed 复现自带确定性）；同段只写首抵（钩子只在段号变化时触发）
 }
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -6056,6 +6069,10 @@ function animate() {
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
   }
   const s = state.camS;
+  {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
+    const segVi = Math.floor(s / BIOME_LEN);
+    if (segVi !== onSegChange.last) { onSegChange.last = segVi; onSegChange(segVi); }
+  }
   const speedNorm = state.speed / MAX_SPEED;
   const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 140) / 360);   // 拉丝专用阈值：140km/h 以下=0，140..500 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
   updateAudio(speedNorm);
@@ -6755,6 +6772,7 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   if (s0 > 0) ride.setS(s0);
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
+  if (q.has('forget')) { seenMap = {}; seenIO.write({}); }   // ?forget=1：清 seen 记忆恢复纯随机（调试/演示用）
 }
 document.querySelector('#dbgTitle').onclick = () => {
   dbgRoot.classList.toggle('fold');
