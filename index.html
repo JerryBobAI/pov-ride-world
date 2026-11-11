@@ -4023,6 +4023,39 @@ window.__gsGroup = gsGroup;   // debug 桥
     }, undefined, err => console.warn('gs asset fail', url, err));
   }
 }
+const dsGroup = new THREE.Group(); dsGroup.visible = false; scene.add(dsGroup);   // 时环荒漠真资产组（kenney nature rock 系+仙人掌；窗口 13950-15050）
+window.__dsGroup = dsGroup;   // debug 桥
+{   // 时环荒漠真资产组（3d-hub 维度五）：高岩柱/大岩块/石柱/平石撒点+仙人掌零星——「空旷戈壁散石」的细节层（巨沙漏/荒漠巨鹿签名之外的地面破碎化；谷底贴地+th 探头档，草海同口径）
+  const loaderDS = new GLTFLoader();
+  const dsSpots = (n, sa, sb, s0 = 14060) => Array.from({ length: n }, (_, i) => {
+    const s = s0 + i * 92 + (ihash(i, sa) * 40 | 0);
+    const lat = 8 + ihash(i, sa + 3) * 6;   // lat 8-14 荒漠开阔侧距
+    return [s, ihash(i, sb) < 0.5 ? -lat : lat];
+  });
+  const dsSpecs = [
+    ['assets/kenney/nature/rock_tallA.glb', dsSpots(8, 81, 82, 14060), 7],
+    ['assets/kenney/nature/stone_largeC.glb', dsSpots(7, 83, 84, 14095), 5.5],
+    ['assets/kenney/nature/stone_tallD.glb', dsSpots(7, 85, 86, 14130), 6.5],
+    ['assets/kenney/nature/stone_smallFlatA.glb', dsSpots(8, 87, 88, 14165), 3.5],
+    ['assets/kenney/nature/cactus_short.glb', dsSpots(5, 89, 90, 14200), 5.5],
+    ['assets/kenney/nature/cactus_tall.glb', dsSpots(4, 91, 92, 14235), 8.5],
+  ];
+  for (const [url, spots, th] of dsSpecs) {
+    loaderDS.load(url, gltf => {
+      const obj = gltf.scene;
+      const mbox = new THREE.Box3().setFromObject(obj);
+      const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
+      for (const [sPos, lat] of spots) {
+        const inst = obj.clone(true);
+        inst.scale.setScalar(k);
+        sidePointT(sPos, lat, inst.position);
+        inst.position.y = groundY(sPos);   // 贴地面（谷底探头口径）
+        inst.rotation.y = ihash(sPos | 0, 93) * 6.28;
+        dsGroup.add(inst);
+      }
+    }, undefined, err => console.warn('ds asset fail', url, err));
+  }
+}
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
 {
@@ -5613,6 +5646,7 @@ function animate() {
   tvGroup.visible = s > 2950 && s < 4050;   // 巨树穹谷真资产组（段 3000-4000）±雾程窗口同口径
   ftGroup.visible = s > 36950 && s < 38050;   // 钟楼小镇真资产组（段 37000-38000）±雾程窗口同口径
   gsGroup.visible = s > 32950 && s < 34050;   // 无垠草海真资产组（段 33000-34000）±雾程窗口同口径
+  dsGroup.visible = s > 13950 && s < 15050;   // 时环荒漠真资产组（段 14000-15000）±雾程窗口同口径
   villagerGroup.visible = s > 35930 && s < 38930;   // 村落+小镇行人组窗口（36000-38000 两段 ±950 雾程同口径）
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
