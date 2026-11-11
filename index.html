@@ -81,7 +81,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/扭头灵敏度/视野（晕动友好），切手动自动退出">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/转向平摇/视野（晕动友好），自动/手动巡航都可用">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -5812,7 +5812,6 @@ const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
   state.auto = !state.auto;
-  if (!state.auto) state.gentle = false;   // 手动驾驶自带掌控感不易晕，平稳模式只作用自动巡航——切手动顺手退出（面板/HUD 双态由 DOM 节流块同步）
   if (state.auto) state.targetSpeed = Math.max(state.targetSpeed, MIN_SPEED);   // 手动刹停切回自动=立刻恢复巡航（不然车停着像自动模式坏了）
   if (IS_TOUCH) tipsSet(tipsText() + TIPS_INFO);   // 触屏换模式文案（桌面速查条内容不随模式变，亮档由 syncHints 管）
   syncMode();
@@ -6086,7 +6085,7 @@ function applyKeys(dt) {
     const vMax = (1.2 + (state.steerHold / 2) * 9.8) * vSpd;   // 起步 1.2 m/s → 按住 2s 爬满（灵敏度渐进=点按不窜出去不掉沟）×速度因子
     state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : 8));   // 横向速度追目标（松手 8/s 快衰减=点按滑行 ~0.2m 即停）
     state.lat += state.latVel * dt;
-    state.yawTarget = clamp(state.latVel * 0.06, -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）
+    state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
 }
 function reset() {
@@ -6857,27 +6856,6 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
-  {   // 操作区（用户裁决 2026-11-11：HUD 顶栏 icon 挤爆「场景」标题布局，三入口收进面板；键盘 P/H 快捷键不变）
-    const ops = [
-      ['⤴ 分享链接', () => shareLink()],
-      ['📷 截图（P）', () => { shotPending = true; }],
-    ];
-    for (const [label, fn] of ops) {
-      const op = document.createElement('div');
-      op.className = 'dbgItem';
-      op.style.opacity = '0.75';
-      op.textContent = label;
-      op.onclick = fn;
-      dbgList.appendChild(op);
-    }
-    const opHeart = document.createElement('div');   // 收藏：双态文字（animate DOM 节流块按当前物理段刷新）
-    opHeart.className = 'dbgItem';
-    opHeart.id = 'dbgHeart';
-    opHeart.style.opacity = '0.75';
-    opHeart.textContent = '♥ 收藏当前场景（H）';
-    opHeart.onclick = () => heartToggle();
-    dbgList.appendChild(opHeart);
-  }
   if (BIOMES.length < (infMode ? 100 : 99)) {   // ➕ 随机新增场景（普通态上限 99 号=两位键盘跳转天花板；♾️ 态 100）
     const add = document.createElement('div');
     add.className = 'dbgItem';
@@ -6925,6 +6903,30 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       dbgList.appendChild(item);
     }
   }
+  // 操作/偏好区分隔线：内容管理（场景/新增/清除/收藏）在上，操作偏好在下（用户裁决 2026-11-11 排序反馈）
+  const hr = document.createElement('div'); hr.style.cssText = 'border-top:1px solid rgba(255,255,255,.14);margin:6px 0;'; dbgList.appendChild(hr);
+  {   // 操作区（用户裁决 2026-11-11：HUD 顶栏 icon 挤爆「场景」标题布局，三入口收进面板；键盘 P/H 快捷键不变）
+    const ops = [
+      ['⤴ 分享链接', () => shareLink()],
+      ['📷 截图（P）', () => { shotPending = true; }],
+    ];
+    for (const [label, fn] of ops) {
+      const op = document.createElement('div');
+      op.className = 'dbgItem';
+      op.style.opacity = '0.75';
+      op.textContent = label;
+      op.onclick = fn;
+      dbgList.appendChild(op);
+    }
+    const opHeart = document.createElement('div');   // 收藏：双态文字（animate DOM 节流块按当前物理段刷新）
+    opHeart.className = 'dbgItem';
+    opHeart.id = 'dbgHeart';
+    opHeart.style.opacity = '0.75';
+    opHeart.textContent = '♥ 收藏当前场景（H）';
+    opHeart.onclick = () => heartToggle();
+    dbgList.appendChild(opHeart);
+  }
+
   const gi = document.createElement('div');   // 平稳模式面板项（SPEC：checkbox 同步；文字态由 animate DOM 节流块现取刷新，免疫列表重建）
   gi.className = 'dbgItem';
   gi.id = 'dbgGentle';
