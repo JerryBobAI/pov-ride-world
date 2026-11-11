@@ -6985,7 +6985,11 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       else heartToggle(si);   // 其他行悬浮收藏/取消该段（heartToggle 天然 toggle 语义）
     };
     item.prepend(hm);
-    item.onclick = () => dbgJumpPos(v);
+    item.onclick = () => {   // 点行跳场景：非当前行=跳段中央；当前行=重骑本段（跳段头过渡尾=画面明确回退，避免「跳自己」零位移的无反应感）
+      const vp = (Math.floor(state.camS / BIOME_LEN) % BIOMES.length + BIOMES.length) % BIOMES.length;
+      if (v === vp) { ride.setS(v * BIOME_LEN + BIOME_BLEND + 50); tipsFlash('↻ 重骑「' + b.name + '」'); }
+      else dbgJumpPos(v);
+    };
     dbgList.appendChild(item);
   }
   if (BIOMES.length < (infMode ? 100 : 99)) {   // ➕ 随机新增场景（普通态上限 99 号=两位键盘跳转天花板；♾️ 态 100）
