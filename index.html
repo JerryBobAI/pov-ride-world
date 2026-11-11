@@ -6092,27 +6092,39 @@ function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景�
 /* ---------- 输入 ---------- */
 let dragging = false, dragLastY = 0;
 let steerPid = -1, steerSide = '';   // 触屏转向指针：手动模式下按住屏幕左/右半区=拐弯（多点触控：一指转向、另一指仍可拖拽调速）
+let speedPid = -1, speedLastY = 0;   // 触屏调速指针：手动模式第二触点竖向拖拽（曾全部触点占转向=「另一指调速」承诺不可达，移动端上下滑没法加减速——用户实锤）
 canvas.addEventListener('pointerdown', e => {
   unlockAudio();
-  if (e.pointerType === 'touch' && !state.auto) {   // 手动+触屏才占转向指针；桌面鼠标/自动模式走原拖拽
-    steerPid = e.pointerId;
-    steerSide = e.clientX < innerWidth / 2 ? 'ArrowLeft' : 'ArrowRight';   // 按画面直觉：左半区=向左拐、右半区=向右拐（复用 keys 状态=灵敏度爬升/压弯/轮胎声全链自动生效）
-    keys[steerSide] = true;
+  if (e.pointerType === 'touch' && !state.auto) {   // 手动+触屏：第一触点占转向，后续触点做调速拖拽；桌面鼠标/自动模式走原拖拽
+    if (steerPid === -1) {
+      steerPid = e.pointerId;
+      steerSide = e.clientX < innerWidth / 2 ? 'ArrowLeft' : 'ArrowRight';   // 按画面直觉：左半区=向左拐、右半区=向右拐（复用 keys 状态=灵敏度爬升/压弯/轮胎声全链自动生效）
+      keys[steerSide] = true;
+    } else {
+      speedPid = e.pointerId; speedLastY = e.clientY;
+    }
     return;
   }
   dragging = true; dragLastY = e.clientY; canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === speedPid) {   // 第二指竖向拖拽调速：上拖加速/下拖减速，与桌面拖拽同语义
+    const dy = e.clientY - speedLastY; speedLastY = e.clientY;
+    state.targetSpeed = clampSpeed(state.targetSpeed - dy * 0.08);
+    return;
+  }
   if (!dragging) return;
   if (state.auto) state.yawTarget = -((e.clientX / innerWidth) - 0.5) * 1.5 * (1 - 0.4 * gk);   // 拖左看左，±约 43°；松手保持，拖回中间回正（手动模式禁用=方向键专属，防与转向打架）；平稳模式灵敏度×0.6
   const dy = e.clientY - dragLastY; dragLastY = e.clientY;
   state.targetSpeed = clampSpeed(state.targetSpeed - dy * 0.08);   // 上拖加速/下拖减速，与滚轮同语义
 });
 canvas.addEventListener('pointerup', e => {
+  if (e.pointerId === speedPid) { speedPid = -1; return; }
   if (e.pointerId === steerPid) { keys[steerSide] = false; steerPid = -1; return; }
   dragging = false;
 });
 canvas.addEventListener('pointercancel', e => {
+  if (e.pointerId === speedPid) { speedPid = -1; return; }
   if (e.pointerId === steerPid) { keys[steerSide] = false; steerPid = -1; return; }
   dragging = false;
 });
