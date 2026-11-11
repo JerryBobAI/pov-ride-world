@@ -2871,8 +2871,6 @@ function drawRoadBase(x) {            // 静态层：沥青颗粒+轮迹+芯线+
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = rg; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
   }
-  x.fillStyle = 'rgba(255,255,255,0.035)';                  // 摊铺机纵向条纹
-  for (let bx = 30; bx < 512; bx += 74) x.fillRect(bx, 0, 22, 1024);
   for (const lane of [128, 384]) {                          // 轮迹磨痕：每车道左右轮两条窄带（轮距~1.6m≈79px），软渐变边+低 alpha——磨痕是微妙的低对比痕迹，不是车道线（0.14+硬边 fillRect 在近景=两条大白带）
     for (const wx of [lane - 40, lane + 40]) {
       const lg = x.createLinearGradient(wx - 14, 0, wx + 14, 0);
@@ -4270,7 +4268,7 @@ const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group�
 const PAD_MATS = {};   // 地基盘材质缓存（段 idx→mat，色=biome ground；工厂各段共享）
 const PAD_GEO = new THREE.CylinderGeometry(1, 1.18, 0.9, 10);   // 地基盘几何：薄饼微锥=丘包读感（全段共享一个 geo）
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 336;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
+  window.__PRW_FACTORY_VER = 337;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
