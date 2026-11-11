@@ -42,8 +42,7 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  .dbgItem .hm { display: none; margin-right: 5px; cursor: pointer; color: #cfd8dc; }   /* 当前行左侧收藏 ♥：仅当前项可见；白 ♡=未收藏、红 ♥=已收藏（内联色由 DOM 节流块双态刷新） */
-  .dbgItem.on .hm { display: inline; }
+  .dbgItem .hm { display: inline-block; width: 13px; margin-right: 2px; cursor: pointer; color: #cfd8dc; }   /* 编号左侧 ♥ 槽：定宽占位=有/无 ♥ 编号都对齐；红 ♥=已收藏（点击取消）、白 ♡=当前行未收藏（点击收藏） */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -2369,9 +2368,9 @@ const heartsIO = {
 };
 let hearts = heartsIO.read();
 function heartKeyOf(b, pi) { return b.genSeed != null ? 's' + b.genSeed : 'i' + pi; }   // 收藏身份：生成段=seed（可重建）、手写段=物理 idx（恒定）
-function heartToggle() {   // H 键/列表当前行左侧 ♥：收藏/取消当前段（toggle 防重）
+function heartToggle(si = -1) {   // H 键/当前行 ♥=无参 toggle 当前段；列表标识 ♥=传物理段 si 直接取消该项（si=mapSeg 结果）
   const vi = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
-  const pi = mapSeg(vi), b = BIOMES[pi];
+  const pi = si >= 0 ? si : mapSeg(vi), b = BIOMES[pi];
   if (!b) return;
   const key = heartKeyOf(b, pi);
   const at = hearts.findIndex(h => heartKeyOf({ genSeed: h.seed }, h.idx) === key);
@@ -2383,7 +2382,7 @@ function heartToggle() {   // H 键/列表当前行左侧 ♥：收藏/取消当
     tipsFlash('♥ 已收藏「' + b.name + '」' + (b.genSeed != null ? '（含 seed，可随时重进）' : ''));
   }
   heartsIO.write(hearts);
-  rebuildDbgList();   // 列表标红同步（收藏态变了重建=颜色即时翻转）
+  rebuildDbgList();   // 列表 ♥ 标识同步（收藏态变了重建=即时翻转）
 }
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -6698,7 +6697,7 @@ function animate() {
       const it = dbgList.children[i];
       it.classList.toggle('on', i === vp);   // DEBUG 面板高亮当前播放位
       const hm = it.firstChild;
-      if (hm && hm.className === 'hm') { hm.textContent = i === vp && heartNow ? '♥' : '♡'; hm.style.color = i === vp && heartNow ? '#ff7a9c' : ''; }   // 当前行左侧 ♥ 双态：红=已收藏（点击取消）/白 ♡=未收藏（点击收藏）
+      if (i === vp && hm && hm.className === 'hm') { hm.textContent = heartNow ? '♥' : '♡'; hm.style.color = heartNow ? '#ff7a9c' : ''; }   // 当前行 ♥ 双态（红=已收藏/白 ♡=未收藏）；非当前行已收藏 ♥ 标识由 rebuildDbgList 构建时定，节流不碰
     }
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
@@ -6850,10 +6849,16 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const item = document.createElement('div');
     item.className = 'dbgItem';
     item.textContent = String(si + 1).padStart(2, '0') + ' ' + b.name;   // 编号 1 基跟场景走（用户裁决：从 01 起）
-    if (hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si))) item.style.color = '#ff7a9c';   // 已收藏标红（内联优先级高于 .on 黄=当前段兼收藏时红字加亮共存）
-    const hm = document.createElement('span');   // 当前行左侧收藏 ♥（仅 .on 项可见：点击收藏/取消当前段；字符/颜色由 animate DOM 节流块双态刷新）
+    const ed = hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si));   // 该场景收藏态
+    const hm = document.createElement('span');   // 编号左侧 ♥ 槽：已收藏=红 ♥（点击取消该项）/当前行未收藏=白 ♡（DOM 节流块刷新，点击收藏）/其余空占位保编号对齐
     hm.className = 'hm';
-    hm.onclick = e => { e.stopPropagation(); heartToggle(); };
+    if (ed) { hm.textContent = '♥'; hm.style.color = '#ff7a9c'; }
+    hm.onclick = e => {
+      e.stopPropagation();
+      const vp = (Math.floor(state.camS / BIOME_LEN) % BIOMES.length + BIOMES.length) % BIOMES.length;
+      if (si === mapSeg(vp)) heartToggle();   // 当前行：toggle 当前段（收藏/取消）
+      else if (ed) heartToggle(si);   // 非当前已收藏 ♥：直接取消该项
+    };
     item.prepend(hm);
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
