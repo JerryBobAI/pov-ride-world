@@ -51,6 +51,9 @@
   #heartBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 13px; line-height: 1; vertical-align: -1px; }   /* 收藏按钮：描边=未收（♡ 不填充）、填充=已收——照 ai-portals 双态 icon 语义 */
   #heartBtn:hover { opacity: 1; }
   #heartBtn.on { opacity: 1; color: #ff7a9c; }
+  #gentleBtn { margin-right: 8px; opacity: 0.55; cursor: pointer; font-size: 11px; line-height: 1; vertical-align: -1px; }   /* 平稳模式：暗=关、亮+青=开（晕动软削 lean×0.35/shake×0.3/yaw×0.6/FOV×0.92） */
+  #gentleBtn:hover { opacity: 1; }
+  #gentleBtn.on { opacity: 1; color: #7fd8d8; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
@@ -85,7 +88,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="heartBtn" title="收藏当前场景（H）：再次点击/按 H 取消">♥</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="heartBtn" title="收藏当前场景（H）：再次点击/按 H 取消">♥</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/扭头灵敏度/视野（晕动友好），切手动自动退出">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -5658,8 +5661,10 @@ const state = {
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
+  gentle: false,             // 平稳模式（晕动友好）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；只作用自动巡航（切手动自动关），会话级不保留
   time: 0, quality: 1,
 };
+let gk = 0;   // 平稳系数 0..1（0=普通）：animate 里按 dt*4 低通跟踪 state.gentle——软削系数全走 gk 插值=切换无姿态跳变
 const MIN_SPEED = 60 / 3.6, MAX_SPEED = 500 / 3.6, MAX_MANUAL = 360 / 3.6;   // 自动档 60..500（MAX_SPEED 兼作离心归一基准=物理一致性）；手动档 0..360——手动极速低了甩力也小=弯更可控，且自动切手动瞬间超速被 clampSpeed 平滑压回（speed 2.2/s 追 targetSpeed=不猛坠）。手动上限曾改 500 对齐自动档，用户实测「切手动没降到 360」裁决恢复
 const clampSpeed = v => clamp(v, state.auto ? MIN_SPEED : 0, state.auto ? MAX_SPEED : MAX_MANUAL);   // 手动档允许 0（停车观赏/憋速过弯），自动巡航保底 60 防呆滞
 
@@ -5757,6 +5762,7 @@ const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
   state.auto = !state.auto;
+  if (!state.auto) state.gentle = false;   // 手动驾驶自带掌控感不易晕，平稳模式只作用自动巡航——切手动顺手退出（面板/HUD 双态由 DOM 节流块同步）
   if (state.auto) state.targetSpeed = Math.max(state.targetSpeed, MIN_SPEED);   // 手动刹停切回自动=立刻恢复巡航（不然车停着像自动模式坏了）
   if (IS_TOUCH) tipsSet(tipsText() + TIPS_INFO);   // 触屏换模式文案（桌面速查条内容不随模式变，亮档由 syncHints 管）
   syncMode();
@@ -5971,7 +5977,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   if (!dragging) return;
-  if (state.auto) state.yawTarget = -((e.clientX / innerWidth) - 0.5) * 1.5;   // 拖左看左，±约 43°；松手保持，拖回中间回正（手动模式禁用=方向键专属，防与转向打架）
+  if (state.auto) state.yawTarget = -((e.clientX / innerWidth) - 0.5) * 1.5 * (1 - 0.4 * gk);   // 拖左看左，±约 43°；松手保持，拖回中间回正（手动模式禁用=方向键专属，防与转向打架）；平稳模式灵敏度×0.6
   const dy = e.clientY - dragLastY; dragLastY = e.clientY;
   state.targetSpeed = clampSpeed(state.targetSpeed - dy * 0.08);   // 上拖加速/下拖减速，与滚轮同语义
 });
@@ -5986,7 +5992,7 @@ canvas.addEventListener('pointercancel', e => {
 addEventListener('wheel', e => {
   unlockAudio();
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {               // 双指左右滑=扭头（手动模式禁用：横向滑动不落到调速，直接消费掉）
-    if (state.auto) state.yawTarget = clamp(state.yawTarget + e.deltaX * 0.003, -0.75, 0.75);
+    if (state.auto) state.yawTarget = clamp(state.yawTarget + e.deltaX * 0.003 * (1 - 0.4 * gk), -0.75, 0.75);   // 平稳模式灵敏度×0.6
     return;
   }
   // 上滑加速/下滑减速；灵敏度=deltaY 比例步长（Math.sign 固定 ±4 × 触控板 ~60Hz 连发=调速过冲，2026-11-08 用户实测；
@@ -6019,7 +6025,7 @@ function applyKeys(dt) {
   const rate = e => (keys[e] ? 22 * dt : 0);
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
-    state.yawTarget = clamp(state.yawTarget + (keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =看左）
+    state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
@@ -6088,7 +6094,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elHeart = document.querySelector('#heartBtn');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elHeart = document.querySelector('#heartBtn'), elGentle = document.querySelector('#gentleBtn');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
@@ -6587,7 +6593,7 @@ function animate() {
     styleGrain.style.backgroundPosition = ((gp * 53) % 256) + 'px ' + ((gp * 97) % 256) + 'px';
   }
   if (!state.paused) {
-    const shake = 0.035 + speedNorm * 0.08;
+    const shake = (0.035 + speedNorm * 0.08) * (1 - 0.7 * gk);   // 平稳模式 shake×0.3（高频抖动是最强晕动源之一）
     camera.position.x += (n1(state.time * 13, 555) - 0.5) * shake;
     camera.position.y += (n1(state.time * 17, 666) - 0.5) * shake;
   }
@@ -6600,11 +6606,12 @@ function animate() {
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
-  const leanTarget = state.auto ? steerAt(s) * 0.28   // 自动=弯道曲率驱动（过弯压向弯内，叠加 banking≈16° 赛道感）
-    : steerAt(s) * 0.12 + Math.atan(state.latVel / 17.8);   // 手动=tanφ∝v 物理比例（压弯角随横移速度连续缩放）：轻拐 latVel 2.5≈8° 微倾/中按 6≈19°/满按 2s 11≈32° 深压=「拐一点倾一点，拐多了倾多」；latVel 一阶惯性（6/s 爬升 8/s 衰减）自带平滑=无阶跃晃眼（前版按住即压 0.30rad 阶跃=轻拐也 17°=用户「晃得厉害头晕」实锤）
+  const leanTarget = (state.auto ? steerAt(s) * 0.28   // 自动=弯道曲率驱动（过弯压向弯内，叠加 banking≈16° 赛道感）
+    : steerAt(s) * 0.12 + Math.atan(state.latVel / 17.8)) * (1 - 0.65 * gk);   // 手动=tanφ∝v 物理比例（压弯角随横移速度连续缩放）；平稳模式倾角×0.35（最晕源：16° banking 压弯整幅滚转）；latVel 一阶惯性（6/s 爬升 8/s 衰减）自带平滑=无阶跃晃眼（前版按住即压 0.30rad 阶跃=轻拐也 17°=用户「晃得厉害头晕」实锤）
   state.lean += (leanTarget - state.lean) * Math.min(1, dt * 6);   // 平滑跟踪（低通防帧噪声，响应稍缓=不晕）
+  gk += ((state.gentle ? 1 : 0) - gk) * Math.min(1, dt * 4);   // 平稳系数软过渡（~0.5s 到位）：所有削减项共用同一系数=各源同步淡入淡出，无姿态跳变
   camera.rotateZ(state.lean);   // 再侧倾：绕视线轴滚转，与扭头解耦（反序会「歪着摇头」甩动感=车头跟着扭）。符号=用户实测裁决（2026-11-10）：原两项反向压弯把 banking 正确侧倾抵消=「按左倾右/弯道像平的」根因，翻正后压弯向弯内/移动侧。方向判读教训：截图判读两次搞反，体感才是金标准
-  const targetFov = 58 + speedNorm * 26;   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）
+  const targetFov = (58 + speedNorm * 26) * (1 - 0.08 * gk);   // 高速广角：边缘流速放大=体感加速（122km/h≈66°、340≈79°）；平稳模式×0.92（收窄视野=周边流速感降低）
   if (Math.abs(camera.fov - targetFov) > 0.2) {
     camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix();
     // hudCam 不跟主镜头 fov（固定 62）：跟随会让画面外的车头件随广角入画=「速度越快油箱露越多」（HUD 固定透视才钉得住构图）
@@ -6632,6 +6639,8 @@ function animate() {
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
     for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length);   // DEBUG 面板高亮当前播放位（列表按播放序排列；顺序模式下播放位=配置段）
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
+    elGentle.classList.toggle('on', state.gentle);   // 平稳双态同步（涵盖 toggleDrive 自动退出路径）
+    { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
     elHeart.classList.toggle('on', (() => {   // 心形双态同步（120ms 节流）：当前物理段在收藏表=填充粉色
       const b = BIOMES[biomeNow.a];
       return !!b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a));
@@ -6824,6 +6833,13 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       dbgList.appendChild(item);
     }
   }
+  const gi = document.createElement('div');   // 平稳模式面板项（SPEC：checkbox 同步；文字态由 animate DOM 节流块现取刷新，免疫列表重建）
+  gi.className = 'dbgItem';
+  gi.id = 'dbgGentle';
+  gi.style.opacity = '0.55';
+  gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关');
+  gi.onclick = () => toggleGentle();
+  dbgList.appendChild(gi);
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
@@ -6888,6 +6904,13 @@ document.querySelector('#dbgTitle').onclick = () => {
 }
 {   // 收藏按钮：H 键等价入口（toggle 语义；心形填充态由 animate DOM 节流块按当前物理段同步）
   document.querySelector('#heartBtn').addEventListener('click', e => { e.stopPropagation(); heartToggle(); });
+}
+const toggleGentle = () => {   // 平稳模式唯一 toggle 入口（HUD 按钮/面板项共用）；会话级不保留（刷新即普通档）
+  state.gentle = !state.gentle;
+  tipsSet(state.gentle ? '平稳模式已开启：压弯/抖动/扭头已软削' : '平稳模式已关闭');
+};
+{   // 平稳模式按钮：双态（on class 由 animate DOM 节流块按 state.gentle 同步，涵盖 toggleDrive 自动退出路径）
+  document.querySelector('#gentleBtn').addEventListener('click', e => { e.stopPropagation(); toggleGentle(); });
 }
 
 </script>
