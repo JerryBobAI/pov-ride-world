@@ -2125,8 +2125,28 @@ function buildMotherShroom() {   // 母菇伞盖之城（荧光菇林签名）�
   g.userData.spin = 0;
   return g;
 }
-function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白墙黛檐收分宝塔——「烟雨迷蒙里，远山的塔影淡得像一笔淡墨」
+function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白墙黛檐收分宝塔——「烟雨迷蒙里，远山的塔影淡得像一笔淡墨」；v2 精致化（低模感治理：方盒平檐堆叠=积木感实锤）——侧脚收分墙+8 段檐面角部上翘飞檐+双阶须弥座+收分塔刹
   const g = new THREE.Group();
+  const frustumBox = (w, kTop, h) => {   // 顶面收分方台（Box 顶 4 顶点内缩=kTop 比例；面宽比例与旧 Box 一致不跑形）
+    const bg = new THREE.BoxGeometry(w, h, w);
+    const p = bg.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * kTop); p.setZ(i, p.getZ(i) * kTop); }
+    bg.computeVertexNormals();
+    return bg;
+  };
+  const eaveGeo = (() => {   // 翘角飞檐：八角三环截锥坡面+角部上翘 vertex 位移（角因子 sin^1.6 2a 峰值在 45° 对角=与方墙角对齐；径向因子 (d/rB)² 从墙根 0 平滑扬起到檐角=弧线翘角读感）
+    const geo = new THREE.CylinderGeometry(1, 1.42, 1, 8, 3);
+    geo.rotateY(Math.PI / 4);   // 檐角对齐方墙对角
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const a = Math.atan2(pos.getZ(i), pos.getX(i));
+      const cornerF = Math.pow(Math.abs(Math.sin(2 * a)), 1.6);
+      const radialF = Math.pow(Math.min(1, Math.hypot(pos.getX(i), pos.getZ(i)) / 1.42), 2);
+      pos.setY(i, pos.getY(i) + cornerF * radialF * 0.34);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  })();
   const wallM = new THREE.MeshBasicMaterial({ color: '#e2e0d6', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 宣纸白塔身（低饱和米白）
   wallM.userData.fogFar2 = 2.2;
   const eaveM = new THREE.MeshBasicMaterial({ color: '#3e4a50', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 黛青挑檐（唯一深色=水墨骨架）
@@ -2135,25 +2155,26 @@ function buildInkPagoda() {   // 水墨塔（水墨江南签名）：七层白�
   let y = 0, w = W0;
   for (let i = 0; i < L; i++) {
     const h = 78 * (1 - i * 0.085);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), wallM);
+    const body = new THREE.Mesh(frustumBox(w, 0.9, h), wallM);   // 侧脚收分墙（宋《营造法式》侧脚读感：顶 0.9 内缩=墙面向内倾）
     body.position.y = y + h / 2; g.add(body);
-    const ew = w * 1.38;   // 挑檐出檐 19%=飞檐读法
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(ew, 7, ew), eaveM);
-    eave.position.y = y + h; g.add(eave);
-    y += h + 7; w *= 0.82;
+    const eave = new THREE.Mesh(eaveGeo, eaveM);
+    eave.scale.set(w * 0.72, 12, w * 0.72);   // 檐面半宽 0.72w=出檐 44%（旧 0.69w 同档）；厚 12
+    eave.position.y = y + h - 6;   // 檐顶环贴墙顶（坡面向下外张 y+h-12，翘角再扬 ~4）
+    g.add(eave);
+    y += h - 10; w *= 0.82;   // 下一层墙脚掖进檐底 2
   }
   const spireM = new THREE.MeshBasicMaterial({ color: '#2e383c', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 塔刹墨色
   spireM.userData.fogFar2 = 2.2;
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, y * 0.22, 6), spireM);
-  spire.position.y = y + y * 0.11; g.add(spire);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 4.6, y * 0.26, 8), spireM);   // 收分塔刹（旧直棍 6 棱→底粗顶细 8 棵）
+  spire.position.y = y + y * 0.13; g.add(spire);
   const orb = new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), spireM);   // 刹顶宝珠
-  orb.position.y = y + y * 0.22; g.add(orb);
+  orb.position.y = y + y * 0.26; g.add(orb);
   const baseM = new THREE.MeshBasicMaterial({ color: '#4a5458', transparent: true, opacity: 0, fog: false, side: THREE.DoubleSide });   // 石基
   baseM.userData.fogFar2 = 2.2;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(W0 * 1.5, 30, W0 * 1.5), baseM);
-  base.position.y = -15; g.add(base);
+  const b1 = new THREE.Mesh(frustumBox(W0 * 1.5, 0.88, 16), baseM); b1.position.y = -8; g.add(b1);    // 须弥座上阶
+  const b2 = new THREE.Mesh(frustumBox(W0 * 1.32, 0.84, 14), baseM); b2.position.y = -23; g.add(b2);   // 须弥座下阶（双阶收分=石基台座读感）
   g.userData.mats = [[wallM, 0.6], [eaveM, 0.72], [spireM, 0.75], [baseM, 0.55]];   // opacity 峰值压低=淡墨（不与实景争深）
-  g.userData.scale0 = 0.75;   // 全高 ~410m
+  g.userData.scale0 = 1.0;   // 全高 ~445m（层高改层距 -10 后縮水 26%，scale0 0.75→1.0 补回旧塔剪影体量）
   g.userData.anchor = { side: 0, dist: 1800, height: 120 };   // 雾中远山塔影：fogFar 520×fogFar2 2.2 下塔身大半融雾=淡墨剪影
   g.userData.spin = 0;
   return g;
@@ -2693,9 +2714,36 @@ const giantFogInject = m => {   // 巨物专用远雾（600-6000m 线性）+垂�
       ].join('\n'));
   };
 };
+function bakeGiantShading(g) {   // 巨物伪光照 bake（低模感治理第二步：36 builder 全 Basic 平涂=纸片积木读感；mountainGeo 顶点色配方泛化成 retrofit——法线·SUN_DIR 漫反射 ±25%+竖向受光梯度 0.82→1.12+确定性噪声斑驳 ±6%；只动 MeshBasicMaterial（Lambert/Standard 已有真光照再叠=双重着色，additive/发光体 noFog/带 map 件跳过防乘暗）；builder 单实例不 clone，geometry 一次 bake 终身受益）
+  const mats = new Set();
+  g.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || !m.isMeshBasicMaterial) return;
+    if (m.blending === THREE.AdditiveBlending || m.userData.noFog || m.map) return;
+    if (o.geometry.attributes.color) { mats.add(m); return; }   // 共享 geometry 复用已 bake 结果
+    const pos = o.geometry.attributes.position, nor = o.geometry.attributes.normal;
+    if (!nor) return;
+    o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    const hMax = Math.max(0.001, bb.max.y - bb.min.y);
+    const cnt = pos.count, col = new Float32Array(cnt * 3);
+    for (let i = 0; i < cnt; i++) {
+      const diff = nor.getX(i) * SUN_DIR.x + nor.getY(i) * SUN_DIR.y + nor.getZ(i) * SUN_DIR.z;   // -1..1 伪漫反射（面朝光亮背光暗=体积读感主体）
+      const t = (pos.getY(i) - bb.min.y) / hMax;
+      const hsh = Math.abs(Math.sin(i * 127.1 + pos.getX(i) * 3.7) * 43758.5453 % 1);
+      const lum = (0.9 + 0.25 * diff) * (0.86 + t * 0.26) * (0.94 + hsh * 0.12);
+      col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = Math.min(1.3, lum);
+    }
+    o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    mats.add(m);
+  });
+  for (const m of mats) m.vertexColors = true;
+}
 const GIANTS = {};
 for (const k of GIANT_KEYS) {
   const g = GIANT_BUILDERS[k]();
+  bakeGiantShading(g);
   g.scale.setScalar(g.userData.scale0 || 1.7);   // 远景天体视直径：builder 可用 userData.scale0 自定（ringPlanet 细环化后 3.9 补磅礴感）；默认 1.7——小而亮才读作「远」（scale 3.0 时盘压 HUD=贴脸巨物感，实测）
   if (g.userData.anchor.sky) {   // 天体：side/dist 换算固定世界方位（sx,sz）——跟相机平移但不跟行进方向（挂在车头=假）
     const az = Math.atan2(g.userData.anchor.side, g.userData.anchor.dist);
@@ -2737,19 +2785,49 @@ function makeWaterNormal() {   // 水面波纹法线（程序化、整周期 sin
   return tex;
 }
 
-function makeGroundTexture() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+function makeGroundTexture() {   // 地面纹理宏观化（低模感治理第一步：128px 均匀噪点 17m 平铺=下半屏读成「均匀灰噪」零地形结构）：512px 四层结构（宏观草团 4-11m+中尺度渍 1-3m+行进方向拖尾+细噪），repeat 240→64（62.5m 一格）；明度全锁 #d2d2d2 基准 ±12% 内=×biome 染色语义不动；斑块九宫格环绕绘制防平铺缝
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const x = c.getContext('2d');
-  x.fillStyle = '#d2d2d2'; x.fillRect(0, 0, 128, 128);       // 亮底：×biome 色后仍保持原明度
-  for (let i = 0; i < 2600; i++) {
-    const v = 90 + Math.random() * 130 | 0;
-    x.fillStyle = `rgba(${v},${v},${v},${0.1 + Math.random() * 0.2})`;
-    const sp = 1 + Math.random() * 3.4;
-    x.fillRect(Math.random() * 128, Math.random() * 128, sp, sp);
+  x.fillStyle = '#d2d2d2'; x.fillRect(0, 0, 512, 512);       // 亮底：×biome 色后仍保持原明度
+  const blot = (px, py, r, lum, alpha) => {                   // 软斑块（径向渐变=无硬边）；九宫格平铺环绕
+    for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) {
+      const g = x.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r);
+      g.addColorStop(0, `rgba(${lum},${lum},${lum},${alpha})`);
+      g.addColorStop(1, `rgba(${lum},${lum},${lum},0)`);
+      x.fillStyle = g;
+      x.fillRect(px + dx - r, py + dy - r, r * 2, r * 2);
+    }
+  };
+  for (let i = 0; i < 26; i++) {                              // 宏观草团/裸土斑（512px=62.5m → 90px≈11m；暗色地面+半影再压对比，中心须 ±10% 才入眼：alpha 0.62×lum 174/238）
+    const lum = Math.random() < 0.5 ? 174 : 238;
+    blot(Math.random() * 512, Math.random() * 512, 26 + Math.random() * 64, lum, 0.62);
+  }
+  for (let i = 0; i < 70; i++) {                              // 中尺度渍（8-24px≈1-3m）
+    const lum = Math.random() < 0.5 ? 176 : 236;
+    blot(Math.random() * 512, Math.random() * 512, 8 + Math.random() * 16, lum, 0.45);
+  }
+  for (let i = 0; i < 46; i++) {                              // 行进方向拖尾（沿 y 拉长椭圆 12:1=风/水流向各向异性，canvas y≈世界行进轴；细条断边不显缝不九宫格）
+    const px = Math.random() * 512, py = Math.random() * 512;
+    const lum = Math.random() < 0.5 ? 184 : 230;
+    const ry = 18 + Math.random() * 44, rx = 1.6 + Math.random() * 2.2;
+    x.save(); x.translate(px, py); x.scale(rx / ry, 1);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, ry);
+    g.addColorStop(0, `rgba(${lum},${lum},${lum},0.2)`);
+    g.addColorStop(1, `rgba(${lum},${lum},${lum},0)`);
+    x.fillStyle = g;
+    x.fillRect(-ry, -ry, ry * 2, ry * 2);
+    x.restore();
+  }
+  for (let i = 0; i < 5200; i++) {                            // 细噪（1-2px≈12-25cm 颗粒；alpha 压低让宏观层主导）
+    const v = 100 + Math.random() * 110 | 0;
+    x.fillStyle = `rgba(${v},${v},${v},${0.06 + Math.random() * 0.12})`;
+    const sp = 1 + Math.random() * 1.6;
+    x.fillRect(Math.random() * 512, Math.random() * 512, sp, sp);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(240, 240);                                  // 4000÷240 ≈ 17m 一格
+  tex.repeat.set(64, 64);                                    // 4000÷64 = 62.5m 一格（宏观层尺度）
+  tex.anisotropy = 4;                                        // 掠射角纹理清晰度（近景地面拖尾不糊）
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
