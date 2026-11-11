@@ -6893,7 +6893,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       const item = document.createElement('div');
       item.className = 'dbgItem';
       const d = new Date(h.ts);
-      item.textContent = String(h.idx + 1).padStart(2, '0') + ' ' + h.name + ' · ' + (d.getMonth() + 1) + '/' + d.getDate();
+      item.textContent = String(h.idx + 1).padStart(2, '0') + ' ' + h.name + ' · ' + (d.getMonth() + 1) + '月' + d.getDate() + '日收藏';   // 中文日期（「11/11」斜杠格式月日同数读作编号=用户实测歧义）
       const x = document.createElement('span');
       x.textContent = ' ×';
       x.style.cssText = 'opacity:.5;padding:0 2px;';
