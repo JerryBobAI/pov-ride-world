@@ -2346,9 +2346,29 @@ const seenIO = {
   write: o => { try { localStorage.setItem('pov.seen', JSON.stringify(o)); } catch (e) {} },
 };
 let seenMap = seenIO.read();
+/* ---------- 性能档案（SPEC #8）：每段性能指纹 ring buffer，防「加资产不加性能账」的迭代回退 ---------- */
+const perfRing = [];   // 64 段 FIFO（内存数组不持久化：档案价值在迭代时人工对比）
+const perfSeg = { frames: 0, sum: 0, worst: 0 };   // 段内聚合器：animate 每帧累加 rawDt（与 #7 Governor 同源复用，无第二套采样）
+const perfBegin = () => { perfSeg.frames = 0; perfSeg.sum = 0; perfSeg.worst = 0; };
+let perfLastSeg = 0;   // 上次钩子段号=实际驻留段（perfFlush 的离开段身份；vi-1 在大跳后不是驻留段——diag8 实锤）
+function perfFlush(vi) {   // 段切换落账：离开段=perfLastSeg（上次钩子位置，大跳安全），短驻留 <30 帧 ≈0.5s 不建档=调试跳段不污染
+  const from = perfLastSeg; perfLastSeg = vi;
+  if (vi <= 0 || perfSeg.frames < 30) { perfBegin(); return; }
+  let n = 0; scene.traverse(() => n++);   // objects 计数仅段切换帧一次（均摊近 0）
+  const pi = mapSeg(from), b = BIOMES[pi];
+  if (!b) { perfBegin(); return; }   // 生成段超表（inf 视口自适应）时弃档防炸
+  perfRing.push({
+    idx: pi, name: b.name, objects: n,
+    avgFps: perfSeg.frames / Math.max(perfSeg.sum, 1e-6),
+    worstFrame: +(perfSeg.worst * 1000).toFixed(1),
+  });
+  if (perfRing.length > 64) perfRing.shift();
+  perfBegin();
+}
 function onSegChange(vi) {   // 段基点越过钩子（seen 记忆记录点；#8 性能档案共用此钩子避免每帧重复 floor）：vi=虚拟段号
   const pi = mapSeg(vi);   // 虚拟→物理（seen key 用物理段 idx——前 48 恒定）
   if (!infMode && BIOMES[pi] && BIOMES[pi].genSeed == null) { seenMap[pi] = Date.now(); seenIO.write(seenMap); }   // 手写段才记（生成段 seed 复现随时重建）；同段只写首抵（钩子只在段号变化时触发）
+  perfFlush(vi);   // #8 性能档案落账（离开段=vi-1，短驻留守卫防跳段污染）
 }
 
 /* ---------- 收藏场景 = 存 seed（ai-portals hearts 语义 + 本项目独有机会：生成场景 seed 可重建） ---------- */
@@ -6136,7 +6156,8 @@ function animate() {
   const rawDt = (now - (animate.last || now)) / 1000;   // 未 clamp 真实帧时长（Governor 输入）
   const dt = Math.min(rawDt, 0.05);
   animate.last = now;
-  {   // Governor 自适应画质：90 帧窗决策一次，返回新档则应用（?stats=1 可观测轨迹）
+  {   // Governor 自适应画质：90 帧窗决策一次，返回新档则应用（?stats=1 可观测轨迹）；perfSeg 段内聚合同源复用 rawDt（#8 无第二套采样）
+    perfSeg.frames++; perfSeg.sum += rawDt; if (rawDt > perfSeg.worst) perfSeg.worst = rawDt;
     const gAdj = governor.tick(rawDt, performance.now(), { pr: state.quality, minPR: 0.75, maxPR: basePR });
     if (gAdj) {
       state.quality = gAdj.pr;
@@ -6684,10 +6705,14 @@ function animate() {
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     elGentle.classList.toggle('on', state.gentle);   // 平稳双态同步（涵盖 toggleDrive 自动退出路径）
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
-    {   // ?stats=1 观测：当前档+fps+轨迹（120ms 节流=肉眼流畅；hidden 直接短路）
+    {   // ?stats=1 观测：当前档+fps+轨迹+性能档案概览（120ms 节流=肉眼流畅；hidden 直接短路）
       const sb = document.getElementById('statsBox');
-      if (!sb.hidden) sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps'
-        + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
+      if (!sb.hidden) {
+        const worst = perfRing.length ? perfRing.reduce((m, e) => e.avgFps < m.avgFps ? e : m) : null;
+        sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps'
+          + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
+          + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
+      }
     }
     elHeart.classList.toggle('on', (() => {   // 心形双态同步（120ms 节流）：当前物理段在收藏表=填充粉色
       const b = BIOMES[biomeNow.a];
@@ -6824,6 +6849,7 @@ let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 
 const dbgJumpPos = v => { ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 按播放位跳：段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
 const dbgJump = n => dbgJumpPos(sceneOrder ? sceneOrder.indexOf(n) : n);   // 按场景号跳（键盘数字/调试习惯）：随机模式反查该场景所在播放位
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
+let statsOn = false;   // ?stats=1 观测模式（URL 块置位；控制 ⏱ 性能档案面板项显隐）
 const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模式=配置序（01-32 依序），随机模式=洗牌序（编号跟场景走=固定身份，只有排列变——播放器隐喻：切随机播放列表乱序，歌名不变）；ride.gen/URL gen 追加 ⟳ 场景后刷新
   dbgList.innerHTML = '';
   for (let v = 0; v < BIOMES.length; v++) {
@@ -6888,6 +6914,20 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
   gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关');
   gi.onclick = () => toggleGentle();
   dbgList.appendChild(gi);
+  if (statsOn) {   // ⏱ 性能档案（?stats=1）：console.table 最近 ≤64 段（⚠️ 前缀=avgFps<45 红标语义）
+    const pf = document.createElement('div');
+    pf.className = 'dbgItem';
+    pf.style.opacity = '0.55';
+    pf.textContent = '⏱ 性能档案 ' + perfRing.length + ' 段';
+    pf.onclick = () => {
+      console.table(perfRing.map(e => ({
+        段: (e.idx + 1) + ' ' + e.name, objects: e.objects,
+        avgFps: Math.round(e.avgFps), worstFrame: e.worstFrame + 'ms',
+        ...(e.avgFps < 45 ? { 警告: '⚠️ 低帧' } : {}),
+      })));
+    };
+    dbgList.appendChild(pf);
+  }
 };
 rebuildDbgList();
 addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序变了，列表重排（setShuffle 广播）
@@ -6898,7 +6938,11 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const g2k = q.get('g2');
   if (g2k) __g2.force(g2k);
   if (q.has('forget')) { seenMap = {}; seenIO.write({}); }   // ?forget=1：清 seen 记忆恢复纯随机（调试/演示用）
-  if (q.has('stats')) document.getElementById('statsBox').hidden = false;   // ?stats=1：左下角观测自适应画质（当前档+fps+档位轨迹）
+  if (q.has('stats')) {   // ?stats=1：左下角观测自适应画质（当前档+fps+档位轨迹）+ 调试面板 ⏱ 性能档案项
+    document.getElementById('statsBox').hidden = false;
+    statsOn = true;
+    rebuildDbgList();   // 首次列表构建在此置位前，补一次让 ⏱ 项出现
+  }
 }
 document.querySelector('#dbgTitle').onclick = () => {
   dbgRoot.classList.toggle('fold');
