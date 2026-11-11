@@ -240,7 +240,7 @@ const BIOMES = [
     atmo: { color: '#ffb35e', size: 0.6, opacity: 0.42, vy: 0.4, vx: 7.5 } },         // 沙尘横掠
   { name: '熔岩裂谷', top: '#1a0a08', bot: '#ff6a2a', fog: '#4a1a10', hemiSky: '#ff8a5e', hemiGnd: '#200a06',
     sun: '#ffb35e', glow: '#ff5a2a', rock: '#3a1c14', ground: '#200e08',
-    blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35, laneMark: 0,   // 550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
+    blurMul: 1.3, fogFar: 620, expo: 0.9, roadW: 3.6, roadTint: '#4a4648', roadRough: 0.35, laneMark: 2,   // lm=2 恢复中央虚线：暗主题路面照明靠阴天压暗后的漫反射，lm=0 连虚线跳过=路面纯黑楔形无路感（用户实锤）；虚线白漆对比度在压暗下仍可读。550 时代远景山体全部沉进雾平线=「白色山墙」与熔岩主题割裂；620 让近段岩柱尖透出雾层
     band: 5, giant: 'lavaVolcano',   // band5=首轮黄金池；签名：远锥火山+喷发光柱（GIANT_BUILDERS 注册表）——地心喷出的源头
     road: { x1: [0.0018, 260], x2: [0.0065, 48], y1: [0.007, 8], y2: [0.02, 1.8] },   // 窄谷急弯
     props: { island: 0, tower: 0, crystal: 0.28, tree: 0, arch: 0.45, pillar: 1, hill: 1, monolith: 0, hive: 0 },       // 岩柱石林主导（禁浮岛/倒悬楼串戏）
@@ -322,7 +322,7 @@ const BIOMES = [
     sun: '#ffb070', glow: '#ff8a4a', rock: '#3a2a20', ground: '#160e0a',
     night: 1,   // 签名：极夜锁定——烬海是暗场余烬微光世界（13 场景夜档全是冷色，本场景=夜×暖空白档）
     giant: 'emberBlade',   // 签名：烬渊巨剑（GIANT_BUILDERS 注册表）——上古之战的遗剑仍在燃烧
-    blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c', laneMark: 0,
+    blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c', laneMark: 2,   // lm=2 同熔岩裂谷：暗主题段靠虚线撑路感（F1 野路无漆语义只适用亮主题，时环荒漠保留 lm=0）
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18, wreck: 0.5, boneArch: 0.2 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖；wreck=文明灰烬残骸主导副项+骨拱点缀
     events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
@@ -3035,9 +3035,11 @@ function drawRoadBase(x, lm = 2) {            // 静态层：沥青颗粒+轮迹
     x.save(); x.translate(cx, cy); x.scale(1, 1.8 + Math.random());
     x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.arc(0, 0, 14 + Math.random() * 12, 0, 6.29); x.fill(); x.restore();
   }
-  if (lm > 0) {                                              // 标线层（F1 车道布局：野路 lm=0 全跳过=沥青板保留但无边线/虚线/磨损漆）
+  {                                                          // 边线层（路肩发光，所有布局保留）：暗主题段路面照明靠 emissive 自发光，lm=0 连边线跳过=熔岩裂谷/阴天全黑带（用户实锤）；呼吸光晕层也画在路肩=系统语义里边线是路肩结构不是车道标线
     x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
     x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
+  }
+  if (lm > 0) {                                              // 车道标线层（F1：野路 lm=0 只跳过磨损漆/车道虚线=野路无漆可掉）
     x.fillStyle = 'rgba(30,34,42,0.5)';                      // 标线磨损侵蚀：暗沥青色小方块沿边线/虚线撒（低 alpha 覆盖模拟掉漆，不擦除防透明底）
     for (let i = 0; i < 520; i++) {
       const side = Math.random() < 0.5;
