@@ -6039,6 +6039,7 @@ document.querySelector('#dbgTitle').onclick = () => dbgRoot.classList.toggle('fo
       }
       BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0;
       genBiomes(10);
+      while (dbgList.scrollHeight <= dbgList.clientHeight + 40 && BIOMES.length < 100) genBiomes(10);   // 开局填满列表（用户裁决：10 项不足一屏还得滑一下才长=体感「没反应」，一批 10 个循环补到可滚+触底窗 40px 内有内容，cap 100 封顶）
       ride.setS(500);   // 新表段 0 中点（BIOME_LEN=1000），首帧即生成场景
     } else {   // 退 ♾️：整表换回手写快照→骑手回手写尾段中点
       swapTables(HANDWRITTEN.b, HANDWRITTEN.r, HANDWRITTEN.g);
