@@ -4205,6 +4205,108 @@ window.__dsGroup = dsGroup;   // debug 桥
     }, undefined, err => console.warn('ds asset fail', url, err));
   }
 }
+const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group；animate 按 userData.seg 统一开关窗口）
+function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛）
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
+  const loader = new GLTFLoader();
+  const bio = BIOMES[segIdx] || {};
+  const tintC = bio.rock ? new THREE.Color(bio.rock).lerp(new THREE.Color(bio.glow || bio.rock), 0.22) : null;   // 染色目标=段剪影基调（rock 为主+glow 微暖），只染不动 map
+  for (const [url, spots, th] of specs) {
+    loader.load(url, gltf => {
+      const obj = gltf.scene;
+      if (tintC) obj.traverse(o => {   // obj 级染一次，clone(true) 实例共享已染材质（每实例 clone 会重复算）
+        if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return;
+        const m = o.material.clone();
+        m.color.lerp(tintC, 0.42);
+        o.material = m;
+      });
+      const mbox = new THREE.Box3().setFromObject(obj);
+      const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
+      for (const [sPos, lat] of spots) {
+        const inst = obj.clone(true);
+        inst.scale.setScalar(k);
+        sidePointT(sPos, lat, inst.position);
+        inst.position.y = groundY(sPos);   // 贴地面（统一口径）
+        inst.rotation.y = ihash(sPos | 0, salt) * 6.28;
+        g.add(inst);
+      }
+    }, undefined, err => console.warn(tag + ' asset fail', url, err));
+  }
+}
+{   // kenney 批量真资产组批 1（15 段）：scatter 伪随机撒点（gsSpots 同构，每段 80-100 件对齐草海密度档）+ biome rock/glow 染色（kenney 原色与极端段调冲突，向段基调 lerp 0.42 收敛）；lat 30-52=路缘视线可见带（近带 9-13 被裙边挡，v303 实测）
+  const scatter = (n, s0, step, salt) => Array.from({ length: n }, (_, i) => {
+    const s = s0 + i * step + (ihash(i, salt) * step * 0.4 | 0);
+    const lat = 30 + ihash(i, salt + 3) * 22;
+    return [s, ihash(i, salt + 7) < 0.5 ? -lat : lat];
+  });
+  const mk = (tag, segIdx, salt, items) => {   // items: [件路径(省 assets/kenney/), 件数, 目标高]; salt 每段错开
+    const base = segIdx * 1000;
+    makeAssetGroup(tag, segIdx, items.map(([u, n, th], j) => ['assets/kenney/' + u, scatter(n, base + 60 + j * 13, 52, salt + j * 11), th]), salt);
+  };
+  mk('浮岛之海', 0, 101, [   // 海面礁石带+遗迹环+海岛树（浮岛神域的海上引道读感）
+    ['nature/rock_largeA.glb', 18, 6], ['nature/rock_tallA.glb', 12, 9],
+    ['nature/tree_pineRoundE.glb', 12, 13], ['nature/statue_ring.glb', 3, 10], ['nature/hanging_moss.glb', 14, 5],
+  ]);
+  mk('巨拱残阳', 4, 102, [   // 荒漠巨岩阵+残阳古柱（巨拱签名之外的地面破碎化）
+    ['nature/rock_tallC.glb', 14, 11], ['nature/stone_largeD.glb', 16, 5.5],
+    ['nature/stone_tallG.glb', 12, 8], ['nature/statue_column.glb', 6, 12],
+  ]);
+  mk('潘多拉林', 8, 103, [   // 异星雨林：奇冠树+垂藤+荧光花（罗兰紫花呼应蓝青底色）
+    ['nature/tree_pineRoundE.glb', 16, 16], ['nature/hanging_moss.glb', 20, 6],
+    ['nature/mushroom_redTall.glb', 10, 7], ['nature/plant_bushLarge.glb', 16, 5], ['nature/flower_purpleC.glb', 16, 4],
+  ]);
+  mk('极光冰原', 11, 104, [   // 冰原寒松+冰面碎石+极光下营地（篝火帐篷的人尺度暖点）
+    ['nature/tree_pineDefaultA.glb', 14, 14], ['nature/stone_largeA.glb', 16, 5],
+    ['nature/stone_smallFlatA.glb', 20, 2.5], ['nature/campfire_stones.glb', 4, 2.2], ['nature/tent_smallOpen.glb', 4, 3],
+  ]);
+  mk('烬海平原', 13, 105, [   // 烬后废墟：焦枯歪树+断柱+焦石散布+烬原祭灯（emberBlade 巨物之外的废土叙事）
+    ['graveyard/pine-fall-crooked.glb', 14, 13], ['nature/statue_columnDamaged.glb', 10, 9],
+    ['nature/rock_smallA.glb', 20, 3.5], ['graveyard/debris.glb', 12, 2.5], ['graveyard/lantern-candle.glb', 6, 3],
+  ]);
+  mk('齿轮巨构', 17, 106, [   // 机械路侧：齿轮件半埋+管路+吊臂塔架（cog 系列绝杀件）
+    ['factory/cog-a.glb', 10, 8], ['factory/cog-c.glb', 12, 6], ['factory/cog-e.glb', 10, 5],
+    ['factory/pipe-large-long.glb', 12, 4], ['factory/crane.glb', 3, 14], ['factory/structure-tall.glb', 8, 12],
+  ]);
+  mk('翡翠光湾', 18, 107, [   // 绿湾热带：高棕榈列+弯棕榈+湾面荷叶（翡翠湾的度假海岸读感）
+    ['nature/tree_palmDetailedTall.glb', 14, 16], ['nature/tree_palmBend.glb', 10, 12],
+    ['nature/rock_largeC.glb', 14, 5.5], ['nature/lily_large.glb', 12, 1.5], ['nature/flower_redA.glb', 12, 3.5],
+  ]);
+  mk('悬空瀑布', 19, 108, [   // 瀑布崖件（cliff_waterfall 自带瀑口造型）+湿苔石像（瀑布神庙感）
+    ['nature/cliff_waterfall_rock.glb', 10, 14], ['nature/rock_tallE.glb', 12, 9],
+    ['nature/tree_palmDetailedShort.glb', 12, 10], ['nature/plant_bushLargeTriangle.glb', 16, 4], ['nature/statue_head.glb', 4, 6],
+  ]);
+  mk('绯樱夜原', 20, 109, [   // 秋树粉冠当樱（fall 系树冠橙粉）+红花夜原
+    ['nature/tree_detailed_fall.glb', 14, 15], ['nature/tree_oak_fall.glb', 12, 13],
+    ['nature/flower_redA.glb', 20, 3.5], ['nature/flower_redB.glb', 16, 3.5], ['nature/plant_bushSmall.glb', 16, 3.5],
+  ]);
+  mk('荧光菇林', 21, 110, [   // 蘑菇整族铺量：红高菇+红菇群+褐高菇+褐菇群+蕨草（motherShroom 巨菇之外的林下层）
+    ['nature/mushroom_redTall.glb', 14, 9], ['nature/mushroom_redGroup.glb', 16, 6],
+    ['nature/mushroom_tanTall.glb', 12, 8], ['nature/mushroom_tanGroup.glb', 14, 5], ['nature/plant_flatTall.glb', 16, 3.5],
+  ]);
+  mk('发卡山脊', 22, 111, [   // 山脊岩阵+脊线松（发卡弯外的山坡破碎化）
+    ['nature/rock_tallG.glb', 14, 10], ['nature/rock_largeD.glb', 16, 5.5],
+    ['nature/stone_tallI.glb', 12, 7.5], ['nature/tree_pineTallD_detailed.glb', 10, 13], ['nature/stone_smallFlatB.glb', 18, 2.5],
+  ]);
+  mk('万骨葬原', 23, 112, [   // graveyard 整族：墓碑+十字碑+石棺龛+柱+骷髅+引魂灯（whaleSkeleton 巨骨之外的葬原地面层）
+    ['graveyard/gravestone-wide.glb', 16, 3.5], ['graveyard/gravestone-cross-large.glb', 12, 5],
+    ['graveyard/crypt-a.glb', 10, 8], ['graveyard/pillar-large.glb', 10, 10],
+    ['graveyard/character-skeleton.glb', 12, 1.8], ['graveyard/lantern-candle.glb', 10, 3],
+  ]);
+  mk('深峡甬道', 26, 113, [   // 峡谷壁件（cliff_large/block 系）+甬道古柱列+垂藤（titanGate 巨门之外的峡壁层）
+    ['nature/cliff_large_rock.glb', 12, 13], ['nature/cliff_block_rock.glb', 12, 9],
+    ['nature/statue_column.glb', 10, 11], ['nature/stone_smallD.glb', 16, 3], ['nature/hanging_moss.glb', 14, 5],
+  ]);
+  mk('洞廊遗迹', 29, 114, [   // 遗迹廊柱列：整柱+断柱+方尖碑+遗迹环（skyCity 巨构之外的廊道地面层）
+    ['nature/statue_column.glb', 14, 12], ['nature/statue_columnDamaged.glb', 12, 10],
+    ['nature/statue_obelisk.glb', 6, 14], ['nature/statue_ring.glb', 5, 9],
+    ['nature/stone_smallFlatA.glb', 16, 2.5], ['nature/plant_bushSmall.glb', 14, 3.5],
+  ]);
+  mk('暴风海崖', 30, 115, [   // 海崖：斜切崖壁件+崖顶迎风松+崖草（暴风海崖的崖路读感）
+    ['nature/cliff_blockDiagonal_rock.glb', 10, 12], ['nature/rock_tallJ.glb', 14, 10],
+    ['nature/tree_pineTallB_detailed.glb', 12, 14], ['nature/stone_largeB.glb', 14, 4.5], ['nature/grass_leafsLarge.glb', 16, 5],
+  ]);
+}
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
 {
@@ -5798,6 +5900,7 @@ function animate() {
   ftGroup.visible = s > 36950 && s < 38050;   // 钟楼小镇真资产组（段 37000-38000）±雾程窗口同口径
   gsGroup.visible = s > 32950 && s < 34050;   // 无垠草海真资产组（段 33000-34000）±雾程窗口同口径
   dsGroup.visible = s > 13950 && s < 15050;   // 时环荒漠真资产组（段 14000-15000）±雾程窗口同口径
+  for (const g of Object.values(KENNEY_GROUPS)) { const b = g.userData.seg * 1000; g.visible = s > b - 50 && s < b + 1050; }   // kenney 批量真资产组窗口（段号×1000±50 雾程，tv/ft/gs/ds 同口径）
   villagerGroup.visible = s > 35930 && s < 38930;   // 村落+小镇行人组窗口（36000-38000 两段 ±950 雾程同口径）
 
   /* 常驻巨物跟随（位置跟相机；偏航=骑行前瞻方向低通——月亮方向近似固定世界系：
