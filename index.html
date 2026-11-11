@@ -23,7 +23,7 @@
   #modeBtn:hover { opacity: 1; }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
-  #dbg.fold #dbgList { min-height: 0; max-height: min(240px, 30vh); }   /* 折叠=限高而非全隐藏（用户裁决）：10 场景+➕ 共 11 项×19.8px≈218px+底部渐隐 mask 14px=232px 内全见；小屏 30vh 自适应更少（5 项档）；仍可滚，展开态回到 calc(100vh - 190px) 全高。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行大屏 40vh(>240px) 会撑破折叠限高 */
+  #dbg.fold #dbgList { min-height: 0; max-height: min(400px, 50vh); }   /* 矮态=限高而非全隐藏（用户裁决 2026-11-11 二改）：48 场景时代默认落矮态——20 项×19.8px≈396px+底部渐隐 mask 14px=410px 档，50vh=屏幕高度一半（用户口径「默认高度 20 个左右」）；小屏 50vh 自适应更少；仍可滚，展开态回到 calc(100vh - 190px) 全高。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行大屏会撑破矮态限高 */
   #foldChev { display: inline-block; margin-left: 2px; opacity: 1; transition: transform .3s; vertical-align: 0; transform: rotate(180deg); }   /* 动作指示流派（用户纠偏）：展开态 ∧=点击将收起、折叠态 ∨=点击将展开；SVG 原形 ∨ 故展开态先转 180°；vertical-align 0=icon 几何中心对齐文字中心；opacity 1=不自乘父级 .4（暗背景隐身同源） */
   #dbg.fold #foldChev { transform: rotate(0deg); }
   #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
@@ -76,7 +76,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -2996,6 +2996,8 @@ rewriteCanyon(0);
 /* ---------- 护栏+灯柱 ribbon 已整体退场（用户裁决「都不好看」）：rail 配方字段保留但无消费者，恢复见 68329e0 ---------- */
 
 /* ---------- 景物：InstancedMesh 窗口回收（身后 40m → 前方重排，偷 04 喂料 + 02 清理） ---------- */
+const ARCH_FIELDS = [];   // 环类 field 注册表（arch×2+boneArch，mk 里注册）：拱环净空带的跨 field 查询源——必须顶层（PropField.place 顶层类方法引用，放 makeProps 内=is not defined，全 seedAll 卡死实录）
+const ARCH_AVOID_SKIP = new Set(['hill', 'mountain', 'island', 'waterfall', 'lake', 'sea', 'canal', 'shore', 'surf', 'craterlake', 'glitter', 'palm', 'reef', 'lamp', 'grassBlade', 'kerb', 'post', 'fence', 'stalactite', 'cavern']);   // 远景/满铺/水面件不参与拱避让（hill/mountain 在 side 520+ 远景、湖海是地面、草是满铺——与拱环无实体穿插可能）
 class PropField {
   constructor(count, gap, geo, mat, pose) {
     this.count = count; this.gap = gap; this.pose = pose;
@@ -3032,6 +3034,16 @@ class PropField {
         this.mesh.setColorAt(i, this._col.set(0));
         return;
       }
+    }
+    if (this.propKey && ARCH_FIELDS.length && !ARCH_AVOID_SKIP.has(this.propKey)) {   // 拱环净空带（2026-11-11 全程 24 段穿模审计）：跨路拱环体覆盖 s±40m 全截面，贴路撒件同带必实体互穿（烬木桩/樱灯笼/光苇/海带茎/齿轮件/遗迹残柱/晶簇/书堆×拱环 90+ 处实锤）——最近环 ±40m 内隐藏（环=门主角，净空是构图）；环类互斥 45m 消双拱同位叠嵌（arch×boneArch d=0-36 实锤，保留 60-92m 序列双门）
+      let hide = false;
+      for (const af of ARCH_FIELDS) {
+        if (af === this) continue;
+        const need = this.isRingField ? 45 : 40;
+        for (let j = 0; j < af.count; j++) { if (Math.abs(af.s[j] - this.s[i]) < need) { hide = true; break; } }
+        if (hide) break;
+      }
+      if (hide) { this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001)); this.mesh.setColorAt(i, this._col.set(0)); return; }   // 隐藏同权重门款：染色照走（instanceColor buffer 须首建）
     }
     const pos = this.pose(this.s[i], this.rand[i], this._v, this._e, this._sc);
     if (!pos) { this.mesh.setMatrixAt(i, this._m.makeScale(0.0001, 0.0001, 0.0001)); return; }
@@ -3389,6 +3401,7 @@ function makeProps() {
   const mk = (count, gap, geo, mat, pose, salt, propKey) => {
     const f = new PropField(count, gap, geo, mat, pose);
     f.kindSalt = () => salt; if (propKey) f.propKey = propKey;
+    if (propKey && (propKey + '').indexOf('arch') >= 0) { f.isRingField = true; ARCH_FIELDS.push(f); }   // 环类注册（isRingField=互斥阈值分支）
     for (let i = 0; i < count; i++) f.rand[i] = ihash(i * 131 + salt, SEED);
     fields.push(f); scene.add(f.mesh); return f;
   };
@@ -3482,7 +3495,9 @@ function makeProps() {
     }
     return mergeGeometries(parts);
   })();
-  const ab = mk(26, 92, archBodyGeo, rockMat, poseArch, 505, 'arch'); ab.isArchBody = true; ab.mesh.castShadow = true;   // 巨拱环身（rock 主导岩体）
+  const archBodyMat = std({ emissive: '#ffffff', emissiveIntensity: 0.5, roughness: 0.75 });   // 巨拱环身独立材质（v273 拆 rockMat 后夜档读成黑漆漆哑光拱——用户实锤「没有那种夜光感」；旧配方整环 glowMat 的荧光感以 emissive 层回归：白昼 0.08 微光余温（diffuse rock 染色主导=岩体质感保留）、夜里 0.5 满荧光（emissive 主导=夜光拱回归），色相每帧跟 biomeNow.glow 与饰带同源）
+  window.__archBodyMat = archBodyMat;
+  const ab = mk(26, 92, archBodyGeo, archBodyMat, poseArch, 505, 'arch'); ab.isArchBody = true; ab.mesh.castShadow = true;   // 巨拱环身（rock 染色保材质呼应 + emissive 荧光层夜档回归）
   mk(26, 92, archTrimGeo, glowMat, poseArch, 505, 'arch');        // 巨拱饰带（glow 微光，同 salt 同 pose=逐实例同位）
   const pillarGeo = (() => {                     // 玄武岩柱群：4 根错位六棱柱合并=一次摆放出一片小石林（熔岩裂谷专属主导）
     const parts = []; const rr = mulberry32(SEED ^ 0x62a1);
@@ -5654,6 +5669,8 @@ function animate() {
   canyonL.visible = canyonR.visible = biomeNow.canyon > 0.01;
   __crystalMat.emissive.copy(biomeNow.glow);   // 晶体自发光跟场景 glow：暗场景不再出白纸片（月夜蓝晶/熔岩橙晶）
   __glowMat.emissive.copy(biomeNow.glow);      // 巨拱同上
+  __archBodyMat.emissive.copy(biomeNow.glow);   // 巨拱环身荧光层：色相跟场景 glow（与饰带同源）；强度按天色调制在下方
+  __archBodyMat.emissiveIntensity = 0.08 + 0.42 * lightNow.dark;   // 白昼 0.08 微余温（rock 质感主导）/夜档 0.5 满荧光（夜光拱回归——v273 拆 rockMat 丢荧光的修复）
   __towerMat.emissiveIntensity = 0.22 + 0.58 * lightNow.dark;   // 亮窗点阵按天色调制：白昼弱窗灯（0.22）夜里满亮（0.8）——恒亮=大白天开灯的假感（浮岛之海实锤）
   __lampMat.emissiveIntensity = 0.08 + 1.1 * lightNow.dark;   // 路灯灯头夜档点亮（白昼 0.08 微余温、夜里 1.18 满亮）
   giantGroup.userData.sunGlow.material.color.copy(biomeNow.sun);   // 太阳辉光颜色跟 biome 走
