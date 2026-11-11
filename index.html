@@ -5123,11 +5123,14 @@ function unlockAudio() {          // 首次用户手势调用：浏览器自动�
 /* 上来就有声：允许自动播放的环境(站点声音允许列表/带 flag 的浏览器/MEI 高分)直接出声；
    政策拒绝时 ctx 停在 suspended，回落到手势解锁(pointerdown/任意按键) */
 initAudio();
-{   // 进场序列（用户裁决：先「♪ 声音已开启」再操作指南）——速查条初始不直画，全部经由声音分支或兜底落定
+{   // 进场序列（用户裁决）：需手势解锁的路径才显示「♪ 声音已开启」反馈；声音直开（无手势即 running）跳过提示直达操作指南
   if (audio) {
-    audio.ctx.resume().then(() => { if (!audioReadyNotified) notifySoundOn(); }).catch(() => {});   // 允许自动播放的环境（站点授权/MEI 高分）：resolve 即出声→notifySoundOn
-    if (audio.ctx.state === 'running' && !audioReadyNotified) notifySoundOn();   // 构造即 running 的环境
-    else if (audio.ctx.state === 'suspended') tipsSet('♪ 点击 / 按任意键 / 滚轮 开启声音');   // 政策拒绝：Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置；手势解锁后会被 notifySoundOn 替换
+    audio.ctx.resume().then(() => {   // 允许自动播放的环境（站点授权/MEI 高分）异步 resolve：resolve 时无手势=直开→直达指南，有手势=用户解锁→notifySoundOn 反馈
+      if (audioReadyNotified) return;
+      if (audioGestureSeen) notifySoundOn(); else { audioReadyNotified = true; tipsRestore(); }
+    }).catch(() => {});
+    if (audio.ctx.state === 'running') { audioReadyNotified = true; tipsRestore(); }   // 构造即 running：声音直开，跳提示
+    else if (audio.ctx.state === 'suspended') tipsSet('♪ 点击 / 按任意键 / 滚轮 开启声音');   // 政策拒绝：Chrome 无手势时 resume() 的 promise 挂起不 resolve，「等 then 再提示」永远不触发，须同步设置；手势解锁后由 notifySoundOn 替换
   } else tipsRestore();   // 音频建不起来：直接操作指南
   setTimeout(() => { if (!tipsBooted) tipsRestore(); }, 2500);   // 兜底：异常环境（promise 双不落/interrupted 态）速查条必达
 }
