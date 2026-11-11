@@ -24,8 +24,8 @@
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { max-height: min(240px, 30vh); }   /* 折叠=限高而非全隐藏（用户裁决）：10 场景+➕ 共 11 项×19.8px≈218px+底部渐隐 mask 14px=232px 内全见；小屏 30vh 自适应更少（5 项档）；仍可滚，展开态回到 calc(100vh - 190px) 全高 */
-  #foldChev { display: inline-block; margin-left: 2px; opacity: .7; transition: transform .3s; vertical-align: -1px; }   /* 展开收起方向指示：chevron-down=展开态，fold 旋转 180° 朝上 */
-  #dbg.fold #foldChev { transform: rotate(180deg); }
+  #foldChev { display: inline-block; margin-left: 2px; opacity: .7; transition: transform .3s; vertical-align: 0; transform: rotate(180deg); }   /* 动作指示流派（用户纠偏）：展开态 ∧=点击将收起、折叠态 ∨=点击将展开；SVG 原形 ∨ 故展开态先转 180°；vertical-align 0=icon 几何中心对齐文字中心（-1px 曾致两态恒偏 1px 观感不一） */
+  #dbg.fold #foldChev { transform: rotate(0deg); }
   #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
   #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
   #dbg.scrolling #dbgThumbBar { opacity: 1; }
