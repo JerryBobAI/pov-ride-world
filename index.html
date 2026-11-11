@@ -4370,6 +4370,49 @@ const mk = (tag, segIdx, salt, items) => {   // kenney 真资产组快捷注册�
     ['pirate/tower-watch.glb', 4, 14], ['watercraft/buoy.glb', 10, 1.5], ['watercraft/boat-row-large.glb', 6, 3.5],
   ]);
 }
+{   // kenney 批量真资产组批 3（10 段收尾；salt 141-150；倒悬之城/深海之渊/风暴云海/螺旋天穹/天空书库/折叠空间 6 段强巨物撑氛围跳过——用户裁决 2026-11-11）
+  mk('晶簇荒原', 2, 141, [   // 低层晶簇带：晶簇大小+陨石+坑（程序化 crystal 代目之下的地表晶簇）
+    ['space/rock_crystals.glb', 14, 7], ['space/rock_crystalsLargeA.glb', 8, 12],
+    ['space/rocks_smallB.glb', 14, 3], ['space/meteor.glb', 8, 6], ['space/crater.glb', 8, 2.5],
+  ]);
+  mk('熔岩裂谷', 5, 142, [   // 焦黑岩带：碎石+陨石（焦棕染色收进熔岩调）
+    ['space/rocks_smallA.glb', 16, 3.5], ['space/rocks_smallB.glb', 14, 3],
+    ['space/meteor_detailed.glb', 10, 8], ['space/craterLarge.glb', 6, 3],
+  ]);
+  mk('泰坦巨构', 9, 143, [   // 机械废墟带：齿轮+吊机+长管+高塔+管环（cog 巨构脚下的废件层）
+    ['factory/cog-a.glb', 6, 8], ['factory/cog-c.glb', 6, 6], ['factory/cog-e.glb', 5, 5],
+    ['factory/crane.glb', 6, 12], ['factory/pipe-large-long.glb', 8, 4], ['factory/structure-tall.glb', 5, 14],
+    ['space-station/pipe-ring.glb', 8, 5],
+  ]);
+  mk('云海洄游', 25, 144, [   // 云岛植被层：松树+石板（鲸群云海之间的浮岛松林）
+    ['nature/tree_pineRoundC.glb', 12, 10], ['nature/tree_pineRoundE.glb', 10, 8],
+    ['nature/tree_pineDefaultA.glb', 10, 12], ['nature/stone_smallFlatA.glb', 12, 2.5],
+  ]);
+  mk('水墨江南', 40, 145, [   // 竹丛带：竹子两期+石板（水墨卷轴路的竹林夹道）
+    ['nature/crops_bambooStageA.glb', 18, 6], ['nature/crops_bambooStageB.glb', 14, 9],
+    ['nature/stone_smallFlatA.glb', 10, 2],
+  ]);
+  mk('草茎巨林', 41, 146, [   // 林下植被层：灌木+花（草茎巨物之间的矮丛）
+    ['nature/plant_bushSmall.glb', 18, 3.5], ['nature/flower_redA.glb', 12, 3.5],
+    ['nature/tree_pineSmallA.glb', 8, 7], ['nature/stone_smallFlatA.glb', 10, 2.5],
+  ]);
+  mk('峡湾极光', 43, 147, [   // 针叶林带：松树三型+碎石（极光峡湾的暗针叶林）
+    ['nature/tree_pineDefaultA.glb', 14, 12], ['nature/tree_pineTallA_detailed.glb', 10, 16],
+    ['nature/tree_pineGroundA.glb', 12, 6], ['space/rocks_smallA.glb', 10, 3],
+  ]);
+  mk('灯塔崖路', 44, 148, [   // 崖路塔柱带：塔楼+灯柱+岩（崖壁灯柱路引）
+    ['castle/tower-square-mid.glb', 6, 15], ['graveyard/lightpost-single.glb', 12, 9],
+    ['space/rocks_smallB.glb', 12, 3], ['nature/tree_pineGroundA.glb', 8, 5],
+  ]);
+  mk('雪原灯柱', 46, 149, [   // 雪原路引带：灯柱队列+雪松+岩（灯柱=该段主题件）
+    ['graveyard/lightpost-single.glb', 16, 10], ['nature/tree_pineTallB_detailed.glb', 10, 15],
+    ['nature/tree_pineGroundA.glb', 10, 5], ['space/rocks_smallA.glb', 10, 2.5],
+  ]);
+  mk('银杏林道', 47, 150, [   // 秋林带：秋树两型+灌木（金黄秋叶夹道）
+    ['nature/tree_oak_fall.glb', 14, 13], ['nature/tree_detailed_fall.glb', 10, 11],
+    ['nature/plant_bushSmall.glb', 12, 3.5],
+  ]);
+}
 const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
 window.__city = cityGroup;   // debug 桥
 {
