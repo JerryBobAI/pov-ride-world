@@ -6163,7 +6163,7 @@ const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
-let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
+let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
 function animate() {
@@ -6718,6 +6718,12 @@ function animate() {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
     const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;   // 当前播放位（列表按播放序排列，索引对位；顺序模式=配置段）
+    if (vp !== lastVp) {   // 播放位变化：列表滚动跟随显当前项（nearest 算法只在项出视口时滚，且仅切换瞬间触发=不抢用户手动浏览的滚动条；N 键/编号跳/骑行前进统一走此路径）
+      lastVp = vp;
+      const it = dbgList.children[vp];
+      if (it) { const t = it.offsetTop, ih = it.offsetHeight, st = dbgList.scrollTop, vh = dbgList.clientHeight;
+        if (t < st) dbgList.scrollTop = t; else if (t + ih > st + vh) dbgList.scrollTop = t + ih - vh; }
+    }
     const hb = BIOMES[biomeNow.a], heartNow = hb && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(hb, biomeNow.a));   // 当前段收藏态（♥ 双态用；biomeNow.a=物理段，mapSeg(vp) 同值）
     for (let i = 0; i < dbgList.children.length; i++) {
       const it = dbgList.children[i];
