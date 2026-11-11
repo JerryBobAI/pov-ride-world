@@ -42,9 +42,8 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  #gentleBtn { margin-right: 8px; opacity: 0.55; cursor: pointer; font-size: 11px; line-height: 1; vertical-align: -1px; }   /* 平稳模式：暗=关、亮+青=开（晕动软削 lean×0.35/shake×0.3/yaw×0.6/FOV×0.92） */
-  #gentleBtn:hover { opacity: 1; }
-  #gentleBtn.on { opacity: 1; color: #7fd8d8; }
+  .dbgItem .hm { display: none; margin-right: 5px; cursor: pointer; color: #cfd8dc; }   /* 当前行左侧收藏 ♥：仅当前项可见；白 ♡=未收藏、红 ♥=已收藏（内联色由 DOM 节流块双态刷新） */
+  .dbgItem.on .hm { display: inline; }
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -81,7 +80,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/转向平摇/视野（晕动友好），自动/手动巡航都可用">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -89,7 +88,8 @@
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
   <div><b>D</b> 自动巡航 ↔ 手动驾驶</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
-  <div><b>SPACE</b> 暂停 / 继续</div>
+  <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
+  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
   <div>鼠标拖拽 左右=扭头 · 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07）</div>
@@ -2369,7 +2369,7 @@ const heartsIO = {
 };
 let hearts = heartsIO.read();
 function heartKeyOf(b, pi) { return b.genSeed != null ? 's' + b.genSeed : 'i' + pi; }   // 收藏身份：生成段=seed（可重建）、手写段=物理 idx（恒定）
-function heartToggle() {   // H 键/心形按钮：收藏/取消当前段（toggle 防重）
+function heartToggle() {   // H 键/列表当前行左侧 ♥：收藏/取消当前段（toggle 防重）
   const vi = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
   const pi = mapSeg(vi), b = BIOMES[pi];
   if (!b) return;
@@ -5787,7 +5787,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span>';
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -5810,11 +5810,12 @@ const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮�
 };
 /* 初始速查条不在此直画（HTML 留空=JS 单源）：进场序列由下方声音初始化分支落定——先「♪ 声音已开启」再操作指南（用户裁决） */
 function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
-  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR');
+  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR'), hb = document.getElementById('hintB');
   if (m) m.classList.toggle('lit', audioMuted);
   if (g) g.classList.toggle('lit', !state.auto);
   if (p) p.classList.toggle('lit', state.paused);
   if (rr) rr.classList.toggle('lit', state.reverse);   // 倒放态亮 R（用户补：倒放无提示）——重置/倒放共用一项，倒放生效中=亮
+  if (hb) hb.classList.toggle('lit', state.gentle);   // 平稳态亮 B
 }
 {   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
   const d = document.getElementById('tipsDetail');
@@ -6054,6 +6055,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
+  else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
+  else if (e.code === 'KeyL') shareLink();   // L=link：分享链接复制到剪贴板（面板「分享（L）」同入口）
   else if (e.code.startsWith('Digit')) {   // DEBUG 速切：两位编号输入（与面板编号一致；12 这类两位数单键+Shift 拼不出，改为缓冲拼位：0→1=场景 01，1→2=场景 12；2s 无第二位自动放弃）
     const d = +e.code.slice(5);
     if (dbgBuf < 0) { dbgBuf = d; clearTimeout(dbgBufTm); dbgBufTm = setTimeout(() => { dbgBuf = -1; dbgBufEcho(); }, 2000); dbgBufEcho(); }
@@ -6135,7 +6138,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elGentle = document.querySelector('#gentleBtn');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
@@ -6689,9 +6692,15 @@ function animate() {
   if (now - lastDom > 120) {
     elSpeed.innerHTML = `${Math.round(state.speed * 3.6)}<small>KM/H</small>`;
     elBiome.textContent = biomeNow.name;   // 场景名单独大字；天气/光照/状态下沉到小字行（场景名右边拖一长串=拥挤）
-    for (let i = 0; i < dbgList.children.length; i++) dbgList.children[i].classList.toggle('on', i === ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length);   // DEBUG 面板高亮当前播放位（列表按播放序排列；顺序模式下播放位=配置段）
+    const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;   // 当前播放位（列表按播放序排列，索引对位；顺序模式=配置段）
+    const hb = BIOMES[biomeNow.a], heartNow = hb && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(hb, biomeNow.a));   // 当前段收藏态（♥ 双态用；biomeNow.a=物理段，mapSeg(vp) 同值）
+    for (let i = 0; i < dbgList.children.length; i++) {
+      const it = dbgList.children[i];
+      it.classList.toggle('on', i === vp);   // DEBUG 面板高亮当前播放位
+      const hm = it.firstChild;
+      if (hm && hm.className === 'hm') { hm.textContent = i === vp && heartNow ? '♥' : '♡'; hm.style.color = i === vp && heartNow ? '#ff7a9c' : ''; }   // 当前行左侧 ♥ 双态：红=已收藏（点击取消）/白 ♡=未收藏（点击收藏）
+    }
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
-    elGentle.classList.toggle('on', state.gentle);   // 平稳双态同步（涵盖 toggleDrive 自动退出路径）
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
     {   // ?stats=1 观测：当前档+fps+轨迹+性能档案概览（120ms 节流=肉眼流畅；hidden 直接短路）
       const sb = document.getElementById('statsBox');
@@ -6702,10 +6711,6 @@ function animate() {
           + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
       }
     }
-    { const dh = document.getElementById('dbgHeart'); if (dh) {   // 收藏操作项双态（文字翻转；现取免疫列表重建）
-      const b = BIOMES[biomeNow.a];
-      dh.textContent = (b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a)) ? '♥ 已收藏：点击取消' : '♥ 收藏当前场景（H）');
-    } }
     lastDom = now;
   }
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
@@ -6845,7 +6850,11 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const item = document.createElement('div');
     item.className = 'dbgItem';
     item.textContent = String(si + 1).padStart(2, '0') + ' ' + b.name;   // 编号 1 基跟场景走（用户裁决：从 01 起）
-    if (hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si))) item.style.color = '#ff7a9c';   // 已收藏标红（同 heartBtn.on 色；内联优先级高于 .on 黄=当前段兼收藏时红字加亮共存）
+    if (hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, si))) item.style.color = '#ff7a9c';   // 已收藏标红（内联优先级高于 .on 黄=当前段兼收藏时红字加亮共存）
+    const hm = document.createElement('span');   // 当前行左侧收藏 ♥（仅 .on 项可见：点击收藏/取消当前段；字符/颜色由 animate DOM 节流块双态刷新）
+    hm.className = 'hm';
+    hm.onclick = e => { e.stopPropagation(); heartToggle(); };
+    item.prepend(hm);
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
@@ -6875,11 +6884,11 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     };
     dbgList.appendChild(rst);
   }
-  // 操作/偏好区分隔线：内容管理（场景/新增/清除/收藏）在上，操作偏好在下（用户裁决 2026-11-11 排序反馈）
+  // 操作/偏好区分隔线：内容管理（场景/新增/清除/收藏 ♥ 在当前行左侧）在上，操作偏好在下（用户裁决 2026-11-11 排序反馈）
   const hr = document.createElement('div'); hr.style.cssText = 'border-top:1px solid rgba(255,255,255,.14);margin:6px 0;'; dbgList.appendChild(hr);
-  {   // 操作区（用户裁决 2026-11-11：HUD 顶栏 icon 挤爆「场景」标题布局，三入口收进面板；键盘 P/H 快捷键不变）
+  {   // 操作区：分享/截图（收藏入口已迁到列表当前行左侧 ♥，H 键不变——用户裁决 2026-11-11）
     const ops = [
-      ['⤴ 分享链接', () => shareLink()],
+      ['分享（L）', () => shareLink()],   // L=link
       ['📷 截图（P）', () => { shotPending = true; }],
     ];
     for (const [label, fn] of ops) {
@@ -6890,22 +6899,17 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
       op.onclick = fn;
       dbgList.appendChild(op);
     }
-    const opHeart = document.createElement('div');   // 收藏：双态文字（animate DOM 节流块按当前物理段刷新）
-    opHeart.className = 'dbgItem';
-    opHeart.id = 'dbgHeart';
-    opHeart.style.opacity = '0.75';
-    opHeart.textContent = '♥ 收藏当前场景（H）';
-    opHeart.onclick = () => heartToggle();
-    dbgList.appendChild(opHeart);
   }
 
-  const gi = document.createElement('div');   // 平稳模式面板项（SPEC：checkbox 同步；文字态由 animate DOM 节流块现取刷新，免疫列表重建）
-  gi.className = 'dbgItem';
-  gi.id = 'dbgGentle';
-  gi.style.opacity = '0.55';
-  gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关');
-  gi.onclick = () => toggleGentle();
-  dbgList.appendChild(gi);
+  if (IS_TOUCH) {   // 触屏保留面板开关（无键盘）；桌面入口=B 键+速查条亮档（用户裁决 2026-11-11 收敛）
+    const gi = document.createElement('div');   // 平稳模式面板项：文字态由 animate DOM 节流块现取刷新，免疫列表重建
+    gi.className = 'dbgItem';
+    gi.id = 'dbgGentle';
+    gi.style.opacity = '0.55';
+    gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关');
+    gi.onclick = () => toggleGentle();
+    dbgList.appendChild(gi);
+  }
   if (statsOn) {   // ⏱ 性能档案（?stats=1）：console.table 最近 ≤64 段（⚠️ 前缀=avgFps<45 红标语义）
     const pf = document.createElement('div');
     pf.className = 'dbgItem';
@@ -6976,13 +6980,10 @@ document.querySelector('#dbgTitle').onclick = () => {
     if (s0 > 0) ride.setS(s0);
   }
 }
-const toggleGentle = () => {   // 平稳模式唯一 toggle 入口（HUD 按钮/面板项共用）；会话级不保留（刷新即普通档）
+const toggleGentle = () => {   // 平稳模式唯一 toggle 入口（B 键/触屏面板项共用）；会话级不保留（刷新即普通档）
   state.gentle = !state.gentle;
   tipsFlash(state.gentle ? '平稳模式已开启：压弯/抖动/扭头已软削' : '平稳模式已关闭');
 };
-{   // 平稳模式按钮：双态（on class 由 animate DOM 节流块按 state.gentle 同步，涵盖 toggleDrive 自动退出路径）
-  document.querySelector('#gentleBtn').addEventListener('click', e => { e.stopPropagation(); toggleGentle(); });
-}
 const shareLink = () => {   // 分享链接：♾️ 态复制 ?inf=1&gseed=N&s=里程（重放同串场景），顺序态复制 ?s=（落位分享）；三级降级（async 剪贴板 → execCommand → 明文提示）——clipboard API 仅安全上下文存在，局域网 IP/http 访问 undefined=点击毫无反应（用户实锤）
   const url = location.origin + location.pathname + (infMode ? `?inf=1&gseed=${gseed}&s=` : '?s=') + Math.round(state.camS);
   const ok = () => tipsFlash('🔗 分享链接已复制：' + url, 3500);
