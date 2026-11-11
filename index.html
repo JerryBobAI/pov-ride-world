@@ -42,6 +42,9 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
+  #shareBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 分享按钮：gseed 复现链接（视觉语言同 shufBtn） */
+  #shareBtn:hover { opacity: 1; }
+  #shareBtn svg { display: block; }
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
@@ -76,7 +79,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -2301,6 +2304,7 @@ const fieldOut = biomeShell();   // 道具取色专用：与 biomeNow（=biomeOu
 const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三个隔离实例）
 let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
 let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁决），开局生成 10 个、骑到末尾/列表到底再续 10 个，上限 100；退出/↺ 回手写集
+let gseed = null;   // ♾️ 生成序列种子（setInf 进模式时定；分批续段传 gseed+k*7919 递推=两窗口同链接必同串）
 const SNAPSHOT = {};   // 进 ♾️ 前完整表快照（含普通态 ➕ 生成场景，用户裁决：退出 inf 恢复它们，刷新才清）：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出整表恢复；前 48 项恒为手写集（↺ 清除仍 pop 到 48）
 const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮进出两态共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
@@ -2504,12 +2508,32 @@ function genBiomes(n = 1, baseSeed) {   // baseSeed 给定=确定性序列（第
     used.add(b.name);
     out.push({ idx: appendBiome(b), name: b.name, seed });
   }
-  if (out.length) {   // 有新场景才刷新列表（cap 满后 quota=0 空转不重渲染）——曾只在 inf 进出/开局显式 rebuild，滚到底续 10/➕/骑行触尾加的场景只进表不进列表 DOM（列表与表脱节=「续生成不生效」「➕ 后列表不变」两报真相）
+  if (out.length) {   // 有新场景才刷新列表（cap 满后 quota=0 空转不重渲染）——曾只在 inf 进出/开局显式 rebuild，滚到底续 10/➕/骑行触尾加的场景表内有了但列表没刷新=「续生成不生效」报修真相
     const st = dbgList.scrollTop;   // 保持滚动位置：innerHTML 重建会归零 scrollTop，滚到底续 10 后跳顶=浏览被打断
     rebuildDbgList();
     dbgList.scrollTop = st;
   }
   return out;
+}
+function setInf(on, seed0) {   // ♾️ 进/出唯一入口（按钮/URL ?inf=1&gseed=N/控制台共用）：seed0 给定=分享链接 gseed 复现；缺省现场取随机 gseed（骑行全程确定性递推——分享时刻已续段的场景接受者也能骑到）
+  infMode = on;
+  sceneOrder = null;   // 顺序态（旧洗牌表已作废：inf 清表/恢复手写表后段号全变）
+  if (on) {   // 进 ♾️：快照完整进前表→整表清空→开局 gseed 生成 10 个→骑手落新表段 0 中点
+    gseed = seed0 != null ? (seed0 | 0) : ((Math.random() * 0x7fffffff) | 0);   // 无 gseed 的随机 ♾️ 也现场定种：分享按钮随时能给全链路可复现链接（随机性等价 Math.random，感知零差）
+    if (!SNAPSHOT.b) {
+      SNAPSHOT.b = BIOMES.slice(); SNAPSHOT.r = ROAD_PH.slice(); SNAPSHOT.g = BGM_TONE.slice();   // 含普通态 ➕ 生成场景（用户裁决：退出 inf 恢复它们，刷新才清）
+    }
+    BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0;
+    genBiomes(10, gseed);
+    while (dbgList.scrollHeight <= dbgList.clientHeight + 40 && BIOMES.length < 100) genBiomes(10, gseed + BIOMES.length * 7919);   // 开局填满列表（用户裁决：一批 10 个循环补到可滚；递推 seed=全局等差 7919，genBiomes(100,N)≡分批生成）
+    ride.setS(500);   // 新表段 0 中点（BIOME_LEN=1000），首帧即生成场景
+  } else {   // 退 ♾️：整表换回进前快照（含生成场景）→骑手回手写尾段中点；gseed 同步作废
+    gseed = null;
+    swapTables(SNAPSHOT.b, SNAPSHOT.r, SNAPSHOT.g);
+    ride.setS(47500);
+  }
+  rebuildDbgList();
+  dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步走既有事件总线
 }
 
 /* ---------- 渲染器 / 场景 / 相机 ---------- */
@@ -6024,7 +6048,7 @@ function animate() {
     state.camS += state.speed * dt * (state.reverse ? -1 : 1);
     if (state.camS < 0) state.camS = 0;
     state.time += dt;
-    if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
+    if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
   }
   const s = state.camS;
   const speedNorm = state.speed / MAX_SPEED;
@@ -6165,7 +6189,7 @@ function animate() {
       for (const [m, f] of g.userData.mats) {
         let ff = f;
         const wb = m.userData.weightByBiome, tb = m.userData.tintByBiome;
-        const bn = ownSeg >= 0 ? BIOMES[ownSeg].name : null;
+        const bn = ownSeg >= 0 && BIOMES[ownSeg] ? BIOMES[ownSeg].name : null;   // BIOMES[ownSeg] 存在性守卫：inf 态表长可为 20-100（填满循环按视口自适应），巨物 an.segs 属段号可超当前表长（鲸骸 39 vs len20 实锤炸帧）——超界退化为无覆写（ff 用默认权重）
         if (wb && bn && wb[bn] !== undefined) ff = wb[bn];   // 分段权重覆写（深海鲸骸幽光增亮档）
         m.opacity = w * ff;
         if (tb && bn && tb[bn]) m.color.copy(m.userData.baseC).lerp(tb[bn], Math.min(1, w * 1.5));   // 分段染色随属段切换（w 门内渐变=过段跳锚时 w=0 无跳变）
@@ -6653,7 +6677,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     add.textContent = '＋ 随机新增场景';
     add.onclick = () => {
       const order = sceneOrder ? [...sceneOrder] : null;
-      const r = ride.gen(10);   // 一次加 10 个（用户裁决，普通/无限态一致；纯会话态刷新即清）；appendBiome 接线三表，骑到段尾无缝进新场景
+      const r = infMode ? genBiomes(10, gseed + BIOMES.length * 7919) : ride.gen(10);   // 一次加 10 个（用户裁决，普通/无限态一致；纯会话态刷新即清）；inf 态走 gseed 递推保链接复现纯度（普通态随机 seed）
       if (order) { sceneOrder = order; sceneOrder.push(...r.map(x => x.idx)); dispatchEvent(new CustomEvent('rideorder')); }   // 洗牌表垫尾=新场景排尾，播放序零扰动
     };
     dbgList.appendChild(add);
@@ -6697,39 +6721,38 @@ document.querySelector('#dbgTitle').onclick = () => {
   addEventListener('rideorder', sync);   // setShuffle 任何入口（按钮/控制台）变化都回同步 icon
   btn.addEventListener('click', e => { e.stopPropagation(); ride.setShuffle(!ride.shuffled); });
 }
-{   // ♾️ 纯生成模式按钮：不含手写集，开局 10 个、骑到末尾/列表到底续 10 个、上限 100（与随机互斥——无限的本体就是「永远有新场景在前方」）
+{   // ♾️ 纯生成模式：不含手写集，开局 10 个、骑到末尾/列表到底续 10 个、上限 100（与随机互斥——无限的本体就是「永远有新场景在前方」）
   const btn = document.querySelector('#infBtn');
-  const sync = () => { btn.classList.toggle('on', infMode); btn.title = infMode ? '♾️ 无限模式中：纯随机场景 10 个起步、骑到末尾自动续 10 个、上限 100（点击退出恢复进前列表）' : '♾️ 无限模式：纯随机场景无限骑行，10 个起步（点击开启）'; };
+  const sync = () => { btn.classList.toggle('on', infMode); btn.title = infMode ? '♾️ 无限模式中：纯随机场景 10 个起步、骑到末尾自动续 10 个、上限 100' : '♾️ 无限模式：纯随机场景无限骑行，10 个起步（点击开启）'; };
+  addEventListener('rideorder', sync);   // setInf 任何入口（按钮/URL/控制台）变化都回同步 icon
   sync();
+  btn.addEventListener('click', e => { e.stopPropagation(); setInf(!infMode); });
+}
+{   // 列表到底续 10 个：scroll 常规路径 + wheel/touchmove 手势路径（inf 态 10 项不足一屏=无滚动距离，scroll 事件不发，手势是唯一入口——用户实拍反馈）；cap 100 由 genBiomes 拦=满员后空转不再 rebuild，杜绝「gen→rebuild→仍在底窗→再 gen」循环卡死
+  const maybeExtend = () => {
+    if (!infMode) return;
+    if (dbgList.scrollTop + dbgList.clientHeight >= dbgList.scrollHeight - 40) genBiomes(10, gseed + BIOMES.length * 7919);   // gseed 递推：全局第 k 个 seed=gseed+k*7919（genBiomes(100,N)≡分批生成，两窗口同链接必同串）
+  };
+  dbgList.addEventListener('scroll', maybeExtend);
+  dbgList.addEventListener('wheel', e => { if (e.deltaY > 0) maybeExtend(); });   // 滚轮/触摸板下滑；不可滚时 scroll 不发但 wheel 照发
+  dbgList.addEventListener('touchmove', maybeExtend);   // 触屏滑动（竖屏手机主路径）
+}
+{   // ?inf=1&gseed=N：加载即进 ♾️ 且开局 gseed 确定性序列（分享链接=重放同一串场景）；?s= 落位沿用（本块在 6659 s0 落位块之后执行，setInf 落段 0 后按需重放 s）
+  const q = new URLSearchParams(location.search);
+  if (q.get('inf') === '1') {
+    const gs = parseInt(q.get('gseed'), 10);
+    setInf(true, Number.isFinite(gs) ? gs : undefined);
+    const s0 = parseFloat(q.get('s'));
+    if (s0 > 0) ride.setS(s0);
+  }
+}
+{   // 分享按钮：♾️ 态复制 ?inf=1&gseed=N&s=里程（重放同串场景），顺序态复制 ?s=（落位分享）；复制反馈走 tips 提示条（项目既有语言）
+  const btn = document.querySelector('#shareBtn');
   btn.addEventListener('click', e => {
     e.stopPropagation();
-    infMode = !infMode;
-    sceneOrder = null;   // 顺序态（旧洗牌表已作废：inf 清表/恢复手写表后段号全变）
-    if (infMode) {   // 进 ♾️：快照完整进前表→整表清空→开局生成 10 个→骑手落新表段 0 中点
-      if (!SNAPSHOT.b) {
-        SNAPSHOT.b = BIOMES.slice(); SNAPSHOT.r = ROAD_PH.slice(); SNAPSHOT.g = BGM_TONE.slice();   // 含普通态 ➕ 生成场景（用户裁决：退出 inf 恢复它们，刷新才清）
-      }
-      BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0;
-      genBiomes(10);
-      while (dbgList.scrollHeight <= dbgList.clientHeight + 40 && BIOMES.length < 100) genBiomes(10);   // 开局填满列表（用户裁决：10 项不足一屏还得滑一下才长=体感「没反应」，一批 10 个循环补到可滚+触底窗 40px 内有内容，cap 100 封顶）
-      ride.setS(500);   // 新表段 0 中点（BIOME_LEN=1000），首帧即生成场景
-    } else {   // 退 ♾️：整表换回进前快照（含生成场景）→骑手回手写尾段中点
-      swapTables(SNAPSHOT.b, SNAPSHOT.r, SNAPSHOT.g);
-      ride.setS(47500);
-    }
-    rebuildDbgList();
-    dispatchEvent(new CustomEvent('rideorder'));
-    sync();
+    const url = location.origin + location.pathname + (infMode ? `?inf=1&gseed=${gseed}&s=` : '?s=') + Math.round(state.camS);
+    navigator.clipboard.writeText(url).then(() => tipsSet('🔗 分享链接已复制：' + url), () => tipsSet('⚠️ 复制失败（剪贴板权限）'));
   });
-  {   // 列表到底续 10 个：scroll 常规路径 + wheel/touchmove 手势路径（inf 态 10 项不足一屏=无滚动距离，scroll 事件不发，手势是唯一入口——用户实拍反馈）；cap 100 由 genBiomes 拦=满员后空转不再 rebuild，杜绝「gen→rebuild→仍在底窗→再 gen」循环卡死
-    const maybeExtend = () => {
-      if (!infMode) return;
-      if (dbgList.scrollTop + dbgList.clientHeight >= dbgList.scrollHeight - 40) genBiomes(10);
-    };
-    dbgList.addEventListener('scroll', maybeExtend);
-    dbgList.addEventListener('wheel', e => { if (e.deltaY > 0) maybeExtend(); });   // 滚轮/触摸板下滑；不可滚时 scroll 不发但 wheel 照发
-    dbgList.addEventListener('touchmove', maybeExtend);   // 触屏滑动（竖屏手机主路径）
-  }
 }
 
 </script>
