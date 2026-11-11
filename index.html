@@ -42,15 +42,6 @@
   #infBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 15px; line-height: 1; vertical-align: -1px; }   /* ♾️ 无限模式切换：∞ 字符 icon，激活态金色（opacity 1 同 shufBtn=不自乘父级 .4） */
   #infBtn:hover { opacity: 1; }
   #infBtn.on { opacity: 1; color: #ffb860; }
-  #shareBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 分享按钮：gseed 复现链接（视觉语言同 shufBtn） */
-  #shareBtn:hover { opacity: 1; }
-  #shareBtn svg { display: block; }
-  #shotBtn { display: inline-flex; align-items: center; margin-right: 8px; opacity: 1; cursor: pointer; vertical-align: -2px; }   /* 截图按钮：P 键等价入口（视觉语言同 shufBtn） */
-  #shotBtn:hover { opacity: 1; }
-  #shotBtn svg { display: block; }
-  #heartBtn { margin-right: 8px; opacity: 1; cursor: pointer; font-size: 13px; line-height: 1; vertical-align: -1px; }   /* 收藏按钮：描边=未收（♡ 不填充）、填充=已收——照 ai-portals 双态 icon 语义 */
-  #heartBtn:hover { opacity: 1; }
-  #heartBtn.on { opacity: 1; color: #ff7a9c; }
   #gentleBtn { margin-right: 8px; opacity: 0.55; cursor: pointer; font-size: 11px; line-height: 1; vertical-align: -1px; }   /* 平稳模式：暗=关、亮+青=开（晕动软削 lean×0.35/shake×0.3/yaw×0.6/FOV×0.92） */
   #gentleBtn:hover { opacity: 1; }
   #gentleBtn.on { opacity: 1; color: #7fd8d8; }
@@ -90,7 +81,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
-<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="shareBtn" title="复制分享链接（♾️ 态=gseed 复现链接，顺序态=当前里程落位）"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span id="shotBtn" title="截图（P）：当前帧+场景名水印 PNG"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="heartBtn" title="收藏当前场景（H）：再次点击/按 H 取消">♥</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/扭头灵敏度/视野（晕动友好），切手动自动退出">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span><span id="gentleBtn" title="平稳模式：软削压弯/抖动/扭头灵敏度/视野（晕动友好），切手动自动退出">平稳</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
@@ -2386,10 +2377,10 @@ function heartToggle() {   // H 键/心形按钮：收藏/取消当前段（togg
   const at = hearts.findIndex(h => heartKeyOf({ genSeed: h.seed }, h.idx) === key);
   if (at >= 0) {
     const [h] = hearts.splice(at, 1);
-    tipsSet('已取消收藏「' + h.name + '」');
+    tipsFlash('已取消收藏「' + h.name + '」');
   } else {
     hearts.push(b.genSeed != null ? { idx: pi, name: b.name, seed: b.genSeed, ts: Date.now() } : { idx: pi, name: b.name, ts: Date.now() });
-    tipsSet('♥ 已收藏「' + b.name + '」' + (b.genSeed != null ? '（含 seed，可随时重进）' : ''));
+    tipsFlash('♥ 已收藏「' + b.name + '」' + (b.genSeed != null ? '（含 seed，可随时重进）' : ''));
   }
   heartsIO.write(hearts);
   rebuildDbgList();   // 收藏分区同步
@@ -2399,7 +2390,7 @@ function heartJump(h) {   // 收藏跳转：手写段按播放位落位；生成
     let i = BIOMES.findIndex(b => b.genSeed === h.seed);
     if (i < 0 && BIOMES.length < (infMode ? 100 : 99)) i = genBiomes(1, h.seed)[0]?.idx;   // appendBiome 必置 sceneOrder=null，重建路径无需反查
     if (i != null && i >= 0) dbgJumpPos(sceneOrder ? sceneOrder.indexOf(i) : i);   // 表内已有 seed 时洗牌序可能仍在：物理段号≠播放位，同手写段反查
-    else tipsSet('⚠️ 场景表已满，无法重建收藏场景');
+    else tipsFlash('⚠️ 场景表已满，无法重建收藏场景');
   } else dbgJumpPos(sceneOrder ? sceneOrder.indexOf(h.idx) : h.idx);
 }
 function biomeAt(s, out = biomeOut) {
@@ -5811,6 +5802,12 @@ const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息�
   tipsBooted = true;
 };
 const tipsSet = html => { tipsEl.innerHTML = html + TIPS_INFO; tipsBooted = true; };   // 临时消息写入（速查条被整条替换，恢复走 tipsRestore；icon 统一追加=任何消息态 i 都可点）
+let tipsTimer = 0;
+const tipsFlash = (html, ms = 2200) => {   // 反馈类提示唯一入口（收藏/平稳/分享）：写完 N 秒自动恢复速查条——直接 tipsSet 会永久顶掉速查条（用户实锤「一直显示，不显示提示了」）；tipsSet 本体只服务启动序列（自带恢复链）
+  tipsSet(html);
+  clearTimeout(tipsTimer);
+  tipsTimer = setTimeout(tipsRestore, ms);
+};
 const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
@@ -6147,7 +6144,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elHeart = document.querySelector('#heartBtn'), elGentle = document.querySelector('#gentleBtn');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elGentle = document.querySelector('#gentleBtn');
 let lastDom = 0, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
@@ -6714,10 +6711,10 @@ function animate() {
           + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
       }
     }
-    elHeart.classList.toggle('on', (() => {   // 心形双态同步（120ms 节流）：当前物理段在收藏表=填充粉色
+    { const dh = document.getElementById('dbgHeart'); if (dh) {   // 收藏操作项双态（文字翻转；现取免疫列表重建）
       const b = BIOMES[biomeNow.a];
-      return !!b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a));
-    })());
+      dh.textContent = (b && hearts.some(h => heartKeyOf({ genSeed: h.seed }, h.idx) === heartKeyOf(b, biomeNow.a)) ? '♥ 已收藏——点击取消' : '♥ 收藏当前场景（H）');
+    } }
     lastDom = now;
   }
   blurStrength.value = Math.min(blurT * 0.30 * biomeNow.blurMul, 0.18);   // 封顶在 blurMul 之后才生效（旧公式先封顶再乘 blurMul=帽形同虚设，熔岩实测 0.36 破帽；200km/h 旧值 0.28-0.33 已到视觉糊穿帮上限）；速度感主责移交速度线+近场尘埃，拉丝只做氛围（200≈0.06、300≈0.15、500 封顶 0.18-0.23）
@@ -6860,6 +6857,27 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
+  {   // 操作区（用户裁决 2026-11-11：HUD 顶栏 icon 挤爆「场景」标题布局，三入口收进面板；键盘 P/H 快捷键不变）
+    const ops = [
+      ['⤴ 分享链接', () => shareLink()],
+      ['📷 截图（P）', () => { shotPending = true; }],
+    ];
+    for (const [label, fn] of ops) {
+      const op = document.createElement('div');
+      op.className = 'dbgItem';
+      op.style.opacity = '0.75';
+      op.textContent = label;
+      op.onclick = fn;
+      dbgList.appendChild(op);
+    }
+    const opHeart = document.createElement('div');   // 收藏：双态文字（animate DOM 节流块按当前物理段刷新）
+    opHeart.className = 'dbgItem';
+    opHeart.id = 'dbgHeart';
+    opHeart.style.opacity = '0.75';
+    opHeart.textContent = '♥ 收藏当前场景（H）';
+    opHeart.onclick = () => heartToggle();
+    dbgList.appendChild(opHeart);
+  }
   if (BIOMES.length < (infMode ? 100 : 99)) {   // ➕ 随机新增场景（普通态上限 99 号=两位键盘跳转天花板；♾️ 态 100）
     const add = document.createElement('div');
     add.className = 'dbgItem';
@@ -6984,27 +7002,32 @@ document.querySelector('#dbgTitle').onclick = () => {
     if (s0 > 0) ride.setS(s0);
   }
 }
-{   // 分享按钮：♾️ 态复制 ?inf=1&gseed=N&s=里程（重放同串场景），顺序态复制 ?s=（落位分享）；复制反馈走 tips 提示条（项目既有语言）
-  const btn = document.querySelector('#shareBtn');
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const url = location.origin + location.pathname + (infMode ? `?inf=1&gseed=${gseed}&s=` : '?s=') + Math.round(state.camS);
-    navigator.clipboard.writeText(url).then(() => tipsSet('🔗 分享链接已复制：' + url), () => tipsSet('⚠️ 复制失败（剪贴板权限）'));
-  });
-}
-{   // 截图按钮：与 P 键同路径（置位+animate 末尾同帧取帧）
-  document.querySelector('#shotBtn').addEventListener('click', e => { e.stopPropagation(); shotPending = true; });
-}
-{   // 收藏按钮：H 键等价入口（toggle 语义；心形填充态由 animate DOM 节流块按当前物理段同步）
-  document.querySelector('#heartBtn').addEventListener('click', e => { e.stopPropagation(); heartToggle(); });
-}
 const toggleGentle = () => {   // 平稳模式唯一 toggle 入口（HUD 按钮/面板项共用）；会话级不保留（刷新即普通档）
   state.gentle = !state.gentle;
-  tipsSet(state.gentle ? '平稳模式已开启：压弯/抖动/扭头已软削' : '平稳模式已关闭');
+  tipsFlash(state.gentle ? '平稳模式已开启：压弯/抖动/扭头已软削' : '平稳模式已关闭');
 };
 {   // 平稳模式按钮：双态（on class 由 animate DOM 节流块按 state.gentle 同步，涵盖 toggleDrive 自动退出路径）
   document.querySelector('#gentleBtn').addEventListener('click', e => { e.stopPropagation(); toggleGentle(); });
 }
+const shareLink = () => {   // 分享链接：♾️ 态复制 ?inf=1&gseed=N&s=里程（重放同串场景），顺序态复制 ?s=（落位分享）；三级降级（async 剪贴板 → execCommand → 明文提示）——clipboard API 仅安全上下文存在，局域网 IP/http 访问 undefined=点击毫无反应（用户实锤）
+  const url = location.origin + location.pathname + (infMode ? `?inf=1&gseed=${gseed}&s=` : '?s=') + Math.round(state.camS);
+  const ok = () => tipsFlash('🔗 分享链接已复制：' + url, 3500);
+  const fail = () => tipsFlash('⚠️ 无法访问剪贴板，请手动复制：<br>' + url, 6000);
+  const legacy = () => {   // http/局域网兜底：临时 textarea + execCommand（废弃但在所有浏览器仍可用）
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const done = document.execCommand('copy');
+      ta.remove();
+      done ? ok() : fail();
+    } catch (e) { fail(); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, legacy);
+  else legacy();
+};
 
 </script>
 </body>
