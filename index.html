@@ -23,8 +23,9 @@
   #modeBtn:hover { opacity: 1; }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
-  #dbg.fold #dbgList { display: none; }
-  #dbg.fold #dbgThumbBar { display: none; }
+  #dbg.fold #dbgList { max-height: min(240px, 30vh); }   /* 折叠=限高而非全隐藏（用户裁决）：10 场景+➕ 共 11 项×19.8px≈218px+底部渐隐 mask 14px=232px 内全见；小屏 30vh 自适应更少（5 项档）；仍可滚，展开态回到 calc(100vh - 190px) 全高 */
+  #foldChev { display: inline-block; margin-left: 2px; opacity: .7; transition: transform .3s; vertical-align: -1px; }   /* 展开收起方向指示：chevron-down=展开态，fold 旋转 180° 朝上 */
+  #dbg.fold #foldChev { transform: rotate(180deg); }
   #dbgThumbBar { position: absolute; right: 0; width: 3px; opacity: 0; transition: opacity .35s; pointer-events: none; }   /* 自绘 overlay 滚动条：::-webkit-scrollbar 伪元素不支持 CSS transition，普通 div 才能淡入淡出；absolute 必须显式 right（缺省=静态位置落到 #dbg 左缘） */
   #dbgThumb { position: absolute; width: 100%; border-radius: 2px; background: rgba(255,255,255,.3); }
   #dbg.scrolling #dbgThumbBar { opacity: 1; }
@@ -66,7 +67,7 @@
 <div class="ui" id="biome"></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景</div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
+<div class="ui" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips">自动巡航:拖拽/←→=扭头 · ↑↓/滚轮/WF/S=调速 · G 手动驾驶(←→移动·↑↓油门·弯道甩车·冲出路缘坠落从本场景重开) · 空格暂停 · R 重置 · M 静音 · 两位编号跳场景</div>
 <div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
@@ -2229,7 +2230,7 @@ const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三
 let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
 let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁决），开局生成 10 个、骑到末尾/列表到底再续 10 个，上限 100；退出/↺ 回手写集
 const HANDWRITTEN = {};   // 手写 48 场景快照：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出/↺ 整表恢复
-const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮与 ↺ 两处共用）
+const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮进出两态共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
 function biomeAt(s, out = biomeOut) {
   const u = s / BIOME_LEN, i = Math.floor(u), f = u - i;
@@ -5971,34 +5972,27 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     item.onclick = () => dbgJumpPos(v);
     dbgList.appendChild(item);
   }
-  if (BIOMES.length < 99) {   // ➕ 随机新增场景（上限 99 号=两位键盘跳转天花板；♾️ 模式自动续生成不受此限）
+  if (BIOMES.length < (infMode ? 100 : 99)) {   // ➕ 随机新增场景（普通态上限 99 号=两位键盘跳转天花板；♾️ 态 100）
     const add = document.createElement('div');
     add.className = 'dbgItem';
     add.style.opacity = '0.55';
     add.textContent = '＋ 随机新增场景';
     add.onclick = () => {
       const order = sceneOrder ? [...sceneOrder] : null;
-      const r = ride.gen(1)[0];   // 热加载随机生成（纯会话态：刷新即清，用户裁决——URL 持久化已退役）；appendBiome 接线三表，骑到段尾无缝进新场景
-      if (order) { sceneOrder = order; sceneOrder.push(r.idx); dispatchEvent(new CustomEvent('rideorder')); }   // 洗牌表垫尾=新场景排尾，播放序零扰动
+      const r = ride.gen(10);   // 一次加 10 个（用户裁决，普通/无限态一致；纯会话态刷新即清）；appendBiome 接线三表，骑到段尾无缝进新场景
+      if (order) { sceneOrder = order; sceneOrder.push(...r.map(x => x.idx)); dispatchEvent(new CustomEvent('rideorder')); }   // 洗牌表垫尾=新场景排尾，播放序零扰动
     };
     dbgList.appendChild(add);
   }
-  if (BIOMES.length > 48 || infMode) {   // ↺ 重置生成场景（普通态仅生成过时显示；♾️ 态常驻=唯一退出口；48=手写场景总数，加手写场景时同步改）
+  if (BIOMES.length > 48 && !infMode) {   // ↺ 清除生成场景（仅普通态生成过时显示；♾️ 态无此项=进出全靠 ♾️ 按钮不落文字，用户裁决；48=手写场景总数，加手写场景时同步改）
     const rst = document.createElement('div');
     rst.className = 'dbgItem';
     rst.style.opacity = '0.55';
-    rst.textContent = infMode ? '↺ 退出无限模式' : '↺ 清除生成场景';
+    rst.textContent = '↺ 清除生成场景';
     rst.onclick = () => {
-      if (infMode) {   // ♾️ 态：整表换回手写快照（纯生成场景全弃），骑手回手写尾段
-        swapTables(HANDWRITTEN.b, HANDWRITTEN.r, HANDWRITTEN.g);
-        ride.setS(47500);
-      } else {
-        if (state.camS >= 48000) ride.setS(47500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删；47500=尾段中点）
-        while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（48=手写场景总数，加手写场景时同步改）
-      }
+      if (state.camS >= 48000) ride.setS(47500);   // 骑在生成段先撤回手写范围（pop 后段索引消失，先移走再删；47500=尾段中点）
+      while (BIOMES.length > 48) { BIOMES.pop(); ROAD_PH.pop(); BGM_TONE.pop(); }   // 生成场景移除：三表同步 pop（48=手写场景总数，加手写场景时同步改）
       sceneOrder = null;   // 旧洗牌表引用已作废，置空回顺序
-      infMode = false;
-      document.querySelector('#infBtn')?.classList.remove('on');
       rebuildDbgList();
       dispatchEvent(new CustomEvent('rideorder'));   // icon/列表同步
     };
