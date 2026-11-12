@@ -70,7 +70,7 @@
   #tipsInfo svg { display: block; pointer-events: none; }   /* 点击统一落 span（closest 双保险之一） */
   #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动 */
   body.touch #tipsDetail { font-size: 10px; letter-spacing: .06em; line-height: 1.9; }   /* 触屏端排版收敛（2026-11-12 实机反馈文字太大）：字距减半+行高收紧 */
-  #speedPad, #steerPad { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .22s .3s; display: flex; align-items: center; justify-content: center; gap: 8px; }   /* 驾驶反馈轮盘（用户裁决 2026-11-12 王者式浮动锚点）：按下点浮现、松手延迟 .3s 淡出（液态玻璃回弹过冲先演完，2026-11-12 手感包）；DOM overlay 不进 3D 管线；z-40 在暂停遮罩(48)之下 */
+  #speedPad, #steerPad { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .22s .3s; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 8px; }   /* 驾驶反馈轮盘（用户裁决 2026-11-12 王者式浮动锚点）：按下点浮现（中心=触点，2026-11-12 真机反馈「轮盘在触点右下」实锤缺居中——此前 left/top 一直钉的是左上角，「屏缘半截出屏」即此根因表象）、松手延迟 .3s 淡出（液态玻璃回弹过冲先演完）；DOM overlay 不进 3D 管线；z-40 在暂停遮罩(48)之下 */
   #speedPad { flex-direction: column; width: 60px; height: 152px; }
   #steerPad { width: 176px; height: 60px; }
   #speedPad.on, #steerPad.on { opacity: 1; transition: opacity .1s; }
@@ -6252,10 +6252,10 @@ canvas.addEventListener('pointermove', e => {
     const dxEv = e.clientX - steerLastX; steerLastX = e.clientX;
     if (Math.abs(dxEv) >= STEER_JITTER) {
       if (state.auto) {
-        state.yawTarget = clamp(state.yawTarget - dxEv * 0.017 * stepGain(dxEv) * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；×stepGain 同手动口径（0.009→0.017=滑块行程减半的等比换算，拖 44px 满偏）
+        state.yawTarget = clamp(state.yawTarget - dxEv * 0.010 * stepGain(dxEv) * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；0.017→0.010（2026-11-12 真机反馈「力度大了约 0.9 倍」=回调到原 0.009 附近，stepGain 快慢差异保留）
       } else {
         const vs = steerVSpd();
-        state.latVel = clamp(state.latVel - dxEv * 0.26 * stepGain(dxEv) * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.14→0.26×stepGain（2026-11-12 手感包：滑块行程 88→37px 满舵的等比换算+拖速力度差；配合拖动中衰减 3→1.2/s 慢拖拉 ~120px 即满舵）；压弯/轮胎声/朝向全挂 latVel 自动生效
+        state.latVel = clamp(state.latVel - dxEv * 0.15 * stepGain(dxEv) * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.26→0.15（2026-11-12 真机反馈「力度大了约 0.9 倍」实锚 0.26/0.14−1≈0.86：回调到原 0.14 附近+6%，量程由拖动中衰减 1.2/s 保住——慢拖满舵 ~130px、快甩 ~38px）；压弯/轮胎声/朝向全挂 latVel 自动生效
       }
     }
     const disp = e.clientX - steerBaseX;   // 落点即原点 ×1.0（同速度轮盘口径）
