@@ -2650,7 +2650,7 @@ const canvas = document.querySelector('#view');
 let renderer;                                         // WebGPU adapter 偶发 null（系统 GPU 竞争瞬态）：重建重试防整页崩死
 for (let tries = 0; ; tries++) {
   try {
-    renderer = new THREE.WebGPURenderer({ canvas, antialias: false })   // 仅 FXAA（管线尾端全屏 pass）：MSAA 4x+FXAA 双重抗锯齿冗余，A/B 对比（远景环群+山体锐边 3x 放大）无可见差后关 MSAA 省全屏采样+resolve（用户裁决 2026-11-12）；早期 false 曾被读作「锯齿无精细渲染」，现由 FXAA 独扛——governor 降档态（pixelRatio 0.75）实机待验;   // WebGPU backend(不可用时自动回退 WebGL2)
+    renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: new URLSearchParams(location.search).has('webgl') })   // ?webgl=1 强制 WebGL2 后端（iPhone 无 WebGPU 的等价复现口：headless/真机 calls 定性对照）。仅 FXAA（管线尾端全屏 pass）：MSAA 4x+FXAA 双重抗锯齿冗余，A/B 对比（远景环群+山体锐边 3x 放大）无可见差后关 MSAA 省全屏采样+resolve（用户裁决 2026-11-12）；早期 false 曾被读作「锯齿无精细渲染」，现由 FXAA 独扛——governor 降档态（pixelRatio 0.75）实机待验;   // WebGPU backend(不可用时自动回退 WebGL2)
     await renderer.init();                            // WebGPURenderer 必须显式 init（node 管线编译）
     break;
   } catch (e) { if (tries >= 5) throw e; await new Promise(r => setTimeout(r, 800)); }
@@ -4488,7 +4488,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 337;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
+  window.__PRW_FACTORY_VER = 338;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；338=kenney instanced 化+stats 显示 ver 行批次）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6223,10 +6223,10 @@ canvas.addEventListener('pointermove', e => {
     const dxEv = e.clientX - steerLastX; steerLastX = e.clientX;
     if (Math.abs(dxEv) >= STEER_JITTER) {
       if (state.auto) {
-        state.yawTarget = clamp(state.yawTarget - dxEv * 0.006 * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角=观赏语义不回正
+        state.yawTarget = clamp(state.yawTarget - dxEv * 0.009 * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角=观赏语义不回正；0.006→0.009 同步手动档灵敏度上调（2026-11-12 实机反馈）
       } else {
         const vs = steerVSpd();
-        state.latVel = clamp(state.latVel - dxEv * 0.085 * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；60px≈半舵；压弯/轮胎声/朝向全挂 latVel 自动生效
+        state.latVel = clamp(state.latVel - dxEv * 0.14 * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.085→0.14（2026-11-12 实机反馈「灵敏度又过低」=冲量模型慢拖稳态被 8/s 衰减吃掉：latVel_ss=注入速率÷8，200px/s 拖速仅 ~27% 舵——系数翻倍级上调）；压弯/轮胎声/朝向全挂 latVel 自动生效
       }
     }
     return;   // 轮盘视觉由每帧 padSync 映射车的实际转向状态（含手停衰减回中）
@@ -6307,7 +6307,7 @@ function applyKeys(dt) {
     state.steerHold = steer !== 0 ? Math.min(state.steerHold + dt, 2) : Math.max(state.steerHold - dt * 4, 0);   // 按住时长=转向力度：点按微调、长按 2s 爬满（松手快放，反向急打保留力度）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；360+ 封顶防失控；触屏冲量同源复用 steerVSpd）
     const vMax = (1.2 + (state.steerHold / 2) * 9.8) * vSpd;   // 起步 1.2 m/s → 按住 2s 爬满（灵敏度渐进=点按不窜出去不掉沟）×速度因子
-    state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : 8));   // 横向速度追目标（松手 8/s 快衰减=点按滑行 ~0.2m 即停）
+    state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : steerPid !== -1 ? 3 : 8));   // 横向速度追目标（触屏拖动中衰减降档 3/s=注入主导，慢拖稳态舵量 ×2.7——冲量模型「灵敏度低」根因是 8/s 衰减吃掉慢拖注入；松手 8/s 快衰减=点按滑行 ~0.2m 即停不变）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
@@ -6976,7 +6976,7 @@ function animate() {
           + '\ndpr ' + devicePixelRatio + ' → ' + canvas.width + '×' + canvas.height
           + '\n' + String(biomeNow.a).padStart(2, '0') + ' ' + biomeNow.name + ' · s=' + Math.round(state.camS) + ' · ' + (state.time | 0) + 's'
           + (mem ? '\nheap ' + (mem.usedJSHeapSize / 1048576 | 0) + 'MB' : '')
-          + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '')
+          + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '') + ' · v' + (window.__PRW_FACTORY_VER || '?')   // 版本指纹（makeAssetGroup 处自增）：iOS Safari 软刷新拿不到新 HTML（无 ?v= 时 heuristic 缓存）——31556 calls 旧版缓存疑云靠这行一票判定
           + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
           + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
       }
