@@ -78,14 +78,14 @@
   #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动 */
   body.touch #tipsDetail { font-size: 10px; letter-spacing: .06em; line-height: 1.9; }   /* 触屏端排版收敛（2026-11-12 实机反馈文字太大）：字距减半+行高收紧 */
   #speedPad, #steerPad { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .4s ease-in; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 8px; }   /* 驾驶反馈轮盘（用户裁决 2026-11-12 王者式浮动锚点）：按下点浮现（中心=触点，2026-11-12 真机反馈「轮盘在触点右下」实锤缺居中——此前 left/top 一直钉的是左上角，「屏缘半截出屏」即此根因表象）、松手淡出（2026-11-13 用户反馈「消失要做淡出动画」——实测旧 .22s+.3s delay：delay 的「回弹先演完」职责已被 1s 停留窗接管成纯呆滞+ease 前段陡降，有效可见渐隐仅 ~0.15s=感知瞬灭；改 .4s ease-in 慢起快收=「正在融化」可辨）；DOM overlay 不进 3D 管线；z-40 在暂停遮罩(48)之下 */
-  #speedPad { flex-direction: column; width: 60px; height: 152px; }
-  #steerPad { width: 176px; height: 60px; }
+  #speedPad { flex-direction: column; width: 52px; height: 136px; }   /* 2026-11-13 用户实机「稍微小点」：60×152→52×136（纵轨高=136−箭头区52=84，(84−24)/2=30=KNOB_MAX） */
+  #steerPad { width: 152px; height: 52px; }   /* 176×60→152×52（横轨 88×36，(88−24)/2=32≥KNOB_MAX） */
   #speedPad.on, #steerPad.on { opacity: 1; transition: opacity .1s; }
   :root { --padTint: 172,182,196; }   /* 轮盘主题色（padSync 每帧从 dialGlow=biomeNow.glow 注入 r,g,b；冷银灰兜底=dialFace 同款 null 档）——水滴夜光/胶囊描边光晕/箭头点亮消费 */
   #speedPad .pTrack, #steerPad .pTrack { position: relative; border-radius: 20px; background: rgba(10,14,22,.42); border: 1px solid rgba(var(--padTint), .5); box-shadow: inset 0 1px 4px rgba(0,0,0,.35), inset 0 -1px 1px rgba(255,255,255,.06), 0 0 8px rgba(var(--padTint), .18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }   /* 液态玻璃轨道（2026-11-12 四轴手感包）：半透玻璃底+内凹阴影+backdrop blur，按下点落亮场景仍可辨（原 .55 实锤语义保留）；描线染主题色 .5+描边外淡光晕 .18（2026-11-13 用户需求「描线本身颜色也是主题色」两步走：先白线外晕→线也染色，粗细保持 1px） */
-  #speedPad .pTrack { width: 40px; flex: 1; }
-  #steerPad .pTrack { height: 40px; width: 100px; }
-  .pKnob { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, rgba(var(--padTint), .10) 0%, rgba(var(--padTint), .30) 62%, rgba(var(--padTint), .48) 100%), linear-gradient(155deg, rgba(255,255,255,.62), rgba(255,255,255,.16) 60%, rgba(255,255,255,.28)); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 1.5px rgba(255,255,255,.5), inset 0 -1px 1px rgba(0,0,0,.12), inset 0 0 6px rgba(var(--padTint), .32), 0 0 11px rgba(var(--padTint), .5), 0 2px 8px rgba(0,0,0,.3); transform: translate(-50%, -50%); will-change: transform; }   /* 主题色夜光（2026-11-13 用户需求两步：先外光晕 .5「夜光感」→「水滴圈里也有渐变的光晕」——径向渐变层中心 .10→边缘 .48 渗透（夜光球从边缘向内透光，白玻璃高光透出保质感）+inset 6px 内光圈 .32；亮度档 .10/.30/.48/.32 均单值可调） */
+  #speedPad .pTrack { width: 36px; flex: 1; }
+  #steerPad .pTrack { height: 36px; width: 88px; }
+  .pKnob { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, rgba(var(--padTint), .10) 0%, rgba(var(--padTint), .30) 62%, rgba(var(--padTint), .48) 100%), linear-gradient(155deg, rgba(255,255,255,.62), rgba(255,255,255,.16) 60%, rgba(255,255,255,.28)); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 1.5px rgba(255,255,255,.5), inset 0 -1px 1px rgba(0,0,0,.12), inset 0 0 6px rgba(var(--padTint), .32), 0 0 11px rgba(var(--padTint), .5), 0 2px 8px rgba(0,0,0,.3); transform: translate(-50%, -50%); will-change: transform; }   /* 主题色夜光（2026-11-13 用户需求两步：先外光晕 .5「夜光感」→「水滴圈里也有渐变的光晕」——径向渐变层中心 .10→边缘 .48 渗透（夜光球从边缘向内透光，白玻璃高光透出保质感）+inset 6px 内光圈 .32；亮度档 .10/.30/.48/.32 均单值可调） */
   #speedPad.on .pKnob, #steerPad.on .pKnob { animation: knobPop .2s cubic-bezier(.34,1.56,.64,1); }   /* 弹入：落点即原点+玻璃珠落下感（scale 独立属性不与 JS 每帧 transform 冲突） */
   @keyframes knobPop { from { scale: .5; } to { scale: 1; } }
   .pArr { display: flex; color: rgba(255,255,255,.38); transition: transform .12s, color .14s; }   /* color 过渡=熄灭渐暗不生硬（呼吸调制 .14s 低通衰减可忽略：周期 0.9-2.4s 远大于过渡时长） */
@@ -5965,8 +5965,8 @@ const edgeBeep = danger => {   // 贴缘警示音（2026-11-12 用户需求：iO
 let lastBuzzT = 0;
 const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）；分区手势语义（左半屏=调速右半屏=转向）+左上摩托钮亮档语义
   return state.auto
-    ? '自动巡航:左半屏上下滑=调速 · 右半屏左右拖=扭头 · 单击=暂停 · 点亮左上摩托=手动驾驶'
-    : '手动驾驶:左半屏上下滑=调速 · 右半屏左右拖=拐弯(车头转向+车身倾斜) · 贴缘红光=坠落预警 · 单击=暂停 · 熄灭左上摩托=自动巡航';
+    ? '左半屏滑=调速 · 右半屏拖=扭头 · 单击=暂停 · 左上按钮=手动'
+    : '左半屏滑=调速 · 右半屏拖=拐弯 · 单击=暂停 · 左上按钮=自动';   // 2026-11-13 用户实机「底部说明文字太长」：砍到一行短句（状态灯亮档仍由 syncHints 联动提示）
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
@@ -6255,7 +6255,7 @@ const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停�
 const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
 const stepGain = d => 0.66 + 1.34 * Math.min(1, Math.abs(d) / 7) ** 2 * (3 - 2 * Math.min(1, Math.abs(d) / 7));   // 步长增益（2026-11-12 液态玻璃手感包）：慢拖(~1px/帧)×0.66 细控、快甩(≥7px/帧)×2.0 力度——拖动快慢在「同位移注入量」上可读（smoothstep 形，无突跳）
 const KEY_DRAG = 135, KEY_GAIN = stepGain(KEY_DRAG / 60);   // 键盘转向的触屏平移参数：按住=匀速拖动 135px/s（2.25px/帧→增益 ≈0.98 慢拖+档）——爬满 11.5/(135×0.15×0.98)≈0.58s（旧 2s 爬满=300 大弯反应窗口内舵量不够的根因）；触屏冲量公式同构
-const KNOB_MAX = 37;   // 滑块视觉行程=pTrack 100/40px 内边缘（(100−26)/2，滑块不脱轨；超出量转液态拉伸）
+const KNOB_MAX = 30;   // 滑块视觉行程=pTrack 内边缘（横轨 (88−24)/2=32 / 纵轨 (84−24)/2=30，取小者滑块不脱轨；2026-11-13 pad 缩 15% 同步）
 const steerVSpd = () => { const x = Math.min(1, state.speed / (360 / 3.6)); return feel === 'phys' ? 0.45 + 0.75 * x + 0.30 * x * x : 0.45 + 0.75 * Math.min(1.1, x); };   // 转向速度因子（2026-11-12 分双档：物理=二次 60≈0.59 低速稳、200≈0.98、300≈1.30、360 封顶 1.50——配 v² 离心全段供需平衡；街机=旧线性 60≈0.58→360≈1.2 保留对比；applyKeys/触屏同源复用）
 // 驾驶反馈轮盘引用（王者式浮动锚点，2026-11-12 用户确认）：按下点浮现/松手淡出，滑块跟手、超死区箭头点亮暖金渐强
 const speedPad = document.getElementById('speedPad'), steerPad = document.getElementById('steerPad');
@@ -6280,8 +6280,8 @@ canvas.addEventListener('pointerdown', e => {
   if (e.clientX < innerWidth / 2) {
     if (speedPid === -1) {
       speedPid = e.pointerId; speedLastY = e.clientY; speedBaseX = e.clientX; speedBaseY = e.clientY;
-      speedPad.style.left = Math.max(38, Math.min(innerWidth - 38, e.clientX)) + 'px';   // 浮动锚点=按下点为轮盘中心，钳制视口内（2026-11-12 实机反馈：按在屏缘轮盘半截出屏被裁）
-      speedPad.style.top = Math.max(84, Math.min(innerHeight - 84, e.clientY)) + 'px';   // 60×152 之半+8px 边距
+      speedPad.style.left = Math.max(30, Math.min(innerWidth - 30, e.clientX - 44)) + 'px';   // 浮动锚点=按下点为轮盘中心；左偏 44px（2026-11-13 用户实机「左边的更左一点」：手指按住时盖住盘面，左偏露出盘体）+钳制视口内
+      speedPad.style.top = Math.max(72, Math.min(innerHeight - 72, e.clientY)) + 'px';   // 52×136 之半+4px
       knobY.cur = knobY.vel = knobY.tgt = knobY.over = 0;   // 落点即原点：滑块物理态清零=指尖下方（弹入动画 knobPop 补玻璃珠落下感）
       knobPose(knobOf(speedPad), 0, 0, 1, 1);
       speedPad.classList.add('on');
@@ -6289,8 +6289,8 @@ canvas.addEventListener('pointerdown', e => {
   } else {
     if (steerPid === -1) {
       steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY; steerLastX = e.clientX;   // steerLastX=增量基点（每次 move 前进）
-      steerPad.style.left = Math.max(96, Math.min(innerWidth - 96, e.clientX)) + 'px';   // 176×60 之半+8px
-      steerPad.style.top = Math.max(38, Math.min(innerHeight - 38, e.clientY)) + 'px';
+      steerPad.style.left = Math.max(80, Math.min(innerWidth - 80, e.clientX)) + 'px';   // 152×52 之半+4px
+      steerPad.style.top = Math.max(34, Math.min(innerHeight - 34, e.clientY + 40)) + 'px';   // 下偏 40px（2026-11-13 用户实机「右边的更下一点」：手指盖盘，下偏露出横轨上半）
       knobX.cur = knobX.vel = knobX.tgt = knobX.over = 0;   // 落点即原点（同速度轮盘）
       knobPose(knobOf(steerPad), 0, 0, 1, 1); padLit(arrL, 0); padLit(arrR, 0);
       steerPad.classList.add('on');
@@ -6322,12 +6322,12 @@ const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感�
   if (padSync.stIn && !inSt) { padSync.stIn = false; if (knobX.hold < 0.35) tapPulse(knobX.lastSide); knobX.hold = 0; }   // 转向沿对称（同速度侧：tap 即时播+hold 清零防停留窗期被渲染分支重新累计）
   else if (inSt) padSync.stIn = true;
   if (sx && steerPid === -1) {   // 键盘存活期（首版误写 !sx 恒假=永不执行，真机实锤已修）：触屏拖动时 move handler 写 tgt 优先，键盘态/自动巡航才走车态映射
-    if (!steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 100) + 'px'; steerPad.style.top = (innerHeight - 40) + 'px'; steerPad.classList.add('on'); }   // 固定右下角贴底（横轨半宽 88+12/底边距 10：真机反馈压后视镜，整体下压避开镜面下弧）
+    if (!steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 84) + 'px'; steerPad.style.top = (innerHeight - 36) + 'px'; steerPad.classList.add('on'); }   // 固定右下角贴底（横轨半宽 88+12/底边距 10：真机反馈压后视镜，整体下压避开镜面下弧）
     knobX.tgt = -(state.auto ? Math.max(-1, Math.min(1, state.yawTarget / 0.75 + roadVx / (11.5 * steerVSpd()))) : kbSt ? (keys['ArrowLeft'] ? 1 : -1) * Math.min(1, padSync.stRamp / 0.4) : Math.max(-1, Math.min(1, state.latVel / (11.5 * steerVSpd())))) * KNOB_MAX;   // 滑块=舵量指示（自动 扭头 yawTarget+走线横移率 roadVx 归一相加——roadVx=speed×steerAt 同量纲 m/s 同基准，稳态弯持续偏移；**手动键盘按住=满舵意图×爬升 0.4s 渐满**（2026-11-13 两轮实锤：latVel 车态映射「长按撞不到头」→直通满偏「随便一按就到头太猛」→按住爬升=点按轻转/长按满舵，与速度轴按住↑满偏的「自然到头」感对齐；车态渐增过程不反映，触屏拖动 move handler 写 tgt 优先不受影响）——取反：车态正=画面左，滑块坐标正=右（触屏手指语义），不换算则箭头/滑块反向（预览实锤已修）
     knobX.over = 0;
   } else if (!sx) { knobX.tgt = knobX.over = 0; if (steerPad.classList.contains('on')) steerPad.classList.remove('on'); }   // 松手淡出（触屏 pointerup / 键盘 keyup 后 .3s 延迟共通；变化驱动下自动直路静默也走此支=整组隐藏）
   if (sy && speedPid === -1) {
-    if (!speedPad.classList.contains('on')) { speedPad.style.left = '52px'; speedPad.style.top = (innerHeight - 86) + 'px'; speedPad.classList.add('on'); }   // 固定左下角贴底（半宽 30+22 边距/底边距 10：真机反馈压后视镜，整体下压）
+    if (!speedPad.classList.contains('on')) { speedPad.style.left = '44px'; speedPad.style.top = (innerHeight - 78) + 'px'; speedPad.classList.add('on'); }   // 固定左下角贴底（半宽 30+22 边距/底边距 10：真机反馈压后视镜，整体下压）
     knobY.tgt = keys['ArrowUp'] ? -KNOB_MAX : keys['ArrowDown'] ? KNOB_MAX : state.auto ? (1 - 2 * (state.targetSpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * KNOB_MAX : 0;   // 显式取反（2026-11-12 用户实锤「加速水滴应往上」：触屏手指语义上=加速=滑块向上，键盘层照抄车态正号=方向反，同转向轴 b967382 同款跨层映射事故）；自动巡航无键时滑块=车态速度位（60=底 +37 / 360=顶 −37 线性，「上=快」与加速方向同语义）；调速无力度差异（22m/s² 恒率），方向满偏=操作可读
     knobY.over = 0;
   } else if (!sy) { knobY.tgt = knobY.over = 0; if (speedPad.classList.contains('on')) speedPad.classList.remove('on'); }
@@ -6456,15 +6456,18 @@ function applyKeys(dt) {
   const rate = e => (keys[e] ? 22 * dt : 0);
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
-    state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =看左）；平稳模式灵敏度×0.6
+    state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =
+    if (steerPid >= 0) { const eL = steerLastX, eR = innerWidth - steerLastX, k = eL < eR ? 1 - eL / 56 : -(1 - eR / 56); if (k) state.yawTarget = clamp(state.yawTarget + k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); }   // 触屏顶边持续扭头（对齐键盘 ←/→ 1.2 rad/s；56px 边缘区按深度渐满）看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
+    let edgeK = 0;
+    if (steerPid >= 0) { const eL = steerLastX, eR = innerWidth - steerLastX; edgeK = eL < eR ? 1 - eL / 56 : -(1 - eR / 56); if (edgeK) state.latVel = clamp(state.latVel + edgeK * 40 * vSpd * (1 - 0.4 * gk) * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 触屏顶边持续注入（2026-11-13 用户实机「持续顶头拐弯失效掉下去」：拖到屏缘无 move=冲量断供+8/s 快衰减；顶住=车把打到死，56px 边缘区按深度渐满，注入率 40×vs/s≈0.35s 渐满舵=自然爬升；方向=键盘 ←=lat+ 同号核对）
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
-    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : 8));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）
+    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 || edgeK !== 0 ? 1.2 : 8));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档；顶边注入同享此档，8/s 快档会吃掉持续注入）、松手=8/s 快回直（点按滑行即停）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
@@ -6517,8 +6520,8 @@ function resize() {
   renderer.setSize(w, h, false);
   scenePass.setSize(w, h);                             // pass 跟随窗口；rtt 尺寸 null=自适应 renderer
   // 常驻轮盘重锚（2026-11-13 反馈：resize 后老位置残留，淡出再现才对——固定锚只在 off→on 写一次内联 left/top，6290/6295 同款常量需同步）；pid!==-1=触屏浮动锚按住中不搬（中心=触点语义）
-  if (speedPid === -1 && speedPad.classList.contains('on')) { speedPad.style.left = '52px'; speedPad.style.top = (innerHeight - 86) + 'px'; }
-  if (steerPid === -1 && steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 100) + 'px'; steerPad.style.top = (innerHeight - 40) + 'px'; }
+  if (speedPid === -1 && speedPad.classList.contains('on')) { speedPad.style.left = '44px'; speedPad.style.top = (innerHeight - 78) + 'px'; }
+  if (steerPid === -1 && steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 84) + 'px'; steerPad.style.top = (innerHeight - 36) + 'px'; }
 }
 addEventListener('resize', resize);
 visualViewport?.addEventListener('resize', resize);   // iOS Safari 工具栏收展/转屏走独立 viewport 事件
@@ -7244,7 +7247,7 @@ window.ride = {
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
