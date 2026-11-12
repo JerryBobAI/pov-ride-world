@@ -208,7 +208,8 @@ ai-portals：`G` 键 Gentle（稳定相机+水平地平线）+ `def.calm` 场景
 - [x] 30 Hz 模拟（人工）：降档无效时触发回滚 + 退避，不出现螺旋（**等价验证**：单测场景 1——持续慢帧试探 ×0.85→futile≥2→回滚 before=1.0+退避 sleepUntil+300000ms，睡眠期内零动作）
 - [ ] 高配机器（M5 Pro）全程维持最高档无扰动；`?stats=1` 显示档位变化轨迹（**待实机**；?stats=1 轨迹显示已 headless 验证）
 - [ ] governor 降档态（pixelRatio 0.75）FXAA 独扛抗锯齿实机观察：锯齿是否回归可接受（**待实机**；DPR=1 A/B 对比 MSAA+FXAA vs 仅 FXAA 无可见差，headless 无法验证降档态低分辨率表现——2026-11-12 关 MSAA 裁决 03800ee 的尾部风险）
-- [ ] 触屏真机批次复测（iPhone，2026-11-12 分区手势+摩托钮+暂停态三连落地后）：①左半屏上下滑只调速/右半屏左右拖只转向/单击暂停 ②左上摩托 icon 亮=手动、不亮=自动 ③暂停态压暗+播放钮淡入淡出（headless 虚拟时钟冻结 CSS transition/compositor，class→transition 路径不可观测，已用 inline 直写验证视觉与规则生效）④底部说明文字随模式切换
+- [ ] 触屏真机批次复测（iPhone，2026-11-12 分区手势+摩托钮+暂停态三连落地后）：①左半屏上下滑只调速/右半屏左右拖只转向/单击暂停 ②左上摩托 icon 亮=手动、不亮=自动 ③暂停态压暗+播放钮淡入淡出（headless 虚拟时钟冻结 CSS transition/compositor，class→transition 路径不可观测，已用 inline 直写验证视觉与规则生效）④底部说明文字随模式切换 ⑤驾驶反馈轮盘（浮动锚点/滑块跟手/箭头点亮）⑥i 面板触屏滚动+热区（已修 pointer-events 穿透/热区 29px/模态短路）⑦手感批次：转向死区 28px+平稳默认开+调速 0.14/px+播放钮 44px
+- [ ] 触觉反馈（Android only——iOS Safari 未开放 navigator.vibrate，iPhone 静默降级）：四点位=贴缘预警脉冲 25ms（危险度 >45% 起震 >75% 加密）/坠落 [80,40,80]/切模式 15/暂停 8。headless mock 断言过（toggleDrive+坠落）；贴缘脉冲中间态未断言（与坠落同块纯数值逻辑），Android 真机抽验
 - [ ] `?stats=1` 排查面板扩容后字段实读：backend（WebGPU/WebGL2）/ dpr→实际渲染分辨率 / 场景号+s=位置 / heap / calls·tri（headless 已断言四行格式；真机读数定性 iPhone 渲染质量问题——pr=2 满档 50fps 已回传，WebGPU/WebGL2 backend 待读）
 
 ---
