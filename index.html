@@ -5739,7 +5739,7 @@ const state = {
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
-  gentle: false,             // 平稳模式（晕动友好）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；只作用自动巡航（切手动自动关），会话级不保留
+  gentle: false,             // 平稳模式（晕动友好）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
   time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
 let gk = 0;   // 平稳系数 0..1（0=普通）：animate 里按 dt*4 低通跟踪 state.gentle——软削系数全走 gk 插值=切换无姿态跳变
