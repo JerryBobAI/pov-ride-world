@@ -87,7 +87,7 @@
   .pKnob { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(155deg, rgba(255,255,255,.62), rgba(255,255,255,.16) 60%, rgba(255,255,255,.28)); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 1.5px rgba(255,255,255,.5), inset 0 -1px 1px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.3); transform: translate(-50%, -50%); will-change: transform; }
   #speedPad.on .pKnob, #steerPad.on .pKnob { animation: knobPop .2s cubic-bezier(.34,1.56,.64,1); }   /* 弹入：落点即原点+玻璃珠落下感（scale 独立属性不与 JS 每帧 transform 冲突） */
   @keyframes knobPop { from { scale: .5; } to { scale: 1; } }
-  .pArr { display: flex; color: rgba(255,255,255,.38); transition: transform .12s; }
+  .pArr { display: flex; color: rgba(255,255,255,.38); transition: transform .12s, color .14s; }   /* color 过渡=熄灭渐暗不生硬（呼吸调制 .14s 低通衰减可忽略：周期 0.9-2.4s 远大于过渡时长） */
   .pArr.lit { transform: scale(1.15); }
   .pArr.tap { animation: pPulse .5s ease-out 1; }   /* 点按余韵（<0.35s 短输入）：单次亮起回落，与长按呼吸区分（2026-11-12 用户需求「点按和长按不同」） */
   @keyframes pPulse { 0% { opacity: .45; } 25% { opacity: 1; } 100% { opacity: .45; } }
@@ -5246,8 +5246,17 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 const EV_LEN = 3000, EV_SPAN = 800;
 const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
 const EV_ZH = { eruption: '熔岩喷发柱', whale: '巨鲸掠空', aurora: '极光幕布', fireflies: '萤火群', migration: '浮岛迁徙', meteor: '流星雨', ring: '星环异象', tunnel: '时空甬道', tornado: '余烬龙卷', fissure: '地缝裂隙', rider: '光魂骑手', beacon: '信标列', herd: '巨兽群', fishSchool: '鱼群洄游', leaves: '金叶飘落' };   // C9 首见提示用中文名（键序=EVENT_KEYS 序）
+/* C10 事件条件表：稀有度=条件交叉（Wild Willows 借鉴裁决 2026-11-12）——数据驱动层间联动，键=事件 key，字段全可选缺省无条件。
+   boostLight=光照索引数组（命中 ×boostMul，不命中 ×1 向后等价）；needWeather=天气索引数组（WEATHERS 序，不命中权重归零——跳过而非降权：
+   降权=哪里都偶见，归零=「特定天气去特定场景蹲」）。weather/light 一律按 evS 求值=eventRoll 保持里程纯函数（weatherForce/lightForce 强制时跟随强制档，
+   __wx.force/ride.setLight 调试口即验收口）；eventForce 强制路径不读此表（?ev=N 语义=无条件演出调试） */
+const EV_COND = {
+  aurora:   { boostLight: [2, 4, 5], boostMul: 2.5 },   // 夜类光照加成（月夜2/血月4/日蚀5；阴天3 不加成）——原 nightBoost 硬编码迁移，行为等价
+  eruption: { needWeather: [0, 3] },                     // 晴/灰烬才喷：雨/雷暴中喷发柱语义违和；熔岩系 weather 表本就雨雪禁入（只落灰烬）故对手写段近乎无感，生成段同约束=喷发演出全局语义一致
+  whale:    { needWeather: [4] },                        // 雾档专属试点：浓雾盲区鲸影浮现+鲸吟低回=全游戏最神秘瞬间；水世界雾窗「蹲」到巨鲸=条件交叉的目标感（E2-b 鲸吟音效在雾中回响=听觉支点同成立）
+};
 const evBio = biomeShell();
-const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65% 无事件）；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），夜类光照下极光加成（层间联动）
+const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65% 无事件）；事件里程=窗内 300..2100m；类型=事件里程所在场景的亲和权重加权（ring 权重极低=epic 稀有），条件表 EV_COND 统一求值（C10：夜类光照极光加成 + weather→event 排他/保留，数据驱动）
   if (eventForce >= 0) return { type: eventForce, evS: eventAnchor, side: 1 };
   const w = Math.floor(s / EV_LEN);
   const v = Math.sin(w * 269.7) * 15347.7, h = v - Math.floor(v);
@@ -5258,23 +5267,35 @@ const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65
   const li = lightIndexAt(evS);
   const er = (BIOMES[bio.a].evRate ?? 0.35) * (1 - bio.t) + (BIOMES[bio.b].evRate ?? 0.35) * bio.t;   // 有事件率按场景性格混合（默认 0.35=原一刀切 65% 无事件的反演）
   if (h < 1 - er) return null;
-  const nightBoost = (li >= 2 && li !== 3) ? 2.5 : 1;   // 月夜/血月/日蚀：极光×2.5（阴天 idx3 不加成）
+  const wxi = weatherIndexAt(evS);   // C10 weather→event 方向接线：条件表按事件里程求值（强制档跟随；每窗一次，15 键共享同一读数）
   const wA = BIOMES[bio.a].events, wB = BIOMES[bio.b].events;
   let sum = 0;
   const wts = EVENT_KEYS.map(k => {
     let wv = (wA[k] || 0) * (1 - bio.t) + (wB[k] || 0) * bio.t;   // ||0：新事件键上线时旧场景表未补键也不产生 NaN
-    if (k === 'aurora') wv *= nightBoost;
+    const cond = EV_COND[k];
+    if (cond) {
+      if (cond.needWeather && !cond.needWeather.includes(wxi)) wv = 0;   // need 类不满足=归零（跳过而非降权：降权=偶见，归零=条件事件语义）
+      if (cond.boostLight && cond.boostLight.includes(li)) wv *= (cond.boostMul || 1);   // boost 类不满足走 ×1（向后等价）；boostMul 缺省 1——漏写乘子 NaN 会让 sum 全塌回 type0（数据表驱动的防呆）
+    }
     sum += wv;
     return wv;
   });
   if (sum < 0.01) return null;
-  let pick = (h - 0.65) / 0.35 * sum, type = 0;
+  let pick = (h - (1 - er)) / er * sum, type = 0;   // 存活区按 er 归一化：er=0.35 时与旧式 (h-0.65)/0.35 逐位等价（零回归）；evRate 性格化（er=0.4-0.55）后存活区 [1-er,1) 变宽，旧式硬编码 0.65 使 h<0.65 的存活样本 pick<0 循环不前进、全部堆到 type0（eruption 槽）——er>0.35 场景喷发概率被系统性放大的存量 bug，C10 条件表归零 wts[0] 后暴露（pick<0 样本绕过归零）
   for (; type < wts.length - 1 && pick >= wts[type]; type++) pick -= wts[type];
   return { type, evS, side: h3 < 0.5 ? -1 : 1 };
 };
 let eventForce = -1, eventAnchor = 0;   // 调试口：eventForce>=0 强制事件类型，eventAnchor=触发里程锚点（setEvent 时钉在当前里程+600，防每帧漂移永远追不上）
 let prevEvEnv = 0;   // E2-b 事件音边沿账本：上一帧演出包络值（>0.01=窗内，进窗边沿一次性触发瞬态音）
-window.__evProbe = () => ({ force: eventForce, anchor: eventAnchor, camS: state.camS, evLen: EV_LEN, evSpan: EV_SPAN });   // 事件窗诊断：强制不显示时先看这四个数
+window.__evProbe = () => ({ force: eventForce, anchor: eventAnchor, camS: state.camS, evLen: EV_LEN, evSpan: EV_SPAN,
+  vis: { eruption: eruption.visible, whale: whale.visible },   // C10 验收口：演出物 visible（roll→env→visible 全链路断言）
+  weights: s => {   // C10 条件表调试：evS 处双端混合事件权重 + 该处天气/光照档（headless 纯净窗过滤=无扰动等价比对）
+    const bio = biomeAt(s, evBio), wA = BIOMES[bio.a].events, wB = BIOMES[bio.b].events;
+    const out = {};
+    for (const k of EVENT_KEYS) out[k] = +((wA[k] || 0) * (1 - bio.t) + (wB[k] || 0) * bio.t).toFixed(3);
+    out.wx = weatherIndexAt(s); out.li = lightIndexAt(s);
+    return out;
+  } });   // 事件窗诊断：强制不显示时先看这四个数
 const glowTex = (() => {   // 128px 径向光斑：事件物共用
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
