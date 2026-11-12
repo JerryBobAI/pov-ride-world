@@ -30,7 +30,8 @@
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
-  #modeBtn { position: static; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit） */
+  #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
+  #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
   #modeBtn:hover { opacity: .8; }
   #modeBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }   /* 点亮=手动驾驶：暖金同 tips 亮档色系 */
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
@@ -63,7 +64,8 @@
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
   #tips .hint.lit b { color: #ffe2b0; }
-  #tipsInfo { display: inline-block; margin-left: 14px; padding: 8px; margin-right: -8px; margin-top: -8px; margin-bottom: -8px; cursor: pointer; vertical-align: -2px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到；padding 8px 扩触屏热区（13px icon 手指点不中=穿透 canvas 触发暂停，2026-11-12 实机反馈），负 margin 吃回视觉占位 */
+  #tipsInfo { display: inline-block; position: relative; margin-left: 14px; padding: 8px; margin-right: -8px; margin-top: -8px; margin-bottom: -8px; cursor: pointer; vertical-align: -2px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到；padding 8px 扩触屏热区（13px icon 手指点不中=穿透 canvas 触发暂停，2026-11-12 实机反馈），负 margin 吃回视觉占位；relative=::after 热区锚定 */
+  #tipsInfo::after { content: ''; position: absolute; inset: -8px; }   /* 热区 29→45px：触屏 44pt 标准 */
   #tipsInfo:hover { opacity: 1; }
   #tipsInfo svg { display: block; pointer-events: none; }   /* 点击统一落 span（closest 双保险之一） */
   #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动 */
@@ -5828,7 +5830,7 @@ function initAudio() {
   if (audio) return;
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const bgmFilter = ctx.createBiquadFilter(); bgmFilter.type = 'lowpass'; bgmFilter.frequency.value = 16000; bgmFilter.Q.value = 0.5;   // BGM 场景音色：每场景截止频率插值（熔岩闷压/浮岛通透）
-  const bgmGain = ctx.createGain(); bgmGain.gain.value = 0.5; bgmFilter.connect(bgmGain); bgmGain.connect(ctx.destination);
+  const bgmGain = ctx.createGain(); bgmGain.gain.value = 0.32; bgmFilter.connect(bgmGain); bgmGain.connect(ctx.destination);   // 0.5→0.32（2026-11-12 实机反馈：车声能听到时 BGM 已嫌吵）——BGM 退为环境衬底，车声主视角 0.40~0.52 与之拉开距离只压 BGM 不抬车声（抬车声会盖过环境音层次）
   fetch('data:audio/mpeg;base64,' + AUDIO_BGM_B64)
     .then(r => r.arrayBuffer()).then(ab => ctx.decodeAudioData(ab)).then(buf => {
       const src = ctx.createBufferSource();
@@ -6148,12 +6150,14 @@ const knobOf = s => s.querySelector('.pKnob'), arrL = steerPad.querySelector('.l
 const knobShift = (el, x, y) => { el.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)'; };
 const padLit = (a, r) => { a.style.color = r > 0 ? 'rgba(255,217,160,' + (0.55 + 0.45 * r).toFixed(2) + ')' : ''; a.classList.toggle('lit', r > 0); };   // 箭头点亮：强度随超死区幅度渐强（视觉连续，控制仍二值走 keys 链）
 let silentUnlockPid = -1;   // 首次手势=开声专属触点（2026-11-12 用户反馈：无声时单击是为了出声，别暂停）——该触点的 up 不翻 paused
+const tapHitsUI = (x, y) => ['modeBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas）
 canvas.addEventListener('pointerdown', e => {
   const firstGesture = !audioGestureSeen;   // 必须在 unlockAudio 之前读（它会置 true）
   unlockAudio();
   if (firstGesture) silentUnlockPid = e.pointerId;
   if (!document.getElementById('tipsDetail').hidden) return;   // i 面板打开=模态：canvas 手势全屏蔽（点外关闭由 window pointerdown 负责先关面板，下次触摸才操作游戏——与键盘「面板开着=任意键先关面板」同语义）
   if (e.pointerType !== 'touch') { dragging = true; dragLastY = e.clientY; canvas.setPointerCapture(e.pointerId); return; }   // 桌面鼠标：拖拽调速
+  if (tapHitsUI(e.clientX, e.clientY)) return;   // UI 豁免：点在控件热区外扩矩形内不登记触点（pid 不登记→up 不翻暂停，轮盘也不闪）——点准了事件根本不进 canvas（控件 pointer-events:auto），这行兜的是点偏到画面的那部分接触面积
   // 触屏分区（手动/自动均生效，2026-11-12 用户裁决）：按下点定区；区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   if (e.clientX < innerWidth / 2) {
     if (speedPid === -1) {
