@@ -2628,7 +2628,7 @@ const canvas = document.querySelector('#view');
 let renderer;                                         // WebGPU adapter 偶发 null（系统 GPU 竞争瞬态）：重建重试防整页崩死
 for (let tries = 0; ; tries++) {
   try {
-    renderer = new THREE.WebGPURenderer({ canvas, antialias: true })   // MSAA 4x（false 是迁移初始提交遗留=边缘锯齿读感「没有精细渲染」）;   // WebGPU backend(不可用时自动回退 WebGL2)
+    renderer = new THREE.WebGPURenderer({ canvas, antialias: false })   // 仅 FXAA（管线尾端全屏 pass）：MSAA 4x+FXAA 双重抗锯齿冗余，A/B 对比（远景环群+山体锐边 3x 放大）无可见差后关 MSAA 省全屏采样+resolve（用户裁决 2026-11-12）；早期 false 曾被读作「锯齿无精细渲染」，现由 FXAA 独扛——governor 降档态（pixelRatio 0.75）实机待验;   // WebGPU backend(不可用时自动回退 WebGL2)
     await renderer.init();                            // WebGPURenderer 必须显式 init（node 管线编译）
     break;
   } catch (e) { if (tries >= 5) throw e; await new Promise(r => setTimeout(r, 800)); }
