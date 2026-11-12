@@ -6235,11 +6235,25 @@ const knobStep = (k, dt, drag) => {   // 滑块弹簧积分：拖动=硬弹簧�
   k.cur += k.vel * dt;
   if (!drag && Math.abs(k.cur) < 0.4 && Math.abs(k.vel) < 0.4) { k.cur = 0; k.vel = 0; }   // 静止收敛（无物理残值挂帧）
 };
-const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感包，替代 move 直写+旧松手映射双轨）：拖动中目标=手指映射点（move handler 只写 tgt），松手目标=车态映射（转向，随 8/s 衰减回中）/回中释放（速度=增量输入语义），弹簧欠阻尼过冲=液态玻璃回弹（淡出延迟 .3s 留展示窗口）
-  const sx = steerPid !== -1, sy = speedPid !== -1;
-  if (!sx) { knobX.tgt = knobX.over = 0; }   // 转向松手：滑块弹回中心带过冲（车态持续可视化由车体压弯姿态承担，滑块专职输入指示器——旧「松手映射车态」淡出后本就不可见，删除）
-  if (!sy) { knobY.tgt = knobY.over = 0; }   // 速度松手：同语义
-  knobStep(knobX, dt, sx); knobStep(knobY, dt, sy);
+const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感包，替代 move 直写+旧松手映射双轨）：触屏拖动=手指映射（move 写 tgt，硬弹簧）／键盘按住=固定角落浮现+车态映射（2026-11-12 用户需求：网页版录屏可读操作，软弹簧追随液态感）／松手=回中释放，弹簧欠阻尼过冲统一管线（淡出延迟 .3s 留展示窗口）
+  const kbSt = !IS_TOUCH && (keys['ArrowLeft'] || keys['ArrowRight']);   // 键盘转向存活期（WASD 已归一箭头键名；触屏设备有手指轮盘不启用）
+  const kbSp = !IS_TOUCH && (keys['ArrowUp'] || keys['ArrowDown']);
+  const sx = steerPid !== -1 || kbSt, sy = speedPid !== -1 || kbSp;
+  if (!sx) {
+    if (kbSt) {
+      if (!steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 104) + 'px'; steerPad.style.top = (innerHeight - 52) + 'px'; steerPad.classList.add('on'); }   // 固定右下角（横轨半宽 88+16/半高 30+22 边距，每次按下重设防 resize 漂移）
+      knobX.tgt = (state.auto ? state.yawTarget / 0.75 : Math.max(-1, Math.min(1, state.latVel / (11.5 * steerVSpd())))) * KNOB_MAX;   // 滑块=真实车态舵量（手动 latVel/自动扭头 yawTarget 归一）——录屏观众直读
+      knobX.over = 0;
+    } else { knobX.tgt = knobX.over = 0; if (steerPad.classList.contains('on')) steerPad.classList.remove('on'); }   // 键盘松手淡出（触屏 pointerup 已 remove，此处幂等）
+  }
+  if (!sy) {
+    if (kbSp) {
+      if (!speedPad.classList.contains('on')) { speedPad.style.left = '64px'; speedPad.style.top = (innerHeight - 104) + 'px'; speedPad.classList.add('on'); }   // 固定左下角（竖轨 64=半宽 30+34 边距）
+      knobY.tgt = keys['ArrowUp'] ? KNOB_MAX : keys['ArrowDown'] ? -KNOB_MAX : 0;   // 调速无力度差异（22m/s² 恒率），方向满偏=操作可读
+      knobY.over = 0;
+    } else { knobY.tgt = knobY.over = 0; if (speedPad.classList.contains('on')) speedPad.classList.remove('on'); }
+  }
+  knobStep(knobX, dt, steerPid !== -1); knobStep(knobY, dt, speedPid !== -1);   // 硬弹簧=真触屏拖动贴手指；键盘态走软弹簧欠阻尼追随车态（渐变 tgt+液态滞后）
   if (!sx && !sy && !knobX.cur && !knobX.vel && !knobY.cur && !knobY.vel) return;   // 两轮盘全闲+物理归零=零渲染成本早退
   if (sx) {   // 转向滑块：拉伸=拖速形变+超程拉伸（拉过行程滑块贴轨端朝手指方向延长=「还在被拉」可读）；箭头亮度从弹簧位置派生（跟滑块不跟裸手指）
     const vS = Math.min(0.35, Math.abs(knobX.vel) / 420) + knobX.over;
