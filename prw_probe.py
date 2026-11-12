@@ -114,12 +114,12 @@ with sync_playwright() as p:
     check("10d 转向按住爬升(点按轻转/长按满舵)", 4 < abs(ramp["t1"]) < 14 and abs(ramp["t2"]) > 35,
           f"点按 0.1s tgt={ramp['t1']:.1f}(≈25% 满偏) → 按住 0.6s tgt={ramp['t2']:.1f}(应满偏 ±37)")
 
-    # ---- 3: 手动档上限 360（wheel 事件路径，不依赖 rAF；实测 deltaY 正=加速）----
+    # ---- 3: 手动档上限 404（wheel 事件路径，不依赖 rAF；实测 deltaY 正=加速）----
     max_ts = page.evaluate(f"""() => {{
       {dbg}.state.auto = false; {dbg}.state.targetSpeed = 20;
       for (let i = 0; i < 40; i++) dispatchEvent(new WheelEvent('wheel', {{deltaY: 100}}));
       return {dbg}.state.targetSpeed; }}""")
-    check("3 手动档可到 360km/h", max_ts > 99, f"targetSpeed 上限实测={max_ts:.2f} m/s (= {max_ts*3.6:.0f} km/h, 旧限 83.33)")
+    check("3 手动档可到 404km/h", max_ts > 110, f"targetSpeed 上限实测={max_ts:.2f} m/s (= {max_ts*3.6:.0f} km/h)")
 
     # ---- 11b: 巡航弯道 → 转向轮盘显示+滑块偏移（扫 camS 找弯点，黑盒行为测试）----
     turn = page.evaluate(f"""() => {{
