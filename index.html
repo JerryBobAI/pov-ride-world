@@ -6241,7 +6241,7 @@ const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感�
   const sx = steerPid !== -1 || kbSt, sy = speedPid !== -1 || kbSp;
   if (sx && steerPid === -1) {   // 键盘存活期（首版误写 !sx 恒假=永不执行，真机实锤已修）：触屏拖动时 move handler 写 tgt 优先，键盘态才走车态映射
     if (!steerPad.classList.contains('on')) { steerPad.style.left = (innerWidth - 104) + 'px'; steerPad.style.top = (innerHeight - 52) + 'px'; steerPad.classList.add('on'); }   // 固定右下角（横轨半宽 88+16/半高 30+22 边距，每次按下重设防 resize 漂移）
-    knobX.tgt = (state.auto ? state.yawTarget / 0.75 : Math.max(-1, Math.min(1, state.latVel / (11.5 * steerVSpd())))) * KNOB_MAX;   // 滑块=真实车态舵量（手动 latVel/自动扭头 yawTarget 归一）——录屏观众直读
+    knobX.tgt = -(state.auto ? state.yawTarget / 0.75 : Math.max(-1, Math.min(1, state.latVel / (11.5 * steerVSpd())))) * KNOB_MAX;   // 滑块=真实车态舵量（手动 latVel/自动扭头 yawTarget 归一）——取反：车态正=画面左，滑块坐标正=右（触屏手指语义），不换算则箭头/滑块反向（预览实锤已修）
     knobX.over = 0;
   } else if (!sx) { knobX.tgt = knobX.over = 0; if (steerPad.classList.contains('on')) steerPad.classList.remove('on'); }   // 松手淡出（触屏 pointerup / 键盘 keyup 后 .3s 延迟共通）
   if (sy && speedPid === -1) {
