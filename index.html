@@ -15,6 +15,11 @@
   #rotateMask .rmPhone::after { content: ''; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 10px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.5); }   /* home 条=手机轮廓隐喻 */
   @keyframes rmSpin { 0%, 15% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }   /* 转屏引导动画 */
   #rotateMask button { margin-top: 4px; padding: 10px 24px; font: 12px/1 "SF Pro SC", "PingFang SC", sans-serif; letter-spacing: .25em; text-indent: .25em; color: #ffd9a0; background: rgba(255,184,96,.07); border: 1px solid rgba(255,184,96,.4); border-radius: 3px; cursor: pointer; }   /* 全屏+方向锁（仅 Android Chrome 生效；iOS 不支持=按钮无效，靠遮罩引导转屏） */
+  #pausefx { position: fixed; inset: 0; z-index: 48; background: rgba(4,6,12,.35); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .3s; }   /* 暂停态播放器化（用户裁决 2026-11-12）：压暗+中央播放 icon；z 在红光预警(49)/坠落黑幕(50)之下=预警仍可辨识；pointer-events:none=点击穿透 canvas 走同一单击恢复路径 */
+  #pausefx .ppBtn { width: 88px; height: 88px; border-radius: 50%; background: rgba(8,10,16,.52); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 6px 28px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); transform: scale(.92); transition: transform .3s cubic-bezier(.2,.8,.3,1); }
+  #pausefx.on { opacity: 1; }
+  #pausefx.on .ppBtn { transform: scale(1); }
+  #pausefx .ppBtn svg { margin-left: 5px; }   /* 三角视觉重心补偿（播放器惯例，几何居中会偏左） */
   #warnfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; background: radial-gradient(ellipse at center, transparent 52%, rgba(255,60,40,0.55) 100%); }   /* 路缘接近警告：边缘红光渐显（手动驾驶专属反馈），JS 每帧直写 opacity */
   #stylevig { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; background: radial-gradient(ellipse at center, transparent 46%, rgba(8,4,18,0.62) 100%); }   /* 风格化渲染档·暗角：BIOME style.vignette 驱动，JS 每帧直写 opacity（CSS overlay 通道，零 WebGPU 管线风险） */
   #stylegrain { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px 256px; }   /* 风格化渲染档·胶片颗粒：SVG feTurbulence 噪声平铺 overlay 混合，JS 每帧直写 opacity+跳变 background-position（24fps 颗粒感） */
@@ -108,6 +113,7 @@
   <div>单击 = 暂停 / 继续</div>
   <div>贴缘红光 = 坠落预警</div>
 </div>
+<div id="pausefx"><div class="ppBtn"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
 <div id="stylegrain"></div>
@@ -6273,7 +6279,7 @@ resize();
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
-const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
+const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elPausefx = document.querySelector('#pausefx');
 let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
@@ -6866,12 +6872,18 @@ function animate() {
       if (i === vp && hm && hm.className === 'hm') { const s = heartNow ? HM_ON : HM_OFF; if (hm.innerHTML !== s) hm.innerHTML = s; }   // 当前行心形双态（实红=已收藏/空心=未收藏，字符串比较避免重复 innerHTML）；非当前行已收藏标识由 rebuildDbgList 构建时定，节流不碰
     }
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
+    elPausefx.classList.toggle('on', state.paused);   // 暂停态遮罩+播放 icon 每帧收敛（免穷举翻转接线点；同值 toggle 零写入）
     { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
-    {   // ?stats=1 观测：当前档+fps+轨迹+性能档案概览（120ms 节流=肉眼流畅；hidden 直接短路）
+    {   // ?stats=1 排查面板（一次做全，用户裁决 2026-11-12「别一次次加」）：画质档+fps+渲染后端 / dpr+实际渲染分辨率（封顶问题一眼看出）/ 场景号+名+骑行位置（?s= 直接复现）+时长 / JS 堆（Chrome）+ draw/tri 负载 / 性能档案+档位轨迹（120ms 节流=肉眼流畅；hidden 直接短路）
       const sb = document.getElementById('statsBox');
       if (!sb.hidden) {
         const worst = perfRing.length ? perfRing.reduce((m, e) => e.avgFps < m.avgFps ? e : m) : null;
-        sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps'
+        const mem = performance.memory, ri = renderer.info.render, tri = ri.triangles;
+        sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps / ' + (renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
+          + '\ndpr ' + devicePixelRatio + ' → ' + canvas.width + '×' + canvas.height
+          + '\n' + String(biomeNow.a).padStart(2, '0') + ' ' + biomeNow.name + ' · s=' + Math.round(state.camS) + ' · ' + (state.time | 0) + 's'
+          + (mem ? '\nheap ' + (mem.usedJSHeapSize / 1048576 | 0) + 'MB' : '')
+          + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '')
           + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
           + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
       }
