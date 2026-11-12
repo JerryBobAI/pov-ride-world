@@ -6200,8 +6200,8 @@ canvas.addEventListener('pointerdown', e => {
     }
   }
 });
-const padSync = () => {   // 转向轮盘每帧映射车的实际转向状态（非手指位置）：滑块/箭头亮度随 latVel/yawTarget 走，手停随衰减自动回中暗灭（冲量模型配套，2026-11-12）
-  if (steerPid === -1) return;
+const padSync = () => {   // 松手存活期的车态映射：滑块/箭头随 latVel/yawTarget 衰减回中暗灭（拖动期间由 move handler 跟手指，本函数让位不覆盖，2026-11-12 AB 双改）
+  if (steerPid !== -1) return;
   if (state.auto) {
     const a = state.yawTarget / 0.75;
     padLit(arrL, Math.max(0, a)); padLit(arrR, Math.max(0, -a));
@@ -6216,7 +6216,7 @@ canvas.addEventListener('pointermove', e => {
   if (e.pointerId === speedPid) {   // 左半屏：竖直增量调速（上拖加速/下拖减速，与桌面拖拽/滚轮同语义）
     state.targetSpeed = clampSpeed(state.targetSpeed - (e.clientY - speedLastY) * 0.14);   // 0.08→0.14（用户实机反馈 2026-11-12：加减速不够灵；150px 中幅滑动≈±21m/s≈75km/h）
     speedLastY = e.clientY;
-    knobShift(knobOf(speedPad), 0, Math.max(-44, Math.min(44, e.clientY - speedBaseY)));   // 滑块跟手（钳制在轨道内）
+    knobShift(knobOf(speedPad), 0, Math.max(-44, Math.min(44, (e.clientY - speedBaseY) * 0.5)));   // 滑块跟手：手指位移 ×0.5 线性映射轨道（拖 88px=满行程，2026-11-12 用户确认 AB 双改——原版超 44px 后钳死端点=「不跟手」）
     return;
   }
   if (e.pointerId === steerPid) {   // 右半屏：拖车把冲量——位移增量注入转向量（手停=无输入=applyKeys 衰减回直，2026-11-12 用户裁决）
@@ -6229,7 +6229,10 @@ canvas.addEventListener('pointermove', e => {
         state.latVel = clamp(state.latVel - dxEv * 0.14 * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.085→0.14（2026-11-12 实机反馈「灵敏度又过低」=冲量模型慢拖稳态被 8/s 衰减吃掉：latVel_ss=注入速率÷8，200px/s 拖速仅 ~27% 舵——系数翻倍级上调）；压弯/轮胎声/朝向全挂 latVel 自动生效
       }
     }
-    return;   // 轮盘视觉由每帧 padSync 映射车的实际转向状态（含手停衰减回中）
+    const disp = Math.max(-44, Math.min(44, (e.clientX - steerBaseX) * 0.5));   // 拖动期间滑块跟手指：位移 ×0.5 线性映射轨道（同速度轮盘口径，2026-11-12 用户确认 AB 双改——原版 padSync 映射车态 latVel 滞后于手指=「不跟手」）
+    knobShift(knobOf(steerPad), disp, 0);
+    padLit(arrL, Math.max(0, -disp / 44)); padLit(arrR, Math.max(0, disp / 44));   // 箭头亮度同步跟手指渐强
+    return;
   }
   if (!dragging) return;
   const dy = e.clientY - dragLastY; dragLastY = e.clientY;
@@ -6978,7 +6981,8 @@ function animate() {
           + (mem ? '\nheap ' + (mem.usedJSHeapSize / 1048576 | 0) + 'MB' : '')
           + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '') + ' · v' + (window.__PRW_FACTORY_VER || '?')   // 版本指纹（makeAssetGroup 处自增）：iOS Safari 软刷新拿不到新 HTML（无 ?v= 时 heuristic 缓存）——31556 calls 旧版缓存疑云靠这行一票判定
           + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
-          + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '');
+          + (statsTrace.length ? '\n' + statsTrace.map(e => (e.t / 1000 | 0) + 's → ' + e.pr.toFixed(2)).join('\n') : '')
+          + (window.__drawStats ? '\n' + window.__drawStats.line : '');
       }
     }
     lastDom = now;
@@ -7224,6 +7228,21 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
     document.getElementById('statsBox').hidden = false;
     statsOn = true;
     rebuildDbgList();   // 首次列表构建在此置位前，补一次让 ⏱ 项出现
+  }
+  if (q.has('draws')) {   // ?draws=1（配 ?webgl=1 用）：hook 真实 WebGL draw 计数——renderer.info 口径外的每秒 GPU draw 拆解（de/da=普通、dei/dai=instanced；30782 calls 疑云定性口，2026-11-12）；WebGPU 后端无 gl 上下文自动跳过
+    const gl = renderer.backend.gl;
+    if (gl) {
+      const st = window.__drawStats = { de: 0, da: 0, dei: 0, dai: 0, pde: 0, pda: 0, pdei: 0, pdai: 0, line: 'draws …' };
+      for (const [k, name] of [['de', 'drawElements'], ['da', 'drawArrays'], ['dei', 'drawElementsInstanced'], ['dai', 'drawArraysInstanced']]) {
+        const orig = gl[name].bind(gl);
+        gl[name] = (...a) => { st[k]++; return orig(...a); };
+      }
+      setInterval(() => {   // 500ms 差分→每秒速率；three WebGLBackend 每次属性访问 gl[name]（未缓存方法引用）=hook 可靠（headless 实证 dei 计到 InstancedMesh）
+        const d = k => Math.round((st[k] - st['p' + k]) * 2);
+        st.line = 'draws ' + d('de') + '/s de · ' + d('da') + ' da · ' + d('dei') + ' dei · ' + d('dai') + ' dai';
+        st.pde = st.de; st.pda = st.da; st.pdei = st.dei; st.pdai = st.dai;
+      }, 500);
+    }
   }
 }
 document.querySelector('#dbgTitle').onclick = () => {
