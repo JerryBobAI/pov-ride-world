@@ -5911,6 +5911,14 @@ if (IS_TOUCH) {
   state.gentle = true;   // 移动端默认平稳模式（用户裁决 2026-11-12：转向灵敏度收敛的一部分，与死区加大叠加；B 键/按钮可关）
 }
 const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };   // 触觉反馈（2026-11-12 用户确认四点位；硬约束：iOS Safari 未开放 vibrate API=静默降级零开销，Android 生效；平稳模式不削震动——削的是视觉晕动）；lastBuzzT 供贴缘预警脉冲节流
+const edgeBeep = danger => {   // 贴缘警示音（2026-11-12 用户需求：iOS 无震动只有红光不够，补声音通道——语义/节流与震动脉冲共享 lastBuzzT 完全同步）：危险度 >75% 升频（830→1245Hz 急促感），triangle 短嘀不刺耳，走 accentGain 点缀层总线；静音=ctx suspend 全栈静默 + audioMuted 短路省节点
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'triangle'; o.frequency.value = danger > 0.75 ? 1245 : 830;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.16);
+};
 let lastBuzzT = 0;
 const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）；分区手势语义（左半屏=调速右半屏=转向）+左上摩托钮亮档语义
   return state.auto
@@ -6922,7 +6930,7 @@ function animate() {
     if (!state.auto && state.fallT < 0) {   // 路缘接近警告：距缘 2.2m 内边缘红光渐显（原 1.2m 预警太晚=用户反馈；黑幕 z-50 之下不遮坠落画面）
       const danger = clamp(1 - (roadHW(s) + hwMargin - Math.abs(state.lat)) / 2.2, 0, 1);
       warnFx.style.opacity = danger.toFixed(3);
-      if (danger > 0.45 && now - lastBuzzT > (danger > 0.75 ? 250 : 500)) { buzz(25); lastBuzzT = now; }   // 贴缘震动脉冲（Android only）：危险度 >45% 起震、>75% 加密一倍（2026-11-12 用户确认）
+      if (danger > 0.45 && now - lastBuzzT > (danger > 0.75 ? 250 : 500)) { buzz(25); edgeBeep(danger); lastBuzzT = now; }   // 贴缘震动脉冲（Android）+ 警示音（iOS 补声通道，2026-11-12 用户需求）：危险度 >45% 起震/起嘀、>75% 加密一倍+升频——声震同节流器同步
     } else warnFx.style.opacity = '0';
     if (Math.abs(state.lat) > roadHW(s) + hwMargin) { buzz([80, 40, 80]); state.fallT = 0; state.fallVy = 0; }   // 车中心过路缘+余量=冲出路面坠落（外层 fallT<0 守卫=仅坠落开始瞬间执行一次；重震 [80,40,80]）
   }
