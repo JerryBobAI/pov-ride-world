@@ -4465,6 +4465,28 @@ window.__dsGroup = dsGroup;   // debug 桥
 const KENNEY_GROUPS = {};   // kenney 批量真资产组注册表（tag→group；animate 按 userData.seg 统一开关窗口）
 const PAD_MATS = {};   // 地基盘材质缓存（段 idx→mat，色=biome ground；工厂各段共享）
 const PAD_GEO = new THREE.CylinderGeometry(1, 1.18, 0.9, 10);   // 地基盘几何：薄饼微锥=丘包读感（全段共享一个 geo）
+function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造第一批，2026-11-12 用户裁决开工）：kenney 件经 GLTFLoader 逐 primitive 建 Mesh+独立材质实例（倒悬之城实测 plain Mesh 708 个、按材质特征聚合仅 194 组、top22 组覆盖 53%——每帧主画面+左右后视镜 3 个渲染 pass 逐 mesh 逐 call=iPhone 4346 calls 的主体），同材质特征桶 mergeGeometries 成每桶 1 Mesh；kenney 件全静态无动画（摩天轮等动件走程序化构建不经此路）；材质复用桶内首个实例（clone(true) 多 spot 实例共享原型已合 mesh=每件型只 bake 一次全实例受益）；WebGPU 下 merge 后照样批处理零退化
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map(), dead = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    const m = o.material;
+    if (!m || !m.color) return;
+    const g = o.geometry;
+    const attrs = Object.keys(g.attributes).sort().join(',');
+    const key = [m.type, m.color.getHexString(), m.transparent, m.opacity, m.side, !!m.map, !!m.vertexColors, m.emissive ? m.emissive.getHexString() : '', g.index ? 'i' : 'n', attrs].join('|');   // index/attribute 集合进 key：mergeGeometries 要求同构几何，异构混桶会 fail
+    const geo = g.clone(); geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    let list = buckets.get(key); if (!list) buckets.set(key, list = []);
+    list.push([geo, m]);
+    dead.push(o);
+  });
+  if (!dead.length) return [];
+  for (const o of dead) o.parent.remove(o);
+  const out = [];
+  for (const list of buckets.values()) out.push({ geo: mergeGeometries(list.map(e => e[0])), mat: list[0][1] });   // 材质复用桶内首实例（同键=视觉一致）；调用方决定铺法（instanced/单 mesh）
+  return out;
+}
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
   window.__PRW_FACTORY_VER = 337;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
@@ -4482,43 +4504,44 @@ function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通�
         m.color.lerp(tintC, 0.42);
         o.material = m;
       });
-      const mbox = new THREE.Box3().setFromObject(obj);
+      const buckets = bakeStatic(obj);   // 件内静态合批（染色后 bake=材质颜色已是最终值，桶键稳定）；桶不挂回 obj（铺点走 InstancedMesh）——bbox 必须从桶几何算（obj 已被抽空，setFromObject 会给 ±Infinity 空盒 → shift 全 NaN 顶点 → 件整体消失，headless 实锤过）
+      const mbox = new THREE.Box3();
+      for (const b of buckets) { b.geo.computeBoundingBox(); mbox.union(b.geo.boundingBox); }
       const k = th / Math.max(mbox.max.y - mbox.min.y, 0.001);
-      const wrap = new THREE.Group();   // 包裹层：bbox 中心移原点+底面贴 y=0（kenney 件原点常在一角=侧偏压路+悬空的共同根因）
-      wrap.add(obj);
-      obj.position.set(-(mbox.min.x + mbox.max.x) / 2, -mbox.min.y, -(mbox.min.z + mbox.max.z) / 2);
+      const shift = new THREE.Matrix4().makeTranslation(-(mbox.min.x + mbox.max.x) / 2, -mbox.min.y, -(mbox.min.z + mbox.max.z) / 2);   // bbox 中心移原点+底面贴 y=0（kenney 件原点常在一角=侧偏压路+悬空的共同根因）——原 wrap 包裹层，烘进桶几何
+      for (const b of buckets) b.geo.applyMatrix4(shift);
       const halfW = Math.hypot(mbox.max.x - mbox.min.x, mbox.max.z - mbox.min.z) * k / 2 + 0.6;   // 对角半径上界（随机朝向时矩形角永远最远）+0.6m 余量
+      const insts = buckets.map(b => { const im = new THREE.InstancedMesh(b.geo, b.mat, spots.length); im.frustumCulled = false; g.add(im); return im; });   // 每桶 1 InstancedMesh×spot 数实例（原 wrap.clone 铺点=每 spot 独立 mesh 群，倒悬之城窗内 kenney plain 3376 的根治；pads 同模式推广到件体）；组级 visible 开关扛视锥（instanceMatrix 不回收=「world 坐标钉死」语义不变）
       const pads = new THREE.InstancedMesh(PAD_GEO, padMat, spots.length);   // 地基盘：件脚下薄饼微锥=起伏路段「丘包托件」（板=骑手位 laneY-6 平面、件贴各自 s 起伏面，坡顶件悬空穿帮的根治）；每件型 1 个 InstancedMesh=件型数级 draw call
-      const mm = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), s0v = new THREE.Vector3();
-      const np = new THREE.Vector3();
+      const mm = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qi = new THREE.Quaternion(), v0 = new THREE.Vector3(), s0v = new THREE.Vector3();
+      const np = new THREE.Vector3(), pos = new THREE.Vector3(), UP_Y = new THREE.Vector3(0, 1, 0);
       let pi = 0;
       for (const [sPos, lat] of spots) {
-        const inst = wrap.clone(true);
-        inst.scale.setScalar(k);
         const latUse = Math.abs(lat) < halfW + 3.8 ? (lat < 0 ? -1 : 1) * (halfW + 3.8) : lat;   // 净空钳制：lat 不足「对角半宽+路半宽2.7+护栏余1.1」外推（长件横伸压路实锤 25 段）
-        sidePointT(sPos, latUse, inst.position);
+        sidePointT(sPos, latUse, pos);
         const minD = halfW + 6;   // 弯道叠路根治：净空对整条路而非仅自身 s 点——沿外向推至安全距，两轮防推入另一盘路
         for (let it = 0; it < 2; it++) {
           let bx = 0, bz = 0, bd = 1e9;
           for (let ds = -400; ds <= 400; ds += 20) {
             sidePointT(sPos + ds, 0, np);
-            const d = Math.hypot(inst.position.x - np.x, inst.position.z - np.z);
+            const d = Math.hypot(pos.x - np.x, pos.z - np.z);
             if (d < bd) { bd = d; bx = np.x; bz = np.z; }
           }
           if (bd >= minD) break;
-          let vx = inst.position.x - bx, vz = inst.position.z - bz;
+          let vx = pos.x - bx, vz = pos.z - bz;
           const L = Math.hypot(vx, vz);
           if (L < 1.5) { vx = lat < 0 ? -1 : 1; vz = 0; } else { vx /= L; vz /= L; }   // 件近骑路轴时推出方向退化（bd→0 零向量推不动=seg15 水晶实锤），退化时按 lat 符号横向推
-          inst.position.x = bx + vx * minD;
-          inst.position.z = bz + vz * minD;
+          pos.x = bx + vx * minD;
+          pos.z = bz + vz * minD;
         }
-        inst.position.y = groundY(sPos);   // 贴地面（统一口径）
-        inst.rotation.y = ihash(sPos | 0, salt) * 6.28;
-        g.add(inst);
+        pos.y = groundY(sPos);   // 贴地面（统一口径）
+        q0.setFromAxisAngle(UP_Y, ihash(sPos | 0, salt) * 6.28);
+        s0v.setScalar(k);
+        for (const im of insts) im.setMatrixAt(pi, mm.compose(pos, q0, s0v));   // 全桶同 spot 矩阵（件=桶几何拼装体，铺点变换一致）
         const pr = Math.max(halfW * 1.35, 2.2);
-        mm.compose(v0.set(inst.position.x, inst.position.y - 0.45, inst.position.z), q0, s0v.set(pr, 1, pr));   // 盘埋半截：顶面=groundY 平（件底坐盘顶）
-        pads.setMatrixAt(pi++, mm);
+        pads.setMatrixAt(pi++, mm.compose(v0.set(pos.x, pos.y - 0.45, pos.z), qi, s0v.set(pr, 1, pr)));   // 盘埋半截：顶面=groundY 平（件底坐盘顶）；qi=单位朝向（盘无朝向）
       }
+      for (const im of insts) im.instanceMatrix.needsUpdate = true;
       pads.instanceMatrix.needsUpdate = true;
       g.add(pads);
     }, undefined, err => console.warn(tag + ' asset fail', url, err));
@@ -6003,7 +6026,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   const tilt = Math.min(1, Math.abs(state.latVel) / 6 + Math.abs(steerAt(state.camS)) * (state.speed / MAX_SPEED) * 10 + brakeT);   // 转向强度：手动=横移主导（满舵 latVel≈7.3/6=满），自动=弯道×速度主导，加减速=纵向滑动（三维共响）——旧系数 11/4 下弯道 tilt≈0.12→增益 0.013≈静音=用户再报「拐弯没有轮胎声」
   audio.tyreGain.gain.setTargetAtTime(Math.pow(tilt, 1.2) * 0.42, t, 0.12);   // 轮胎摩擦：1.2 次幂（1.5 仍衰减太狠 tilt 0.3→0.10 不可闻）×0.42 上限（急刹/压弯尖啸是瞬态主角感，真实机车轮胎啸叫很响）
   audio.tyreFilter.frequency.setTargetAtTime(900 + tilt * 2100, t, 0.15);     // 频段上移：轻转 900 沙沙摩擦/满 tilt 3000 压弯尖啸（旧 650-1200 全在中频=混进风噪听不出轮胎感）
-  audio.carGain.gain.setTargetAtTime(0.40 + rpm * 0.12, t, 0.2);              // 车声总线两轮上调：基底 0.26→0.40、顶转 0.52（略压 BGM 0.5=车声主视角声）；引擎/风/轮胎共用此总线=等比放大不破坏配比
+  audio.carGain.gain.setTargetAtTime(0.58 + rpm * 0.18, t, 0.2);              // 车声总线三轮上调：基底 0.40→0.58、顶转 0.75（2026-11-12 实机反馈：压 BGM 0.32 后车声仍被压住——合成振荡器裸源 vs 母带 BGM 感知响度天生差一截，gain 数值占优也打不过，主视角声该抬头）；引擎/风/轮胎共用此总线=等比放大不破坏配比
 }
 const BGM_TONE = [16000, 3200, 5200, 11000, 8000, 1500, 700, 6000, 12500, 4600, 13000, 6500, 9500, 2600, 6500, 11500, 9800, 4200, 10800, 9000, 5000, 12000, 6800, 8500, 3600, 13000, 1400, 11000, 10500, 2800, 5200, 2200, 9500, 5800, 4200, 7200, 8800, 7600, 6200, 4200, 3600, 10500, 5200, 11000, 8000, 6000, 12000, 4500];   // +峡湾极光冰晶通透/灯塔崖路开阔海风/潮汐栈桥水面闷润/雪原灯柱寒空清透/银杏林道暖林柔化（kenney 批次漏补 5 位已补齐，48=BIOMES 对齐）   // +海滨黄昏通透微暖（晚霞开阔）+水墨江南烟雨柔润中低频（雨雾吸高频）/ +草茎巨林清透湿润高频（露珠叶隙光雨）   // +深峡甬道石壁闷封闭/跨渊长桥高旷风鸣   // +悬空瀑布水润中高/绯樱夜原柔板闷暖   // .../熔岩极闷/深海被水体滤闷/风暴风啸中频/潘多拉空灵通透/泰坦庄重闷金/螺旋天穹通透带空气感/极光冰原清透冷冽/烬海暗闷/时环荒漠风啸中频/晶洞清透共鸣/云上通透微暖/机械金属闷响/生物湾水下空灵   // 每场景 BGM lowpass 截止：浮岛通透/倒悬夜闷/晶簇清冷/巨树暖/残阳中频/熔岩极闷/深海被水体滤闷（新场景必须补第 N+1 位，否则 NaN 哑音）；+万骨葬原中高微闷/残骸星港锈闷金属/云海洄游通透空气感（双日荒漠退场，其位删除后各表自动前移对齐）；+环雨圣域通透微亮/洞廊遗迹石室闷响/暴风海崖风暴啸湿/陨渊镜湖坑腔水闷低沉/天空书库纸感通透微暖/无垠草海轻快明朗民谣感/黑洞视界深空低沉/猩红庭园柔板温暖
 if (BGM_TONE.length !== BIOMES.length) console.warn(`[pov-ride] BGM_TONE ${BGM_TONE.length} 位 ≠ BIOMES ${BIOMES.length} 场景——缺位场景 BGM 滤波为 NaN 哑音，新场景须补第 N+1 位`);
