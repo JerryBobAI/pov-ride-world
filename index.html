@@ -2704,7 +2704,7 @@ const SUN_DIR = new THREE.Vector3(-0.4, 0.85, -0.35).normalize();
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.copy(SUN_DIR).multiplyScalar(180);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);   // 2048→1024（2026-11-12 用户裁决省 GPU 推 pr：shadow 填充省 75%；±140m 范围 0.27m/texel，PCF 平滑后近景落地感保留、边缘略粗）
 sun.shadow.camera.left = -140; sun.shadow.camera.right = 140;
 sun.shadow.camera.top = 140; sun.shadow.camera.bottom = -140;
 sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
@@ -5561,7 +5561,7 @@ const hudCam = new THREE.PerspectiveCamera(62, 1, 0.05, 6);   // fov/aspect 每�
 window.__hudCam = hudCam;   // 调试口：HUD 件投影测量用（主相机投影错位，必须用 hudCam）
 window.__cam = camera;      // 调试口：主相机 NDC 投影（世界系横偏角在弯道全错，入镜判定必须 project）
 const hud = new THREE.Group();
-const mirRTs = [0, 1].map(() => { const rt = new THREE.WebGLRenderTarget(256, 128, { type: THREE.HalfFloatType }); rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; });  // 左右镜各一张 RT：HalfFloat 保留线性 HDR（渲到 RT 不走材质 tone mapping，UnsignedByte 会把亮部钳成死白——镜面白色残影根因），镜面采样后在屏幕输出时统一过 ACES
+const mirRTs = [0, 1].map(() => { const rt = new THREE.WebGLRenderTarget(192, 96, { type: THREE.HalfFloatType }); rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; });  // 左右镜各一张 RT（256×128→192×96=填充省 44%，2026-11-12 用户裁决「都做」时发现隔帧轮换已存在（mirFrame&1），等价替换为降分辨率——凸面镜语义+2:1 比例不变）：HalfFloat 保留线性 HDR（渲到 RT 不走材质 tone mapping，UnsignedByte 会把亮部钳成死白——镜面白色残影根因），镜面采样后在屏幕输出时统一过 ACES
 const rimGlowMats = [];           // 镜圈发光材质收集（hud 构建块内 push、染色区每帧 copy biomeNow.glow=镜圈灯跟场景主题色；必须声明在 push 之前的模块级——块内 const 染色区不可达、声明在 push 之后 TDZ 初始化炸死，各踩过一次）
 const mirCams = [0, 1].map(() => new THREE.PerspectiveCamera(62, 2, 0.5, 1600));   // 镜相机=从骑手头部朝后偏外侧看
 const _mirDir = new THREE.Vector3(), _mirLook = new THREE.Vector3();
