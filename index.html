@@ -34,6 +34,9 @@
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
   #modeBtn:hover { opacity: .8; }
   #modeBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }   /* 点亮=手动驾驶：暖金同 tips 亮档色系 */
+  #feelBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 手感档按钮（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认）：点亮=物理（离心∝v²+二次转向供给，弯前减速才有张力=真实驾驶核心），不亮=街机（离心∝v+线性供给，中高速全从容）；桌面 F 键等价 */
+  #feelBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 18px; }   /* 触控热区外扩（同 modeBtn 口径） */
+  #feelBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { min-height: 0; max-height: 0; }   /* 收起=列表完全缩没（用户裁决 2026-11-12）：旧两态「展开低 min(400px,50vh)/展开高 calc(100vh-190px)」改两态「展开低/不展开」——展开高删除，收起从限高改完全隐藏；标题行保留=重新展开的入口。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行收起会被基态撑破 */
@@ -105,7 +108,7 @@
 <body>
 <canvas id="view"></canvas>
 <div class="ui" id="title">OTHERWORLD RIDE</div>
-<div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div></div>
+<div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
@@ -5966,6 +5969,13 @@ if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏
   });
 }
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
+let feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys';   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）
+const feelBtn = document.getElementById('feelBtn');
+const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街机'; feelBtn.classList.toggle('lit', feel === 'phys'); };
+const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; localStorage.setItem('prwFeel', feel); feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
+feelSync();
+feelBtn.addEventListener('click', e => { e.stopPropagation(); toggleFeel(); });
+if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
   tipsSet('♪ 声音已开启');
@@ -6170,7 +6180,7 @@ const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停�
 const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
 const stepGain = d => 0.66 + 1.34 * Math.min(1, Math.abs(d) / 7) ** 2 * (3 - 2 * Math.min(1, Math.abs(d) / 7));   // 步长增益（2026-11-12 液态玻璃手感包）：慢拖(~1px/帧)×0.66 细控、快甩(≥7px/帧)×2.0 力度——拖动快慢在「同位移注入量」上可读（smoothstep 形，无突跳）
 const KNOB_MAX = 37;   // 滑块视觉行程=pTrack 100/40px 内边缘（(100−26)/2，滑块不脱轨；超出量转液态拉伸）
-const steerVSpd = () => 0.45 + 0.75 * Math.min(1.1, state.speed / (360 / 3.6));   // 转向速度因子（60km/h≈0.58→360km/h≈1.2：高速微拖也大偏大倾、低速稳；applyKeys 同源复用）
+const steerVSpd = () => { const x = Math.min(1, state.speed / (360 / 3.6)); return feel === 'phys' ? 0.45 + 0.75 * x + 0.30 * x * x : 0.45 + 0.75 * Math.min(1.1, x); };   // 转向速度因子（2026-11-12 分双档：物理=二次 60≈0.59 低速稳、200≈0.98、300≈1.30、360 封顶 1.50——配 v² 离心全段供需平衡；街机=旧线性 60≈0.58→360≈1.2 保留对比；applyKeys/触屏同源复用）
 // 驾驶反馈轮盘引用（王者式浮动锚点，2026-11-12 用户确认）：按下点浮现/松手淡出，滑块跟手、超死区箭头点亮暖金渐强
 const speedPad = document.getElementById('speedPad'), steerPad = document.getElementById('steerPad');
 const knobOf = s => s.querySelector('.pKnob'), arrL = steerPad.querySelector('.lf'), arrR = steerPad.querySelector('.rt');
@@ -6180,7 +6190,7 @@ const knobX = { cur: 0, vel: 0, tgt: 0, over: 0 };   // 转向滑块物理态：
 const knobY = { cur: 0, vel: 0, tgt: 0, over: 0 };   // 速度滑块同款（纵轴）
 const padLit = (a, r) => { a.style.color = r > 0 ? 'rgba(255,217,160,' + (0.55 + 0.45 * r).toFixed(2) + ')' : ''; a.classList.toggle('lit', r > 0); };   // 箭头点亮：强度随超死区幅度渐强（视觉连续，控制仍二值走 keys 链）
 let silentUnlockPid = -1;   // 首次手势=开声专属触点（2026-11-12 用户反馈：无声时单击是为了出声，别暂停）——该触点的 up 不翻 paused
-const tapHitsUI = (x, y) => ['modeBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas）
+const tapHitsUI = (x, y) => ['modeBtn', 'feelBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas）
 canvas.addEventListener('pointerdown', e => {
   const firstGesture = !audioGestureSeen;   // 必须在 unlockAudio 之前读（它会置 true）
   unlockAudio();
@@ -6313,6 +6323,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
+  else if (e.code === 'KeyF') toggleFeel();   // 手感档切换（物理⇄街机，触屏走 feelBtn 按钮；桌面等价键）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
@@ -6905,7 +6916,8 @@ function animate() {
 
   /* 相机：贴路推进 + 手动横移/弯道离心 + 出界坠落 + 高频微震 + 弯道侧倾 + 视角偏航 */
   if (!state.auto && state.fallT < 0 && !state.paused) {
-    state.lat -= steerAt(s) * (state.speed / MAX_SPEED) * 16 * dt;   // 弯道离心：右弯(steer+)=车身直行惯性相对路面向弯外(左)漂——高速急弯必须压住反方向=手动驾驶的操控挑战核心
+    const cx = state.speed / MAX_SPEED;
+    state.lat -= steerAt(s) * (feel === 'phys' ? cx * cx : cx) * 16 * dt;   // 弯道离心：右弯(steer+)=车身直行惯性相对路面向弯外(左)漂——高速急弯必须压住反方向=手动驾驶的操控挑战核心。物理档∝v²（真实离心加速度形状：弯前减速才有张力、360 贴极限余量 ~1.3m/s、253 缺口消除=200-300 大弯不好过根修，2026-11-12 用户裁决「符合真实物理驾驶感」）；街机档∝v 保留旧体感对比
     const hwMargin = 0.3 + Math.max(0, 4.8 - roadHW(s)) * 0.25;   // 出界余量随路宽自适应：常规路 +0.3m，窄路（3.6 半宽）放宽到 +0.55m=窄路场景容错更高
     if (!state.auto && state.fallT < 0) {   // 路缘接近警告：距缘 2.2m 内边缘红光渐显（原 1.2m 预警太晚=用户反馈；黑幕 z-50 之下不遮坠落画面）
       const danger = clamp(1 - (roadHW(s) + hwMargin - Math.abs(state.lat)) / 2.2, 0, 1);
