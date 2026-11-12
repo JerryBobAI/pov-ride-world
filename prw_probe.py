@@ -1,9 +1,17 @@
-"""pov-ride-world 五项修复探针（TDD 红→绿）
-1. 键盘加速水滴方向（ArrowUp 应向上 = knobY.tgt 负）
-2. 自动巡航常驻左右轮盘（无输入 pad 仍 on）
-3. 手动档上限 360（targetSpeed 可到 100 m/s 不被压回 83.33）
-4. 进游戏默认平稳态（state.gentle === true）
-5. 左上场景名区排版几何（title/biome/biomeSub 实测 rect）
+"""pov-ride-world 探针（TDD 红→绿）——2026-11-12 变化驱动显示版
+11a. 巡航静默双轮盘隐藏 / 调速→显示 / 余晖 1.5s 渐隐（变化驱动替代恒常驻）
+11b. 巡航弯道→转向轮盘显示+滑块偏移（roadVx=speed×steerAt 主信号）
+13.  鼠标单击 canvas 恢复暂停（#pausefx 穿透路径）
+ 1.  键盘加速水滴方向（ArrowUp 应向上 = knobY.tgt 负）
+ 2b. 显示态速度滑块映射 targetSpeed（高=上=负）
+ 3.  手动档上限 360（wheel 事件路径）
+ 4.  进游戏默认平稳态
+ 5.  左上场景名区排版几何
+ 7.  右箭头 path 对称
+ 8.  （并入 11b）
+ 9.  箭头呼吸 + 点按脉冲
+ 10a.松手释放窗口（回中+淡出→静默保持隐藏）
+ 10b.scale 平滑无闪变
 """
 import json, sys, time
 from playwright.sync_api import sync_playwright
@@ -32,27 +40,46 @@ with sync_playwright() as p:
     }""")
     gap_t = rects["biome"]["top"] - rects["title"]["bottom"]        # 标题→场景名
     gap_s = rects["biomeSub"]["top"] - rects["biome"]["bottom"]     # 场景名→小字
-    check("5a 排版几何测量", True, json.dumps(rects, ensure_ascii=False) + f" gap_title={gap_t} gap_sub={gap_s}")
+    check("5 排版几何测量", True, json.dumps(rects, ensure_ascii=False) + f" gap_title={gap_t} gap_sub={gap_s}")
 
     # ---- 4: 默认平稳态 ----
     gentle = page.evaluate(f"{dbg}.state.gentle")
     auto0 = page.evaluate(f"{dbg}.state.auto")
     check("4 默认平稳态", gentle is True, f"gentle={gentle} (auto 初始={auto0})")
 
-    # ---- 2: 自动巡航常驻轮盘（不派发任何键）----
-    page.evaluate(f"""() => {{ {dbg}.keys['ArrowUp'] = false; {dbg}.keys['ArrowDown'] = false;
-      {dbg}.keys['ArrowLeft'] = false; {dbg}.keys['ArrowRight'] = false;
-      for (let i = 0; i < 30; i++) {dbg}.padSync(1/60); }}""")
+    # ---- 11a-1: 巡航静默（直路+无调速）双轮盘隐藏（s=1 起步段在弯道——弯道显示转向轮盘是正确行为，先扫直路点）----
+    page.evaluate(f"""() => {{
+      const d = {dbg}; d.state.auto = true;
+      d.keys['ArrowUp'] = false; d.keys['ArrowDown'] = false; d.keys['ArrowLeft'] = false; d.keys['ArrowRight'] = false;
+      d.state.yawTarget = 0;
+      let s0 = -1;
+      for (let s = 0; s < 4000; s += 20) {{ d.state.camS = s; d.padSync(1/60); if (Math.abs(d.knobX.tgt) < 1) {{ s0 = s; break; }} }}
+      d.state.camS = s0;
+      for (let i = 0; i < 110; i++) d.padSync(1/60);   // 耗尽扫描途中弯道刷新的 glow 残留（1.83s > 1.5s）
+      window.__s0 = s0; }}""")
     on_sp = page.evaluate("document.getElementById('speedPad').classList.contains('on')")
     on_st = page.evaluate("document.getElementById('steerPad').classList.contains('on')")
-    check("2 自动巡航常驻双轮盘", on_sp and on_st, f"speedPad.on={on_sp} steerPad.on={on_st}")
+    check("11a-1 巡航静默双轮盘隐藏", not on_sp and not on_st, f"直路 s={page.evaluate('window.__s0')} speedPad.on={on_sp} steerPad.on={on_st}（旧恒常驻版此处双 true）")
 
-    # 2b: 常驻时速度滑块映射 targetSpeed（高=上=负）
+    # ---- 11a-2: 调速事件 → 速度轮盘显示（转向仍静默）----
+    page.evaluate(f"""() => {{ const d = {dbg}; d.state.targetSpeed = 60/3.6; for (let i = 0; i < 3; i++) d.padSync(1/60); }}""")
+    on_sp2 = page.evaluate("document.getElementById('speedPad').classList.contains('on')")
+    on_st2 = page.evaluate("document.getElementById('steerPad').classList.contains('on')")
+    check("11a-2 调速→速度轮盘显示(转向不误显)", on_sp2 and not on_st2,
+          f"调速后 speedPad.on={on_sp2} steerPad.on={on_st2}")
+
+    # ---- 11a-3: 静默后余晖渐隐 → 隐藏 ----
+    page.evaluate(f"""() => {{ const d = {dbg}; for (let i = 0; i < 100; i++) d.padSync(1/60); }}""")   # 1.67s > glow 1.5s
+    on_sp3 = page.evaluate("document.getElementById('speedPad').classList.contains('on')")
+    check("11a-3 余晖 1.5s 渐隐→隐藏", not on_sp3, f"停调 1.67s 后 speedPad.on={on_sp3}")
+
+    # ---- 2b: 显示态速度滑块映射 targetSpeed（高=上=负；先设异值制造变化触发 spdActive——同值重设不触发=正确静默）----
     tgt_low = page.evaluate(f"""() => {{
+      {dbg}.state.targetSpeed = 180/3.6; for (let i=0;i<2;i++) {dbg}.padSync(1/60);
       {dbg}.state.targetSpeed = 60/3.6; for (let i=0;i<30;i++) {dbg}.padSync(1/60); return {dbg}.knobY.tgt; }}""")
     tgt_high = page.evaluate(f"""() => {{
       {dbg}.state.targetSpeed = 360/3.6; for (let i=0;i<30;i++) {dbg}.padSync(1/60); return {dbg}.knobY.tgt; }}""")
-    check("2b 常驻速度映射(60=下+/360=上-)", tgt_low > 0 and tgt_high < 0,
+    check("2b 显示态速度映射(60=下+/360=上-)", tgt_low > 0 and tgt_high < 0,
           f"tgt@60={tgt_low:.1f} tgt@360={tgt_high:.1f}")
 
     # ---- 1: 键盘速度轴方向（手动驾驶）----
@@ -74,6 +101,19 @@ with sync_playwright() as p:
     check("1b 对照转向轴不回归(画面右=滑块右=正)", tgt_r > 0, f"latVel=-5 tgt={tgt_r:.1f}")
     page.evaluate(f"{dbg}.keys['ArrowRight'] = false; {dbg}.state.latVel = 0")
 
+    # ---- 10d: 转向按住爬升（点按轻转不满偏/长按 0.4s 满舵——2026-11-13 用户反馈直通满偏「太猛」）----
+    ramp = page.evaluate(f"""() => {{
+      for (let i = 0; i < 80; i++) {dbg}.padSync(1/60);   // 清洗
+      {dbg}.state.auto = false; {dbg}.state.latVel = 0; {dbg}.keys['ArrowRight'] = true;
+      for (let i = 0; i < 6; i++) {dbg}.padSync(1/60);    // 点按 0.1s
+      const t1 = {dbg}.knobX.tgt;
+      for (let i = 0; i < 30; i++) {dbg}.padSync(1/60);   // 继续按住至 0.6s
+      const t2 = {dbg}.knobX.tgt;
+      {dbg}.keys['ArrowRight'] = false;
+      return {{t1, t2}}; }}""")
+    check("10d 转向按住爬升(点按轻转/长按满舵)", 4 < abs(ramp["t1"]) < 14 and abs(ramp["t2"]) > 35,
+          f"点按 0.1s tgt={ramp['t1']:.1f}(≈25% 满偏) → 按住 0.6s tgt={ramp['t2']:.1f}(应满偏 ±37)")
+
     # ---- 3: 手动档上限 360（wheel 事件路径，不依赖 rAF；实测 deltaY 正=加速）----
     max_ts = page.evaluate(f"""() => {{
       {dbg}.state.auto = false; {dbg}.state.targetSpeed = 20;
@@ -81,15 +121,19 @@ with sync_playwright() as p:
       return {dbg}.state.targetSpeed; }}""")
     check("3 手动档可到 360km/h", max_ts > 99, f"targetSpeed 上限实测={max_ts:.2f} m/s (= {max_ts*3.6:.0f} km/h, 旧限 83.33)")
 
-    # ---- 8: 自动走线映射（lat 变化 → 转向滑块偏移）----
-    walk = page.evaluate(f"""() => {{
-      {dbg}.state.auto = true; {dbg}.state.yawTarget = 0; {dbg}.state.lat = 0;
-      for (let i = 0; i < 10; i++) {{ {dbg}.padSync(1/60); }}          // 基线帧
-      const t0 = {dbg}.knobX.tgt;
-      for (let i = 0; i < 20; i++) {{ {dbg}.state.lat += 0.15; {dbg}.padSync(1/60); }}   // 模拟左弯走线 lat 匀速增
-      return {{t0, t1: {dbg}.knobX.tgt}}; }}""")
-    check("8 自动走线→转向滑块响应", abs(walk["t0"]) < 1 and walk["t1"] < -3,
-          f"lat 静止 tgt={walk['t0']:.1f} → 走线中 tgt={walk['t1']:.1f} (负=滑块向左=弯内)")
+    # ---- 11b: 巡航弯道 → 转向轮盘显示+滑块偏移（扫 camS 找弯点，黑盒行为测试）----
+    turn = page.evaluate(f"""() => {{
+      const d = {dbg}; d.state.auto = true; d.state.yawTarget = 0; d.state.speed = 30;
+      let mx = 0, ms = -1;
+      for (let s = 0; s < 4000; s += 20) {{
+        d.state.camS = s; d.padSync(1/60);
+        const t = Math.abs(d.knobX.tgt);
+        if (t > mx) {{ mx = t; ms = s; }}
+      }}
+      d.state.camS = ms; d.padSync(1/60);
+      return {{mx, ms, tgt: d.knobX.tgt, on: document.getElementById('steerPad').classList.contains('on')}}; }}""")
+    check("11b 弯道→转向轮盘显示+滑块偏移", turn["on"] and turn["mx"] > 2,
+          f"弯点 s={turn['ms']} |tgt|max={turn['mx']:.1f}px on={turn['on']}（roadVx 主信号：稳态弯持续偏移）")
 
     # ---- 9: 箭头呼吸 + 点按脉冲 ----
     br = page.evaluate(f"""() => {{
@@ -100,19 +144,71 @@ with sync_playwright() as p:
       for (let i = 0; i < 25; i++) {dbg}.padSync(1/60);   // 0.42s 相位差（周期 0.9-2.4s）呼吸应波动
       const c2 = rt.style.color;
       const lf = document.querySelector('#steerPad .lf');
-      return {{c1, c2, lit, lfOff: lf.style.color}}; }}""")
-    check("9a 长按呼吸(右侧亮+相位波动)", br["lit"] and br["c1"] and br["c1"] != br["c2"] and not br["lfOff"],
-          f"lit={br['lit']} c1={br['c1']} c2={br['c2']} 左侧熄灭={not br['lfOff']}")
+      const m = c => +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）
+      return {{c1, c2, lit, a1: m(rt.style.color), lfOff: lf.style.color}}; }}""")
+    # 呼吸相位差在 headless 同步驱动下不可测（performance.now() 只走几 ms，与 CSS transition 截图不可信同款陷阱）——改断言亮度落在呼吸域 [0.41, 1]
+    check("9a 长按呼吸(右侧亮+呼吸亮度域)", br["lit"] and 0.41 <= br["a1"] <= 1.0 and not br["lfOff"],
+          f"lit={br['lit']} alpha={br['a1']} (呼吸域 0.41-1.0) 左侧熄灭={not br['lfOff']}")
     tap = page.evaluate(f"""() => {{
       {dbg}.keys['ArrowRight'] = false; {dbg}.state.latVel = 0;
       {dbg}.keys['ArrowUp'] = true;
       for (let i = 0; i < 8; i++) {dbg}.padSync(1/60);   // hold≈0.13s 短输入
       {dbg}.keys['ArrowUp'] = false;
-      for (let i = 0; i < 2; i++) {dbg}.padSync(1/60);
-      const up = document.querySelector('#speedPad .up');
-      return {{tap: up.classList.contains('tap'), lit: up.classList.contains('lit'), color: up.style.color}}; }}""")
-    check("9b 点按单脉冲余韵", tap["tap"] and not tap["lit"] and not tap["color"],
-          f"up.tap={tap['tap']} lit 已灭={not tap['lit']} color 清空={not tap['color']}")
+      for (let i = 0; i < 2; i++) {dbg}.padSync(1/60);   // 松手沿：tap 应即时播（不等停留窗）
+      const up = document.querySelector('#speedPad .up'), sp = document.getElementById('speedPad');
+      const t0 = {{tap: up.classList.contains('tap'), hold: sp.classList.contains('on')}};
+      for (let i = 0; i < 72; i++) {dbg}.padSync(1/60);   // 1.27s：停留窗（1s）已过
+      return {{...t0, onEnd: sp.classList.contains('on'), litEnd: up.classList.contains('lit')}}; }}""")
+    check("9b 点按余韵即时播+停留窗收尾", tap["tap"] and tap["hold"] and not tap["onEnd"] and not tap["litEnd"],
+          f"松手沿 tap={tap['tap']} 停留窗 on={tap['hold']} → 1.27s 后 on={tap['onEnd']} lit 残留={tap['litEnd']}")
+
+    # ---- 10a: 松手停留窗（2026-11-13 用户反馈「消失太快」两轮定档 1s：停留展示回中→淡出→静默保持隐藏）----
+    rel = page.evaluate(f"""() => {{
+      for (let i = 0; i < 80; i++) {dbg}.padSync(1/60);   // 清洗前置：耗尽前置测试残留的 relX/relY/glow
+      {dbg}.state.auto = true; {dbg}.keys['ArrowUp'] = true;
+      for (let i = 0; i < 50; i++) {dbg}.padSync(1/60);   // 加速到头：滑块到顶、pad on
+      const sp = document.getElementById('speedPad');
+      const on0 = sp.classList.contains('on');
+      {dbg}.keys['ArrowUp'] = false;                       // keyup
+      for (let i = 0; i < 6; i++) {dbg}.padSync(1/60);    // 松手 0.1s：停留窗内应仍显示
+      const cur1 = {dbg}.knobY.cur, on1 = sp.classList.contains('on');
+      for (let i = 0; i < 36; i++) {dbg}.padSync(1/60);   // 累计 0.7s：仍在停留窗
+      const on15 = sp.classList.contains('on');
+      for (let i = 0; i < 36; i++) {dbg}.padSync(1/60);   // 累计 1.3s：窗（1s）已过且无调速=静默
+      return {{on0, on1, cur1, on15, on2: sp.classList.contains('on')}}; }}""")
+    check("10a 松手停留窗(1s 回中展示→淡出静默)", rel["on0"] and rel["on1"] and rel["on15"] and not rel["on2"],
+          f"加速中 on={rel['on0']} → 松手 0.1s: on={rel['on1']} cur={rel['cur1']:.1f}(弹簧震荡瞬态) → 0.7s: on={rel['on15']}(停留窗内) → 1.3s: on={rel['on2']}(窗过静默)")
+    sc = page.evaluate(f"""() => {{
+      {dbg}.state.auto = false; {dbg}.state.latVel = -5; {dbg}.keys['ArrowRight'] = true;
+      {dbg}.knobX.cur = 0; {dbg}.knobX.vel = 0; {dbg}.knobX.tgt = 0;
+      const m = s => +((s.match(/scale\\(([\\d.]+),/u) || [0, 1])[1]);
+      const arr = [];
+      for (let i = 0; i < 12; i++) {{ {dbg}.padSync(1/60); arr.push(m(document.querySelector('#steerPad .pKnob').style.transform)); }}
+      const signs = [];   // 差序列符号（排除 0）：闪变=高频变号振荡，弹簧自然过程=单调段+至多一次回落
+      for (let i = 1; i < arr.length; i++) {{ const d = arr[i] - arr[i-1]; if (Math.abs(d) > 1e-4) signs.push(d > 0 ? 1 : -1); }}
+      let osc = 0; for (let i = 1; i < signs.length; i++) if (signs[i] !== signs[i-1]) osc++;
+      return {{arr, osc}}; }}""")
+    check("10b scale 无振荡闪变(差序列变号<=1)", sc["osc"] <= 1,
+          f"12 帧 scale 序列={[round(v, 2) for v in sc['arr']]} 变号次数={sc['osc']}（爬升+自然回落=1 次变号内，高频交替才是「一闪一闪」）")
+
+    # ---- 10c: 转向停留窗（2026-11-13 用户裁决与速度侧对称：松手保持 1s 滑块回中→淡出）----
+    stw = page.evaluate(f"""() => {{
+      for (let i = 0; i < 80; i++) {dbg}.padSync(1/60);   // 清洗前置
+      {dbg}.state.camS = 60;   // 挪到直路点（防弯点 camS 残留 turnActive 干扰静默断言）
+      {dbg}.state.auto = false; {dbg}.state.yawTarget = 0; {dbg}.state.speed = 30;
+      {dbg}.keys['ArrowRight'] = true; {dbg}.state.latVel = -5;
+      for (let i = 0; i < 30; i++) {dbg}.padSync(1/60);   // 转向输入 0.5s（长按）
+      const st = document.getElementById('steerPad');
+      const on0 = st.classList.contains('on');
+      {dbg}.keys['ArrowRight'] = false; {dbg}.state.latVel = 0;
+      for (let i = 0; i < 2; i++) {dbg}.padSync(1/60);    // 松手沿
+      const hold = st.classList.contains('on');
+      for (let i = 0; i < 36; i++) {dbg}.padSync(1/60);   // 累计 0.63s：停留窗内
+      const mid = st.classList.contains('on');
+      for (let i = 0; i < 30; i++) {dbg}.padSync(1/60);   // 累计 1.13s：窗（1s）已过+直路无变化=静默
+      return {{on0, hold, mid, end: st.classList.contains('on')}}; }}""")
+    check("10c 转向停留窗(1s 与速度侧对称)", stw["on0"] and stw["hold"] and stw["mid"] and not stw["end"],
+          f"输入中 on={stw['on0']} → 松手沿 on={stw['hold']} → 0.63s: on={stw['mid']}(停留窗内) → 1.13s: on={stw['end']}(窗过静默)")
 
     # ---- 7: 右箭头 path 对称 ----
     paths = page.evaluate("""() => [
@@ -144,6 +240,13 @@ with sync_playwright() as p:
     t3inf = page.evaluate("() => document.getElementById('toast').textContent")
     check("6c ♾️ 无限 toast", "无限" in t3inf, f"text={t3inf!r}")
     page.evaluate("""() => { document.querySelector('#infBtn').click(); }""")   # 退出 inf 复原手写集
+
+    # ---- 13: 鼠标单击 canvas 恢复暂停（#pausefx pointer-events:none 穿透路径）----
+    page.mouse.click(640, 400)   # 首击=音频解锁手势（silent，不翻 paused）
+    page.evaluate(f"{dbg}.state.paused = true")
+    page.mouse.click(640, 400)   # 二击：pointerdown 登记 dragging+基点 → pointerup 位移<10px → 翻 paused
+    paused = page.evaluate(f"{dbg}.state.paused")
+    check("13 鼠标单击恢复暂停", paused is False, f"点击中央后 paused={paused}（SPACE 之外的第二恢复通道）")
 
     browser.close()
 
