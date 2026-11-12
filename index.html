@@ -5792,7 +5792,7 @@ const state = {
   time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
 let gk = 0;   // 平稳系数 0..1（0=普通）：animate 里按 dt*4 低通跟踪 state.gentle——软削系数全走 gk 插值=切换无姿态跳变
-const MIN_SPEED = 60 / 3.6, MAX_SPEED = 500 / 3.6, MAX_MANUAL = 360 / 3.6;   // 自动档 60..500（MAX_SPEED 兼作离心归一基准=物理一致性）；手动档 0..360——手动极速低了甩力也小=弯更可控，且自动切手动瞬间超速被 clampSpeed 平滑压回（speed 2.2/s 追 targetSpeed=不猛坠）。手动上限曾改 500 对齐自动档，用户实测「切手动没降到 360」裁决恢复
+const MIN_SPEED = 60 / 3.6, MAX_SPEED = 360 / 3.6, MAX_MANUAL = 300 / 3.6;   // 自动档 60..360、手动档 0..300（2026-11-12 用户指令：自动上限 360/手动 300）；MAX_SPEED 兼作离心/tilt/speedNorm 归一基准——上限下调后同速度下刺激基准整体前移（360 全速即有原 500 的离心/风噪感）；自动切手动瞬间超速（>300）被 clampSpeed 平滑压回（speed 2.2/s 追 targetSpeed=不猛坠）；手动档允许 0（停车观赏/憋速过弯），自动巡航保底 60 防呆滞
 const clampSpeed = v => clamp(v, state.auto ? MIN_SPEED : 0, state.auto ? MAX_SPEED : MAX_MANUAL);   // 手动档允许 0（停车观赏/憋速过弯），自动巡航保底 60 防呆滞
 
 /* ---------- 音频层：BGM 内嵌 OGG 无缝循环（-16 LUFS）+ 车声实时合成（引擎嗡鸣+风声，随速度） ---------- */
