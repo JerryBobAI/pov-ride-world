@@ -5789,7 +5789,7 @@ const state = {
   camS: 0, speed: 34, targetSpeed: 34, paused: false, reverse: false,   // 起步 122km/h：100 以下没速度感
   yaw: 0, yawTarget: 0,      // 鼠标拖动的视角偏航
   lat: 0, latVel: 0,         // 手动驾驶：相对路中心的横向偏移(m)+横向速度（离心漂移/按键横移共用）
-  steerHold: 0,              // ←/→ 连按住时长(s)：驱动转向灵敏度渐进爬升（点按微调/长按全速）
+  steerHold: 0,              // （已退役 2026-11-12：键盘转向平移为触屏冲量注入模型，按住时长不再驱动灵敏度——属性保留供 reset 归位）
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
@@ -6187,6 +6187,7 @@ let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏�
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
 const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
 const stepGain = d => 0.66 + 1.34 * Math.min(1, Math.abs(d) / 7) ** 2 * (3 - 2 * Math.min(1, Math.abs(d) / 7));   // 步长增益（2026-11-12 液态玻璃手感包）：慢拖(~1px/帧)×0.66 细控、快甩(≥7px/帧)×2.0 力度——拖动快慢在「同位移注入量」上可读（smoothstep 形，无突跳）
+const KEY_DRAG = 135, KEY_GAIN = stepGain(KEY_DRAG / 60);   // 键盘转向的触屏平移参数：按住=匀速拖动 135px/s（2.25px/帧→增益 ≈0.98 慢拖+档）——爬满 11.5/(135×0.15×0.98)≈0.58s（旧 2s 爬满=300 大弯反应窗口内舵量不够的根因）；触屏冲量公式同构
 const KNOB_MAX = 37;   // 滑块视觉行程=pTrack 100/40px 内边缘（(100−26)/2，滑块不脱轨；超出量转液态拉伸）
 const steerVSpd = () => { const x = Math.min(1, state.speed / (360 / 3.6)); return feel === 'phys' ? 0.45 + 0.75 * x + 0.30 * x * x : 0.45 + 0.75 * Math.min(1.1, x); };   // 转向速度因子（2026-11-12 分双档：物理=二次 60≈0.59 低速稳、200≈0.98、300≈1.30、360 封顶 1.50——配 v² 离心全段供需平衡；街机=旧线性 60≈0.58→360≈1.2 保留对比；applyKeys/触屏同源复用）
 // 驾驶反馈轮盘引用（王者式浮动锚点，2026-11-12 用户确认）：按下点浮现/松手淡出，滑块跟手、超死区箭头点亮暖金渐强
@@ -6355,10 +6356,9 @@ function applyKeys(dt) {
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
-    state.steerHold = steer !== 0 ? Math.min(state.steerHold + dt, 2) : Math.max(state.steerHold - dt * 4, 0);   // 按住时长=转向力度：点按微调、长按 2s 爬满（松手快放，反向急打保留力度）
-    const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；360+ 封顶防失控；触屏冲量同源复用 steerVSpd）
-    const vMax = (1.2 + (state.steerHold / 2) * 9.8) * vSpd;   // 起步 1.2 m/s → 按住 2s 爬满（灵敏度渐进=点按不窜出去不掉沟）×速度因子
-    state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : steerPid !== -1 ? 1.2 : 8));   // 横向速度追目标（触屏拖动中衰减 3→1.2/s（2026-11-12 手感包「拉很远才过大弯」主治）：慢拖 150px/s 稳态≈0.26×0.66×150÷1.2≈21*vs→钳满 11.5*vs，拉 ~120px 即满舵；松手 8/s 快衰减=点按滑行 ~0.2m 即停不变）
+    const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
+    if (steer !== 0) state.latVel = clamp(state.latVel - steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，公式与触屏 move 注入完全同构），点按=小 diff 微调；钳位与触屏同源 ±11.5×vs
+    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : 8));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
