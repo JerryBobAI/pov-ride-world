@@ -19,13 +19,15 @@
   #stylevig { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; background: radial-gradient(ellipse at center, transparent 46%, rgba(8,4,18,0.62) 100%); }   /* 风格化渲染档·暗角：BIOME style.vignette 驱动，JS 每帧直写 opacity（CSS overlay 通道，零 WebGPU 管线风险） */
   #stylegrain { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px 256px; }   /* 风格化渲染档·胶片颗粒：SVG feTurbulence 噪声平铺 overlay 混合，JS 每帧直写 opacity+跳变 background-position（24fps 颗粒感） */
   #title { top: 18px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .75; }
-  #biome { top: 44px; left: 22px; font-size: 20px; letter-spacing: .5em; font-weight: 300; }
-  #biomeSub { top: 72px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .55; }   /* 亲密性分组：场景名+状态小字成组（视觉间隙~5px），与上方品牌英文拉开（~13px）——组内近、组间远 */
+  #biomeWrap { top: 40px; left: 22px; display: flex; align-items: center; gap: 12px; }   /* 场景名+摩托模式钮成组同行：icon 跟随场景名宽度（旧版固定 left 文字按钮在名字下方） */
+  #biome { position: static; font-size: 20px; letter-spacing: .5em; font-weight: 300; margin-right: -.5em; }   /* margin 负值吃掉尾字后多出的字距，gap 才是真实间隙 */
+  #biomeSub { top: 82px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .55; }   /* 亲密性分组：场景名+状态小字成组（下行让位摩托钮 36px 高），与上方品牌英文拉开——组内近、组间远 */
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
-  #modeBtn { top: 104px; left: 22px; font-size: 11px; letter-spacing: .3em; opacity: .55; cursor: pointer; pointer-events: auto; padding: 8px 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; background: rgba(8,10,16,.4); user-select: none; display: none; }   /* 驾驶模式切换（触屏专属显示=手机没有 G 键；桌面隐藏不占位） */
-  #modeBtn:hover { opacity: 1; }
+  #modeBtn { position: static; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit） */
+  #modeBtn:hover { opacity: .8; }
+  #modeBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }   /* 点亮=手动驾驶：暖金同 tips 亮档色系 */
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { min-height: 0; max-height: 0; }   /* 收起=列表完全缩没（用户裁决 2026-11-12）：旧两态「展开低 min(400px,50vh)/展开高 calc(100vh-190px)」改两态「展开低/不展开」——展开高删除，收起从限高改完全隐藏；标题行保留=重新展开的入口。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行收起会被基态撑破 */
@@ -83,7 +85,7 @@
 <body>
 <canvas id="view"></canvas>
 <div class="ui" id="title">OTHERWORLD RIDE</div>
-<div class="ui" id="biome"></div>
+<div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
@@ -98,15 +100,14 @@
   <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
   <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
-  <div>鼠标拖拽 左右=扭头 · 上下=调速</div>
+  <div>鼠标拖拽 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
   <h4>触 屏</h4>
-  <div>左上按钮 切换自动巡航 / 手动驾驶（描边胶囊小按钮，触屏设备才显示；桌面按 <b>D</b> 键，无此按钮）</div>
-  <div>按住屏幕左 / 右半区 拐弯（手动驾驶）</div>
-  <div>拖拽 左右=扭头（自动）· 上下=调速</div>
+  <div>左上摩托 icon 亮=手动驾驶 / 熄灭=自动巡航（触屏设备才显示；桌面按 <b>D</b> 键）</div>
+  <div>左半屏 上下滑=调速 · 右半屏 左右拖=拐弯（手动驾驶）／扭头（自动）</div>
+  <div>单击 = 暂停 / 继续</div>
   <div>贴缘红光 = 坠落预警</div>
 </div>
-<div class="ui" id="modeBtn"></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
 <div id="stylegrain"></div>
@@ -5857,10 +5858,10 @@ let audioReadyNotified = false;
 const tipsEl = document.getElementById('tips');
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入（手机/平板）：提示换触屏语义+显示模式切换按钮
 if (IS_TOUCH) document.body.classList.add('touch');   // CSS 分支钩子：触屏无 hover，列表心形淡显常驻（body.touch 规则）
-const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）
+const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）；分区手势语义（左半屏=调速右半屏=转向）+左上摩托钮亮档语义
   return state.auto
-    ? '自动巡航:左右拖拽=扭头 · 上下拖拽=调速 · 左上按钮=手动驾驶(按住屏幕左/右半区=拐弯)'
-    : '手动驾驶:按住屏幕左/右半区=拐弯(车头转向+车身倾斜) · 上下拖拽=调速 · 贴缘红光=坠落预警 · 左上按钮=自动巡航';
+    ? '自动巡航:左半屏上下滑=调速 · 右半屏左右拖=扭头 · 单击=暂停 · 点亮左上摩托=手动驾驶'
+    : '手动驾驶:左半屏上下滑=调速 · 右半屏左右拖=拐弯(车头转向+车身倾斜) · 贴缘红光=坠落预警 · 单击=暂停 · 熄灭左上摩托=自动巡航';
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
@@ -5878,7 +5879,7 @@ const tipsFlash = (html, ms = 2200) => {   // 反馈类提示唯一入口（收�
   tipsTimer = setTimeout(tipsRestore, ms);
 };
 const modeBtn = document.querySelector('#modeBtn');
-const syncMode = () => { modeBtn.textContent = state.auto ? '切手动驾驶' : '切自动巡航'; };   // 按钮文案=动作（点我变成的模式），非当前态
+const syncMode = () => { modeBtn.classList.toggle('lit', !state.auto); modeBtn.title = state.auto ? '点亮=切换手动驾驶' : '手动驾驶中 · 点击回自动巡航'; };   // 摩托钮亮档=当前态（亮=手动驾驶，用户裁决 2026-11-12）；桌面 hover 有 title，触屏无碍
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
   state.auto = !state.auto;
   if (state.auto) state.targetSpeed = Math.max(state.targetSpeed, MIN_SPEED);   // 手动刹停切回自动=立刻恢复巡航（不然车停着像自动模式坏了）
@@ -5901,7 +5902,7 @@ function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio �
   addEventListener('pointerdown', e => { if (!d.hidden && !d.contains(e.target) && e.target.id !== 'tipsInfo') d.hidden = true; });
 }
 syncMode();
-if (IS_TOUCH) modeBtn.style.display = 'block';   // 桌面有 G 键不显示
+if (IS_TOUCH) modeBtn.style.display = 'flex';   // 桌面有 G 键不显示；flex=svg 在圆钮内居中（block 会偏位）
 if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏全屏遮罩挡死=Web 最强强制；桌面窄窗口不受影响（无键盘侧需求）
   const rm = document.getElementById('rotateMask');
   const pm = matchMedia('(orientation: portrait)');
