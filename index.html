@@ -6253,6 +6253,7 @@ let steerPid = -1, steerBaseX = 0, steerBaseY = 0, steerLastX = 0;   // 触屏�
 let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左半屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解）
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
 const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
+let touchMoveN = 0, touchCancelN = 0;   // 触点流取证计数（2026-11-13 用户实机「往左超出胶囊可激发往右不行」三报：逻辑面全对称（Math.abs/sign）+探针 7/7 PASS，实机不对称只能来自触点流中断——cancel 计数+toast 让 iPad 复现时肉眼实证系统手势中断，move 计数区分「断流」vs「正常注入但不响应」）
 const stepGain = d => 0.66 + 1.34 * Math.min(1, Math.abs(d) / 7) ** 2 * (3 - 2 * Math.min(1, Math.abs(d) / 7));   // 步长增益（2026-11-12 液态玻璃手感包）：慢拖(~1px/帧)×0.66 细控、快甩(≥7px/帧)×2.0 力度——拖动快慢在「同位移注入量」上可读（smoothstep 形，无突跳）
 const KEY_DRAG = 135, KEY_GAIN = stepGain(KEY_DRAG / 60);   // 键盘转向的触屏平移参数：按住=匀速拖动 135px/s（2.25px/帧→增益 ≈0.98 慢拖+档）——爬满 11.5/(135×0.15×0.98)≈0.58s（旧 2s 爬满=300 大弯反应窗口内舵量不够的根因）；触屏冲量公式同构
 const KNOB_MAX = 30;   // 滑块视觉行程=pTrack 内边缘（横轨 (88−24)/2=32 / 纵轨 (84−24)/2=30，取小者滑块不脱轨；2026-11-13 pad 缩 15% 同步）
@@ -6276,6 +6277,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!document.getElementById('tipsDetail').hidden) return;   // i 面板打开=模态：canvas 手势全屏蔽（点外关闭由 window pointerdown 负责先关面板，下次触摸才操作游戏——与键盘「面板开着=任意键先关面板」同语义）
   if (e.pointerType !== 'touch') { dragging = true; dragLastY = e.clientY; dragBaseX = e.clientX; dragBaseY = e.clientY; canvas.setPointerCapture(e.pointerId); return; }   // 桌面鼠标：拖拽调速
   if (tapHitsUI(e.clientX, e.clientY)) return;   // UI 豁免：点在控件热区外扩矩形内不登记触点（pid 不登记→up 不翻暂停，轮盘也不闪）——点准了事件根本不进 canvas（控件 pointer-events:auto），这行兜的是点偏到画面的那部分接触面积
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}   // 触屏显式捕获（2026-11-13 三报取证：桌面鼠标路径早已 capture，触屏此前裸奔——pad pointer-events:none 不挡但 Safari 触点 hit-test 漂移（pad 上方 glow/暗角层、触点边缘游走）可让 move 派发不达 canvas=steerLastX 冻结超程判定失效「往右不行」；capture 后 move/up/cancel 全部定向 canvas 与目标无关，pointerup 隐式释放无需手动；try/catch=非 active 指针（合成事件/释放竞态）静默跳过，不能让捕获失败中断按下登记）
   // 触屏分区（手动/自动均生效，2026-11-12 用户裁决）：按下点定区；区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   if (e.clientX < innerWidth / 2) {
     if (speedPid === -1) {
@@ -6375,7 +6377,7 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   if (e.pointerId === steerPid) {   // 右半屏：拖车把冲量——位移增量注入转向量（手停=无输入=applyKeys 衰减回直，2026-11-12 用户裁决）
-    const dxEv = e.clientX - steerLastX; steerLastX = e.clientX;
+    const dxEv = e.clientX - steerLastX; steerLastX = e.clientX; touchMoveN++;   // 取证计数（B1）
     if (Math.abs(dxEv) >= STEER_JITTER) {
       if (state.auto) {
         state.yawTarget = clamp(state.yawTarget - dxEv * 0.010 * stepGain(dxEv) * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；0.017→0.010（2026-11-12 真机反馈「力度大了约 0.9 倍」=回调到原 0.009 附近，stepGain 快慢差异保留）
@@ -6412,8 +6414,8 @@ canvas.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - dragBaseX, e.clientY - dragBaseY) < TAP_DIST && !silent) { state.paused = !state.paused; buzz(8); }
 });
 canvas.addEventListener('pointercancel', e => {
-  if (e.pointerId === speedPid) { speedPid = -1; return; }   // 系统中断同样交 padSync 停留窗接管（下一帧 add 回来，不闪）
-  if (e.pointerId === steerPid) { keys['ArrowLeft'] = keys['ArrowRight'] = false; steerPid = -1; return; }   // 系统中断同样交 padSync 停留窗接管
+  if (e.pointerId === speedPid) { touchCancelN++; speedPid = -1; return; }   // 系统中断同样交 padSync 停留窗接管（下一帧 add 回来，不闪）
+  if (e.pointerId === steerPid) { touchCancelN++; toast('⚠️ 触点被系统中断'); keys['ArrowLeft'] = keys['ArrowRight'] = false; steerPid = -1; return; }   // 取证 toast（2026-11-13 三报「右超不激发」：若 iPad 复现时弹此条=系统手势 pointercancel 实锤（iPadOS 边缘滑动手势/通知中心），不弹=move 断流或物理层问题，按 touchStats 计数分流）——系统中断同样交 padSync 停留窗接管
   dragging = false;
 });
 addEventListener('wheel', e => {
@@ -7247,7 +7249,7 @@ window.ride = {
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
