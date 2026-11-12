@@ -2315,7 +2315,7 @@ const _tmpA = new THREE.Color(), _tmpB = new THREE.Color();
 function biomeShell() {   // 输出对象模板：颜色组 + 数值组（atmo/模糊/雾距）
   return { a: 0, b: 0, t: 0, name: '', top: new THREE.Color(), bot: new THREE.Color(), fog: new THREE.Color(),
     hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), glow: new THREE.Color(),
-    rock: new THREE.Color(), ground: new THREE.Color(), roadTint: new THREE.Color(), blurMul: 1, fogFar: 780, expo: 1.1, spiral: 0, aurora: 0, stripes: 0, roadRough: 0.55,
+    rock: new THREE.Color(), ground: new THREE.Color(), roadTint: new THREE.Color(), blurMul: 1, fogFar: 780, expo: 1.1, spiral: 0, aurora: 0, stripes: 0, roadRough: 0.55, nightK: 0,
     giantW: Object.fromEntries(GIANT_KEYS.map(k => [k, 0])),   // 签名巨物权重（键集=注册表；加巨物零改动）
     atmo: { color: new THREE.Color(), size: 0, opacity: 0, vy: 0, vx: 0 } };
 }
@@ -2439,6 +2439,7 @@ function biomeAt(s, out = biomeOut) {
   out.mistbow = (BIOMES[a].mistbow || 0) * (1 - t) + (BIOMES[b].mistbow || 0) * t;   // 雾虹桥同口径
   out.sunset = (BIOMES[a].sunset || 0) * (1 - t) + (BIOMES[b].sunset || 0) * t;   // 晚霞云条同口径
   out.cliff = (BIOMES[a].cliff || 0) * (1 - t) + (BIOMES[b].cliff || 0) * t;         // 路缘崖壁 ribbon 同口径（发卡=1）
+  out.nightK = (BIOMES[a].night || 0) * (1 - t) + (BIOMES[b].night || 0) * t;   // 夜档系数：0/1 锁定、昼夜交接窗内小数渐变（边线呼吸 floor 用）
   out.canyon = (BIOMES[a].canyon || 0) * (1 - t) + (BIOMES[b].canyon || 0) * t;       // 峡谷夹壁 ribbon 同口径（深峡=1）
   out.islandSink = (BIOMES[a].islandSink || 0) * (1 - t) + (BIOMES[b].islandSink || 0) * t;   // island 沉雾权重同口径
   out.rail = (BIOMES[a].rail || 0) * (1 - t) + (BIOMES[b].rail || 0) * t;               // 护栏+灯柱 ribbon 同口径（发卡/云上高桥=1）
@@ -2663,6 +2664,7 @@ class Governor {   // 自适应画质（SPEC #7；ai-portals core/quality.js 移
   }
 }
 const governor = new Governor();
+const govArgs = { pr: 1, minPR: 0.75, maxPR: 1 };   // tick 参数复用对象（每帧字面量新建=GC 微压力；tick 不留存引用，安全）
 const statsTrace = [];   // ?stats=1 档位变化轨迹（最近 8 条，governor 决策时推入）
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
@@ -3000,6 +3002,7 @@ let roadTexCtx = null, roadBaseCanvas = null, roadGlowCanvas = null, roadTexRef 
 const ROAD_DATA_TEX = {};   // roughness/bump 数据贴图账本（makeRoadTexture 内填充；数据层静态一次不参与呼吸合成）
 let roadBreathePrev = -1, roadBreatheAt = 0, roadBreatheRGB = '';   // 节流账本：相位/颜色都没变就不重绘不重传
 const roadGlowColor = new THREE.Color(0.62, 0.98, 0.92);            // 呼吸光晕色（每帧 copy 场景 glow）
+const roadGlowSRGB = new THREE.Color();                             // sRGB 换算复用缓冲（每帧 clone=GC 微压力）
 
 function drawRoadBase(x, lm = 2) {            // 静态层：沥青颗粒+轮迹+芯线+静态外晕+中央虚线（画一次永不动）；lm=车道标线布局（F1：0 野路无标线/2 双车道一条虚线=原版/3 三车道/4 四车道）
   const g = x.createLinearGradient(0, 0, 512, 0);           // 横向明暗：路拱微亮、路边略暗
@@ -3035,9 +3038,9 @@ function drawRoadBase(x, lm = 2) {            // 静态层：沥青颗粒+轮迹
     x.save(); x.translate(cx, cy); x.scale(1, 1.8 + Math.random());
     x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.arc(0, 0, 14 + Math.random() * 12, 0, 6.29); x.fill(); x.restore();
   }
-  {                                                          // 边线层（路肩发光，所有布局保留）：暗主题段路面照明靠 emissive 自发光，lm=0 连边线跳过=熔岩裂谷/阴天全黑带（用户实锤）；呼吸光晕层也画在路肩=系统语义里边线是路肩结构不是车道标线
-    x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(4, 0, 30, 1024); x.fillRect(478, 0, 30, 1024);   // 边线外晕
-    x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(13, 0, 9, 1024); x.fillRect(490, 0, 9, 1024);    // 边线芯线
+  {                                                          // 边线层（路肩发光，所有布局保留）：暗主题段路面照明靠 emissive 自发光，lm=0 连边线跳过=熔岩裂谷/阴天全黑带（用户实锤）；呼吸光晕层也画在路肩=系统语义里边线是路肩结构不是车道标线。内移至距路缘 ~0.6m（u 0.08/0.92）：原位距缘 0.2-0.3m 在骑行 POV 掠射视角下被路缘遮挡+条带压缩=物理性不可见（熔岩裂谷列位实验实锤：u≥0.05 才入画）
+    x.fillStyle = 'rgba(190,255,244,0.20)'; x.fillRect(32, 0, 30, 1024); x.fillRect(450, 0, 30, 1024);   // 边线外晕
+    x.fillStyle = 'rgba(214,255,247,0.95)'; x.fillRect(41, 0, 9, 1024); x.fillRect(462, 0, 9, 1024);    // 边线芯线
   }
   if (lm > 0) {                                              // 车道标线层（F1：野路 lm=0 只跳过磨损漆/车道虚线=野路无漆可掉）
     x.fillStyle = 'rgba(30,34,42,0.5)';                      // 标线磨损侵蚀：暗沥青色小方块沿边线/虚线撒（低 alpha 覆盖模拟掉漆，不擦除防透明底）
@@ -3050,20 +3053,21 @@ function drawRoadBase(x, lm = 2) {            // 静态层：沥青颗粒+轮迹
     for (const lx of lm === 2 ? [250] : lm === 3 ? [170, 342] : [129, 256, 383]) x.fillRect(lx, 0, 12, 240 + Math.random() * 80);
   }
 }
-function drawRoadGlow(a) {            // 呼吸层：a=0..1（波谷≈0=只剩原样白边线，波峰=宽光晕外扩+芯线增亮），色=场景 glow
+function drawRoadGlow(a, nf = 0) {    // 呼吸层：a=0..1（波谷≈0=只剩原样白边线，波峰=宽光晕外扩+芯线增亮），色=场景 glow；nf=夜档系数 0..1（α 系数 ×1.5=暗主题漫反射增亮，emissiveMap 在 WebGPU 管线无效已实测，纹理亮度是唯一杠杆）
   if (!roadTexCtx || !roadTexRef) return;
-  const s = roadGlowColor.clone().convertLinearToSRGB();   // linear Color→sRGB 像素值（canvas 像素按 sRGB 解码，直写 linear 分量=偏色）
+  const s = roadGlowSRGB.copy(roadGlowColor).convertLinearToSRGB();   // linear Color→sRGB 像素值（canvas 像素按 sRGB 解码，直写 linear 分量=偏色）；复用缓冲不 clone
   const r = Math.round(s.r * 255), gg = Math.round(s.g * 255), b = Math.round(s.b * 255);
   const key = r + ',' + gg + ',' + b;
-  if (Math.abs(a - roadBreathePrev) < 0.02 && key === roadBreatheRGB && performance.now() - roadBreatheAt < 400) return;   // 节流：512×1024 重传 ~2MB/次，慢呼吸 160ms 步进肉眼无台阶
+  if (Math.abs(a - roadBreathePrev) < 0.05 && key === roadBreatheRGB && performance.now() - roadBreatheAt < 400) return;   // 节流：512×1024 重传 ~2MB/次；α 步进 0.05（宽光晕 α 差 ≤0.017 肉眼无台阶）+400ms 下限，快相位跳帧降重绘频次
   roadBreathePrev = a; roadBreatheAt = performance.now(); roadBreatheRGB = key;
   const gl = roadGlowCanvas.getContext('2d');
   gl.clearRect(0, 0, 512, 1024);
   if (a > 0.02) {
-    gl.fillStyle = `rgba(${r},${gg},${b},${(0.34 * a).toFixed(3)})`;   // 宽光晕（比静态外晕 30px 更宽=呼吸时向外晕开）
-    gl.fillRect(0, 0, 42, 1024); gl.fillRect(470, 0, 42, 1024);
-    gl.fillStyle = `rgba(${r},${gg},${b},${(0.62 * a).toFixed(3)})`;   // 芯线增亮叠层（波峰时线本体发光）
-    gl.fillRect(10, 0, 15, 1024); gl.fillRect(487, 0, 15, 1024);
+    const kf = 1 + 0.5 * nf;
+    gl.fillStyle = `rgba(${r},${gg},${b},${Math.min(1, 0.34 * a * kf).toFixed(3)})`;   // 宽光晕（比静态外晕 30px 更宽=呼吸时向外晕开；对齐内移后的静态边线 u 0.08/0.92，外扩 2px 与原版比例一致防双线感）
+    gl.fillRect(34, 0, 40, 1024); gl.fillRect(438, 0, 40, 1024);
+    gl.fillStyle = `rgba(${r},${gg},${b},${Math.min(1, 0.62 * a * kf).toFixed(3)})`;   // 芯线增亮叠层（波峰时线本体发光）
+    gl.fillRect(38, 0, 15, 1024); gl.fillRect(459, 0, 15, 1024);
   }
   const x = roadTexCtx;
   x.clearRect(0, 0, 512, 1024);
@@ -6257,7 +6261,7 @@ const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed');
-let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8;
+let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1;
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
 function animate() {
@@ -6267,7 +6271,8 @@ function animate() {
   animate.last = now;
   {   // Governor 自适应画质：90 帧窗决策一次，返回新档则应用（?stats=1 可观测轨迹）；perfSeg 段内聚合同源复用 rawDt（#8 无第二套采样）
     perfSeg.frames++; perfSeg.sum += rawDt; if (rawDt > perfSeg.worst) perfSeg.worst = rawDt;
-    const gAdj = governor.tick(rawDt, performance.now(), { pr: state.quality, minPR: 0.75, maxPR: basePR });
+    govArgs.pr = state.quality; govArgs.maxPR = basePR;
+    const gAdj = governor.tick(rawDt, performance.now(), govArgs);
     if (gAdj) {
       state.quality = gAdj.pr;
       renderer.setPixelRatio(gAdj.pr);
@@ -6318,12 +6323,13 @@ function animate() {
   sun.color.copy(biomeNow.sun);
   ground.material.color.copy(biomeNow.ground);
   roadMat.color.copy(biomeNow.roadTint);   // 路面底色 per-biome：map×color 相乘调色（沥青颗粒/轮迹比例不变，整体染色压暗）
-  roadMat.emissive.copy(biomeNow.roadTint);   // 标线发光跟场景色系：emissiveMap 只亮标线区（暗区颗粒近黑几乎不受影响），曾先写 glow 再被此行覆盖=每帧死写（删）
+  roadMat.emissive.copy(biomeNow.roadTint);   // 标线发光跟场景色系：emissiveMap 只亮标线区（暗区颗粒近黑几乎不受影响），曾先写 glow 再被此行覆盖=每帧死写（删）。注意：emissiveMap×emissive 路径在 WebGPU 管线实测无贡献（intensity 0.3→3.0 虚线亮度零变化），标线可见性全走漫反射——夜档增亮走呼吸层 α（drawRoadGlow nf）
   skirtMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55).multiplyScalar(0.6);   // 侧裙=场景主题色（fog×rock 融合=崖壁同款环境配方，×0.6 暗化=侧面阴影感）；顶点色 1.0/0.28 相对明度（上缘截面受光/下缘沉影）
   roadGlowColor.copy(biomeNow.glow);   // 边线呼吸光晕色=场景 glow 色（画进路面贴图=边线自己的光，无独立 mesh）
   dialGlow = biomeNow.glow;            // 仪表表圈主题色（dialFace 每帧重绘时消费，三个表圈=环形灯跟场景）
   for (const { m, k } of rimGlowMats) m.color.copy(biomeNow.glow).multiplyScalar(k);   // 镜圈细环(1.0)+光晕(1.0)+最外圈壳(0.45 暗档)：同跟场景 glow，k 控亮度档
-  drawRoadGlow(0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8));   // 萤火虫式不规则闪动：双 sin 相位调制（0~1，非机械呼吸）=暗处路缘一闪一闪；波谷≈原样白线、波峰光晕亮起（用户口径）
+  const nf = biomeNow.nightK;   // 夜档系数（0 昼/1 夜，交接窗小数）
+  drawRoadGlow(0.25 * nf + (1 - 0.25 * nf) * (0.5 + 0.5 * Math.sin(state.time * 2.2 + Math.sin(state.time * 5.7) * 1.8)), nf);   // 萤火虫式不规则闪动：双 sin 相位调制（非机械呼吸）；夜档 a 下限 0.25+α 系数 ×1.5——静态青白边线×暗光照后不可见且原位距路缘太近被掠射视角遮挡（双根因实测），内移+常态光晕+增亮三层修复（「暗处一闪一闪」口径保留，波峰照旧最亮）
   roadMat.roughness = biomeNow.roadRough;   // 湿滑/冰面镜面反光（深海/晶洞/冰原/翡翠湾）
   __hillMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.42).multiplyScalar(0.9);   // 远山实时融入 9 色+光照层（月夜蓝剪影/熔岩暗红剪影）
   cliffMat.color.copy(biomeNow.fog).lerp(biomeNow.rock, 0.55);   // 崖壁同融入（比远山实一档=近景岩面）；透明度跟 cliff 权重过渡窗淡入淡出
@@ -6819,11 +6825,11 @@ function animate() {
   if (window.__lakeNormal) window.__lakeNormal.offset.set(state.time * 0.013, state.time * 0.008);   // 湖面法线斜向缓滚=波光流动（材质级一处动画，全场湖盘共享）
 
   /* DOM / 仪表节流刷新 */
-  /* 仪表每帧重绘+显示值插值：200ms 节流曾让指针 5fps 跳变（「卡」的来源）；LCD 文字不需要流畅，保留节流 */
+  /* 仪表显示值每帧插值+读数变化才重绘：200ms 定时节流曾让指针 5fps 跳变（「卡」的来源）——按读数触发则数字不跳、弧变肉眼无台阶（历史教训是「定时节流」，不是「按需重绘」）；LCD 文字不需要流畅，保留节流 */
   dispKmh += (state.speed * 3.6 - dispKmh) * Math.min(1, dt * 9);
   dispRpm += (0.8 + engineRpm() * 8 - dispRpm) * Math.min(1, dt * 7);   // 表针与引擎声共用伪档位 RPM：换档时表针同步回落
-  drawGauge(dispKmh);
-  drawTacho(dispRpm);
+  if (Math.abs(dispKmh - gaugeDrawnKmh) >= 0.5) { drawGauge(dispKmh); gaugeDrawnKmh = dispKmh; }   // 256² canvas 重绘+GPU 上传 ~260KB/张：数字 round 不变则跳过，弧随速 0.5kmh=0.27° 弧角无台阶（巡航态省 ~80% 上传）
+  if (Math.abs(dispRpm - tachoDrawnRpm) >= 0.0005) { drawTacho(dispRpm); tachoDrawnRpm = dispRpm; }   // 转速 4 位整数不变才跳过（换档/加速期数字滚动=真车行为保留）
   if (now - lastGauge > 200) {
     drawLCD(state.time | 0, state.camS / 1000);
     lastGauge = now;
