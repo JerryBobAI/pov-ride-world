@@ -118,8 +118,8 @@
   <h4>键 盘</h4>
   <div><b>M</b> 静音 / 恢复声音</div>
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
-  <div><b>D</b> 自动巡航 ↔ 手动驾驶</div>
-  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（速度上限 500）</div>
+  <div><b>D</b> 自动巡航 ↔ 手动驾驶 · <b>G</b> 手感档（物理 ⇄ 街机）</div>
+  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（自动巡航上限 360 / 手动 300）</div>
   <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
   <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
@@ -5969,10 +5969,10 @@ if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏
   });
 }
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
-let feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys';   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）
+let feel = 'phys'; try { feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys'; } catch (e) {}   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
 const feelBtn = document.getElementById('feelBtn');
 const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街机'; feelBtn.classList.toggle('lit', feel === 'phys'); };
-const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; localStorage.setItem('prwFeel', feel); feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
+const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; try { localStorage.setItem('prwFeel', feel); } catch (e) {} feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
 feelSync();
 feelBtn.addEventListener('click', e => { e.stopPropagation(); toggleFeel(); });
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
@@ -6323,7 +6323,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
-  else if (e.code === 'KeyF') toggleFeel();   // 手感档切换（物理⇄街机，触屏走 feelBtn 按钮；桌面等价键）
+  else if (e.code === 'KeyG') toggleFeel();   // 手感档切换（物理⇄街机，触屏走 feelBtn 按钮；桌面等价键——F 是加速键被占用，审查实锤后换 G）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
