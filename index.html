@@ -6146,22 +6146,27 @@ const speedPad = document.getElementById('speedPad'), steerPad = document.getEle
 const knobOf = s => s.querySelector('.pKnob'), arrL = steerPad.querySelector('.lf'), arrR = steerPad.querySelector('.rt');
 const knobShift = (el, x, y) => { el.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)'; };
 const padLit = (a, r) => { a.style.color = r > 0 ? 'rgba(255,217,160,' + (0.55 + 0.45 * r).toFixed(2) + ')' : ''; a.classList.toggle('lit', r > 0); };   // 箭头点亮：强度随超死区幅度渐强（视觉连续，控制仍二值走 keys 链）
+let silentUnlockPid = -1;   // 首次手势=开声专属触点（2026-11-12 用户反馈：无声时单击是为了出声，别暂停）——该触点的 up 不翻 paused
 canvas.addEventListener('pointerdown', e => {
+  const firstGesture = !audioGestureSeen;   // 必须在 unlockAudio 之前读（它会置 true）
   unlockAudio();
+  if (firstGesture) silentUnlockPid = e.pointerId;
   if (!document.getElementById('tipsDetail').hidden) return;   // i 面板打开=模态：canvas 手势全屏蔽（点外关闭由 window pointerdown 负责先关面板，下次触摸才操作游戏——与键盘「面板开着=任意键先关面板」同语义）
   if (e.pointerType !== 'touch') { dragging = true; dragLastY = e.clientY; canvas.setPointerCapture(e.pointerId); return; }   // 桌面鼠标：拖拽调速
   // 触屏分区（手动/自动均生效，2026-11-12 用户裁决）：按下点定区；区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   if (e.clientX < innerWidth / 2) {
     if (speedPid === -1) {
       speedPid = e.pointerId; speedLastY = e.clientY; speedBaseX = e.clientX; speedBaseY = e.clientY;
-      speedPad.style.left = e.clientX + 'px'; speedPad.style.top = e.clientY + 'px';   // 浮动锚点=按下点为轮盘中心
+      speedPad.style.left = Math.max(38, Math.min(innerWidth - 38, e.clientX)) + 'px';   // 浮动锚点=按下点为轮盘中心，钳制视口内（2026-11-12 实机反馈：按在屏缘轮盘半截出屏被裁）
+      speedPad.style.top = Math.max(84, Math.min(innerHeight - 84, e.clientY)) + 'px';   // 60×152 之半+8px 边距
       knobShift(knobOf(speedPad), 0, 0);
       speedPad.classList.add('on');
     }
   } else {
     if (steerPid === -1) {
       steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY;
-      steerPad.style.left = e.clientX + 'px'; steerPad.style.top = e.clientY + 'px';
+      steerPad.style.left = Math.max(96, Math.min(innerWidth - 96, e.clientX)) + 'px';   // 176×60 之半+8px
+      steerPad.style.top = Math.max(38, Math.min(innerHeight - 38, e.clientY)) + 'px';
       knobShift(knobOf(steerPad), 0, 0); padLit(arrL, 0); padLit(arrR, 0);
       steerPad.classList.add('on');
     }
@@ -6188,11 +6193,12 @@ canvas.addEventListener('pointermove', e => {
   state.targetSpeed = clampSpeed(state.targetSpeed - dy * 0.08);   // 上拖加速/下拖减速，与滚轮同语义
 });
 canvas.addEventListener('pointerup', e => {
+  const silent = e.pointerId === silentUnlockPid; silentUnlockPid = -1;   // 首次手势触点：只开声不暂停（pointerId 规范唯一不复用，仍显式清防实现差异）
   if (e.pointerId === speedPid) {
     const moved = Math.hypot(e.clientX - speedBaseX, e.clientY - speedBaseY);
     speedPid = -1;
     speedPad.classList.remove('on');
-    if (moved < TAP_DIST) { state.paused = !state.paused; buzz(8); }   // 单击暂停⇄恢复（极轻触觉）
+    if (moved < TAP_DIST && !silent) { state.paused = !state.paused; buzz(8); }   // 单击暂停⇄恢复（极轻触觉）
     return;
   }
   if (e.pointerId === steerPid) {
@@ -6200,7 +6206,7 @@ canvas.addEventListener('pointerup', e => {
     keys['ArrowLeft'] = keys['ArrowRight'] = false;
     steerPid = -1;
     steerPad.classList.remove('on'); padLit(arrL, 0); padLit(arrR, 0);   // 松手整组淡出+箭头复位
-    if (moved < TAP_DIST) { state.paused = !state.paused; buzz(8); }   // 两区单击对称判定（极轻触觉）
+    if (moved < TAP_DIST && !silent) { state.paused = !state.paused; buzz(8); }   // 两区单击对称判定（极轻触觉）
     return;
   }
   dragging = false;
