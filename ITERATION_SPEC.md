@@ -303,7 +303,7 @@ DESIGN-audit 提出的 A–G 七缺口，截至批次一完成时的真实落地
 ### 验收
 
 - [x] headless：`?ev=N` 近锚强制事件（新增 URL 调试口，近锚=camS+50 首帧进窗）——实测 DOM 断言 `◈ 首见事件：星环异象` + console.debug `[evSeen] 首见: ring` + localStorage 持久化，二次加载同参数 tips 回速查条（不重复）；两轮 0 Uncaught——2026-11-12 完成
-- [ ] 顺序模式既有段无行为变化（不遇新事件无提示）
+- [x] 顺序模式既有段无行为变化（不遇新事件无提示）——headless 实测（?s=2450 无 ?ev=）：noEventTip=true + evSeen 空零写入，2026-11-12
 - [ ] 人工：清站点数据骑行，遇事件见提示一次；第二次遇到不提示
 
 ---
@@ -422,7 +422,7 @@ DESIGN-audit 提出的 A–G 七缺口，截至批次一完成时的真实落地
 - [x] E2-a：48 槽全覆盖断言（主数组 19 + 散补 29 = 48 无空洞）+ headless 0 Uncaught——2026-11-12 完成；人工听感（17 段签名音色/密度）留实机
 - [x] E2-b：headless `?ev=0` 断言进窗边沿块执行（`[evSeen] 首见: eruption` 同块证明）+ 0 Uncaught；播放分支需 audioCtx running（headless 无手势 suspended）——**四种事件音画同步听感留实机**（`?ev=N` 近锚口即测）；无事件段 accentGain 静默（结构保证：触发在 `roll && env>0.01` 块内）——2026-11-12 完成
 - [ ] 人工：四种大事件各听一次，音画同步（喷发=看见柱起听到低鸣）
-- [ ] 无事件段零播放（accentGain 静默）
+- [x] 无事件段零播放（accentGain 静默）——双层证据：①结构保证（触发在 `roll && env>0.01` 块内，422）②headless 无手势 audio 链未启动=绝对静默（accentGain 不存在，2026-11-12）；真机音画同步归 424 人工项
 
 ---
 
