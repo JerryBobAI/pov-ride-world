@@ -6380,10 +6380,12 @@ canvas.addEventListener('pointermove', e => {
     const dxEv = e.clientX - steerLastX; steerLastX = e.clientX; touchMoveN++;   // 取证计数（B1）
     if (Math.abs(dxEv) >= STEER_JITTER) {
       if (state.auto) {
-        state.yawTarget = clamp(state.yawTarget - dxEv * 0.010 * stepGain(dxEv) * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；0.017→0.010（2026-11-12 真机反馈「力度大了约 0.9 倍」=回调到原 0.009 附近，stepGain 快慢差异保留）
+        const dragScale = Math.max(0.25, 1 - Math.max(0, Math.abs(e.clientX - steerBaseX) - 44) / 40);   // 超程区增量扭头衰减到 25%（同手动 P1a：滑出后增量+持续扭头双源叠加削峰，边界无跳变）
+        state.yawTarget = clamp(state.yawTarget - dxEv * 0.010 * stepGain(dxEv) * dragScale * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；0.017→0.010（2026-11-12 真机反馈「力度大了约 0.9 倍」=回调到原 0.009 附近，stepGain 快慢差异保留）
       } else {
         const vs = steerVSpd();
-        state.latVel = clamp(state.latVel - dxEv * 0.15 * stepGain(dxEv) * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.26→0.15（2026-11-12 真机反馈「力度大了约 0.9 倍」实锚 0.26/0.14−1≈0.86：回调到原 0.14 附近+6%，量程由拖动中衰减 1.2/s 保住——慢拖满舵 ~130px、快甩 ~38px）；压弯/轮胎声/朝向全挂 latVel 自动生效
+        const dragScale = Math.max(0.25, 1 - Math.max(0, Math.abs(e.clientX - steerBaseX) - 44) / 40);   // 超程区拖动注入衰减到 25%（2026-11-13 用户三报「滑出边界拐弯陡变、边缘来回手感不一致」四轴连续化①：滑出后 move 增量+持续注入双源叠加=边界处强度跳档；超程区以持续注入为主导、拖动衰减为微调，边界 over=0 处 dragScale=1 无跳变、深超程 0.25 底=还能微调不完全断拖）
+        state.latVel = clamp(state.latVel - dxEv * 0.15 * stepGain(dxEv) * vs * dragScale * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.26→0.15（2026-11-12 真机反馈「力度大了约 0.9 倍」实锚 0.26/0.14−1≈0.86：回调到原 0.14 附近+6%，量程由拖动中衰减 1.2/s 保住——慢拖满舵 ~130px、快甩 ~38px）；压弯/轮胎声/朝向全挂 latVel 自动生效
       }
     }
     const disp = e.clientX - steerBaseX;   // 落点即原点 ×1.0（同速度轮盘口径）
@@ -6459,7 +6461,7 @@ function applyKeys(dt) {
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
     state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =
-    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const k = Math.min(1, over / 40) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
+    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const t = Math.min(1, over / 40), k = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 三报连续化②：渐入曲线线性→smoothstep，起点斜率 0=边界处缓起无陡增）（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
@@ -6467,9 +6469,9 @@ function applyKeys(dt) {
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
     let edgeK = 0;
-    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { edgeK = Math.min(1, over / 40) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel - edgeK * 40 * vSpd * (1 - 0.4 * gk) * dt, -11.5 * vSpd, 11.5 * vSpd); } }   // 触屏滑出胶囊持续注入（2026-11-13 用户二报「滑出胶囊就要激发拐弯，否则大弯滑出去掉下去」：冲量模型拖到屏缘/停手即断供；语义=拉车把超过轨道行程按住=保持死点，触点超出轨道半宽 44px 起判、40px 深度渐满，注入率 40×vs/s≈0.35s 渐满舵；右超→latVel− 同 move 右滑，胶囊内定住不动=不拐维持原裁决）
+    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const t = Math.min(1, over / 40); edgeK = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel - edgeK * 40 * vSpd * (1 - 0.4 * gk) * dt, -11.5 * vSpd, 11.5 * vSpd); } }   // 触屏滑出胶囊持续注入（2026-11-13 三报连续化②：渐入曲线线性→smoothstep 起点斜率 0；语义不变=拉车把超过轨道行程按住=保持死点）（2026-11-13 用户二报「滑出胶囊就要激发拐弯，否则大弯滑出去掉下去」：冲量模型拖到屏缘/停手即断供；语义=拉车把超过轨道行程按住=保持死点，触点超出轨道半宽 44px 起判、40px 深度渐满，注入率 40×vs/s≈0.35s 渐满舵；右超→latVel− 同 move 右滑，胶囊内定住不动=不拐维持原裁决）
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
-    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 || edgeK !== 0 ? 1.2 : 8));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档；顶边注入同享此档，8/s 快档会吃掉持续注入）、松手=8/s 快回直（点按滑行即停）
+    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : 8 - 6.8 * Math.min(1, Math.abs(edgeK) * 7)));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档；超程注入同享）、松手=8/s 快回直（点按滑行即停）；2026-11-13 三报连续化③：超程衰减率随 edgeK 连续过渡 8→1.2（edgeK≈0.14 即超程 ~10px 处到满档低衰减；旧 edgeK!==0 硬切换在边界来回时衰减率 8↔1.2 跳=latVel 锯齿=手感不一致主犯之二）
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
@@ -7249,7 +7251,7 @@ window.ride = {
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
