@@ -63,10 +63,21 @@
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
   #tips .hint.lit { color: #ffd9a0; }   /* 状态联动亮档（用户裁决）：静音中 M 亮/手动驾驶 G 亮/暂停中 SPACE 亮 */
   #tips .hint.lit b { color: #ffe2b0; }
-  #tipsInfo { display: inline-block; margin-left: 14px; cursor: pointer; vertical-align: -2px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到（点击事件穿到 canvas） */
+  #tipsInfo { display: inline-block; margin-left: 14px; padding: 8px; margin-right: -8px; margin-top: -8px; margin-bottom: -8px; cursor: pointer; vertical-align: -2px; opacity: .75; pointer-events: auto; }   /* pointer-events 必须显式恢复——.ui 层默认穿透，缺这行 icon 鼠标/触屏都点不到；padding 8px 扩触屏热区（13px icon 手指点不中=穿透 canvas 触发暂停，2026-11-12 实机反馈），负 margin 吃回视觉占位 */
   #tipsInfo:hover { opacity: 1; }
   #tipsInfo svg { display: block; pointer-events: none; }   /* 点击统一落 span（closest 双保险之一） */
-  #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条） */
+  #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动 */
+  body.touch #tipsDetail { font-size: 10px; letter-spacing: .06em; line-height: 1.9; }   /* 触屏端排版收敛（2026-11-12 实机反馈文字太大）：字距减半+行高收紧 */
+  #speedPad, #steerPad { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .12s; display: flex; align-items: center; justify-content: center; gap: 8px; }   /* 驾驶反馈轮盘（用户裁决 2026-11-12 王者式浮动锚点）：按下点浮现、松手淡出；DOM overlay 不进 3D 管线；z-40 在暂停遮罩(48)之下 */
+  #speedPad { flex-direction: column; width: 60px; height: 152px; }
+  #steerPad { width: 176px; height: 60px; }
+  #speedPad.on, #steerPad.on { opacity: 1; }
+  #speedPad .pTrack, #steerPad .pTrack { position: relative; border-radius: 20px; background: rgba(8,10,16,.55); border: 1px solid rgba(255,255,255,.25); }   /* 底色 .55：按下点可能落在后视镜/亮场景上，浅底会被 3D 画面混淆（摆拍实锤） */
+  #speedPad .pTrack { width: 40px; flex: 1; }
+  #steerPad .pTrack { height: 40px; width: 100px; }
+  .pKnob { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.3); transform: translate(-50%, -50%); }
+  .pArr { display: flex; color: rgba(255,255,255,.38); transition: transform .12s; }
+  .pArr.lit { transform: scale(1.15); }
   #tipsDetail h4 { font-size: 10px; letter-spacing: .4em; color: #ffd9a0; opacity: .9; margin: 8px 0 2px; }
   #tipsDetail b { font-weight: 600; color: rgba(255,255,255,.92); }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;   /* 电影感暗角（HUD z=10 在其上） */
@@ -113,7 +124,9 @@
   <div>单击 = 暂停 / 继续</div>
   <div>贴缘红光 = 坠落预警</div>
 </div>
-<div id="pausefx"><div class="ppBtn"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
+<div id="speedPad"><span class="pArr up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr dn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div id="steerPad"><span class="pArr lf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr rt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6 6 6"/></svg></span></div>
+<div id="pausefx"><div class="ppBtn"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
 <div id="stylegrain"></div>
@@ -5863,7 +5876,10 @@ function initAudio() {
 let audioReadyNotified = false;
 const tipsEl = document.getElementById('tips');
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;   // 触屏主输入（手机/平板）：提示换触屏语义+显示模式切换按钮
-if (IS_TOUCH) document.body.classList.add('touch');   // CSS 分支钩子：触屏无 hover，列表心形淡显常驻（body.touch 规则）
+if (IS_TOUCH) {
+  document.body.classList.add('touch');   // CSS 分支钩子：触屏无 hover，列表心形淡显常驻（body.touch 规则）
+  state.gentle = true;   // 移动端默认平稳模式（用户裁决 2026-11-12：转向灵敏度收敛的一部分，与死区加大叠加；B 键/按钮可关）
+}
 const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）；分区手势语义（左半屏=调速右半屏=转向）+左上摩托钮亮档语义
   return state.auto
     ? '自动巡航:左半屏上下滑=调速 · 右半屏左右拖=扭头 · 单击=暂停 · 点亮左上摩托=手动驾驶'
@@ -6121,27 +6137,47 @@ let dragging = false, dragLastY = 0;   // 桌面鼠标：拖拽调速（拖拽�
 let steerPid = -1, steerBaseX = 0, steerBaseY = 0;   // 触屏右半屏：按住拖动持续控向——以按下点为原点的水平位置语义（dx 越死区=持续转、回死区=回正），映射 keys 状态=灵敏度爬升/压弯/轮胎声全链自动生效；键语义按模式自动分叉（auto=持续扭头 yawTarget，manual=横向拐弯）
 let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左半屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解）
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
-const STEER_DEAD = 14;  // 右区转向死区 px：|dx| 内=回中（防微抖常驻转向）
+const STEER_DEAD = 28;  // 右区转向死区 px：|dx| 内=回中（防微抖常驻转向）——14 触发过灵（用户实机反馈 2026-11-12），28≈指尖微颤幅+平稳模式灵敏度 ×0.6 叠加后大幅收敛
+// 驾驶反馈轮盘引用（王者式浮动锚点，2026-11-12 用户确认）：按下点浮现/松手淡出，滑块跟手、超死区箭头点亮暖金渐强
+const speedPad = document.getElementById('speedPad'), steerPad = document.getElementById('steerPad');
+const knobOf = s => s.querySelector('.pKnob'), arrL = steerPad.querySelector('.lf'), arrR = steerPad.querySelector('.rt');
+const knobShift = (el, x, y) => { el.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)'; };
+const padLit = (a, r) => { a.style.color = r > 0 ? 'rgba(255,217,160,' + (0.55 + 0.45 * r).toFixed(2) + ')' : ''; a.classList.toggle('lit', r > 0); };   // 箭头点亮：强度随超死区幅度渐强（视觉连续，控制仍二值走 keys 链）
 canvas.addEventListener('pointerdown', e => {
   unlockAudio();
+  if (!document.getElementById('tipsDetail').hidden) return;   // i 面板打开=模态：canvas 手势全屏蔽（点外关闭由 window pointerdown 负责先关面板，下次触摸才操作游戏——与键盘「面板开着=任意键先关面板」同语义）
   if (e.pointerType !== 'touch') { dragging = true; dragLastY = e.clientY; canvas.setPointerCapture(e.pointerId); return; }   // 桌面鼠标：拖拽调速
   // 触屏分区（手动/自动均生效，2026-11-12 用户裁决）：按下点定区；区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   if (e.clientX < innerWidth / 2) {
-    if (speedPid === -1) { speedPid = e.pointerId; speedLastY = e.clientY; speedBaseX = e.clientX; speedBaseY = e.clientY; }
+    if (speedPid === -1) {
+      speedPid = e.pointerId; speedLastY = e.clientY; speedBaseX = e.clientX; speedBaseY = e.clientY;
+      speedPad.style.left = e.clientX + 'px'; speedPad.style.top = e.clientY + 'px';   // 浮动锚点=按下点为轮盘中心
+      knobShift(knobOf(speedPad), 0, 0);
+      speedPad.classList.add('on');
+    }
   } else {
-    if (steerPid === -1) { steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY; }
+    if (steerPid === -1) {
+      steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY;
+      steerPad.style.left = e.clientX + 'px'; steerPad.style.top = e.clientY + 'px';
+      knobShift(knobOf(steerPad), 0, 0); padLit(arrL, 0); padLit(arrR, 0);
+      steerPad.classList.add('on');
+    }
   }
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId === speedPid) {   // 左半屏：竖直增量调速（上拖加速/下拖减速，与桌面拖拽/滚轮同语义）
-    state.targetSpeed = clampSpeed(state.targetSpeed - (e.clientY - speedLastY) * 0.08);
+    state.targetSpeed = clampSpeed(state.targetSpeed - (e.clientY - speedLastY) * 0.14);   // 0.08→0.14（用户实机反馈 2026-11-12：加减速不够灵；150px 中幅滑动≈±21m/s≈75km/h）
     speedLastY = e.clientY;
+    knobShift(knobOf(speedPad), 0, Math.max(-44, Math.min(44, e.clientY - speedBaseY)));   // 滑块跟手（钳制在轨道内）
     return;
   }
   if (e.pointerId === steerPid) {   // 右半屏：水平位置→转向状态（死区内回中）
     const dx = e.clientX - steerBaseX;
     keys['ArrowRight'] = dx > STEER_DEAD;
     keys['ArrowLeft'] = dx < -STEER_DEAD;
+    const rA = Math.max(0, Math.min(1, (dx - STEER_DEAD) / 60)), lA = Math.max(0, Math.min(1, (-dx - STEER_DEAD) / 60));   // 箭头强度 0..1（60px=满格）
+    padLit(arrL, lA); padLit(arrR, rA);
+    knobShift(knobOf(steerPad), Math.max(-44, Math.min(44, dx)), 0);
     return;
   }
   if (!dragging) return;
@@ -6152,6 +6188,7 @@ canvas.addEventListener('pointerup', e => {
   if (e.pointerId === speedPid) {
     const moved = Math.hypot(e.clientX - speedBaseX, e.clientY - speedBaseY);
     speedPid = -1;
+    speedPad.classList.remove('on');
     if (moved < TAP_DIST) state.paused = !state.paused;   // 单击暂停⇄恢复
     return;
   }
@@ -6159,14 +6196,15 @@ canvas.addEventListener('pointerup', e => {
     const moved = Math.hypot(e.clientX - steerBaseX, e.clientY - steerBaseY);
     keys['ArrowLeft'] = keys['ArrowRight'] = false;
     steerPid = -1;
+    steerPad.classList.remove('on'); padLit(arrL, 0); padLit(arrR, 0);   // 松手整组淡出+箭头复位
     if (moved < TAP_DIST) state.paused = !state.paused;   // 两区单击对称判定
     return;
   }
   dragging = false;
 });
 canvas.addEventListener('pointercancel', e => {
-  if (e.pointerId === speedPid) { speedPid = -1; return; }
-  if (e.pointerId === steerPid) { keys['ArrowLeft'] = keys['ArrowRight'] = false; steerPid = -1; return; }
+  if (e.pointerId === speedPid) { speedPid = -1; speedPad.classList.remove('on'); return; }
+  if (e.pointerId === steerPid) { keys['ArrowLeft'] = keys['ArrowRight'] = false; steerPid = -1; steerPad.classList.remove('on'); padLit(arrL, 0); padLit(arrR, 0); return; }
   dragging = false;
 });
 addEventListener('wheel', e => {
