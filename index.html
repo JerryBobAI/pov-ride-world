@@ -6224,11 +6224,11 @@ const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感�
   if (!sx && !sy && !knobX.cur && !knobX.vel && !knobY.cur && !knobY.vel) return;   // 两轮盘全闲+物理归零=零渲染成本早退
   if (sx) {   // 转向滑块：拉伸=拖速形变+超程拉伸（拉过行程滑块贴轨端朝手指方向延长=「还在被拉」可读）；箭头亮度从弹簧位置派生（跟滑块不跟裸手指）
     const vS = Math.min(0.35, Math.abs(knobX.vel) / 420) + knobX.over;
-    knobPose(knobOf(steerPad), Math.max(-KNOB_MAX, Math.min(KNOB_MAX, knobX.cur)), 0, 1 + vS, 1 / (1 + vS * 0.85));
+    knobPose(knobOf(steerPad), Math.max(-KNOB_MAX, Math.min(KNOB_MAX, knobX.cur)), 0, 1 + vS, 1);   // 横拉纵向不压（2026-11-12 真机反馈「左右会挤得很扁平不好看，上下不会」——两轴统一负泊松比膨胀语义，横向胶囊保持圆高，观感同纵向拉长的大）
     padLit(arrL, Math.max(0, -knobX.cur / KNOB_MAX)); padLit(arrR, Math.max(0, knobX.cur / KNOB_MAX));
   } else if (knobX.cur || knobX.vel) {   // 松手存活期滑块仍动（回弹中）：只渲染形变不点箭头（pointerup 已灭，弹回过程视觉焦点=滑块本身）
     const vS = Math.min(0.35, Math.abs(knobX.vel) / 420);
-    knobPose(knobOf(steerPad), Math.max(-KNOB_MAX, Math.min(KNOB_MAX, knobX.cur)), 0, 1 + vS, 1 / (1 + vS * 0.85));
+    knobPose(knobOf(steerPad), Math.max(-KNOB_MAX, Math.min(KNOB_MAX, knobX.cur)), 0, 1 + vS, 1);
   }
   if (sy) {
     const vS = Math.min(0.35, Math.abs(knobY.vel) / 420) + knobY.over;
