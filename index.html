@@ -6137,10 +6137,11 @@ function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景�
 
 /* ---------- 输入 ---------- */
 let dragging = false, dragLastY = 0;   // 桌面鼠标：拖拽调速（拖拽扭头已随触屏分区裁决删除——扭头=触控板双指左右滑/触屏右半屏拖动）
-let steerPid = -1, steerBaseX = 0, steerBaseY = 0;   // 触屏右半屏：按住拖动持续控向——以按下点为原点的水平位置语义（dx 越死区=持续转、回死区=回正），映射 keys 状态=灵敏度爬升/压弯/轮胎声全链自动生效；键语义按模式自动分叉（auto=持续扭头 yawTarget，manual=横向拐弯）
+let steerPid = -1, steerBaseX = 0, steerBaseY = 0, steerLastX = 0;   // 触屏右半屏：拖车把冲量模型（2026-11-12 用户裁决「滑动距离控制转向、手停不持续拐弯」）——每次 move 的位移增量直接注入 latVel（手动）/yawTarget（自动，停手保持视角），keys 二值链仅键盘使用；steerBaseX/Y 只供单击判定 moved
 let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左半屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解）
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
-const STEER_DEAD = 28;  // 右区转向死区 px：|dx| 内=回中（防微抖常驻转向）——14 触发过灵（用户实机反馈 2026-11-12），28≈指尖微颤幅+平稳模式灵敏度 ×0.6 叠加后大幅收敛
+const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
+const steerVSpd = () => 0.45 + 0.75 * Math.min(1.1, state.speed / (360 / 3.6));   // 转向速度因子（60km/h≈0.58→360km/h≈1.2：高速微拖也大偏大倾、低速稳；applyKeys 同源复用）
 // 驾驶反馈轮盘引用（王者式浮动锚点，2026-11-12 用户确认）：按下点浮现/松手淡出，滑块跟手、超死区箭头点亮暖金渐强
 const speedPad = document.getElementById('speedPad'), steerPad = document.getElementById('steerPad');
 const knobOf = s => s.querySelector('.pKnob'), arrL = steerPad.querySelector('.lf'), arrR = steerPad.querySelector('.rt');
@@ -6164,7 +6165,7 @@ canvas.addEventListener('pointerdown', e => {
     }
   } else {
     if (steerPid === -1) {
-      steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY;
+      steerPid = e.pointerId; steerBaseX = e.clientX; steerBaseY = e.clientY; steerLastX = e.clientX;   // steerLastX=增量基点（每次 move 前进）
       steerPad.style.left = Math.max(96, Math.min(innerWidth - 96, e.clientX)) + 'px';   // 176×60 之半+8px
       steerPad.style.top = Math.max(38, Math.min(innerHeight - 38, e.clientY)) + 'px';
       knobShift(knobOf(steerPad), 0, 0); padLit(arrL, 0); padLit(arrR, 0);
@@ -6172,6 +6173,18 @@ canvas.addEventListener('pointerdown', e => {
     }
   }
 });
+const padSync = () => {   // 转向轮盘每帧映射车的实际转向状态（非手指位置）：滑块/箭头亮度随 latVel/yawTarget 走，手停随衰减自动回中暗灭（冲量模型配套，2026-11-12）
+  if (steerPid === -1) return;
+  if (state.auto) {
+    const a = state.yawTarget / 0.75;
+    padLit(arrL, Math.max(0, a)); padLit(arrR, Math.max(0, -a));
+    knobShift(knobOf(steerPad), a * 44, 0);
+  } else {
+    const v = state.latVel / (11.5 * steerVSpd());
+    padLit(arrL, Math.max(0, v)); padLit(arrR, Math.max(0, -v));
+    knobShift(knobOf(steerPad), Math.max(-44, Math.min(44, v * 44)), 0);
+  }
+};
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId === speedPid) {   // 左半屏：竖直增量调速（上拖加速/下拖减速，与桌面拖拽/滚轮同语义）
     state.targetSpeed = clampSpeed(state.targetSpeed - (e.clientY - speedLastY) * 0.14);   // 0.08→0.14（用户实机反馈 2026-11-12：加减速不够灵；150px 中幅滑动≈±21m/s≈75km/h）
@@ -6179,14 +6192,17 @@ canvas.addEventListener('pointermove', e => {
     knobShift(knobOf(speedPad), 0, Math.max(-44, Math.min(44, e.clientY - speedBaseY)));   // 滑块跟手（钳制在轨道内）
     return;
   }
-  if (e.pointerId === steerPid) {   // 右半屏：水平位置→转向状态（死区内回中）
-    const dx = e.clientX - steerBaseX;
-    keys['ArrowRight'] = dx > STEER_DEAD;
-    keys['ArrowLeft'] = dx < -STEER_DEAD;
-    const rA = Math.max(0, Math.min(1, (dx - STEER_DEAD) / 60)), lA = Math.max(0, Math.min(1, (-dx - STEER_DEAD) / 60));   // 箭头强度 0..1（60px=满格）
-    padLit(arrL, lA); padLit(arrR, rA);
-    knobShift(knobOf(steerPad), Math.max(-44, Math.min(44, dx)), 0);
-    return;
+  if (e.pointerId === steerPid) {   // 右半屏：拖车把冲量——位移增量注入转向量（手停=无输入=applyKeys 衰减回直，2026-11-12 用户裁决）
+    const dxEv = e.clientX - steerLastX; steerLastX = e.clientX;
+    if (Math.abs(dxEv) >= STEER_JITTER) {
+      if (state.auto) {
+        state.yawTarget = clamp(state.yawTarget - dxEv * 0.006 * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角=观赏语义不回正
+      } else {
+        const vs = steerVSpd();
+        state.latVel = clamp(state.latVel - dxEv * 0.085 * vs * (1 - 0.4 * gk), -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；60px≈半舵；压弯/轮胎声/朝向全挂 latVel 自动生效
+      }
+    }
+    return;   // 轮盘视觉由每帧 padSync 映射车的实际转向状态（含手停衰减回中）
   }
   if (!dragging) return;
   const dy = e.clientY - dragLastY; dragLastY = e.clientY;
@@ -6262,7 +6278,7 @@ function applyKeys(dt) {
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     state.steerHold = steer !== 0 ? Math.min(state.steerHold + dt, 2) : Math.max(state.steerHold - dt * 4, 0);   // 按住时长=转向力度：点按微调、长按 2s 爬满（松手快放，反向急打保留力度）
-    const vSpd = 0.45 + 0.75 * Math.min(1.1, state.speed / (360 / 3.6));   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；360+ 封顶防失控）
+    const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；360+ 封顶防失控；触屏冲量同源复用 steerVSpd）
     const vMax = (1.2 + (state.steerHold / 2) * 9.8) * vSpd;   // 起步 1.2 m/s → 按住 2s 爬满（灵敏度渐进=点按不窜出去不掉沟）×速度因子
     state.latVel += (steer * vMax - state.latVel) * Math.min(1, dt * (steer !== 0 ? 6 : 8));   // 横向速度追目标（松手 8/s 快衰减=点按滑行 ~0.2m 即停）
     state.lat += state.latVel * dt;
@@ -6347,6 +6363,7 @@ function animate() {
     }
   }
   if (!state.paused) applyKeys(dt);   // 暂停=输入冻结（keys[] 状态保留，恢复即续）；否则暂停中按住方向键照常横移出界，恢复瞬间直接坠落
+  padSync();   // 转向轮盘映射车的实际转向状态（steerPid 空闲时零成本早退）
   if (!state.paused) {
     state.speed += (state.targetSpeed - state.speed) * Math.min(1, dt * 2.2);
     state.camS += state.speed * dt * (state.reverse ? -1 : 1);
