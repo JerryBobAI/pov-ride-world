@@ -6387,6 +6387,7 @@ canvas.addEventListener('pointermove', e => {
         const gain = -dxEv * 0.15 * stepGain(dxEv) * vs * (1 - 0.4 * gk);   // 本次事件等效冲量（带符号）
         state.latVel = clamp(state.latVel + gain, -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.26→0.15（2026-11-12 真机反馈「力度大了约 0.9 倍」实锚 0.26/0.14−1≈0.86：回调到原 0.14 附近+6%，量程由拖动中衰减 1.2/s 保住——慢拖满舵 ~130px、快甩 ~38px）；压弯/轮胎声/朝向全挂 latVel 自动生效；2026-11-13 五报撤 dragScale=拖动注入永远原样（削峰即断层）
         steerHoldRate = gain / Math.min(0.1, Math.max(0.004, (performance.now() - steerHoldT) / 1000)); steerHoldT = performance.now();   // 停手前注入率记账（latVel/s，dtEv 钳 4~100ms 防首事件/长间隔爆值）
+        if (holdK > 0 && gain * (steerLastX - steerBaseX) > 0) holdK = 0;   // 反向拖动=主动接管：延续立即退出（2026-11-13 七报「拐不动」：来回蹭时反向 1-2 步停顿、延续仍按旧超程方向渐起注入与新操作对抗；gain 与超程方向同号=往回拖=让位，停止注入无跳变）
       }
     }
     const disp = e.clientX - steerBaseX;   // 落点即原点 ×1.0（同速度轮盘口径）
@@ -6469,10 +6470,11 @@ function applyKeys(dt) {
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
-    if (steerPid >= 0 && performance.now() - steerHoldT > 90 && Math.abs(steerLastX - steerBaseX) > 44) { holdK = Math.min(1, holdK + dt * 3); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：停住 90ms（慢拖事件间隔上限之上）且超程→0.33s 渐起；动了/回胶囊内→0.12s 渐灭（连续无跳变）
+    const holdOn = steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44;   // 超程+停手 40ms=激发态（2026-11-13 七报「胶囊边没拐弯/拐不动」复现：停手 150ms 力度腰斩 52%——90ms 门槛+0.33s 渐起期延续力缺位、8/s 衰减独杀所致；门槛 40ms=触屏 move 间隔 8~30ms 之上判真停）
+    if (holdOn) { holdK = Math.min(1, holdK + dt * 10); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：激发态→0.1s 快渐起（0.33s 渐起拖长力谷=主因）；动了/回胶囊内→0.12s 渐灭（连续无跳变）
     if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
-    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : 8 - 6.8 * Math.min(1, holdK * 2)));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）；2026-11-13 五报：衰减档随 holdK 连续插值（虚拟延续渐起半程即满档低衰减=停住不塌坑；holdK=0 恢复原 8/s=胶囊内停手不拐语义原样）
+    state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : holdOn ? 1.2 : 8 - 6.8 * Math.min(1, holdK * 2)));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）；激发态=1.2 与 holdK 满档一致（停手 40ms 后力度立即稳住不塌，底薪渐起只上不下=曲线连续）；界内停手 holdOn=false 恢复原 8/s=胶囊内停手不拐语义原样
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
