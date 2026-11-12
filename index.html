@@ -6457,7 +6457,7 @@ function applyKeys(dt) {
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
     state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =
-    if (steerPid >= 0) { const eL = steerLastX, eR = innerWidth - steerLastX, k = eL < eR ? 1 - eL / 56 : -(1 - eR / 56); if (k) state.yawTarget = clamp(state.yawTarget + k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); }   // 触屏顶边持续扭头（对齐键盘 ←/→ 1.2 rad/s；56px 边缘区按深度渐满）看左）；平稳模式灵敏度×0.6
+    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const k = Math.min(1, over / 40) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
@@ -6465,7 +6465,7 @@ function applyKeys(dt) {
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
     let edgeK = 0;
-    if (steerPid >= 0) { const eL = steerLastX, eR = innerWidth - steerLastX; edgeK = eL < eR ? 1 - eL / 56 : -(1 - eR / 56); if (edgeK) state.latVel = clamp(state.latVel + edgeK * 40 * vSpd * (1 - 0.4 * gk) * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 触屏顶边持续注入（2026-11-13 用户实机「持续顶头拐弯失效掉下去」：拖到屏缘无 move=冲量断供+8/s 快衰减；顶住=车把打到死，56px 边缘区按深度渐满，注入率 40×vs/s≈0.35s 渐满舵=自然爬升；方向=键盘 ←=lat+ 同号核对）
+    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { edgeK = Math.min(1, over / 40) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel - edgeK * 40 * vSpd * (1 - 0.4 * gk) * dt, -11.5 * vSpd, 11.5 * vSpd); } }   // 触屏滑出胶囊持续注入（2026-11-13 用户二报「滑出胶囊就要激发拐弯，否则大弯滑出去掉下去」：冲量模型拖到屏缘/停手即断供；语义=拉车把超过轨道行程按住=保持死点，触点超出轨道半宽 44px 起判、40px 深度渐满，注入率 40×vs/s≈0.35s 渐满舵；右超→latVel− 同 move 右滑，胶囊内定住不动=不拐维持原裁决）
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
     state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 || edgeK !== 0 ? 1.2 : 8));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档；顶边注入同享此档，8/s 快档会吃掉持续注入）、松手=8/s 快回直（点按滑行即停）
     state.lat += state.latVel * dt;
