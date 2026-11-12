@@ -207,6 +207,7 @@ ai-portals：`G` 键 Gentle（稳定相机+水平地平线）+ `def.calm` 场景
 - [ ] Chrome DevTools CPU 4× throttle：30 s 内 pr 自动降档且 fps 回到 ~50；解除 throttle 后 1 min 内回升（**待实机**：headless 无法 throttle CPU；控制律单测 12/12 已覆盖决策逻辑）
 - [x] 30 Hz 模拟（人工）：降档无效时触发回滚 + 退避，不出现螺旋（**等价验证**：单测场景 1——持续慢帧试探 ×0.85→futile≥2→回滚 before=1.0+退避 sleepUntil+300000ms，睡眠期内零动作）
 - [ ] 高配机器（M5 Pro）全程维持最高档无扰动；`?stats=1` 显示档位变化轨迹（**待实机**；?stats=1 轨迹显示已 headless 验证）
+- [ ] governor 降档态（pixelRatio 0.75）FXAA 独扛抗锯齿实机观察：锯齿是否回归可接受（**待实机**；DPR=1 A/B 对比 MSAA+FXAA vs 仅 FXAA 无可见差，headless 无法验证降档态低分辨率表现——2026-11-12 关 MSAA 裁决 03800ee 的尾部风险）
 
 ---
 
