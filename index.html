@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 374;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；374=浮字「！」描述后的「 · 」改空格（用户「+3 · 好快！ · 3连中——第二个·多余」：SUPER！/贴边高手！/极速收集！/好快！四处）；373=小圈底部标签 28px+range_server no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 375;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；375=腾空磁吸高度分层（低空 2.8/高空 1.4=炸弹免炸门 0.55 对齐，跳过炸弹不吃脚下币——用户「跳跃可以跳过炸弹，但是金币还是可以吃到」）；374=浮字！后 · 改空格；373=小圈标签 28px+range_server no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6817,7 +6817,7 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
   const lo = Math.min(coinPrevS, s) - COIN_DS, hi = Math.max(coinPrevS, s) + COIN_DS; coinPrevS = s;
   for (let k = coinSlots.length - 1; k >= 0; k--) {
     const c = coinSlots[k];
-    if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= (state.jumpY > 0.05 ? COIN_DL_AIR : COIN_DL)) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }   // v368 腾空磁吸分支（jumpY>0.05 判空中）
+    if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= (state.jumpY <= 0.05 ? COIN_DL : state.jumpY <= 0.55 ? COIN_DL_AIR : COIN_DL)) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }   // v368 腾空磁吸（jumpY>0.05 判空中）；v375 高度分层：低空（0.05~0.55）保留 2.8 磁吸防小跳漏串，高空（>0.55=炸弹免炸门 jumpY≥0.55 同一高度门）收窄回 1.4——「跳得高到免炸=同时脱离收币域」物理直觉（用户「跳跃可以跳过炸弹，但是金币还是可以吃到啊」：旧版高度维不参与=脚下地面币被 2.8 宽域吸上来）；连击语义不变（高空 1.4 只收跳跃直线上 1-2 枚 <3 门限照样断连）
   }
   if (coinSupMesh) {   // 超级币材质主题色跟随（dialGlow 与轮盘 --padTint 同源；null=暖白金兜底；白提亮 0.25=色相保留+明度拉开与普通金的差距）
     const g = dialGlow, r = g ? g.r : 0.95, gg = g ? g.g : 0.9, b = g ? g.b : 0.75;
