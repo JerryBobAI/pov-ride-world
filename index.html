@@ -38,6 +38,9 @@
   #feelBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 手感档按钮（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认）：点亮=物理（离心∝v²+二次转向供给，弯前减速才有张力=真实驾驶核心），不亮=街机（离心∝v+线性供给，中高速全从容）；桌面 F 键等价 */
   #feelBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 18px; }   /* 触控热区外扩（同 modeBtn 口径） */
   #feelBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }
+  #capBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 胶囊反馈开关（2026-11-13 用户 A/B 对照实验「关掉胶囊看手感是否回到之前」）：点亮=胶囊轮盘+激发逻辑全开，不亮=轮盘不显示+虚拟延续/超程扭头/激发衰减全短路=纯原版拖动链路；触屏走按钮、桌面 C 键等价 */
+  #capBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 18px; }   /* 触控热区外扩（同 feelBtn 口径） */
+  #capBtn.lit { opacity: 1; color: #a8ffd9; border-color: rgba(168,255,217,.75); box-shadow: 0 0 14px rgba(120,255,190,.35), inset 0 0 6px rgba(120,255,190,.18); }   /* 点亮态薄荷青（与物理金色区分双按钮） */
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { min-height: 0; max-height: 0; }   /* 收起=列表完全缩没（用户裁决 2026-11-12）：旧两态「展开低 min(400px,50vh)/展开高 calc(100vh-190px)」改两态「展开低/不展开」——展开高删除，收起从限高改完全隐藏；标题行保留=重新展开的入口。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行收起会被基态撑破 */
@@ -115,7 +118,7 @@
 <body>
 <canvas id="view"></canvas>
 <div class="ui" id="title">OTHERWORLD RIDE</div>
-<div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div></div>
+<div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div><div id="capBtn">胶囊</div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div id="statsBox" hidden></div>
@@ -6035,6 +6038,12 @@ const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街
 const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; try { localStorage.setItem('prwFeel', feel); } catch (e) {} feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
 feelSync();
 feelBtn.addEventListener('click', e => { e.stopPropagation(); toggleFeel(); });
+let capsule = true; try { capsule = localStorage.getItem('prwCapsule') !== 'off'; } catch (e) {}   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验「感觉手感还是不同，试试没有显示胶囊是否回到之前」）：默认开=现状；关=轮盘不显示+虚拟延续/超程扭头/激发衰减档全短路（applyKeys holdOn 与 padSync inSt 双短路点）=纯原版拖动链路，供实机对比手感断层是否来自胶囊；try-catch 同 feel 惯例（隐私模式降级=默认开照常玩）
+const capBtn = document.getElementById('capBtn');
+const capSync = () => { capBtn.classList.toggle('lit', capsule); };
+const toggleCapsule = () => { capsule = !capsule; try { localStorage.setItem('prwCapsule', capsule ? 'on' : 'off'); } catch (e) {} if (!capsule) { steerPad.classList.remove('on'); knobX.tgt = knobX.over = 0; holdK = 0; } capSync(); buzz(8); };   // 关闭即时生效：轮盘立即淡出+knob 归零+延续强度清零（衰减档经 holdOn=false 自然回 8/s 原版档）
+capSync();
+capBtn.addEventListener('click', e => { e.stopPropagation(); toggleCapsule(); });
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
@@ -6296,7 +6305,7 @@ canvas.addEventListener('pointerdown', e => {
       steerPad.style.top = Math.max(34, Math.min(innerHeight - 34, e.clientY + 40)) + 'px';   // 下偏 40px（2026-11-13 用户实机「右边的更下一点」：手指盖盘，下偏露出横轨上半）
       knobX.cur = knobX.vel = knobX.tgt = knobX.over = 0;   // 落点即原点（同速度轮盘）
       knobPose(knobOf(steerPad), 0, 0, 1, 1); padLit(arrL, 0); padLit(arrR, 0);
-      steerPad.classList.add('on');
+      if (capsule) steerPad.classList.add('on');   // 胶囊开关（2026-11-13 用户 A/B 实验）：关=按下不浮现轮盘（拖动链路照常工作=纯手感无视觉反馈）
     }
   }
 });
@@ -6309,9 +6318,9 @@ const knobStep = (k, dt, drag) => {   // 滑块弹簧积分：拖动=硬弹簧�
 };
 let relX = 0, relY = 0, glowX = 0, glowY = 0;   // 转向释放窗（输入结束强制隐藏=松手淡出语义）+速度停留窗（2026-11-13 用户反馈「消失太快」：松手保持显示 0.5s 让水滴回中演完再淡出）+变化余晖（自动巡航变化后保持显示 1.5s 渐隐）——「巡航无速度变化时左侧不该显示」2026-11-12 用户实锤
 const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感包，替代 move 直写+旧松手映射双轨）：触屏拖动=手指映射（move 写 tgt，硬弹簧）／键盘按住=固定角落浮现+车态映射（2026-11-12 用户需求：网页版录屏可读操作，软弹簧追随液态感）／松手=回中释放，弹簧欠阻尼过冲统一管线（淡出延迟 .3s 留展示窗口）
-  const kbSt = !IS_TOUCH && (keys['ArrowLeft'] || keys['ArrowRight']);   // 键盘转向存活期（WASD 已归一箭头键名；触屏设备有手指轮盘不启用）
+  const kbSt = capsule && !IS_TOUCH && (keys['ArrowLeft'] || keys['ArrowRight']);   // 键盘转向存活期（WASD 已归一箭头键名；触屏设备有手指轮盘不启用；胶囊关=键盘态轮盘同样隐藏）
   const kbSp = !IS_TOUCH && (keys['ArrowUp'] || keys['ArrowDown']);
-  const inSt = steerPid !== -1 || kbSt, inSy = speedPid !== -1 || kbSp;   // 输入存活期（触屏按住/键盘按住）
+  const inSt = (capsule && steerPid !== -1) || kbSt, inSy = speedPid !== -1 || kbSp;   // 输入存活期（触屏按住/键盘按住；胶囊关=inSt 恒假→走 !sx 分支持续 remove('on')，触屏拖动照常但不渲染轮盘）
   const spdActive = Math.abs(state.targetSpeed - (padSync.lastTgt ?? state.targetSpeed)) > 0.01; padSync.lastTgt = state.targetSpeed;   // 调速事件检测（帧间 targetSpeed 变=有人在调速：键盘/滚轮/触屏/拖拽/调试口全走此字段）——2026-11-12 用户裁决「巡航没有任何速度变化时左侧不该显示」
   if (dialGlow) document.documentElement.style.setProperty('--padTint', Math.round(dialGlow.r * 255) + ',' + Math.round(dialGlow.g * 255) + ',' + Math.round(dialGlow.b * 255));   // 主题色注入（每帧收敛跟场景 glow 渐变：水滴夜光/胶囊描边光晕 CSS var 消费；放早退前=轮盘未亮也跟色）
   const roadVx = state.speed * steerAt(state.camS + 15);   // 走线横移率=车速×前方 15m 切向斜率：弯道持续非零、缓弯线性弱信号、直路 0——旧 dLat 只在入弯瞬时有脉冲（稳态弯 lat 已追平 apex≈0）=「巡航拐弯右侧没反应」根因（2026-11-12 用户实锤）
@@ -6319,7 +6328,7 @@ const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感�
   padSync.stRamp = inSt ? (padSync.stRamp || 0) + dt : 0;   // 键盘按住爬升 0→满 0.4s（2026-11-13 用户反馈直通满偏「太猛」：转向=高频点按修正场景，点按只到一小段=轻转、长按 0.4s 才满舵——节奏贴近速度轴弹簧自然到位 ~0.3s，上下的那种感觉）
   if (inSt) { relX = 1.0; glowX = 0; } else if (relX > 0) relX -= dt; else if (turnActive) glowX = 1.5; else if (glowX > 0) glowX -= dt;   // 松手停留窗 1s（2026-11-13 用户反馈速度侧停留「感觉对了」后要求左右对称：滑块回中演完再淡出）→ 窗后变化驱动余晖（弯道持续=常显、出弯 1.5s 渐隐；输入中清余晖防叠态）
   if (inSy) { relY = 1.0; glowY = 0; } else if (relY > 0) relY -= dt; else if (spdActive) glowY = 1.5; else if (glowY > 0) glowY -= dt;   // 松手停留窗 1s（2026-11-13 用户反馈 0.5s 仍「很快」升到 1s：回中演完+看清落位再淡出，接 CSS .3s delay+.22s 过渡总可见 ~1.5s）+变化余晖（滚轮等无触点调速）
-  const sx = inSt || relX > 0 || (state.auto && (turnActive || glowX > 0)), sy = inSy || relY > 0 || (state.auto && (spdActive || glowY > 0));   // 双轴停留窗不分手动/自动（松手滑块/水滴回中可见 2026-11-13 用户裁决左右对称）；自动=变化驱动（2026-11-12 用户裁决：匀速直路巡航双轮盘全隐；触屏按下浮动锚点优先不受影响）
+  const sx = capsule && (inSt || relX > 0 || (state.auto && (turnActive || glowX > 0))), sy = inSy || relY > 0 || (state.auto && (spdActive || glowY > 0));   // 转向轮盘可见性总开关含 capsule（2026-11-13 开关实测：relX 松手停留窗未被短路——松手 1s 内切关、sx 仍真→键盘态分支重新 add('on')=关不干净）；双轴停留窗不分手动/自动（松手滑块/水滴回中可见 2026-11-13 用户裁决左右对称）；自动=变化驱动（2026-11-12 用户裁决：匀速直路巡航双轮盘全隐；触屏按下浮动锚点优先不受影响）
   if (padSync.spIn && !inSy) { padSync.spIn = false; if (knobY.hold < 0.35) tapPulse(knobY.lastSide); knobY.hold = 0; }   // 输入结束沿结算点按余韵（停留窗期 sy 仍真，旧 else 分支结算点会推迟 1s——提前到沿上即时播）
   else if (inSy) padSync.spIn = true;
   if (padSync.stIn && !inSt) { padSync.stIn = false; if (knobX.hold < 0.35) tapPulse(knobX.lastSide); knobX.hold = 0; }   // 转向沿对称（同速度侧：tap 即时播+hold 清零防停留窗期被渲染分支重新累计）
@@ -6445,6 +6454,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code === 'KeyG') toggleFeel();   // 手感档切换（物理⇄街机，触屏走 feelBtn 按钮；桌面等价键——F 是加速键被占用，审查实锤后换 G）
+  else if (e.code === 'KeyC') toggleCapsule();   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验；触屏走 capBtn 按钮）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
@@ -6463,14 +6473,14 @@ function applyKeys(dt) {
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
     state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =
-    if (steerPid >= 0) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const t = Math.min(1, over / 40), k = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 三报连续化②：渐入曲线线性→smoothstep，起点斜率 0=边界处缓起无陡增）（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
+    if (steerPid >= 0 && capsule) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const t = Math.min(1, over / 40), k = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 三报连续化②：渐入曲线线性→smoothstep，起点斜率 0=边界处缓起无陡增）（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
-    const holdOn = steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44;   // 超程+停手 40ms=激发态（2026-11-13 七报「胶囊边没拐弯/拐不动」复现：停手 150ms 力度腰斩 52%——90ms 门槛+0.33s 渐起期延续力缺位、8/s 衰减独杀所致；门槛 40ms=触屏 move 间隔 8~30ms 之上判真停）
+    const holdOn = capsule && steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44;   // 超程+停手 40ms=激发态（2026-11-13 七报「胶囊边没拐弯/拐不动」复现：停手 150ms 力度腰斩 52%——90ms 门槛+0.33s 渐起期延续力缺位、8/s 衰减独杀所致；门槛 40ms=触屏 move 间隔 8~30ms 之上判真停；capsule=false 全短路=衰减档恒 8/s 原版、holdK 经 else 渐灭归零）
     if (holdOn) { holdK = Math.min(1, holdK + dt * 10); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：激发态→0.1s 快渐起（0.33s 渐起拖长力谷=主因）；动了/回胶囊内→0.12s 渐灭（连续无跳变）
     if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
