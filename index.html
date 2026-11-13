@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 372;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；372=版本自愈（Safari 软缓存穿透：旧页面 3s 后 fetch no-store 对比指纹落后即自刷新——用户「感觉没生效」主嫌=手机跑旧页面）；371=串级结算下界含 coinComboCell 自身（半漏串跨串时自我结算）；370=仪表圈驾驶模式字）
+  window.__PRW_FACTORY_VER = 373;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；373=左右仪表小圈底部标签字号 16/17→28（用户「最下面的字看不清」）+服务端 range_server HTML no-cache（Safari 软缓存根治=送达通道，页面自愈降级为二保险）；372=版本自愈；371=串级结算下界含 coinComboCell 自身；370=仪表圈驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5843,8 +5843,8 @@ function drawTacho(rpm) {         // 右：转速小圆——无指针，大数�
   }
   x.fillStyle = '#dfe8f2'; x.font = '600 56px "SF Pro", sans-serif'; x.textAlign = 'center';
   x.fillText(String(Math.round(clamp(rpm, 0, 9) * 1000)), C, C + 18);           // 实际转速 4 位整数（8800 而非 8.8，真车表口径）
-  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 17px sans-serif';
-  x.fillText('r/min', C, C + 46);
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 28px sans-serif';   // v373 用户「小圈最下面的字看不清」：小圈面板 0.078=大圆 0.57 倍，17px 投真机过小；28px 基线 C+52（ink 顶≈C+33 不碰数字底 C+18）
+  x.fillText('r/min', C, C + 52);
   tacho.tex.needsUpdate = true;
 }
 function drawLCD(sec, km) {       // 左：信息小圆——里程主读数（大），时长辅助（小）
@@ -5855,8 +5855,8 @@ function drawLCD(sec, km) {       // 左：信息小圆——里程主读数（�
   x.fillText(`${String((sec / 60) | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, C, 96);
   x.fillStyle = '#eef3f9'; x.font = '600 54px "SF Pro", sans-serif';        // 里程：亮白主读数
   x.fillText(km.toFixed(1), C, 158);
-  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 16px sans-serif';
-  x.fillText('km', C, 184);
+  x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 28px sans-serif';   // v373 同右圈：16px 过小，28px 基线 190（ink 顶≈171 不碰里程基线 158）
+  x.fillText('km', C, 190);
   lcd.tex.needsUpdate = true;
 }
 drawGauge(0, true); drawTacho(0.8); drawLCD(0, 0);   // 初始静默帧（auto=true=默认自动档；显式参数避 state TDZ）
