@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 370;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；370=仪表圈驾驶模式字（用户需求「时速上面显示自动/手动」：手动琥珀亮/自动冷灰，模式变化强制重绘防静止切换不刷新））
+  window.__PRW_FACTORY_VER = 371;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；371=串级结算下界含 coinComboCell 自身（用户复测「漏了好多还是会连中」：蛇形串擦尾 1-2 枚=旧版整串豁免虚连；现在半漏串跨串时自我结算）；370=仪表圈驾驶模式字（手动琥珀亮/自动冷灰，模式变化强制重绘））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6751,11 +6751,11 @@ const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用�
 const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
-  const cell = Math.floor(c.i / COIN_STRN);   // v369 连击串级结算（用户真机「跳跃了怎么还是连中/侧拐远离怎么也连中」：距离窗内摸到任何一枚就续=漏串虚标，数字不可信）——币串=63m cell（7 枚×9m，coinOf 同构）：收币时先结算「上一收币 cell 与本枚之间被完全越过的串」，该串收 <3 枚=跳跃飞过或侧拐躲开 → 连击从头计（静默，下次收币浮字自然回落「1 连中」）；无串 cell 不结算=串间空档不断连（v362 裁决保持）；磁吸/擦边零星币照常计分但撑不起门限
-  for (let kk = coinComboCell < 0 ? cell : coinComboCell + 1; kk < cell; kk++) {
+  const cell = Math.floor(c.i / COIN_STRN);   // v369 连击串级结算（用户真机「跳跃了怎么还是连中/侧拐远离怎么也连中」：距离窗内摸到任何一枚就续=漏串虚标，数字不可信）——币串=63m cell（7 枚×9m，coinOf 同构）：收币时先结算「上一收币 cell（含）与本枚之间被越过的串」，该串收 <3 枚=跳跃飞过或侧拐躲开 → 连击从头计（静默，下次收币浮字自然回落「1 连中」）；无串 cell 不结算=串间空档不断连（v362 裁决保持）
+  for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
     if (!coinOf(kk * COIN_STRN)) continue;   // 空档 cell（62% 掷中无串）跳过
     if ((coinCellGot.get(kk) || 0) < 3) { coinComboN = 0; break; }   // 漏串断连（门限 3/7≈43%：正常骑收 4+ 不误伤、跳跃磁吸 1-2 枚/躲开 0-1 枚必断；真机手感可调）
-  }
+  }   // v371 下界 coinComboCell+1→coinComboCell（用户复测「漏了好多还是会连中」：蛇形串 off 摆动 −2.3~+3.5，骑线偏右=每串只擦到尾端 1-2 枚——旧下界把「收过币的串」自身豁免，1<3 门限形同虚设；现在收过但半漏的串在跨串收币时一并自我结算）
   coinComboCell = cell;
   coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
   coinComboN++;
