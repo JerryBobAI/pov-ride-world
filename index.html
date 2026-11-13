@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 368;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；368=收集判定收紧+腾空磁吸（真机「离很远也能收」=地面横 2.5→1.4 纵 3.2→1.8；「跳跃漏 1-2 枚」=腾空横放宽 2.8 补偿蛇形串直线飞行））
+  window.__PRW_FACTORY_VER = 369;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；369=连击串级结算（真机「跳跃/侧拐还连中」=距离窗漏串虚标根治：每串收 ≥3/7 才续连、空档不断连保持））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6615,7 +6615,8 @@ const COIN_DS = 1.8, COIN_DL = 1.4, COIN_DL_AIR = 2.8;   // 收集判定半宽�
 let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwFeel/prwCapsule 同款惯例）
 let coinSupTotal = 0; try { coinSupTotal = +localStorage.getItem('pov.coinsSuper') || 0; } catch (e) {}   // 超级币专属徽章计数（2026-11-13 用户裁决「专属徽章计数」：与总量分开攒=收集感挂钩子）
 const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
-let coinSession = 0, coinSupSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboS = -1e9, coinLastVal = 0;   // coinLastVal=最后一枚收集的得分（探针对账口）；coinComboS=上一枚收集路程坐标（v363 连击距离窗）
+const coinCellGot = new Map();   // v369 各币串 cell 已收计数（串级连击结算：串尾懒结算漏串断连用，陷阱断连/comboReset 清空）
+let coinSession = 0, coinSupSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboCell = -1, coinLastVal = 0;   // coinLastVal=最后一枚收集的得分（探针对账口）；coinComboCell=连击所属币串 cell（v369 串级结算锚，-1=无）；coinCellGot=各串已收计数（串尾懒结算用）
 const coinDying = [];   // Q 弹消散中（2026-11-13 用户需求「收集起来的那种弹跳Q动效」：压扁→拉长上抛→缩灭，0.3s/超级 0.34s；已进 coinGot 不会重复判定）
 const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN'), elCoinS = document.getElementById('coinS'), elCoinSay = document.getElementById('coinSay');
 elCoinN.textContent = coinTotal; elCoinS.textContent = coinSupTotal;
@@ -6747,7 +6748,14 @@ const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用�
 const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
-  coinComboN = Math.abs(c.s - coinComboS) <= 100 ? coinComboN + 1 : 0; coinComboS = c.s;   // v363 连击距离窗（用户「隔了一段距离就算连上也会从头算不合理」）：100m 内有收币=延续（串间空档没币可收不算断，骑慢也不断），超 100m 真空档才断；撞陷阱仍主动清零
+  const cell = Math.floor(c.i / COIN_STRN);   // v369 连击串级结算（用户真机「跳跃了怎么还是连中/侧拐远离怎么也连中」：距离窗内摸到任何一枚就续=漏串虚标，数字不可信）——币串=63m cell（7 枚×9m，coinOf 同构）：收币时先结算「上一收币 cell 与本枚之间被完全越过的串」，该串收 <3 枚=跳跃飞过或侧拐躲开 → 连击从头计（静默，下次收币浮字自然回落「1 连中」）；无串 cell 不结算=串间空档不断连（v362 裁决保持）；磁吸/擦边零星币照常计分但撑不起门限
+  for (let kk = coinComboCell < 0 ? cell : coinComboCell + 1; kk < cell; kk++) {
+    if (!coinOf(kk * COIN_STRN)) continue;   // 空档 cell（62% 掷中无串）跳过
+    if ((coinCellGot.get(kk) || 0) < 3) { coinComboN = 0; break; }   // 漏串断连（门限 3/7≈43%：正常骑收 4+ 不误伤、跳跃磁吸 1-2 枚/躲开 0-1 枚必断；真机手感可调）
+  }
+  coinComboCell = cell;
+  coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
+  coinComboN++;
   const comboSuffix = coinComboN >= 2 ? ' · <b>' + coinComboN + ' 连中</b>' : '';   // v361 收币浮字带连击（用户「每个+2或者+xx都有」）；v362 加粗；v366 用户「x8 换成 8 连中，叫法一致」=连击话术统一「连中」
   const spd = state.speed >= 75 ? 5 : state.speed >= 45 ? 3 : state.speed >= 20 ? 2 : 1;   // 速度档（2026-11-13 四轮「速度不一样得分不同，越来越高」）
   const edge = Math.abs(c.off) > roadHW(c.s) * 0.7 ? 2 : 1;   // 路缘倍率（2026-11-13 五轮「越靠道路两边也得有区分」：|横向偏移|>70% 半幅=骑偏去拿的风险溢价 ×2）
@@ -6953,7 +6961,7 @@ const bombAirY = t => {   // 被炸抛射曲线（相机 y 偏移）：easeOutCu
 const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分不为负）+全屏火光+「砰！−10 分」红大字+爆音三层+黑烟五连+整机起飞 1.0s（落地时才强震=两次震动节奏：爆震轻、落地重）
   bombGot.add(b.i);
   const comboLost = coinComboN >= 5 ? ' ' + coinComboN + ' 连断了' : '';   // v359 用户「连中后 miss 也要提示中断」：合并进罚档文案（≥5 连才值得提示；独立第二条浮字会互相顶掉）
-  coinComboN = 0; coinComboS = -1e9;   // 被炸断连（v356：陷阱惩罚联动连击）
+  coinComboN = 0; coinComboCell = -1; coinCellGot.clear();   // 被炸断连（v356：陷阱惩罚联动连击；v369 断连=一切从头，串计数一并清防跨断连误结算）
   const idx = bombSlots.indexOf(b);   // v360 修复：上轮 patch new 串漏带回声明行，idx 悬空 ReferenceError（3f 炸弹 FAIL+pageerror 刷屏实锤）
   if (idx >= 0) bombSlots.splice(idx, 1);
   coinTotal = Math.max(0, coinTotal - 10);
@@ -7174,7 +7182,7 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   state.jumpY = -0.3; state.jumpVy = 4.4; state.jumpAir = true;
   state.speed *= 0.5;
   const comboLost = coinComboN >= 5 ? ' ' + coinComboN + ' 连断了' : '';   // v360 修复：先读后清零（v359 在 coinComboN=0 之后才读=恒空串，「绊落 · N 连断了」从未生效）
-  coinComboN = 0; coinComboS = -1e9;   // 绊落断连（v356：陷阱惩罚联动连击=避坑双重动机）
+  coinComboN = 0; coinComboCell = -1; coinCellGot.clear();   // 绊落断连（v356：陷阱惩罚联动连击=避坑双重动机；v369 断连=一切从头）
   if (!COINS_OFF) {
     coinTotal = Math.max(0, coinTotal - 5);
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
@@ -7986,7 +7994,10 @@ window.ride = {
     win: coinSlots.map(c => ({ s: c.s, off: c.off, sup: c.sup, edge: c.edge })),
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
-    comboReset: () => { coinComboN = 0; coinComboS = -1e9; },   // v368：连击归零（探针速度档对账口——v367 里程碑每 5 连 bonus 会污染精确计值断言）
+    comboReset: () => { coinComboN = 0; coinComboCell = -1; coinCellGot.clear(); },   // v368 连击归零（速度档对账口）；v369 随串级结算清三样
+    comboN: coinComboN,   // v369 连击读数（串级结算断言口）
+    hasStr: k => !!coinOf(k * COIN_STRN),   // v369：cell k 是否有币串（探针选测试布点用，纯函数随时可查）
+    coinsNear: (s0, s1) => { const out = []; for (let i = Math.floor(s0 / COIN_STEP); i <= Math.floor(s1 / COIN_STEP); i++) { if (coinGot.has(i)) continue; const c = coinOf(i); if (c) out.push({ s: c.s, off: c.off }); } return out; },   // v369：区间未收币纯函数枚举（探针弹点/选点用——win=slots 快照会因「resync 后小瞬移不触发 rebuild」陈旧，判定域检查必须解耦）
     resync: () => { coinPrevS = state.camS; coinAnchor = state.camS; bombPrevS = state.camS; } }),   // v368：anchor 与 prevS 一并归位（实测只重置 prevS 时残留 anchor 让下帧 |s−anchor|>9 误 rebuild(帧末)→桥接丢失跨币漏收）
 traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latVel: state.latVel, speed: state.speed,
   nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s, gw: g.gw }; } return null; })(),

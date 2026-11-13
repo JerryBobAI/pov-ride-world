@@ -144,6 +144,72 @@ with sync_playwright() as p:
     check("3d 速度档计值两极", okSlo and okFst,
           f"慢速10: {bSlo['total']}→{cSlo['total']} lastVal={cSlo['lastVal']}；极速90: {bFst['total']}→{cFst['total']} lastVal={cFst['lastVal']}")
 
+    # ---- 3-combo: 连击串级结算（v369：漏串断连/串内续连/空档不断连）----
+    # 布点动态找：三连串区（k/k+1/k+2 皆有串）测断连与续连；「有串-空档-有串」测空档不断连
+    def find_cells(pat, tries=40):
+        # pat=[True,True,True] 或 [True,False,True]；hasStr 查布点 + nextPlain 验首串确有未收 plain
+        # （首版只查 hasStr 会撞上早前测试已收空的串：win 过滤后取不够枚数 assert 炸）
+        k = int(page.evaluate(f"{d}.coins().nextPlain")["s"] // 63)   # COIN_STEP×COIN_STRN=63m/cell
+        for _ in range(tries):
+            if all(page.evaluate(f"{d}.coins().hasStr({k} + {i})") == want for i, want in enumerate(pat)):
+                page.evaluate(f"window.ride.setS({k} * 63 + 5)")
+                nx = page.evaluate(f"{d}.coins().nextPlain")
+                if nx is not None and int(nx["s"] // 63) == k:
+                    return k
+            k += 1
+        return None
+    # cell_coins：setS(串内 +5 空转位——窗 [+3.2,+6.8] 不罩首枚(+9)/尾枚(−9)) → rAF 消化 rebuild → win 按 cell 取未收前 n 枚
+    # （v369 首版用 nextPlain 取币被「前一 cell 有串」坑：setS(k*63−10) 时 nextPlain 返回 k−1 串的币=收错串、断言侥幸/误报混合）
+    def cell_coins(k, n):
+        # paused 时 coinTick 整个跳过（rebuild 不跑）→ win=旧 slots——必须先 unpause+speed=0 再等帧（空转位窗 [+3.2,+6.8] 不罩首枚(+9)/尾枚(−9)）
+        return page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          st.paused = false; st.speed = 0; st.targetSpeed = 0; st.latVel = 0;
+          window.ride.setS({k} * 63 + 5);
+          await new Promise(r => requestAnimationFrame(r));
+          return window.ride.coins().win.filter(c => Math.floor(c.s / 63) === {k}).slice(0, {n});
+        }})()""")
+    # a. 漏串断连：串 k 收 2 枚 → 跳过串 k+1（收 0 枚）→ 串 k+2 收 1 枚 → 结算 k+1 got=0<3 → 断 → comboN=1
+    kA = find_cells([True, True, True])
+    assert kA is not None, "40 cell 内无三连串区（布点 hash 异常？）"
+    page.evaluate(f"{d}.coins().comboReset()")
+    csA = cell_coins(kA, 2)
+    assert len(csA) == 2, f"串 k 无 2 枚可收（win 异常？）"
+    snap(csA[0]["s"], csA[0]["off"], 34)
+    snap(csA[1]["s"], csA[1]["off"], 34)
+    page.evaluate(f"window.ride.setS({kA + 2} * 63)")   # 瞬移跳过串 k+1（setS 瞬移=rebuild 尾 prevS=s 防顺收）
+    csA3 = cell_coins(kA + 2, 1)
+    assert len(csA3) == 1, "串 k+2 无可收币"
+    _, cA3 = snap(csA3[0]["s"], csA3[0]["off"], 34)   # 串 k+2 收 1 枚：先结算 k+1 got=0<3 → 断
+    okA = cA3["comboN"] == 1
+    check("3-combo a 漏串断连", okA,
+          f"三连串区 k={kA}：串 k 收 2 枚跳串 k+1 收 1 枚 → comboN 应=1（断后+1）实={cA3['comboN']}")
+    # b. 串内续连：同串(k+2)再收 2 枚(got=1+2=3) → 串 k+3 收 1 枚 → 结算 k+2 got=3≥3 → 续 → comboN=4
+    csB = cell_coins(kA + 2, 2)
+    assert len(csB) == 2, "串 k+2 剩余不足 2 枚"
+    snap(csB[0]["s"], csB[0]["off"], 34)
+    snap(csB[1]["s"], csB[1]["off"], 34)
+    csB3 = cell_coins(kA + 3, 1)   # 三连区已验 hasStr(k+3)
+    assert len(csB3) == 1, "串 k+3 无可收币"
+    _, cB3 = snap(csB3[0]["s"], csB3[0]["off"], 34)
+    okB = cB3["comboN"] == 4
+    check("3-combo b 串内续连", okB,
+          f"串 k+2 收满 3 枚后串 k+3 收 1 枚 → comboN 应=4 实={cB3['comboN']}")
+    # c. 空档不断连：串 kM 收 1 枚 → 跳过空档 kM+1（无串不结算）→ 串 kM+2 收 1 枚 → comboN=2
+    kC = find_cells([True, False, True])
+    assert kC is not None, "40 cell 内无「有串-空档-有串」区（布点 hash 异常？）"
+    page.evaluate(f"{d}.coins().comboReset()")
+    csC = cell_coins(kC, 1)
+    assert len(csC) == 1, "串 kM 无可收币"
+    snap(csC[0]["s"], csC[0]["off"], 34)
+    page.evaluate(f"window.ride.setS({kC + 2} * 63)")
+    csC2 = cell_coins(kC + 2, 1)
+    assert len(csC2) == 1, "串 kM+2 无可收币"
+    _, cC2 = snap(csC2[0]["s"], csC2[0]["off"], 34)   # 串 kM+2 收 1 枚：kM+1 无串 skip → 续
+    okC = cC2["comboN"] == 2
+    check("3-combo c 空档不断连", okC,
+          f"空档区 k={kC}：串 kM 收 1 枚跨空档收 1 枚 → comboN 应=2 实={cC2['comboN']}")
+
     # ---- 3e: 路缘倍率（edge 币 @22m/s → 1×2(spd)×2(edge)=+4；22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）----
     freeze()
     nedge = page.evaluate(f"{d}.coins().nextEdge")
@@ -154,13 +220,15 @@ with sync_playwright() as p:
           f"edge币 s={nedge['s']:.0f} off={nedge['off']:.1f} session {b3e['session']}→{c3e['session']} total {b3e['total']}→{c3e['total']} lastVal={c3e['lastVal']}")
 
     # ---- 3f: 炸弹（选附近无币弹点 → 瞬移命中：Δtotal==−10、shake 置位→复位、session 不变）----
+    page.evaluate("(() => { const st = window.ride._dbg.state; st.speed = 0; st.targetSpeed = 0; window.ride.pause(false); })()")   # 衰减依赖帧循环：paused 时 bombShakeT/airT 不走（3f 尾 unpause 注释实锤）——speed=0 空骑零顺收
+    page.wait_for_function("!window.ride.coins().air && !window.ride.coins().shake", timeout=5000)   # 3-combo 的 snap 骑行帧可能撞上布点炸弹→演出/震屏残留污染 3f 的爆前 shake 基线（撞炸完整流程 1.65s）
     bombPt = None
-    for _ in range(6):  # 最多换 6 个窗找「5m 内无币」的弹点（币串密度 ~62%，命中率高）
+    for _ in range(16):  # 最多换 6 个窗找「5m 内无币」的弹点（币串密度 ~62%，命中率高）
         r = page.evaluate(f"{d}.coins()")
-        b, w = r["nextBomb"], r["win"]
+        b = r["nextBomb"]
         if b is None:
             break
-        near = [c for c in w if abs(c["s"] - b["s"]) < 5]
+        near = [c for c in page.evaluate(f"{d}.coins().coinsNear({b['s'] - 6}, {b['s'] + 6})") if abs(c["off"] - b["off"]) < 1.4]   # 纯函数枚举+lat<1.4（爆前滑移贴地=COIN_DL 域；win=slots 快照受 resync 陈旧陷阱不可用）
         if not near:
             bombPt = b
             break
@@ -201,8 +269,8 @@ with sync_playwright() as p:
         b = r["b"]
         if b is None:
             break
-        near = [c for c in r["w"] if abs(c["s"] - b["s"]) < 5]
-        if not near and not (r["g"] and abs(r["g"]["s"] - b["s"]) < 10):   # 弹点 ±5m 无币+±10m 无缺口（缺口绊落会污染跳跃态）
+        near = [c for c in page.evaluate(f"{d}.coins().coinsNear({b['s'] - 12}, {b['s'] + 5})") if abs(c["off"] - b["off"]) < 2.8]   # 纯函数枚举=骑行判定域 [−10.8, +4.4]+lat<2.8（跳跃腾空磁吸=COIN_DL_AIR 域）；win=slots 快照受 resync 陈旧陷阱不可用
+        if not near and not (r["g"] and abs(r["g"]["s"] - b["s"]) < 10):   # 弹点判定域无币+±10m 无缺口（缺口绊落会污染跳跃态）
             bombPt2 = b
             break
         page.evaluate(f"window.ride.setS({b['s'] + 37})")  # 换窗跳过这枚
@@ -219,15 +287,17 @@ with sync_playwright() as p:
           window.ride.setS({bombPt2['s'] - 9});
           await new Promise(r => requestAnimationFrame(r));   // 帧 A：自愈 anchor
           window.ride.traps().jump();            // 起跳：安全窗 0.5s×34m/s=17m ≫ 4.4m 判定窗，弹心距 9m=峰值区通过
-          let minJy = 99;
+          let minJy = 99, lastT = before.total;
+          const trace = [];   // 逐帧收币 trace（total 变化点→定位顺收/误收的币位置，FAIL 诊断口）
           for (let k = 0; k < 1200; k++) {{
             await new Promise(r => requestAnimationFrame(r));
-            const cs = st.camS;
+            const cs = st.camS, t = window.ride.coins().total;
+            if (t !== lastT) {{ trace.push({{ cs: Math.round(cs * 10) / 10, t, jy: Math.round(st.jumpY * 100) / 100 }}); lastT = t; }}
             if (Math.abs(cs - {bombPt2['s']}) < 3) minJy = Math.min(minJy, st.jumpY);   // 判定窗内最低高度
             if (cs > {bombPt2['s']} + 2.6) break;   // 穿过判定窗后缘
           }}
           st.speed = 0; st.targetSpeed = 0;   // 钳停零顺收
-          return {{ before, minJy, air: window.ride.coins().air, total: window.ride.coins().total, session: window.ride.coins().session }};
+          return {{ before, minJy, air: window.ride.coins().air, total: window.ride.coins().total, session: window.ride.coins().session, trace }};
         }})()""")
         page.evaluate(f"{d}.pause(true)")
         a3j = page.evaluate(f"(() => {{ const c = {d}.coins(); return {{ total: c.total, air: c.air, shake: c.shake }}; }})()")
@@ -235,7 +305,7 @@ with sync_playwright() as p:
         ok3j = (b3j["minJy"] > 0.55 and b3j["air"] is False and dt3j == 0 and a3j["air"] is False and a3j["shake"] is False
                 and b3j["session"] == b3j["before"]["session"])
         check("3j 跳跃越炸弹不炸", ok3j,
-              f"弹点 s={bombPt2['s']:.0f} 判定窗最低 jumpY={b3j['minJy']:.2f}(>0.55 空中) 过窗 air={b3j['air']} Δtotal={dt3j}（不炸不扣分）落地 air={a3j['air']} shake={a3j['shake']}")
+              f"弹点 s={bombPt2['s']:.0f} 判定窗最低 jumpY={b3j['minJy']:.2f}(>0.55 空中) 过窗 air={b3j['air']} Δtotal={dt3j}（不炸不扣分）落地 air={a3j['air']} shake={a3j['shake']} trace={b3j.get('trace')}")
 
     # ---- 3g/3h/3i: 陷阱三断言（缺口绊落轻惩罚 / 跳跃飞越 / 坑洼方向冲击；弹点前置无币过滤同 3f）----
     def refresh_at(s_abs):
@@ -260,14 +330,14 @@ with sync_playwright() as p:
         }})()""")
         page.wait_for_timeout(120)
     def clean_gap():
-        for _ in range(6):
+        for _ in range(16):
             r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ g: t.nextGap, w: c.win }}; }})()")
             if r["g"] is None:
                 refresh_at(page.evaluate("window.ride._dbg.state.camS") + 300)
                 continue
-            refresh_at(r["g"]["s"] - 60)   # 落位使 win=[g.s−90, g.s+360] 覆盖滤域全程（slots 左盲区 camS−30 是上轮顺收根因）
-            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ g: t.nextGap, w: c.win }}; }})()")
-            if not [c for c in r["w"] if r["g"]["s"] - 80 < c["s"] < r["g"]["s"] + 10]:   # 帧行判定带并集：帧A[g.s−78,g.s−55]+帧B[g.s−71,g.s−9]+骑行[g.s−18,g.s+7]
+            refresh_at(r["g"]["s"] - 60)   # 落位推进 nextGap（v369 起 win 弃用：slots 快照受 resync 陈旧陷阱）
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(); return {{ g: t.nextGap }}; }})()")
+            if not [c for c in page.evaluate(f"{d}.coins().coinsNear({r['g']['s'] - 62}, {r['g']['s'] + 3.2})") if abs(c["off"]) < 2.8]:   # 真实判定接触域并集：帧A窗 [−61.8,−58.2]+起步窗 [−4.3,+3.0]（34m/s 两帧 3.7m 推进）+绊落滞空窗 [−1.9,+1.7]；lat<2.8（骑段贴地 1.4 ⊂ 滞空腾空磁吸 2.8=取宽）
                 return r["g"]
             refresh_at(r["g"]["s"] + 53)
         return None
@@ -277,9 +347,9 @@ with sync_playwright() as p:
             if r["b"] is None:
                 refresh_at(page.evaluate("window.ride._dbg.state.camS") + 300)
                 continue
-            refresh_at(r["b"]["s"] - 60)   # 同 clean_gap：win 左盲区防顺收
-            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ b: t.nextBump, w: c.win }}; }})()")
-            if not [c for c in r["w"] if abs(c["s"] - (r["b"]["s"] - 74)) < 5 or abs(c["s"] - r["b"]["s"]) < 6]:   # 帧A带+帧B窄带（帧A末已钳停）
+            refresh_at(r["b"]["s"] - 60)   # 落位推进 nextBump（v369 起 win 弃用同 clean_gap）
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(); return {{ b: t.nextBump }}; }})()")
+            if not [c for c in page.evaluate(f"{d}.coins().coinsNear({r['b']['s'] - 62}, {r['b']['s'] + 2})") if abs(c["off"] - r["b"]["off"]) < 1.4]:   # 真实判定接触域并集：帧A窗 [−61.8,−58.2]+入坑窗 [−2.75,+1.1]；lat<1.4（3i 贴地骑 COIN_DL 域）
                 return r["b"]
             refresh_at(r["b"]["s"] + (58 if _ % 2 else 29))   # 双格跳扩扫描范围（坑洼格 29m 密，6 次单格难找空窗）
         return None
@@ -420,7 +490,7 @@ with sync_playwright() as p:
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
     ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
-    ok6h = "−2 分</b> · 减速带" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboS" in src and "Math.abs(c.s - coinComboS) <= 100" in src and "coinComboN % 5 === 0" in src and "coinComboN >= 20 ? 15 : coinComboN" in src
+    ok6h = "−2 分</b> · 减速带" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboCell" in src and "coinCellGot" in src and "coinOf(kk * COIN_STRN)" in src and "coinComboN % 5 === 0" in src and "coinComboN >= 20 ? 15 : coinComboN" in src
     _gt = src[src.index("const gapTrip"):]
     _gt = _gt[:_gt.index("\n};")]
     _bb = src[src.index("const bombBoom"):]
