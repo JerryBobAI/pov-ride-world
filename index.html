@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 373;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；373=左右仪表小圈底部标签字号 16/17→28（用户「最下面的字看不清」）+服务端 range_server HTML no-cache（Safari 软缓存根治=送达通道，页面自愈降级为二保险）；372=版本自愈；371=串级结算下界含 coinComboCell 自身；370=仪表圈驾驶模式字）
+  window.__PRW_FACTORY_VER = 374;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；374=浮字「！」描述后的「 · 」改空格（用户「+3 · 好快！ · 3连中——第二个·多余」：SUPER！/贴边高手！/极速收集！/好快！四处）；373=小圈底部标签 28px+range_server no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6759,7 +6759,8 @@ const coinCollect = c => {
   coinComboCell = cell;
   coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
   coinComboN++;
-  const comboSuffix = coinComboN >= 2 ? ' · <b>' + coinComboN + ' 连中</b>' : '';   // v361 收币浮字带连击（用户「每个+2或者+xx都有」）；v362 加粗；v366 用户「x8 换成 8 连中，叫法一致」=连击话术统一「连中」
+  const comboSuffix = coinComboN >= 2 ? ' · <b>' + coinComboN + ' 连中</b>' : '';   // v361 收币浮字带连击（用户「每个+2或者+xx都有」）；v362 加粗；v366 用户「x8 换成 8 连中，叫法一致」=连击话术统一「连中」；描述无标点时用（「+2 分 · 3 连中」）
+  const comboSuffixSp = coinComboN >= 2 ? ' <b>' + coinComboN + ' 连中</b>' : '';   // v374 空格连接版：描述自带「！」时「 · 」多余（用户「+3 · 好快！ · 3连中——第二个·多余」=「好快！ 3 连中」）
   const spd = state.speed >= 75 ? 5 : state.speed >= 45 ? 3 : state.speed >= 20 ? 2 : 1;   // 速度档（2026-11-13 四轮「速度不一样得分不同，越来越高」）
   const edge = Math.abs(c.off) > roadHW(c.s) * 0.7 ? 2 : 1;   // 路缘倍率（2026-11-13 五轮「越靠道路两边也得有区分」：|横向偏移|>70% 半幅=骑偏去拿的风险溢价 ×2）
   const val = (c.sup ? 10 : 1) * spd * edge;   // 超级币基数 10 同乘倍（2026-11-13 五轮用户裁决「乘倍的算法一样」：极速贴边超级币=10×5×2=+100）；普通币=速度档×路缘
@@ -6775,14 +6776,14 @@ const coinCollect = c => {
     buzz([12, 24, 30]);
     elCoinS.textContent = coinSupTotal;
     elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
-    coinSay('<b>+' + val + ' 分</b> · SUPER！' + comboSuffix, false, 'gold');   // v367 分数前置
+    coinSay('<b>+' + val + ' 分</b> · SUPER！' + comboSuffixSp, false, 'gold');   // v367 分数前置；v374 ！后空格接连击
   } else {
     if (c.tone) coinPiano(); else coinBlip(coinComboN);   // 音画绑币：币所在段音色类别决定形状与币声=跨边界零错位；连收升调只属街机 blip
     coinFx(c.x, c.y, c.z, false);
     buzz(10);
-    if (edge > 1 && spd >= 3) coinSay('<b>+' + val + ' 分</b> · 贴边高手！' + comboSuffix, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置
-    else if (spd === 5) coinSay('<b>+' + val + ' 分</b> · 极速收集！' + comboSuffix, false, 'gold');
-    else if (spd === 3) coinSay('<b>+' + val + ' 分</b> · 好快！' + comboSuffix);
+    if (edge > 1 && spd >= 3) coinSay('<b>+' + val + ' 分</b> · 贴边高手！' + comboSuffixSp, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置；v374 ！后空格接连击
+    else if (spd === 5) coinSay('<b>+' + val + ' 分</b> · 极速收集！' + comboSuffixSp, false, 'gold');   // v374 ！后空格接连击
+    else if (spd === 3) coinSay('<b>+' + val + ' 分</b> · 好快！' + comboSuffixSp);   // v374 ！后空格接连击
     else coinSay('<b>+' + val + ' 分</b>' + comboSuffix);
     elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
   }
