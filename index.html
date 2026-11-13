@@ -37,9 +37,9 @@
   #coinHud b#coinS { color: #fff; font-weight: 400; }   /* 超级计数提亮=与普通暖金拉开一档 */
   #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
   @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
-  #coinSay { top: 60px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 300; color: rgba(255,232,178,.9); text-shadow: 0 1px 8px rgba(0,0,0,.5); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 收集浮字（五轮提示阶梯）：HUD 币数下方，上浮渐隐不挡视线 */
+  #coinSay { top: 63%; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 300; color: rgba(255,232,178,.9); text-shadow: 0 1px 8px rgba(0,0,0,.5); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 用户裁决：+N/−N 全部挪中下 63% toast 档位=骑行视野内，顶部 60px 是余光盲区；总分数字留顶部 HUD 不动=总账常驻）上浮渐隐不挡视线 */
   #coinSay.big { font-size: 19px; font-weight: 400; color: #ffd75e; }   /* 高分/超级档=大号亮金 */
-  #coinSay.bad { top: 63%; font-size: 22px; font-weight: 500; color: #ff6a50; text-shadow: 0 0 14px rgba(255,80,40,.55), 0 1px 8px rgba(0,0,0,.6); animation-duration: 1.2s; }   /* 扣分档（炸弹/绊落）=大红字+红晕，浮字停留 1.2s；v354 挪中下 63%（用户真机「扣分在屏幕顶部看不到」——骑行动线视线在路面，顶部 60px 是余光盲区；对齐 toast 档位 2026-11-12 裁决「底起 33%~40%=骑行自然可见」）；收集浮字留顶部=贴近 HUD 币数语义 */
+  #coinSay.bad { font-size: 22px; font-weight: 500; color: #ff6a50; text-shadow: 0 0 14px rgba(255,80,40,.55), 0 1px 8px rgba(0,0,0,.6); animation-duration: 1.2s; }   /* 扣分档（炸弹/绊落）=大红字+红晕，停留 1.2s；位置继承主规则 63%（v355 全通道挪档） */
   #coinSay.go { animation: coinSayUp .8s cubic-bezier(.2,.7,.3,1); }
   @keyframes coinSayUp { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 18% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }   /* 浮起渐隐；keyframes 带回 translateX(-50%) 同 coinPop 纪律 */
   body.shake { animation: bombShake .8s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class。九轮：0.65s→0.8s=落地震更沉（用户「落地的晃动感可以更大点」） */
@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 354;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；354=扣分浮字挪中下 63%——用户真机「顶部看不到」）
+  window.__PRW_FACTORY_VER = 355;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；355=计分浮字全通道（+N/−N）挪中下 63%，总分留顶部 HUD——用户裁决）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6735,7 +6735,7 @@ const coinFx = (x, y, z, sup) => {   // sup=主题色泼花+放大（普通币�
   const g = dialGlow;
   f.sp.material.color.setRGB(sup && g ? 0.55 + g.r * 0.45 : 1, sup && g ? 0.55 + g.g * 0.45 : 1, sup && g ? 0.55 + g.b * 0.45 : 1);
 };
-const coinSay = (txt, big, bad) => {   // 收集浮字（2026-11-13 五轮：高分提示阶梯——单枚 ≥3 分才带文案=稀缺不噪音；+1/+2 也浮小数字=速度分反馈感知；六轮 bad 档=扣分红大字 1.2s；v354 bad 档挪中下 63% 对齐 toast 档位=骑行视野内，收集浮字留顶部）；不占居中 toast 通道
+const coinSay = (txt, big, bad) => {   // 计分浮字（五轮提示阶梯——单枚 ≥3 分才带文案=稀缺不噪音；+1/+2 也浮小数字=速度分反馈感知；六轮 bad 档=扣分红大字 1.2s；v355 用户裁决 +N/−N 全通道挪中下 63% toast 档位=骑行视野内，总分留顶部 HUD）；不占居中 toast 通道
   elCoinSay.textContent = txt;
   elCoinSay.classList.toggle('big', !!big && !bad);
   elCoinSay.classList.toggle('bad', !!bad);
