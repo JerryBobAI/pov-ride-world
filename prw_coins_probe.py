@@ -10,7 +10,7 @@
  3f. 炸弹：选附近无币弹点瞬移命中 → Δtotal==−10（钳0防御） / body.shake 置位→0.7s 后复位 / session 不变
  3g. 缺口绊落：直落缺口心 → 扣 5+减速一半+弹回落地（轻惩罚档）
  3h. 跳跃飞越：缺口前 14m 起跳 → total 不变+speed 不减+正常落地
- 3i. 减速带真航向冲击：直落带心 → latVel 走线偏移>1.2+yaw 视觉抖动>0.05+减速档 22→13.2~18.7+total 不变（十三轮冲量收敛 1.8/2.6/3.4 后断言下界随衰减实测 1.5 适配）
+ 3i. 减速带真航向冲击：直落带心 → latVel 走线偏移>1.2+yaw 视觉抖动>0.05+减速档 22→13.2~18.7+扣 2 分（v356 计分三件套；十三轮冲量收敛断言下界 1.2）
  4. 已收不复活：暂停冻结后 session 稳定
  5. 暂停门：paused 下 animate 不推进收集
  6. 源断言：tapHitsUI 含 capBtn / 音符币 Extrude / 炸弹模块 / coinSay 浮字 / body.shake CSS
@@ -352,7 +352,7 @@ with sync_playwright() as p:
 
     bpt = clean_bump()
     if bpt is None:
-        check("3i 减速带真航向冲击（走线+减速+不扣分）", False, "无 ±5m 无币坑洼")
+        check("3i 减速带真航向冲击（走线+减速+扣2）", False, "无 ±5m 无币坑洼")
     else:
         b3i = page.evaluate(f"""(async () => {{
           const st = window.ride._dbg.state;
@@ -377,9 +377,10 @@ with sync_playwright() as p:
         dyaw = abs(b3i["hit"]["yaw"] - b3i["before"]["yaw"])
         sp3i = b3i["hitSpd"]
         lv3i = abs(b3i["hitLatVel"])
-        ok3i = dyaw > 0.05 and lv3i > 1.2 and b3i["total"] == b3i["before"]["total"] and 12 <= sp3i <= 19.5   # 十三轮：yaw 收敛 [0.10,0.20]+latVel [1.8,3.4]；1.8×松手阻尼 8/s 一帧衰减 ≈1.56 卡旧界 1.5（下界 1.2 覆盖两帧衰减 1.35）
-        check("3i 减速带真航向冲击（走线+减速+不扣分）", ok3i,
-              f"带 s={bpt['s']:.0f} yaw Δ={dyaw:.3f}(>0.05 视觉抖动) latVel |{b3i['hitLatVel']:.1f}|>1.2（走线真偏移）入带 22→{sp3i:.1f}（减速档生效）total 不变={b3i['total'] == b3i['before']['total']}（不扣分）")
+        dt3i = b3i["before"]["total"] - b3i["total"]
+        ok3i = dyaw > 0.05 and lv3i > 1.2 and dt3i == 2 and 12 <= sp3i <= 19.5   # 十三轮：yaw 收敛+latVel 下界 1.2（衰减适配）；v356 减速带扣 2 分（浮字 bad2 ⚠ 橙板）
+        check("3i 减速带真航向冲击（走线+减速+扣2）", ok3i,
+              f"带 s={bpt['s']:.0f} yaw Δ={dyaw:.3f}(>0.05 视觉抖动) latVel |{b3i['hitLatVel']:.1f}|>1.2（走线真偏移）入带 22→{sp3i:.1f}（减速档生效）Δtotal=−{dt3i}（扣2={dt3i == 2}）")
 
     # ---- 4+5: 已收不复活 + 暂停门（基线读当前：前面 3g/3h/3i 会改 session，不能引用 end3f 时点）----
     s4 = page.evaluate(f"{d}.coins()")["session"]
@@ -409,8 +410,9 @@ with sync_playwright() as p:
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
     ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+十二轮锚点+十三轮缺口锚点化)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+十二轮锚点+十三轮缺口={ok6g}")
+    ok6h = "减速带 −2" in src and "连收" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+锚点+缺口锚点化+v356 计分三件套+v357 四档浮字)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g and ok6h,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九~十三轮={ok6g} v356计分+四档浮字={ok6h}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{
