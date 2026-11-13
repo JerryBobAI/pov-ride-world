@@ -410,14 +410,14 @@ with sync_playwright() as p:
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
     ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
-    ok6h = "减速带 −2" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboS" in src and "Math.abs(c.s - coinComboS) <= 100" in src
+    ok6h = "−2 分</b> · 减速带" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboS" in src and "Math.abs(c.s - coinComboS) <= 100" in src and "coinComboN % 5 === 0" in src and "coinComboN >= 20 ? 15 : coinComboN" in src
     _gt = src[src.index("const gapTrip"):]
     _gt = _gt[:_gt.index("\n};")]
     _bb = src[src.index("const bombBoom"):]
     _bb = _bb[:_bb.index("\n};")]
     ok6i = _gt.index("const comboLost") < _gt.index("coinComboN = 0") and _bb.index("const comboLost") < _bb.index("coinComboN = 0")   # v360 修复防复发：comboLost 须在清零前读值（v359 gapTrip 顺序错=恒空串）
     check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+锚点+缺口锚点化+v356 计分三件套+v360 连击徽章+断连读值顺序)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g and ok6h and ok6i,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九~十三轮={ok6g} v356计分+四档浮字+徽章={ok6h} 断连读值顺序={ok6i}")
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九~十三轮={ok6g} v356计分+四档浮字+v367分数前置5连里程碑={ok6h} 断连读值顺序={ok6i}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{
