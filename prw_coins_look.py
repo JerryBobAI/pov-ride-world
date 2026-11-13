@@ -1,5 +1,5 @@
-"""金币质感目验截图——静止帧（speed=8 准静止）多距离多场景，不暂停（pausefx 压暗会骗目验）
-v340 二轮：定位跳过 sup 币（近景目验普通币 0.22 新尺寸）；sup=true 的 next 顺延到下一枚
+"""金币质感目验截图——静止帧（speed=8 准静止）多距离，不暂停（pausefx 压暗会骗目验）
+v342 三轮：blip/piano 两类段对照（piano 段=音符币 ♪ 近景目验）；段中央 s 由 ride.coinTones() 探针口给出
 跑法：python3 -I prw_coins_look.py；产物 artifacts/coins-look-*.png
 """
 import time
@@ -7,7 +7,6 @@ from playwright.sync_api import sync_playwright
 
 TS = int(time.time())
 DIST = [("near", 14), ("mid", 45)]
-SCENES = [("fu-dao", 150), ("ju-shu", 3500), ("rong-yan", 5500)]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu"])
@@ -15,7 +14,9 @@ with sync_playwright() as p:
     page.goto(f"http://localhost:3120/index.html?s=1&v={TS}", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_function("window.ride && window.ride.coins", timeout=60000)
     page.wait_for_timeout(2500)
-    for sname, sbase in SCENES:
+    tones = page.evaluate("window.ride.coinTones()")
+    for tname, key in [("blip", "ib"), ("piano", "ip")]:
+        sbase = tones[key]
         for tag, d in DIST:
             page.evaluate(f"""() => {{
               window.ride.setS({sbase});
@@ -25,7 +26,7 @@ with sync_playwright() as p:
               st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off * 0.85; st.targetSpeed = 8; st.speed = 8;
               window.ride.setS(nx.s - {d}); }}""")
             page.wait_for_timeout(400)
-            path = f"artifacts/coins-look-{sname}-{tag}.png"
+            path = f"artifacts/coins-look-{tname}-{tag}.png"
             page.screenshot(path=path)
             print("SHOT", path)
     browser.close()
