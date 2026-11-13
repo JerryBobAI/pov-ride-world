@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 369;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；369=连击串级结算（真机「跳跃/侧拐还连中」=距离窗漏串虚标根治：每串收 ≥3/7 才续连、空档不断连保持））
+  window.__PRW_FACTORY_VER = 370;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；370=仪表圈驾驶模式字（用户需求「时速上面显示自动/手动」：手动琥珀亮/自动冷灰，模式变化强制重绘防静止切换不刷新））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5804,7 +5804,7 @@ function dialFace(x, C) {         // 黑芯+主题色光晕圈：表圈=仪表�
   x.strokeStyle = `rgba(${gr},${gg},${gb},0.9)`; x.lineWidth = 3;        // 主圈实芯线（色暗 ×0.75 但实；曾 5 偏粗，用户要「颜色圈更细、光晕不变」）
   x.beginPath(); x.arc(C, C, 119, 0, Math.PI * 2); x.stroke();
 }
-function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化+红弧光晕
+function drawGauge(kmh, auto) {   // 中：速度大圆 0..500，数字最大化+红弧光晕；auto=驾驶模式（显式参数：初始绘制调用点早于 state 声明=TDZ，不得直读 state.auto）
   const x = gauge.cx, C = 128;
   dialFace(x, C);
   const hot = clamp((kmh - 250) / 250, 0, 1);                            // 强调色随速升温：巡航琥珀 → 极速珊瑚红（单一色系，速度语义）
@@ -5819,6 +5819,9 @@ function drawGauge(kmh) {         // 中：速度大圆 0..500，数字最大化
   x.shadowBlur = 0;
   x.fillStyle = 'rgba(148,162,180,0.78)'; x.font = '300 19px sans-serif';   // 标签统一冷灰（彩色标签是廉价感主因之一）
   x.fillText('km/h', C, C + 64);
+  x.font = '500 22px sans-serif';   // 驾驶模式字（v370 用户需求「显示在仪表圈中间时速上面」）：手动=琥珀亮 / 自动=冷灰（syncMode 摩托钮「亮=手动」同语义，表盘与按钮双处呼应）；位置 C−58=数字顶(≈C−36)上方 20px、字顶 C−80 仍在速度弧 r104 内不碰弧
+  x.fillStyle = auto ? 'rgba(148,162,180,0.72)' : 'rgba(255,196,110,0.92)';
+  x.fillText(auto ? '自动' : '手动', C, C - 58);
   gauge.tex.needsUpdate = true;
 }
 function drawTacho(rpm) {         // 右：转速小圆——无指针，大数字实转 r/min + 跟随弧表达数值
@@ -5856,7 +5859,7 @@ function drawLCD(sec, km) {       // 左：信息小圆——里程主读数（�
   x.fillText('km', C, 184);
   lcd.tex.needsUpdate = true;
 }
-drawGauge(0); drawTacho(0.8); drawLCD(0, 0);
+drawGauge(0, true); drawTacho(0.8); drawLCD(0, 0);   // 初始静默帧（auto=true=默认自动档；显式参数避 state TDZ）
 
 /* ---------- 状态 ---------- */
 const state = {
@@ -7266,7 +7269,7 @@ const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elPausefx = document.querySelector('#pausefx');
-let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1;
+let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1, gaugeModeDrawn = null;   // gaugeModeDrawn=上次绘制的驾驶模式（v370：变化才重绘模式字，防静止切换不刷新）
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
 
 function animate() {
@@ -7845,7 +7848,8 @@ function animate() {
   /* 仪表显示值每帧插值+读数变化才重绘：200ms 定时节流曾让指针 5fps 跳变（「卡」的来源）——按读数触发则数字不跳、弧变肉眼无台阶（历史教训是「定时节流」，不是「按需重绘」）；LCD 文字不需要流畅，保留节流 */
   dispKmh += (state.speed * 3.6 - dispKmh) * Math.min(1, dt * 9);
   dispRpm += (0.8 + engineRpm() * 8 - dispRpm) * Math.min(1, dt * 7);   // 表针与引擎声共用伪档位 RPM：换档时表针同步回落
-  if (Math.abs(dispKmh - gaugeDrawnKmh) >= 0.5) { drawGauge(dispKmh); gaugeDrawnKmh = dispKmh; }   // 256² canvas 重绘+GPU 上传 ~260KB/张：数字 round 不变则跳过，弧随速 0.5kmh=0.27° 弧角无台阶（巡航态省 ~80% 上传）
+  const mNow = !!state.auto;
+  if (Math.abs(dispKmh - gaugeDrawnKmh) >= 0.5 || mNow !== gaugeModeDrawn) { drawGauge(dispKmh, mNow); gaugeDrawnKmh = dispKmh; gaugeModeDrawn = mNow; }   // 256² canvas 重绘+GPU 上传 ~260KB/张：数字 round 不变则跳过，弧随速 0.5kmh=0.27° 弧角无台阶（巡航态省 ~80% 上传）；v370 模式变化也触发（静止切模式速度不变=否则模式字不刷新）
   if (Math.abs(dispRpm - tachoDrawnRpm) >= 0.0005) { drawTacho(dispRpm); tachoDrawnRpm = dispRpm; }   // 转速 4 位整数不变才跳过（换档/加速期数字滚动=真车行为保留）
   if (now - lastGauge > 200) {
     drawLCD(state.time | 0, state.camS / 1000);
