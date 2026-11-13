@@ -10,7 +10,7 @@
  3f. 炸弹：选附近无币弹点瞬移命中 → Δtotal==−10（钳0防御） / body.shake 置位→0.7s 后复位 / session 不变
  3g. 缺口绊落：直落缺口心 → 扣 5+减速一半+弹回落地（轻惩罚档）
  3h. 跳跃飞越：缺口前 14m 起跳 → total 不变+speed 不减+正常落地
- 3i. 减速带真航向冲击：直落带心 → latVel 走线偏移>1.5+yaw 视觉抖动>0.05（十轮减半）+减速档 22→13.2~18.7+total 不变
+ 3i. 减速带真航向冲击：直落带心 → latVel 走线偏移>1.2+yaw 视觉抖动>0.05+减速档 22→13.2~18.7+total 不变（十三轮冲量收敛 1.8/2.6/3.4 后断言下界随衰减实测 1.5 适配）
  4. 已收不复活：暂停冻结后 session 稳定
  5. 暂停门：paused 下 animate 不推进收集
  6. 源断言：tapHitsUI 含 capBtn / 音符币 Extrude / 炸弹模块 / coinSay 浮字 / body.shake CSS
@@ -286,7 +286,7 @@ with sync_playwright() as p:
             await new Promise(r => requestAnimationFrame(r));
             const cs = st.camS;
             if (Math.abs(cs - {gpt2['s']}) < 20) rows.push({{ k, cs: +cs.toFixed(1), jy: +st.jumpY.toFixed(2), sp: +st.speed.toFixed(0), tot: window.ride.coins().total }});
-            if (cs > {gpt2['s']} + 1.4) {{ snap = {{ jy: st.jumpY, speed: st.speed, total: window.ride.coins().total }}; break; }}   // 穿过带后缘才抓（钳停点带外落地=完整飞越）
+            if (cs > {gpt2['s'] + gpt2['gw'] / 2 + 0.6:.2f}) {{ snap = {{ jy: st.jumpY, speed: st.speed, total: window.ride.coins().total }}; break; }}   // 穿过洞后缘才抓（十三轮洞深随机 gw：钳停点洞外落地=完整飞越）
           }}
           st.speed = 0; st.targetSpeed = 0;   // 快照后钳停=零顺收
           return {{ before, air0: window.ride.coins().jumpAir, snap, rows }};
@@ -326,7 +326,7 @@ with sync_playwright() as p:
           await new Promise(r => requestAnimationFrame(r));
           await new Promise(r => requestAnimationFrame(r));   // 两帧：入坑判定
           const hitSpd = st.speed;   // 钳停前抓撞击后车速（减速档 22×[0.6,0.85]=13.2~18.7）
-          const hitLatVel = st.latVel;   // 钳停前抓横向速度（十轮真航向冲击：latVel 冲量 2.2/3.2/4.2，档位未知断 |v|>1.5）
+          const hitLatVel = st.latVel;   // 钳停前抓横向速度（十三轮真航向冲击：latVel 冲量收敛 1.8/2.6/3.4，档位未知断 |v|>1.2）
           st.speed = 0; st.targetSpeed = 0; st.latVel = 0;   // 帧后钳停（pause 往返间隙零顺收）
           return {{ before, hit: window.ride.traps(), total: window.ride.coins().total, hitSpd, hitLatVel }};
         }})()""")
@@ -334,9 +334,9 @@ with sync_playwright() as p:
         dyaw = abs(b3i["hit"]["yaw"] - b3i["before"]["yaw"])
         sp3i = b3i["hitSpd"]
         lv3i = abs(b3i["hitLatVel"])
-        ok3i = dyaw > 0.05 and lv3i > 1.5 and b3i["total"] == b3i["before"]["total"] and 12 <= sp3i <= 19.5   # 十轮真航向：yaw 减半档 [0.14,0.28]+latVel 冲量 [2.2,4.2]（走线真偏移才是主断言）
+        ok3i = dyaw > 0.05 and lv3i > 1.2 and b3i["total"] == b3i["before"]["total"] and 12 <= sp3i <= 19.5   # 十三轮：yaw 收敛 [0.10,0.20]+latVel [1.8,3.4]；1.8×松手阻尼 8/s 一帧衰减 ≈1.56 卡旧界 1.5（下界 1.2 覆盖两帧衰减 1.35）
         check("3i 减速带真航向冲击（走线+减速+不扣分）", ok3i,
-              f"带 s={bpt['s']:.0f} yaw Δ={dyaw:.3f}(>0.05 视觉抖动) latVel |{b3i['hitLatVel']:.1f}|>1.5（走线真偏移）入带 22→{sp3i:.1f}（减速档生效）total 不变={b3i['total'] == b3i['before']['total']}（不扣分）")
+              f"带 s={bpt['s']:.0f} yaw Δ={dyaw:.3f}(>0.05 视觉抖动) latVel |{b3i['hitLatVel']:.1f}|>1.2（走线真偏移）入带 22→{sp3i:.1f}（减速档生效）total 不变={b3i['total'] == b3i['before']['total']}（不扣分）")
 
     # ---- 4+5: 已收不复活 + 暂停门（基线读当前：前面 3g/3h/3i 会改 session，不能引用 end3f 时点）----
     s4 = page.evaluate(f"{d}.coins()")["session"]
@@ -365,9 +365,9 @@ with sync_playwright() as p:
     ok6d = "coinSay" in src and "body.shake" in src and "@keyframes bombShake" in src and "coinSayUp" in src
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
-    ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "AdditiveBlending" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+十二轮锚点)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+十二轮锚点分档={ok6g}")
+    ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+十二轮锚点+十三轮缺口锚点化)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+十二轮锚点+十三轮缺口={ok6g}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{

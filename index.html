@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 350;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
+  window.__PRW_FACTORY_VER = 351;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；351=十三轮：扭头≤30°/路障单行连续宽/缺口锚点化+洞深随机/E 键冗余绑定）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6012,7 +6012,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span> · <span class="hint"><b>N</b> 下一段</span>';
+  '<span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintG"><b>D</b> 驾驶</span> · <span class="hint"><b>S</b>↓ 减速</span> · <span class="hint"><b>F</b>↑ 加速</span> · <span class="hint"><b>E</b> 跳跃</span> · <span class="hint" id="hintP"><b>SPACE</b> 暂停</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span> · <span class="hint"><b>N</b> 下一段</span>';
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -6509,7 +6509,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyC') toggleCapsule();   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验；触屏走 capBtn 按钮）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
-  else if (e.code === 'Tab') { e.preventDefault(); jumpKick(); }   // TAB=跳跃（八轮陷阱玩法：键盘入口；preventDefault 防焦点跳转夺走游戏键）
+  else if (e.code === 'Tab' || e.code === 'KeyE') { e.preventDefault(); jumpKick(); }   // TAB/E=跳跃（八轮陷阱玩法：键盘入口；十三轮加 E 冗余绑定=Mac Tab 焦点敏感用户反馈；preventDefault 防焦点跳转夺走游戏键）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
   else if (e.code === 'KeyL') shareLink();   // L=link：分享链接复制到剪贴板（面板「分享（L）」同入口）
   else if (e.code === 'KeyN') { const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length; dbgJumpPos((vp + 1) % BIOMES.length); }   // N=下一场景：播放位+1（洗牌序=播放器「下一首」语义，尾段回卷段 0）
@@ -7021,31 +7021,60 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
    缺口=整路横断 2.6m（黑黄警示斜纹边框，必须跳：跳跃滞空 vy7.5/g22≈0.68s、安全飞越窗≈17m=起跳时机宽裕小孩友好）；没跳过=绊落轻惩罚（入洞顿挫弹回+减速一半+扣 5 分，不打断骑行流）
    坑洼=横向随机暗斑（压过=车头猛偏+颠簸单冲，可绕开）；跳跃=键盘 TAB / 触屏 jumpBtn 双入口（tapHitsUI 已登记防误暂停）
    布点=纯函数同炸弹词汇（53/29 质数步距避开币 9/弹 37 节奏；判定=区域直判无扫掠带，gapGot/bumpGot 挡重复） */
-const GAP_STEP = 53, GAP_RATE = 0.105, GAP_W = 2.6, GAP_MAX = 6;   // ~2 缺口/场景（致命层比炸弹略稀）
+const GAP_STEP = 53, GAP_W = 2.6, GAP_MAX = 6;   // GAP_RATE 独立掷废弃（十三轮锚点化：0.105 期望 2/场景但方差下不少场景 0 个=用户「缺口没看到」）；GAP_W=几何基准洞深
 const BUMP_STEP = 29, BUMP_R = 0.75, BUMP_MAX = 14;   // ~3 路障/场景=分段配额制（bumpOf 十二轮：BUMP_RATE 独立掷废弃——场景级方差失控实锤）
 const gapGot = new Set(), bumpGot = new Set();
 const gapSlots = [], bumpSlots = [];
 let gapAnchor = -1e9, bumpAnchor = -1e9, bumpT = 0, bumpHitMaxT = 0.18;   // bumpHitMaxT=当前颠簸单冲时长基准（九轮强度分档，相机下沉深度按它归一）
-const gapOf = i => ihash(i, 0xd00d) < GAP_RATE ? { i, s: i * GAP_STEP } : null;
-const BUMP_ANCHORS = [150, 400, 650, 900];   // 场景内四基础锚 m（十二轮锚点法——idx 配额制被 29∤1000 格点漂移打穿：场景 7 尾段 pick 落到跨界空格点=只剩 2 个）
-const bumpRanks = k => [0, 1, 2, 3].map(seg => ({ seg, r: ihash(k * 4 + seg, 0xb0f6) })).sort((a, b) => a.r - b.r);   // 四锚保留序（确定性排序=纯函数可复算）
-const bumpOf = i => {   // 九轮减速带化+十二轮锚点配额（用户实测「第一关 7 个 6 全宽」=独立掷 hash 场景级方差失控；十二轮补充：数量也随机 2/3/4=25/50/25「整体不偏 3 太多，更高概率 3」）——场景 k 反查 i 是否为保留锚抖动后的最近格点
-  const s = i * BUMP_STEP;
-  let kHit = -1, segHit = -1;
+const GAP_ANCHORS = [275, 525, 775];   // 场景内三基础锚 m（十三轮：取 BUMP_ANCHORS[150/400/650/900] 间隙正中=最坏抖动叠加后间距 65m，杜绝「跳完洞落地即撞带」的 2m 挤碰；锚间隔 250>200 抖动不串段）
+const gapRanks = k => [0, 1, 2].map(seg => ({ seg, r: ihash(k * 4 + seg, 0xd0de) })).sort((a, b) => a.r - b.r);   // 三锚保留序（确定性排序=纯函数可复算）
+const gapOf = i => {   // 十三轮锚点配额化（同 bumpOf 反查法）：场景 k 单掷数量 nG∈{1,2,3}=30/50/20（每场景恒 ≥1 缺口=跳跃机制每场景至少可感）+锚 ±100m 抖动取最近格点
+  const s = i * GAP_STEP;
+  let kHit = -1;
   for (let k = Math.max(0, Math.floor(s / BIOME_LEN) - 1); k <= Math.floor(s / BIOME_LEN) + 1 && kHit < 0; k++) {
-    const nB = (r => r < 0.25 ? 2 : r < 0.75 ? 3 : 4)(ihash(k, 0xb0f7));   // 场景级数量配额（独立掷场景方差大，场景级单掷=恒定可控）
-    for (const { seg } of bumpRanks(k).slice(0, nB)) {
-      const si = Math.round((k * BIOME_LEN + BUMP_ANCHORS[seg] + (ihash(k * 4 + seg, 0xb0f5) - 0.5) * 180) / BUMP_STEP);   // 锚点±90m 抖动取最近格点（锚间隔 250>180=抖动不串段）
-      if (si === i) { kHit = k; segHit = seg; break; }
+    const nG = (r => r < 0.3 ? 1 : r < 0.8 ? 2 : 3)(ihash(k, 0xd0dc));
+    for (const { seg } of gapRanks(k).slice(0, nG)) {
+      const gi = Math.round((k * BIOME_LEN + GAP_ANCHORS[seg] + (ihash(k * 4 + seg, 0xd0db) - 0.5) * 200) / GAP_STEP);
+      if (gi === i) { kHit = k; break; }
     }
   }
   if (kHit < 0) return null;
+  const gw = 2.2 + 1.6 * ihash(i, 0xd0da);   // 洞深 2.2~3.8m 连续随机（用户「洞口大小随机但要合理」：滞空 0.68s×巡航 15~19m/s 安全窗 10m+ 仍宽裕）
+  return { i, s, gw };
+};
+const BUMP_ANCHORS = [150, 400, 650, 900];   // 场景内四基础锚 m（十二轮锚点法——idx 配额制被 29∤1000 格点漂移打穿：场景 7 尾段 pick 落到跨界空格点=只剩 2 个）
+const bumpRanks = k => [0, 1, 2, 3].map(seg => ({ seg, r: ihash(k * 4 + seg, 0xb0f6) })).sort((a, b) => a.r - b.r);   // 四锚保留序（确定性排序=纯函数可复算）
+const gapBlocks = s => {   // 锚位 s 是否撞缺口（±gw/2+3m=跳洞落地反应窗；十三轮：路障让位缺口而非反向——缺口「每场景恒 ≥1」是本轮核心诉求；互调单向 bumpOf→gapOf 无环）
+  for (let gi = Math.floor((s - 8) / GAP_STEP); gi <= Math.ceil((s + 8) / GAP_STEP); gi++) {
+    const g = gapOf(gi);
+    if (g && Math.abs(g.s - s) < g.gw / 2 + 3) return true;
+  }
+  return false;
+};
+const bumpSceneSlots = k => {   // 场景 k 配额格点列表（rank 序过滤 gap 让位后取前 nB；撞缺口锚由后续 rank 存活锚补位=「2~4 个」配额不被让位破坏；十三轮 30 场景复算实落=配额零损耗 10/14/6）
+  const nB = (r => r < 0.25 ? 2 : r < 0.75 ? 3 : 4)(ihash(k, 0xb0f7));   // 场景级数量配额（独立掷场景方差大，场景级单掷=恒定可控）
+  const out = [];
+  for (const { seg } of bumpRanks(k)) {
+    if (out.length >= nB) break;
+    const si = Math.round((k * BIOME_LEN + BUMP_ANCHORS[seg] + (ihash(k * 4 + seg, 0xb0f5) - 0.5) * 180) / BUMP_STEP);   // 锚点±90m 抖动取最近格点（锚间隔 250>180=抖动不串段）
+    if (!out.includes(si) && !gapBlocks(si * BUMP_STEP)) out.push(si);
+  }
+  return out;
+};
+const bumpOf = i => {   // 九轮减速带化+十二轮锚点配额（用户实测「第一关 7 个 6 全宽」=独立掷 hash 场景级方差失控；十二轮补充：数量也随机 2/3/4=25/50/25「整体不偏 3 太多，更高概率 3」）——场景 k 反查 i 是否为配额存活格点（十三轮补位制）
+  const s = i * BUMP_STEP;
+  let kHit = -1;
+  for (let k = Math.max(0, Math.floor(s / BIOME_LEN) - 1); k <= Math.floor(s / BIOME_LEN) + 1 && kHit < 0; k++) {
+    if (bumpSceneSlots(k).includes(i)) kHit = k;
+  }
+  if (kHit < 0) return null;
   const hw = roadHW(s);
-  const w = bumpRanks(kHit)[0].seg === segHit ? 1 : 0;   // 保留集 rank 首位锚放全宽=每场景恒 1 全宽（n 期望 3→整体 1:2 期望），哪个位置全宽随机
+  const wl = 0.3 + 0.7 * ihash(i, 0xb0f9);   // 十三轮单行化：带宽=路幅百分比连续随机 30%~100%（用户「路障就单行（随机宽度，30%到100%）」；全/半二档=双行观感废弃，bumpRanks 首锚全宽规则随之废弃）
   const p = ihash(i, 0xb0fa) < 0.4 ? 0 : ihash(i, 0xb0fa) < 0.75 ? 1 : 2;   // 强度档 0 轻/1 中/2 重（40/35/25 分布）
-  const hl = hw - 0.8;   // 半宽档判定半宽（路缘 0.8m 绕行道保留）
-  const o = w ? 0 : Math.max(-(hw - 0.8), Math.min(hw - 0.8, (ihash(i, 0xb0f8) * 2 - 1) * hw * 0.55));   // 全宽居中；半宽偏一侧
-  return { i, s, off: o, w, p, hl };
+  const hl = wl * hw;   // 判定半宽=渲染带宽一半（同一标尺，顺修十二轮半宽档判定域≈2×渲染带的偏宽）
+  const L = Math.max(0, hw - hl - 0.8);   // 带心行程（带外缘留 0.8m 绕行道；全宽 L=0 恒居中）
+  const o = (ihash(i, 0xb0f8) * 2 - 1) * L;   // 带心偏移（判定/渲染同用 off=带心，不再 ×0.5）
+  return { i, s, off: o, wl, p, hl };
 };
 const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警示边框（MeshBasic 恒亮=夜里警示可读）
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
@@ -7061,17 +7090,16 @@ const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警�
   stripe(0, 0, 256, 10); stripe(0, 54, 256, 10); stripe(0, 10, 10, 44); stripe(246, 10, 10, 44);
   return new THREE.CanvasTexture(cv);
 })();
-const bumpTex = (() => {   // 九轮减速带化（用户「🚧换成减速带的样子」）：黄黑相间横条（车行向 4 条圆拱条=经典减速带截面语义；MeshBasic 恒亮夜里可读）
+const bumpTex = (() => {   // 十三轮单行化（用户「路障就单行」；4 椭圆=双行观感废弃）：带内黄-黑-黄横条、带外透明（MeshBasic 恒亮夜里可读）
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
   const x = cv.getContext('2d');
-  x.fillStyle = '#15151a'; x.fillRect(0, 0, 64, 64);
-  const cols = ['#e8b020', '#1a1a22', '#e8b020', '#1a1a22'];
-  for (let k = 0; k < 4; k++) {
-    x.fillStyle = cols[k];
-    x.beginPath();
-    x.ellipse(32, 8 + k * 16, 32, 7, 0, 0, Math.PI * 2);
-    x.fill();
-  }
+  const grad = x.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0.26, 'rgba(21,21,26,0)');
+  grad.addColorStop(0.36, '#e8b020');
+  grad.addColorStop(0.50, '#1a1a22');
+  grad.addColorStop(0.64, '#e8b020');
+  grad.addColorStop(0.74, 'rgba(21,21,26,0)');
+  x.fillStyle = grad; x.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(cv);
 })();
 const trapInst = (g, m, n) => {
@@ -7142,7 +7170,7 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
 const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「影响随机分档：车头、减速、颠簸各方面」）——十轮改真航向冲击：yaw 只扭视角不改变走线（用户实测「视角拐了车没拐=镜头骗人」），冲量主份给 latVel=走线真被拽偏需反向修正；yaw 保留小份视觉抖动（减半防 90° 失控感）
   bumpGot.add(b.i);
   const dir = Math.sign(b.off - state.lat) || 1;   // 弹离带方向：带在右(+)→车向左弹（lat- 方向，yaw+ 同参照系=视线左）
-  const P = [[0.14, 0.85, 0.18, 2.2], [0.21, 0.72, 0.26, 3.2], [0.28, 0.6, 0.34, 4.2]][b.p];   // [yaw 冲量(十轮减半), 速度保留比, 颠簸时长, latVel 冲量 m/s≈满舵 20~37%]×轻/中/重
+  const P = [[0.10, 0.85, 0.18, 1.8], [0.15, 0.72, 0.26, 2.6], [0.20, 0.6, 0.34, 3.4]][b.p];   // [yaw 冲量, 速度保留比, 颠簸时长, latVel 冲量 m/s]×轻/中/重——十三轮扭头全链收敛 ≤30°（用户「扭太厉害头晕」）：yaw 5.7°/8.6°/11.5° + latVel 驱动 yawTarget 峰≈10° → 撞带总峰 ~23° 留余量
   state.yaw += dir * P[0];
   state.latVel -= dir * P[3];   // 真航向冲击：走线被拽离带（lat+=右，带右弹左=latVel 负）
   state.speed *= P[1];
@@ -7170,13 +7198,13 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
   }
   for (const g of gapSlots) {   // 缺口判定：横断区域+低空（jumpY≥0.55=安全空中；起跳时机窗≈17m 宽裕）
     if (gapGot.has(g.i) || state.fallT >= 0) continue;
-    if (Math.abs(s - g.s) < GAP_W / 2 && state.jumpY < 0.55) gapTrip(g);
+    if (Math.abs(s - g.s) < g.gw / 2 && state.jumpY < 0.55) gapTrip(g);
   }
   if (state.jumpY < 0.25) {   // 减速带判定：贴地+条带域（九轮减速带化；跳跃中不触发=跳过带也行）
     for (const b of bumpSlots) {
       if (bumpGot.has(b.i)) continue;
       const ds = s - b.s;
-      if (Math.abs(ds) < 0.7 && (b.w ? Math.abs(state.lat) <= b.hl : Math.abs(state.lat - b.off) <= b.hl)) bumpHit(b);
+      if (Math.abs(ds) < 0.7 && Math.abs(state.lat - b.off) <= b.hl) bumpHit(b);   // 十三轮统一：带心 off 判定（连续宽度无全宽特例）
     }
   }
   bumpT = Math.max(0, bumpT - dt);
@@ -7184,15 +7212,15 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
   for (const g of gapSlots) {
     roadCenter(g.s, _bv);
     _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
-    _bv.y += 0.03; _cs.set(roadHW(g.s) * 2.1 / 12, 1, 1);   // 宽随路幅缩放（12 为几何基准宽）
+    _bv.y += 0.03; _cs.set(roadHW(g.s) * 2.1 / 12, g.gw / GAP_W, 1);   // 宽随路幅缩放（12 为几何基准宽）；十三轮洞深随 gw 缩放（几何基准 GAP_W）
     _cm.compose(_bv, _cq, _cs);
     gapMesh.setMatrixAt(ng++, _cm);
   }
   for (const b of bumpSlots) {
     roadCenter(b.s, _bv);
     _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
-    _bv.set(_bv.x + (b.w ? 0 : b.off * 0.5), _bv.y + 0.03, b.s);   // 全宽居中/半宽偏侧（off×0.5=带心=半幅中心）
-    _cs.set(b.w ? 1 : 0.52, 1, 1);   // 全宽 12m/半宽 6.2m（路幅一半=可绕）
+    _bv.set(_bv.x + b.off, _bv.y + 0.03, b.s);   // 带心=off（判定/渲染同尺）
+    _cs.set(b.wl * roadHW(b.s) * 2 / 12, 1, 1);   // 十三轮：带宽=路幅×wl（几何基准 12m=全路幅）
     _cm.compose(_bv, _cq, _cs);
     bumpMesh.setMatrixAt(nb++, _cm);
   }
@@ -7938,8 +7966,8 @@ window.ride = {
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
     resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),
 traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latVel: state.latVel, speed: state.speed,
-  nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s }; } return null; })(),
-  nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off, w: b.w, p: b.p }; } return null; })(),
+  nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s, gw: g.gw }; } return null; })(),
+  nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off, wl: b.wl, p: b.p }; } return null; })(),
   gaps: gapSlots.map(g => ({ s: g.s })), bumps: bumpSlots.map(b => ({ s: b.s, off: b.off })),
   gapAnchor, bumpAnchor, gapGot: [...gapGot], bumpGot: [...bumpGot], fallT: state.fallT,
   jump: () => jumpKick() }),   // 八轮陷阱探针口：nextGap/nextBump 纯函数可预知=teleport 断言；jump 统一入口,   // 瞬移后判定窗重同步（探针 teleport 口径；coinRebuild 尾部已自愈，此口兜底 <COIN_STEP 的小瞬移）；win/bombs=窗内枚举（探针选无干扰测试点用）

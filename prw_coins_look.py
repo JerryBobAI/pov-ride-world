@@ -47,24 +47,24 @@ with sync_playwright() as p:
     page.wait_for_timeout(700)   # 40m 起步骑 ~5.6m → 弹点距 ~34m
     page.screenshot(path="artifacts/coins-look-bomb-far.png")
     print("SHOT artifacts/coins-look-bomb-far.png")
-    # 九轮：减速带两档宽度目验（w=1 全宽横断 / w=0 半宽偏侧可绕）
-    for want_w, tag in [(1, "bump-full"), (0, "bump-half")]:
+    # 十三轮：减速带连续宽度目验（wl=路幅百分比 0.3~1.0 单行带；三档采样=窄/中/宽各一）
+    for lo, hi, tag in [(0.0, 0.47, "bump-narrow"), (0.47, 0.73, "bump-mid"), (0.73, 1.01, "bump-wide")]:
         b = None
         for _ in range(16):
             b = page.evaluate("window.ride.traps().nextBump")
-            if b is None or b.get("w") == want_w:
+            if b is None or lo <= b.get("wl", 0) < hi:
                 break
             page.evaluate(f"window.ride.setS({b['s'] + 31})")   # 跳一格（BUMP_STEP=29）换下一带
             page.wait_for_timeout(150)
-        if b and b.get("w") == want_w:
+        if b and lo <= b.get("wl", 0) < hi:
             page.evaluate(f"""() => {{
               const st = window.ride._dbg.state;
               st.auto = false; st.paused = false; st.latVel = 0; st.lat = {b['off']}; st.targetSpeed = 8; st.speed = 8;
               window.ride.setS({b['s']} - 12); }}""")
-            page.wait_for_timeout(600)   # 12m 起步骑 ~4.8m → 带距 ~7m 近景（黄黑横条+宽档目验）
+            page.wait_for_timeout(600)   # 12m 起步骑 ~4.8m → 带距 ~7m 近景（黄黑单行带+宽度档目验）
             path = f"artifacts/coins-look-{tag}.png"
             page.screenshot(path=path)
-            print("SHOT", path, f"s={b['s']:.0f} off={b['off']:.1f} p={b.get('p')}")
+            print("SHOT", path, f"s={b['s']:.0f} off={b['off']:.1f} wl={b.get('wl'):.2f} p={b.get('p')}")
         else:
             print("SKIP", tag, "16 格内未遇目标宽度档")
     browser.close()
