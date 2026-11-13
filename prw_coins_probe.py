@@ -144,7 +144,7 @@ with sync_playwright() as p:
     check("3d 速度档计值两极", okSlo and okFst,
           f"慢速10: {bSlo['total']}→{cSlo['total']} lastVal={cSlo['lastVal']}；极速90: {bFst['total']}→{cFst['total']} lastVal={cFst['lastVal']}")
 
-    # ---- 3-combo: 连击串级结算（v369：漏串断连/串内续连/空档不断连）----
+    # ---- 3-combo: 连击串级结算（v369：漏串断连/串内续连/空档不断连；v371 补 d 串内半漏断连）----
     # 布点动态找：三连串区（k/k+1/k+2 皆有串）测断连与续连；「有串-空档-有串」测空档不断连
     def find_cells(pat, tries=40):
         # pat=[True,True,True] 或 [True,False,True]；hasStr 查布点 + nextPlain 验首串确有未收 plain
@@ -195,20 +195,37 @@ with sync_playwright() as p:
     okB = cB3["comboN"] == 4
     check("3-combo b 串内续连", okB,
           f"串 k+2 收满 3 枚后串 k+3 收 1 枚 → comboN 应=4 实={cB3['comboN']}")
-    # c. 空档不断连：串 kM 收 1 枚 → 跳过空档 kM+1（无串不结算）→ 串 kM+2 收 1 枚 → comboN=2
+    # c. 空档不断连：串 kM 收满 3 枚 → 跳过空档 kM+1（无串不结算）→ 串 kM+2 收 1 枚 → comboN=4
+    #   （v371 前置从收 1 枚改收满 3：下界含 coinComboCell 后「只收 1 枚的串」=半漏断连（见 d），不再是空档语义的合法前置）
     kC = find_cells([True, False, True])
     assert kC is not None, "40 cell 内无「有串-空档-有串」区（布点 hash 异常？）"
     page.evaluate(f"{d}.coins().comboReset()")
-    csC = cell_coins(kC, 1)
-    assert len(csC) == 1, "串 kM 无可收币"
+    csC = cell_coins(kC, 3)
+    assert len(csC) == 3, "串 kM 不足 3 枚可收"
     snap(csC[0]["s"], csC[0]["off"], 34)
+    snap(csC[1]["s"], csC[1]["off"], 34)
+    snap(csC[2]["s"], csC[2]["off"], 34)
     page.evaluate(f"window.ride.setS({kC + 2} * 63)")
     csC2 = cell_coins(kC + 2, 1)
     assert len(csC2) == 1, "串 kM+2 无可收币"
-    _, cC2 = snap(csC2[0]["s"], csC2[0]["off"], 34)   # 串 kM+2 收 1 枚：kM+1 无串 skip → 续
-    okC = cC2["comboN"] == 2
+    _, cC2 = snap(csC2[0]["s"], csC2[0]["off"], 34)   # 串 kM+2 收 1 枚：kM got=3≥3 续 + kM+1 无串 skip
+    okC = cC2["comboN"] == 4
     check("3-combo c 空档不断连", okC,
-          f"空档区 k={kC}：串 kM 收 1 枚跨空档收 1 枚 → comboN 应=2 实={cC2['comboN']}")
+          f"空档区 k={kC}：串 kM 收满 3 枚跨空档收 1 枚 → comboN 应=4 实={cC2['comboN']}")
+    # d. 串内半漏断连（v371 用户场景直复现）：串 kD 只收 2 枚（骑线偏一侧=蛇形串擦尾端、其余漏）→ 串 kD+1 收 1 枚 → 结算 kD 自身 got=2<3 → 断 → comboN=1（旧版下界豁免收过币的串 → comboN=3 虚标）
+    kD = find_cells([True, True])
+    assert kD is not None, "40 cell 内无两连串区（布点 hash 异常？）"
+    page.evaluate(f"{d}.coins().comboReset()")
+    csD = cell_coins(kD, 2)
+    assert len(csD) == 2, "串 kD 无 2 枚可收"
+    snap(csD[0]["s"], csD[0]["off"], 34)
+    snap(csD[1]["s"], csD[1]["off"], 34)
+    csD3 = cell_coins(kD + 1, 1)
+    assert len(csD3) == 1, "串 kD+1 无可收币"
+    _, cD3 = snap(csD3[0]["s"], csD3[0]["off"], 34)   # 串 kD+1 收 1 枚：先结算 kD 自身 got=2<3 → 断
+    okD = cD3["comboN"] == 1
+    check("3-combo d 串内半漏断连", okD,
+          f"两连串区 k={kD}：串 kD 只收 2 枚（半漏）跨串收 1 枚 → comboN 应=1（旧版豁免=3 虚标）实={cD3['comboN']}")
 
     # ---- 3e: 路缘倍率（edge 币 @22m/s → 1×2(spd)×2(edge)=+4；22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）----
     freeze()
@@ -490,7 +507,7 @@ with sync_playwright() as p:
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
     ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
-    ok6h = "−2 分</b> · 减速带" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboCell" in src and "coinCellGot" in src and "coinOf(kk * COIN_STRN)" in src and "coinComboN % 5 === 0" in src and "coinComboN >= 20 ? 15 : coinComboN" in src and "gaugeModeDrawn" in src and "auto ? '自动' : '手动'" in src and "drawGauge(dispKmh, mNow)" in src
+    ok6h = "−2 分</b> · 减速带" in src and "连中" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and " 连中</b>" in src and "<b>+" in src and "elCoinSay.innerHTML" in src and "coinComboCell" in src and "coinCellGot" in src and "coinOf(kk * COIN_STRN)" in src and "coinComboN % 5 === 0" in src and "coinComboN >= 20 ? 15 : coinComboN" in src and "gaugeModeDrawn" in src and "auto ? '自动' : '手动'" in src and "drawGauge(dispKmh, mNow)" in src and "coinComboCell < 0 ? cell : coinComboCell;" in src
     _gt = src[src.index("const gapTrip"):]
     _gt = _gt[:_gt.index("\n};")]
     _bb = src[src.index("const bombBoom"):]
