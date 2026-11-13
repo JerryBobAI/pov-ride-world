@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 346;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
+  window.__PRW_FACTORY_VER = 347;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7128,10 +7128,12 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   }
   gapThud(); buzz([70, 30, 70]);
 };
-const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「影响随机分档：车头、减速、颠簸各方面」）——车头猛带+顿挫减速+颠簸单冲；yawTarget 由输入持续刷新=自然回位
+const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「影响随机分档：车头、减速、颠簸各方面」）——十轮改真航向冲击：yaw 只扭视角不改变走线（用户实测「视角拐了车没拐=镜头骗人」），冲量主份给 latVel=走线真被拽偏需反向修正；yaw 保留小份视觉抖动（减半防 90° 失控感）
   bumpGot.add(b.i);
-  const P = [[0.28, 0.85, 0.18], [0.42, 0.72, 0.26], [0.56, 0.6, 0.34]][b.p];   // [yaw 冲量, 速度保留比, 颠簸时长]×轻/中/重
-  state.yaw += (Math.sign(b.off - state.lat) || 1) * P[0];
+  const dir = Math.sign(b.off - state.lat) || 1;   // 弹离带方向：带在右(+)→车向左弹（lat- 方向，yaw+ 同参照系=视线左）
+  const P = [[0.14, 0.85, 0.18, 2.2], [0.21, 0.72, 0.26, 3.2], [0.28, 0.6, 0.34, 4.2]][b.p];   // [yaw 冲量(十轮减半), 速度保留比, 颠簸时长, latVel 冲量 m/s≈满舵 20~37%]×轻/中/重
+  state.yaw += dir * P[0];
+  state.latVel -= dir * P[3];   // 真航向冲击：走线被拽离带（lat+=右，带右弹左=latVel 负）
   state.speed *= P[1];
   bumpT = bumpHitMaxT = P[2];
   bumpSfx(); buzz(15 + b.p * 6);
@@ -7924,7 +7926,7 @@ window.ride = {
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
     resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),
-traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, speed: state.speed,
+traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latVel: state.latVel, speed: state.speed,
   nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s }; } return null; })(),
   nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off, w: b.w, p: b.p }; } return null; })(),
   gaps: gapSlots.map(g => ({ s: g.s })), bumps: bumpSlots.map(b => ({ s: b.s, off: b.off })),
