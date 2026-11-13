@@ -41,6 +41,13 @@
   #capBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 胶囊反馈开关（2026-11-13 用户 A/B 对照实验「关掉胶囊看手感是否回到之前」）：点亮=胶囊轮盘+激发逻辑全开，不亮=轮盘不显示+虚拟延续/超程扭头/激发衰减全短路=纯原版拖动链路；触屏走按钮、桌面 C 键等价 */
   #capBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 18px; }   /* 触控热区外扩（同 feelBtn 口径） */
   #capBtn.lit { opacity: 1; color: #a8ffd9; border-color: rgba(168,255,217,.75); box-shadow: 0 0 14px rgba(120,255,190,.35), inset 0 0 6px rgba(120,255,190,.18); }   /* 点亮态薄荷青（与物理金色区分双按钮） */
+  #zoneGuide { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .9s ease; }   /* 开局分区呼吸引导（2026-11-13 用户裁决恢复按下点定区+1:2 比例：「可以在一开始进入游戏的时候有个区域呼吸感的引导说明」）——纯视觉不挡操作，首次触摸或 6s 后淡出 */
+  #zoneGuide.on { opacity: 1; }
+  #zoneGuide .zLine { position: absolute; left: 33.33%; top: 14%; bottom: 20%; border-left: 1.5px dashed rgba(255,255,255,.22); }   /* 1/3 分区虚线（调速区|转向区分界） */
+  #zoneGuide .zHint { position: absolute; bottom: 22%; display: flex; flex-direction: column; align-items: center; gap: 10px; color: rgba(255,255,255,.9); font-size: 13px; letter-spacing: 2px; text-shadow: 0 2px 12px rgba(0,0,0,.55); animation: zBreathe 2.4s ease-in-out infinite; }   /* 呼吸=opacity 脉动 */
+  #zoneGuide .zSpd { left: 16.6%; transform: translateX(-50%); }
+  #zoneGuide .zStr { left: 66.6%; transform: translateX(-50%); }
+  @keyframes zBreathe { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { min-height: 0; max-height: 0; }   /* 收起=列表完全缩没（用户裁决 2026-11-12）：旧两态「展开低 min(400px,50vh)/展开高 calc(100vh-190px)」改两态「展开低/不展开」——展开高删除，收起从限高改完全隐藏；标题行保留=重新展开的入口。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行收起会被基态撑破 */
@@ -144,6 +151,7 @@
 </div>
 <div id="speedPad"><span class="pArr up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr dn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div id="steerPad"><span class="pArr lf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr rt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></div>
+<div id="zoneGuide"><div class="zLine"></div><div class="zHint zSpd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/></svg>上下滑 · 调速</div><div class="zHint zStr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg>左右滑 · 转向</div></div>
 <div id="pausefx"><div class="ppBtn"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
@@ -6044,6 +6052,11 @@ const capSync = () => { capBtn.classList.toggle('lit', capsule); };
 const toggleCapsule = () => { capsule = !capsule; try { localStorage.setItem('prwCapsule', capsule ? 'on' : 'off'); } catch (e) {} if (!capsule) { steerPad.classList.remove('on'); knobX.tgt = knobX.over = 0; holdK = 0; } capSync(); buzz(8); };   // 关闭即时生效：轮盘立即淡出+knob 归零+延续强度清零（衰减档经 holdOn=false 自然回 8/s 原版档）
 capSync();
 capBtn.addEventListener('click', e => { e.stopPropagation(); toggleCapsule(); });
+const zoneGuide = document.getElementById('zoneGuide');
+const zoneGuideHide = () => zoneGuide.classList.remove('on');   // 淡出（CSS .9s 过渡接管）
+setTimeout(() => { if (IS_TOUCH) zoneGuide.classList.add('on'); }, 1200);   // 开局 1.2s 呼吸引导（等首帧场景渲染完；触屏 only=桌面有键位不占屏幕）
+setTimeout(zoneGuideHide, 7500);   // 最长 6s 可见后淡出
+canvas.addEventListener('pointerdown', () => { if (zoneGuide.classList.contains('on')) zoneGuideHide(); });   // 首次触摸即淡出（玩家已上手）
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
 if (IS_TOUCH) capBtn.style.display = 'flex';   // 胶囊开关同口径（2026-11-13 实机「没看到胶囊设置按钮」：CSS display:none 无激活行=触屏也隐藏，feelBtn 对照实锤）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
@@ -6260,8 +6273,7 @@ function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景�
 /* ---------- 输入 ---------- */
 let dragging = false, dragLastY = 0, dragBaseX = 0, dragBaseY = 0;   // 桌面鼠标：拖拽调速（拖拽扭头已随触屏分区裁决删除——扭头=触控板双指左右滑/触屏右半屏拖动）；base=按下点基点（pointerup 单击判定用）
 let steerPid = -1, steerBaseX = 0, steerBaseY = 0, steerLastX = 0;   // 触屏右半屏：拖车把冲量模型（2026-11-12 用户裁决「滑动距离控制转向、手停不持续拐弯」）——每次 move 的位移增量直接注入 latVel（手动）/yawTarget（自动，停手保持视角），keys 二值链仅键盘使用；steerBaseX/Y 只供单击判定 moved
-let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左半屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解）
-let pendPid = -1, pendX = 0, pendY = 0;   // 动态分区 pending（2026-11-13 八报「太靠左不识别左拐、太靠右不识别右拐、抬手重触可恢复」探针实锤：按下点定区与操作心智冲突——左拐本能=按左半屏=落速度区=横拖完全忽略 latVel=0；右缘 25px 按下全部可用空间仅产出 latVel -1.96 vs 中部 5.13）——改按下先 pending、首段位移≥8px 按 |dx|≥|dy| 判轴（横→转向/竖→速度）=按哪都能拐，未达阈值松手=单击翻暂停语义不变
+let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左 1/3 屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解；分区历史：半屏→2026-11-13 八报动态判轴（按哪都能拐）→用户裁决同日撤回恢复定区+1:2 比例+开局呼吸引导——判轴虽修「太靠左不识别左拐」但模糊了双摇杆心智=误操作面更大，用户取舍定区）
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
 let steerHoldRate = 0, steerHoldT = 0, holdK = 0;   // 虚拟延续（2026-11-13 用户五报基准裁决「没有胶囊逻辑时左右拐弯手感自然无缝，现在有断层」：胶囊持续注入作为第二力源与冲量模型动力学异构=断层根源——推倒重做为最小介入：拖动链路恢复原样（撤 dragScale 削峰），仅「停住 60ms 且超程」时按停手前注入率 steerHoldRate 延续（力源同构=无缝衔接）+超程底薪渐起接力保持满舵；holdK=延续强度 0-1 连续渐变供衰减档插值）
 const STEER_JITTER = 2; // 单次 move 位移抖动死区 px（<2 忽略：指尖高频颤动注入为零向量）
@@ -6308,8 +6320,12 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') { dragging = true; dragLastY = e.clientY; dragBaseX = e.clientX; dragBaseY = e.clientY; canvas.setPointerCapture(e.pointerId); return; }   // 桌面鼠标：拖拽调速
   if (tapHitsUI(e.clientX, e.clientY)) return;   // UI 豁免：点在控件热区外扩矩形内不登记触点（pid 不登记→up 不翻暂停，轮盘也不闪）——点准了事件根本不进 canvas（控件 pointer-events:auto），这行兜的是点偏到画面的那部分接触面积
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}   // 触屏显式捕获（2026-11-13 三报取证：桌面鼠标路径早已 capture，触屏此前裸奔——pad pointer-events:none 不挡但 Safari 触点 hit-test 漂移（pad 上方 glow/暗角层、触点边缘游走）可让 move 派发不达 canvas=steerLastX 冻结超程判定失效「往右不行」；capture 后 move/up/cancel 全部定向 canvas 与目标无关，pointerup 隐式释放无需手动；try/catch=非 active 指针（合成事件/释放竞态）静默跳过，不能让捕获失败中断按下登记）
-  // 触屏动态分区（手动/自动均生效，2026-11-12 用户裁决分区；2026-11-13 八报改按下点定区→首段位移判轴）：按下先 pending（轴未定轮盘不显示），move 首段位移≥8px 按 |dx|≥|dy| 判定转向/速度——左拐按左半屏、右拐贴右缘都不再被按下点锁死
-  if (pendPid === -1) { pendPid = e.pointerId; pendX = e.clientX; pendY = e.clientY; }   // pending 单槽：首指判轴期间新触点忽略（判轴完成后恢复接纳）
+  // 触屏分区（手动/自动均生效，2026-11-12 用户裁决按下点定区；2026-11-13 八报曾改动态判轴、用户裁决撤回恢复分区——「恢复左屏上下调速、右屏左右转向」经典双摇杆心智；分区比例 1:2=左 1/3 调速/右 2/3 转向（转向要求范围更大），开局呼吸引导说明两区（zoneGuide）；动态判轴版「按哪都能拐」被否，八报「太靠左不识别左拐」以引导+更宽转向区缓解）
+  if (e.clientX < innerWidth / 3) {
+    regSpeed(e.pointerId, e.clientX, e.clientY);
+  } else {
+    regSteer(e.pointerId, e.clientX, e.clientY);
+  }
 });
 const knobStep = (k, dt, drag) => {   // 滑块弹簧积分：拖动=硬弹簧（stiff 900/damp 16，微滞后贴手指）；松手=软弹簧欠阻尼（stiff 140/damp 6，过冲回中=液态玻璃回弹）；dt 钳 50ms 防后台切回爆弹
   dt = Math.min(dt, 0.05);
@@ -6379,13 +6395,7 @@ const padSync = dt => {   // 每帧滑块渲染（2026-11-12 液态玻璃手感�
   }
 };
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerId === pendPid) {   // 动态分区判轴（2026-11-13 八报）：首段位移≥8px 按 |dx|≥|dy| 定轴——横→转向/竖→速度；登记用原始按下点（落点即原点语义不变），判定事件继续走对应分支=首段位移全额注入（dxEv/dyEv 不丢，与旧版按下点定区同量级无跳变）
-    const pdx = e.clientX - pendX, pdy = e.clientY - pendY;
-    if (Math.hypot(pdx, pdy) < 8) return;   // 未达阈值=仍 pending（指尖按下微动不判轴）
-    pendPid = -1;
-    if (Math.abs(pdx) >= Math.abs(pdy)) regSteer(e.pointerId, pendX, pendY); else regSpeed(e.pointerId, pendX, pendY);   // 斜 45° 归转向（驾驶操作横拖意图为主）
-  }
-  if (e.pointerId === speedPid) {   // 左半屏：竖直增量调速（上拖加速/下拖减速，与桌面拖拽/滚轮同语义）
+  if (e.pointerId === speedPid) {   // 左 1/3 屏：竖直增量调速（上拖加速/下拖减速，与桌面拖拽/滚轮同语义）
     const dyEv = e.clientY - speedLastY;
     state.targetSpeed = clampSpeed(state.targetSpeed - dyEv * 0.14 * stepGain(dyEv));   // ×stepGain（2026-11-12 液态玻璃手感包：慢拖×0.66 细调、快甩×2 猛加——同位移力度可读；基准 0.14 不动）
     speedLastY = e.clientY;
@@ -6418,7 +6428,6 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerup', e => {
   const silent = e.pointerId === silentUnlockPid; silentUnlockPid = -1;   // 首次手势触点：只开声不暂停（pointerId 规范唯一不复用，仍显式清防实现差异）
-  if (e.pointerId === pendPid) { pendPid = -1; if (!silent) { state.paused = !state.paused; buzz(8); } return; }   // pending 松手=未拖动单击（轴未定，翻暂停语义与两区单击一致）
   if (e.pointerId === speedPid) {
     const moved = Math.hypot(e.clientX - speedBaseX, e.clientY - speedBaseY);
     speedPid = -1;   // 显隐不在此复位（padSync 停留窗接管：松手保持 0.5s 演回中再淡出，箭头亮度跟随水滴渐灭）
@@ -6436,7 +6445,6 @@ canvas.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - dragBaseX, e.clientY - dragBaseY) < TAP_DIST && !silent) { state.paused = !state.paused; buzz(8); }
 });
 canvas.addEventListener('pointercancel', e => {
-  if (e.pointerId === pendPid) { pendPid = -1; return; }   // pending 中断=静默清（未判轴无显隐无翻暂停）
   if (e.pointerId === speedPid) { touchCancelN++; speedPid = -1; return; }   // 系统中断同样交 padSync 停留窗接管（下一帧 add 回来，不闪）
   if (e.pointerId === steerPid) { touchCancelN++; toast('⚠️ 触点被系统中断'); keys['ArrowLeft'] = keys['ArrowRight'] = false; steerPid = -1; return; }   // 取证 toast（2026-11-13 三报「右超不激发」：若 iPad 复现时弹此条=系统手势 pointercancel 实锤（iPadOS 边缘滑动手势/通知中心），不弹=move 断流或物理层问题，按 touchStats 计数分流）——系统中断同样交 padSync 停留窗接管
   dragging = false;
@@ -7274,7 +7282,7 @@ window.ride = {
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get pendPid() { return pendPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
