@@ -42,8 +42,8 @@
   #coinSay.bad { font-size: 22px; font-weight: 500; color: #ff6a50; text-shadow: 0 0 14px rgba(255,80,40,.55), 0 1px 8px rgba(0,0,0,.6); animation-duration: 1.2s; }   /* 炸弹扣分档=大红字+红晕（六轮：扣分说明要醒目），浮字停留 1.2s 不被爆炸混乱吞掉 */
   #coinSay.go { animation: coinSayUp .8s cubic-bezier(.2,.7,.3,1); }
   @keyframes coinSayUp { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 18% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }   /* 浮起渐隐；keyframes 带回 translateX(-50%) 同 coinPop 纪律 */
-  body.shake { animation: bombShake .65s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class。六轮：幅度加大+rotate 分量=更猛更乱 */
-  @keyframes bombShake { 10%,90% { transform: translate(-5px,2px) rotate(-.4deg); } 20%,80% { transform: translate(9px,-4px) rotate(.5deg); } 30%,50%,70% { transform: translate(-15px,5px) rotate(-.7deg); } 40%,60% { transform: translate(16px,-4px) rotate(.6deg); } }   /* 经典衰减抖动曲线 ×2.5+rotate */
+  body.shake { animation: bombShake .8s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class。九轮：0.65s→0.8s=落地震更沉（用户「落地的晃动感可以更大点」） */
+  @keyframes bombShake { 10%,90% { transform: translate(-7px,3px) rotate(-.5deg); } 20%,80% { transform: translate(13px,-6px) rotate(.7deg); } 30%,50%,70% { transform: translate(-23px,8px) rotate(-.9deg); } 40%,60% { transform: translate(26px,-6px) rotate(.8deg); } }   /* 九轮：峰值 ±16→±26px（落地「砰」的顿挫再上台阶） */
   #bombFlash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 62%, rgba(255,244,214,.95), rgba(255,170,60,.55) 34%, rgba(255,90,30,.22) 60%, transparent 78%); }   /* 爆炸全屏火光（白心橙边径向=爆点在路面上方）；.on 触发 0.3s 快闪 */
   #bombFlash.on { animation: bombFlashUp .3s ease-out; }
   @keyframes bombFlashUp { 0% { opacity: .9; } 100% { opacity: 0; } }
@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 345;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；345=八轮：缺口陷阱+坑洼方向冲击+TAB/jumpBtn 跳跃+绊落轻惩罚）
+  window.__PRW_FACTORY_VER = 346;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6849,14 +6849,22 @@ const bombInst = geo => {   // 三件套同参数 InstancedMesh（经典炸弹�
 };
 const bombMesh = COINS_OFF ? null : bombInst({ g: new THREE.SphereGeometry(0.28, 16, 12), m: new THREE.MeshStandardMaterial({ color: 0x14141b, metalness: 0.55, roughness: 0.3, emissive: 0x0a0a10, emissiveIntensity: 0.5 }) });   // 亮面黑（高光划过=夜里剪影可读；去红光——红色语义转移到火花）
 const bombFuseMesh = COINS_OFF ? null : bombInst({ g: new THREE.CylinderGeometry(0.02, 0.034, 0.16, 8), m: new THREE.MeshStandardMaterial({ color: 0x3a3a44, metalness: 0.4, roughness: 0.5 }) });   // 引信短柱
-const bombSparkMesh = COINS_OFF ? null : bombInst({ g: new THREE.SphereGeometry(0.055, 8, 6), m: new THREE.MeshStandardMaterial({ color: 0xffb040, emissive: 0xffa030, emissiveIntensity: 1.6 }) });   // 火花球（纯自发光橙黄，急闪=点火待爆）
+const bombSparkMesh = COINS_OFF ? null : bombInst({ g: new THREE.SphereGeometry(0.085, 8, 6), m: new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffb840, emissiveIntensity: 2.0 }) });   // 火花球（九轮 0.055→0.085+更亮黄：暗景远距一眼见点火）
+const bombGlowTex = (() => {   // 九轮：炸弹贴地光圈纹理（radial 橙=危险区语义，夜里远距一眼见；additive 不遮路面）
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,150,40,.55)'); gr.addColorStop(0.5, 'rgba(255,110,30,.28)'); gr.addColorStop(1, 'rgba(255,110,30,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+})();
+const bombGlowMesh = COINS_OFF ? null : bombInst({ g: new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2), m: new THREE.MeshBasicMaterial({ map: bombGlowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });   // 贴地光圈=危险区标记（InstancedMesh 平放 plane=0 额外 draw call 增量）
 const _bv = new THREE.Vector3();
 const bombOf = i => {   // 炸弹布点（纯函数同币词汇，探针可预知=teleport 断言）
   if (ihash(i, 0xb00b) >= 0.11) return null;   // 11% cell（六轮用户反馈 5% 偏稀）：37m 步距×11%≈336m 一颗 ≈ 3 颗/场景，巡航 34m/s ≈ 10s 一遇=避让节奏成形又不烦
   const s = i * BOMB_STEP, hw = roadHW(s);
   const o = Math.max(-(hw - 1.0), Math.min(hw - 1.0, (ihash(i, 0xb01c) * 2 - 1) * hw * 0.6));   // 限路缘 1.0m 内（炸弹不挤占最边缘=小孩贴边玩法保有安全区）
   roadCenter(s, _bv);
-  return { i, s, off: o, x: _bv.x + o, y: _bv.y - o * steerAt(s) * 0.42 + 0.9, z: s };   // 悬空 0.9m 略低于币 1.05=视线正前方更压迫
+  return { i, s, off: o, x: _bv.x + o, y: _bv.y - o * steerAt(s) * 0.42 + 0.9, gy: _bv.y, z: s };   // 悬空 0.9m 略低于币 1.05；gy=路面 y（九轮贴地光圈用）
 };
 const bombRebuild = s => {   // 与币同窗同节奏（独立 bombAnchor，见 6825 行注释）
   bombSlots.length = 0;
@@ -6961,7 +6969,7 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
     bombAirT += dt;
     if (bombAirT >= 1.0) {
       bombAirT = -1;
-      bombShakeT = 0.65;
+      bombShakeT = 0.8;
       document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
       bombLand();
       buzz([90, 50, 90]);
@@ -6979,6 +6987,10 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
     _bv.y = b.y + 0.46 + Math.sin(coinT * 17 + b.i * 5) * 0.018; _bv.x += Math.sin(coinT * 23 + b.i * 3) * 0.015;   // 火花=引信顶端急促跳动
     _cm.compose(_bv, _cq, _cs);
     bombSparkMesh.setMatrixAt(nb, _cm);
+    _bv.set(b.x, b.gy + 0.05, b.s); _cs.set(1 + Math.sin(coinT * 13) * 0.12, 1, 1 + Math.sin(coinT * 13) * 0.12);   // 光圈贴地随火花同频脉动（0.05>减速带 0.03：路面表面在 +0.02~+0.03 间，+0.02 会被 depthTest 剔除）
+    _cm.compose(_bv, _cq, _cs);
+    bombGlowMesh.setMatrixAt(nb, _cm);
+    _cs.set(1, 1, 1);
     nb++;
   }
   _cm.makeScale(0, 0, 0);
@@ -6986,11 +6998,13 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
     bombMesh.setMatrixAt(k2, _cm);
     bombFuseMesh.setMatrixAt(k2, _cm);
     bombSparkMesh.setMatrixAt(k2, _cm);
+    bombGlowMesh.setMatrixAt(k2, _cm);
   }
   bombMesh.instanceMatrix.needsUpdate = true;
   bombFuseMesh.instanceMatrix.needsUpdate = true;
   bombSparkMesh.instanceMatrix.needsUpdate = true;
-  bombSparkMesh.material.emissiveIntensity = 1.3 + Math.sin(coinT * 13) * 0.9 + Math.sin(coinT * 31) * 0.4;   // 火花急闪（双频叠加=跳火质感，经典炸弹「点火待爆」语义取代旧红光）
+  bombGlowMesh.instanceMatrix.needsUpdate = true;
+  bombSparkMesh.material.emissiveIntensity = 2.2 + Math.sin(coinT * 13) * 1.2 + Math.sin(coinT * 31) * 0.5;   // 九轮：基线 1.3→2.2 幅度加大（暗景 40m 反应窗一眼见）；双频叠加=跳火质感
   if (bombShakeT > 0) { bombShakeT -= dt; if (bombShakeT <= 0) document.body.classList.remove('shake'); }
   if (bombSmokePool) for (const f of bombSmokePool) {
     if (f.t < 0) continue;
@@ -7011,13 +7025,16 @@ const GAP_STEP = 53, GAP_RATE = 0.105, GAP_W = 2.6, GAP_MAX = 6;   // ~2 缺口/
 const BUMP_STEP = 29, BUMP_RATE = 0.15, BUMP_R = 0.75, BUMP_MAX = 14;   // ~5 坑洼/场景（颠簸层密集=路面活）
 const gapGot = new Set(), bumpGot = new Set();
 const gapSlots = [], bumpSlots = [];
-let gapAnchor = -1e9, bumpAnchor = -1e9, bumpT = 0;
+let gapAnchor = -1e9, bumpAnchor = -1e9, bumpT = 0, bumpHitMaxT = 0.18;   // bumpHitMaxT=当前颠簸单冲时长基准（九轮强度分档，相机下沉深度按它归一）
 const gapOf = i => ihash(i, 0xd00d) < GAP_RATE ? { i, s: i * GAP_STEP } : null;
-const bumpOf = i => {   // 坑洼横向随机（限路缘 0.8m 内=两侧留绕行道）
+const bumpOf = i => {   // 九轮减速带化（用户裁决）：宽度随机分档（半宽=可绕/全宽=必须跳或吃）+强度随机分档（车头/减速/颠簸三维各档）；纯函数 ihash 派生=确定性保持
   if (ihash(i, 0xb0f7) >= BUMP_RATE) return null;
   const s = i * BUMP_STEP, hw = roadHW(s);
-  const o = Math.max(-(hw - 0.8), Math.min(hw - 0.8, (ihash(i, 0xb0f8) * 2 - 1) * hw * 0.55));
-  return { i, s, off: o };
+  const w = ihash(i, 0xb0f9) < 0.5 ? 1 : 0;   // 1=全宽（横断必须跳或硬吃）/ 0=半宽（偏一侧可绕）
+  const p = ihash(i, 0xb0fa) < 0.4 ? 0 : ihash(i, 0xb0fa) < 0.75 ? 1 : 2;   // 强度档 0 轻/1 中/2 重（40/35/25 分布）
+  const hl = hw - 0.8;   // 半宽档判定半宽（路缘 0.8m 绕行道保留）
+  const o = w ? 0 : Math.max(-(hw - 0.8), Math.min(hw - 0.8, (ihash(i, 0xb0f8) * 2 - 1) * hw * 0.55));   // 全宽居中；半宽偏一侧
+  return { i, s, off: o, w, p, hl };
 };
 const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警示边框（MeshBasic 恒亮=夜里警示可读）
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
@@ -7033,11 +7050,17 @@ const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警�
   stripe(0, 0, 256, 10); stripe(0, 54, 256, 10); stripe(0, 10, 10, 44); stripe(246, 10, 10, 44);
   return new THREE.CanvasTexture(cv);
 })();
-const bumpTex = (() => {   // 坑洼纹理：radial 暗斑（中心近黑边缘融路面）
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 3, 32, 32, 30);
-  gr.addColorStop(0, 'rgba(8,8,12,.92)'); gr.addColorStop(0.55, 'rgba(14,14,20,.55)'); gr.addColorStop(1, 'rgba(14,14,20,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+const bumpTex = (() => {   // 九轮减速带化（用户「🚧换成减速带的样子」）：黄黑相间横条（车行向 4 条圆拱条=经典减速带截面语义；MeshBasic 恒亮夜里可读）
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#15151a'; x.fillRect(0, 0, 64, 64);
+  const cols = ['#e8b020', '#1a1a22', '#e8b020', '#1a1a22'];
+  for (let k = 0; k < 4; k++) {
+    x.fillStyle = cols[k];
+    x.beginPath();
+    x.ellipse(32, 8 + k * 16, 32, 7, 0, 0, Math.PI * 2);
+    x.fill();
+  }
   return new THREE.CanvasTexture(cv);
 })();
 const trapInst = (g, m, n) => {
@@ -7049,7 +7072,7 @@ const trapInst = (g, m, n) => {
 };
 const gapGeo = new THREE.PlaneGeometry(12, GAP_W); gapGeo.rotateX(-Math.PI / 2);   // 预平放：instance 只剩位置+宽缩放
 const gapMesh = COINS_OFF ? null : trapInst(gapGeo, new THREE.MeshBasicMaterial({ map: gapTex, transparent: true, depthWrite: false }), GAP_MAX);
-const bumpGeo = new THREE.CircleGeometry(BUMP_R, 20); bumpGeo.rotateX(-Math.PI / 2);
+const bumpGeo = new THREE.PlaneGeometry(12, 1.4); bumpGeo.rotateX(-Math.PI / 2);   // 九轮：圆盘暗斑→横条减速带（12 基准宽 per-instance 缩放=全宽/半宽档）
 const bumpMesh = COINS_OFF ? null : trapInst(bumpGeo, new THREE.MeshBasicMaterial({ map: bumpTex, transparent: true, depthWrite: false }), BUMP_MAX);
 const jumpSfx = () => {   // 起跳 whoosh：三角波 300→720Hz 短滑+微噪=轻盈蹬地
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
@@ -7105,11 +7128,13 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   }
   gapThud(); buzz([70, 30, 70]);
 };
-const bumpHit = b => {   // 压坑：车头猛带一下（往坑侧拽）+颠簸单冲；yawTarget 由输入持续刷新=自然回位
+const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「影响随机分档：车头、减速、颠簸各方面」）——车头猛带+顿挫减速+颠簸单冲；yawTarget 由输入持续刷新=自然回位
   bumpGot.add(b.i);
-  state.yaw += (Math.sign(b.off - state.lat) || 1) * 0.24;
-  bumpT = 0.18;
-  bumpSfx(); buzz(15);
+  const P = [[0.28, 0.85, 0.18], [0.42, 0.72, 0.26], [0.56, 0.6, 0.34]][b.p];   // [yaw 冲量, 速度保留比, 颠簸时长]×轻/中/重
+  state.yaw += (Math.sign(b.off - state.lat) || 1) * P[0];
+  state.speed *= P[1];
+  bumpT = bumpHitMaxT = P[2];
+  bumpSfx(); buzz(15 + b.p * 6);
 };
 const gapRebuild = s => {   // 渲染窗（同炸弹独立 anchor 节奏）
   gapSlots.length = 0;
@@ -7134,11 +7159,11 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
     if (gapGot.has(g.i) || state.fallT >= 0) continue;
     if (Math.abs(s - g.s) < GAP_W / 2 && state.jumpY < 0.55) gapTrip(g);
   }
-  if (state.jumpY < 0.25) {   // 坑洼判定：贴地+圆域（跳跃中不触发=跳过坑也行）
+  if (state.jumpY < 0.25) {   // 减速带判定：贴地+条带域（九轮减速带化；跳跃中不触发=跳过带也行）
     for (const b of bumpSlots) {
       if (bumpGot.has(b.i)) continue;
-      const ds = s - b.s, dl = state.lat - b.off;
-      if (ds * ds + dl * dl < 0.6) bumpHit(b);
+      const ds = s - b.s;
+      if (Math.abs(ds) < 0.7 && (b.w ? Math.abs(state.lat) <= b.hl : Math.abs(state.lat - b.off) <= b.hl)) bumpHit(b);
     }
   }
   bumpT = Math.max(0, bumpT - dt);
@@ -7150,14 +7175,15 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
     _cm.compose(_bv, _cq, _cs);
     gapMesh.setMatrixAt(ng++, _cm);
   }
-  _cs.set(1, 1, 1);
   for (const b of bumpSlots) {
     roadCenter(b.s, _bv);
     _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
-    _bv.set(_bv.x + b.off, _bv.y + 0.03, b.s);
+    _bv.set(_bv.x + (b.w ? 0 : b.off * 0.5), _bv.y + 0.03, b.s);   // 全宽居中/半宽偏侧（off×0.5=带心=半幅中心）
+    _cs.set(b.w ? 1 : 0.52, 1, 1);   // 全宽 12m/半宽 6.2m（路幅一半=可绕）
     _cm.compose(_bv, _cq, _cs);
     bumpMesh.setMatrixAt(nb++, _cm);
   }
+  _cs.set(1, 1, 1);
   _cm.makeScale(0, 0, 0);
   for (let k = ng; k < GAP_MAX; k++) gapMesh.setMatrixAt(k, _cm);
   for (let k2 = nb; k2 < BUMP_MAX; k2++) bumpMesh.setMatrixAt(k2, _cm);
@@ -7700,7 +7726,7 @@ function animate() {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55, _pos.z);
     if (bombAirT >= 0) camera.position.y += bombAirY(bombAirT);   // 被炸起飞（六轮：整机升空→顶点微浮→重力砸地→落地强震；fallT 坠落分支不叠加）
     if (state.jumpAir) camera.position.y += state.jumpY;   // 玩家跳跃：整机离地（八轮）
-    if (bumpT > 0) camera.position.y -= Math.sin((1 - bumpT / 0.18) * Math.PI) * 0.2;   // 压坑颠簸单冲（0→0.2→0 单峰）
+    if (bumpT > 0) { const bt = Math.max(bumpT / 0.34, 0); camera.position.y -= Math.sin((1 - bumpT / (bumpHitMaxT || 0.18)) * Math.PI) * (0.14 + bt * 0.3); }   // 压带颠簸单冲（九轮：深度随强度档 0.14~0.44）
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
@@ -7900,7 +7926,7 @@ window.ride = {
     resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),
 traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, speed: state.speed,
   nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s }; } return null; })(),
-  nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off }; } return null; })(),
+  nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off, w: b.w, p: b.p }; } return null; })(),
   gaps: gapSlots.map(g => ({ s: g.s })), bumps: bumpSlots.map(b => ({ s: b.s, off: b.off })),
   gapAnchor, bumpAnchor, gapGot: [...gapGot], bumpGot: [...bumpGot], fallT: state.fallT,
   jump: () => jumpKick() }),   // 八轮陷阱探针口：nextGap/nextBump 纯函数可预知=teleport 断言；jump 统一入口,   // 瞬移后判定窗重同步（探针 teleport 口径；coinRebuild 尾部已自愈，此口兜底 <COIN_STEP 的小瞬移）；win/bombs=窗内枚举（探针选无干扰测试点用）

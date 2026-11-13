@@ -10,7 +10,7 @@
  3f. 炸弹：选附近无币弹点瞬移命中 → Δtotal==−10（钳0防御） / body.shake 置位→0.7s 后复位 / session 不变
  3g. 缺口绊落：直落缺口心 → 扣 5+减速一半+弹回落地（轻惩罚档）
  3h. 跳跃飞越：缺口前 14m 起跳 → total 不变+speed 不减+正常落地
- 3i. 坑洼冲击：直落坑心 → yaw 偏移>0.1+total 不变
+ 3i. 减速带冲击：直落带心 → yaw 偏移>0.1+减速档生效（22→13.2~18.7）+total 不变
  4. 已收不复活：暂停冻结后 session 稳定
  5. 暂停门：paused 下 animate 不推进收集
  6. 源断言：tapHitsUI 含 capBtn / 音符币 Extrude / 炸弹模块 / coinSay 浮字 / body.shake CSS
@@ -309,12 +309,12 @@ with sync_playwright() as p:
 
     bpt = clean_bump()
     if bpt is None:
-        check("3i 坑洼方向冲击", False, "无 ±5m 无币坑洼")
+        check("3i 减速带冲击（方向+减速+不扣分）", False, "无 ±5m 无币坑洼")
     else:
         b3i = page.evaluate(f"""(async () => {{
           const st = window.ride._dbg.state;
           window.ride.pause(false);
-          const before = {{ total: window.ride.coins().total, yaw: st.yaw }};
+          const before = {{ total: window.ride.coins().total, yaw: st.yaw, speed: st.speed }};
           st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;   // 清 refresh_at 可能残留的弹回态
           st.auto = false; st.paused = false; st.latVel = 0; st.lat = {bpt['off']};
           st.targetSpeed = 22; st.speed = 22;
@@ -325,14 +325,16 @@ with sync_playwright() as p:
           window.ride.setS({bpt['s']} - 1.2);
           await new Promise(r => requestAnimationFrame(r));
           await new Promise(r => requestAnimationFrame(r));   // 两帧：入坑判定
+          const hitSpd = st.speed;   // 钳停前抓撞击后车速（减速档 22×[0.6,0.85]=13.2~18.7）
           st.speed = 0; st.targetSpeed = 0;   // 帧后钳停（pause 往返间隙零顺收）
-          return {{ before, hit: window.ride.traps(), total: window.ride.coins().total }};
+          return {{ before, hit: window.ride.traps(), total: window.ride.coins().total, hitSpd }};
         }})()""")
         page.evaluate(f"{d}.pause(true)")
         dyaw = abs(b3i["hit"]["yaw"] - b3i["before"]["yaw"])
-        ok3i = dyaw > 0.1 and b3i["total"] == b3i["before"]["total"]
-        check("3i 坑洼方向冲击", ok3i,
-              f"坑 s={bpt['s']:.0f} yaw {b3i['before']['yaw']:.3f}→{b3i['hit']['yaw']:.3f}（|Δ|={dyaw:.3f}>0.1）total 不变={b3i['total'] == b3i['before']['total']}（坑洼不扣分）")
+        sp3i = b3i["hitSpd"]
+        ok3i = dyaw > 0.1 and b3i["total"] == b3i["before"]["total"] and 12 <= sp3i <= 19.5   # 减速档 22×[0.6,0.85]=13.2~18.7（全档位并集）
+        check("3i 减速带冲击（方向+减速+不扣分）", ok3i,
+              f"带 s={bpt['s']:.0f} yaw {b3i['before']['yaw']:.3f}→{b3i['hit']['yaw']:.3f}（|Δ|={dyaw:.3f}>0.1）入带 22→{sp3i:.1f}（减速档生效）total 不变={b3i['total'] == b3i['before']['total']}（不扣分）")
 
     # ---- 4+5: 已收不复活 + 暂停门（基线读当前：前面 3g/3h/3i 会改 session，不能引用 end3f 时点）----
     s4 = page.evaluate(f"{d}.coins()")["session"]
@@ -361,8 +363,9 @@ with sync_playwright() as p:
     ok6d = "coinSay" in src and "body.shake" in src and "@keyframes bombShake" in src and "coinSayUp" in src
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f}")
+    ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "0xb0f9" in src and "0xb0fa" in src and "AdditiveBlending" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈分档)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+分档={ok6g}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{
