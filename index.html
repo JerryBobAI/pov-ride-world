@@ -33,6 +33,10 @@
   #coinHud { top: 18px; left: 50%; transform: translateX(-50%); height: 36px; padding: 0 13px 0 10px; border-radius: 18px; border: 1px solid rgba(255,215,130,.30); background: rgba(8,10,16,.42); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 300; font-variant-numeric: tabular-nums; color: rgba(255,232,178,.95); }   /* 金币收藏计数（2026-11-13 小孩向玩法）：顶中胶囊 pill=液态玻璃同配方（capBtn 底色+金调描边呼应收集主题）；pointer-events 继承 .ui 默认穿透=纯显示不挡触控（新控件不新增暂停穿透面）；top/left 与 #speed 同高对齐 */
   #coinHud.pop { animation: coinPop .32s cubic-bezier(.2,.8,.3,1); }   /* 收集瞬间计数弹跳（void offsetWidth 重启动画=T6 tapPulse 同惯例） */
   @keyframes coinPop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22); } 100% { transform: translateX(-50%) scale(1); } }   /* keyframes 覆盖 transform 需带回 translateX(-50%)，否则弹跳瞬间归位跳左 */
+  #coinHud .sep { width: 1px; height: 16px; background: rgba(255,255,255,.16); margin: 0 1px; }   /* 普通/超级两计数分隔（专属徽章计数 2026-11-13 用户裁决：两类币分开攒一目了然） */
+  #coinHud b#coinS { color: #fff; font-weight: 400; }   /* 超级计数提亮=与普通暖金拉开一档 */
+  #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
+  @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
@@ -135,7 +139,7 @@
 <div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div><div id="capBtn">胶囊</div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b></div>
+<div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b><span class="sep"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(255,224,138,.28)" stroke="#ffe08a" stroke-width="1.6"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg><b id="coinS">0</b></div>
 <div id="statsBox" hidden></div>
 <div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
@@ -4520,7 +4524,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 339;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；339=金币收集+capBtn 暂停豁免批次）
+  window.__PRW_FACTORY_VER = 340;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；340=金币二轮：尺寸再收+Q 弹消散+超级金币主题色+专属徽章计数）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6579,17 +6583,19 @@ resize();
    反馈=双音币声 B5→E6（连收 1.4s 内每枚升半音封顶 +12=链收上扬）+ 金辉 sprite 泼花（池 7）+ HUD 计数弹跳 + buzz(10)（Android）
    持久=localStorage pov.coins 总数跨会话只增（币每局重出可重收=重玩钩子，总量=攒钱欲）；?coins=0 一键关（prwCapsule A/B 同款 URL 开关惯例） */
 const COINS_OFF = /coins=0/.test(location.search);
-const COIN_STEP = 9, COIN_STRN = 7, COIN_BACK = 30, COIN_FWD = 420, COIN_MAX = 72;
+const COIN_STEP = 9, COIN_STRN = 7, COIN_BACK = 30, COIN_FWD = 420, COIN_MAX = 72, COIN_SUP_MAX = 8;   // 超级币独立 InstancedMesh（材质主题色跟随 biomeNow.glow，普通币金材质共享无法逐实例换 emissive）；窗内超级币期望 ~0.3 枚、容量 8 冗余
 const COIN_DS = 3.2, COIN_DL = 2.5;   // 收集判定半宽（横向 2.5m≈半幅路，出界坠落判定 roadHW+0.3 之前全可及）
 let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwFeel/prwCapsule 同款惯例）
+let coinSupTotal = 0; try { coinSupTotal = +localStorage.getItem('pov.coinsSuper') || 0; } catch (e) {}   // 超级币专属徽章计数（2026-11-13 用户裁决「专属徽章计数」：与总量分开攒=收集感挂钩子）
 const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
-let coinSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboT = -9;
-const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN');
-elCoinN.textContent = coinTotal;
+let coinSession = 0, coinSupSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboT = -9;
+const coinDying = [];   // Q 弹消散中（2026-11-13 用户需求「收集起来的那种弹跳Q动效」：压扁→拉长上抛→缩灭，0.3s/超级 0.34s；已进 coinGot 不会重复判定）
+const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN'), elCoinS = document.getElementById('coinS');
+elCoinN.textContent = coinTotal; elCoinS.textContent = coinSupTotal;
 if (COINS_OFF) elCoinHud.style.display = 'none';
 const coinMesh = (() => {
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.035), new THREE.Vector2(0.235, 0.035), new THREE.Vector2(0.235, 0.05), new THREE.Vector2(0.28, 0.05), new THREE.Vector2(0.28, -0.05), new THREE.Vector2(0.235, -0.05), new THREE.Vector2(0.235, -0.035), new THREE.Vector2(0, -0.035)];   // 车削币轮廓（2026-11-13 真机反馈「金币太大且没渲染质感」：半径 0.5→0.28 减半近处占屏；平圆饼→外缘凸轮圈+内凹盘面=马里奥浮雕剪影，质感来自几何转折线的高光变化而非材质参数）
+  const pts = [new THREE.Vector2(0, 0.028), new THREE.Vector2(0.185, 0.028), new THREE.Vector2(0.185, 0.04), new THREE.Vector2(0.22, 0.04), new THREE.Vector2(0.22, -0.04), new THREE.Vector2(0.185, -0.04), new THREE.Vector2(0.185, -0.028), new THREE.Vector2(0, -0.028)];   // 车削币轮廓（2026-11-13 二轮反馈「还是有点大」：半径 0.28→0.22≈原 0.5 的 44%；外缘凸轮圈+内凹盘面=马里奥浮雕剪影，质感来自几何转折线的高光变化而非材质参数）
   const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);   // 立币朝骑手（自转轴=Y，转起来轮缘闪光=马里奥语系）；Lathe 单面→材质 DoubleSide
   const m = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.55, roughness: 0.32, emissive: 0xffb830, emissiveIntensity: 0.4, side: THREE.DoubleSide });   // 自发光 0.55→0.4=PBR 明暗主导（旧值自发光平涂成贴纸感）；metalness 0.75→0.55=无 envMap 场景不死黑
   const mesh = new THREE.InstancedMesh(g, m, COIN_MAX);
@@ -6598,7 +6604,18 @@ const coinMesh = (() => {
   scene.add(mesh);
   return mesh;
 })();
-const coinSlots = [];   // 窗内活动币：{i,s,off,x,y,z}（i=全局枚 idx=floor(s/STEP)）
+const coinSupMesh = (() => {   // 超级金币独立 InstancedMesh（2026-11-13 用户需求「时不时有个超级金币，颜色配合主题色，动效独特」）：材质 color/emissive 每帧跟随 biomeNow.glow=与轮盘 --padTint 同源主题色管线；普通币金材质共享无法逐实例换 emissive，故分 mesh
+  if (COINS_OFF) return null;
+  const pts = [new THREE.Vector2(0, 0.038), new THREE.Vector2(0.25, 0.038), new THREE.Vector2(0.25, 0.054), new THREE.Vector2(0.30, 0.054), new THREE.Vector2(0.30, -0.054), new THREE.Vector2(0.25, -0.054), new THREE.Vector2(0.25, -0.038), new THREE.Vector2(0, -0.038)];   // 同款车削轮廓 ×1.36（普通币 0.22→超级 0.30=「比普通的大一点」一眼可辨）
+  const g = new THREE.LatheGeometry(pts, 28); g.rotateX(Math.PI / 2);   // 28 段=大币轮缘更圆
+  const m = new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.5, roughness: 0.26, emissive: 0xffd890, emissiveIntensity: 0.55, side: THREE.DoubleSide });   // 初始暖白金兜底（glow=null 的场景）；实际色 coinTick 每帧覆写
+  const mesh = new THREE.InstancedMesh(g, m, COIN_SUP_MAX);
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+})();
+const coinSlots = [];   // 窗内活动币：{i,s,off,sup,x,y,z}（i=全局枚 idx=floor(s/STEP)）
 const _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3(1, 1, 1);
 const coinOf = i => {   // 全局枚 idx → 布点（纯函数：roadCenter 贴路+bankRoll 同款贴坡 cy−off×roll+悬空 1.05m=视线高度）
   const strId = Math.floor(i / COIN_STRN);
@@ -6608,7 +6625,8 @@ const coinOf = i => {   // 全局枚 idx → 布点（纯函数：roadCenter 贴
   const s = i * COIN_STEP, hw = roadHW(s);
   const o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, base + Math.sin(j / (COIN_STRN - 1) * Math.PI) * (ihash(strId, 0xc01f) * 2 - 1) * 1.5));   // 串内正弦弧横偏 ±1.5m=顺路引导线；钳路缘内 0.9m（小孩骑歪也够得着）
   roadCenter(s, _cv);
-  return { i, s, off: o, x: _cv.x + o, y: _cv.y - o * steerAt(s) * 0.42 + 1.05, z: s };
+  const sup = ihash(strId, 0xc02a) < 0.12 && j === 3;   // 超级币：12% 的币串中央那枚=每 ~1.4 场景一枚（惊喜节奏：够稀但不绝迹）；salt 0xc02a 与串存在/串道/弧线 salts 同族
+  return { i, s, off: o, sup, x: _cv.x + o, y: _cv.y - o * steerAt(s) * 0.42 + 1.05, z: s };
 };
 const coinRebuild = s => {   // 窗重建（setS 跳场景/滑移超步距触发；已收币跳过=窗滑回也不复活）
   coinAnchor = s;
@@ -6631,6 +6649,18 @@ const coinBlip = n => {   // 双音币声（B5→E6 马里奥语系）：连收�
   };
   mk(988, 0, 0.09, 0.10); mk(1319, 0.055, 0.34, 0.13);   // 短导音+长主音（点缀层总线 accentGain，音量统一层管）
 };
+const coinChime = () => {   // 超级币三音琶音 C6→E6→G6（2026-11-13 用户需求「成就感和惊喜感」：比普通双音高一档=上行大三和弦收长音）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  const mk = (f, d0, dur, g0, type) => {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t + d0); g.gain.linearRampToValueAtTime(g0, t + d0 + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + d0 + dur);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t + d0); o.stop(t + d0 + dur + 0.02);
+  };
+  mk(1046, 0, 0.09, 0.10, 'square'); mk(1319, 0.07, 0.09, 0.11, 'square'); mk(1568, 0.14, 0.42, 0.14, 'triangle');   // 收尾 triangle 长音=亮堂余韵
+};
 const coinFxPool = (() => {   // 金辉泼花 sprite 池（7 枚循环占用：币串最密 3.8 枚/s×0.38s 寿命=峰值 2 并发，池 7 冗余）
   if (COINS_OFF) return null;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -6647,21 +6677,34 @@ const coinFxPool = (() => {   // 金辉泼花 sprite 池（7 枚循环占用：�
   return arr;
 })();
 let coinFxI = 0;
-const coinFx = (x, y, z) => {
+const coinFx = (x, y, z, sup) => {   // sup=主题色泼花+放大（普通币纹理本身金辉不上色）
   const f = coinFxPool && coinFxPool[coinFxI++ % coinFxPool.length];
   if (!f) return;
   f.t = 0; f.sp.position.set(x, y, z); f.sp.visible = true;
+  const g = dialGlow;
+  f.sp.material.color.setRGB(sup && g ? 0.55 + g.r * 0.45 : 1, sup && g ? 0.55 + g.g * 0.45 : 1, sup && g ? 0.55 + g.b * 0.45 : 1);
 };
 const coinCollect = c => {
-  coinSession++; coinTotal++;
-  try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
+  coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
   coinComboN = t - coinComboT < 1.4 ? coinComboN + 1 : 0; coinComboT = t;
-  coinBlip(coinComboN);
-  coinFx(c.x, c.y, c.z);
-  buzz(10);
-  elCoinN.textContent = coinTotal;
-  elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
+  if (c.sup) {   // 超级币：专属计数+琶音+三重主题色泼花+徽章大弹跳（2026-11-13 用户裁决「专属徽章计数」）
+    coinSupSession++; coinSupTotal++;
+    try { localStorage.setItem('pov.coinsSuper', String(coinSupTotal)); } catch (e) {}
+    coinChime();
+    coinFx(c.x, c.y, c.z, true); coinFx(c.x, c.y + 0.35, c.z, true); coinFx(c.x, c.y - 0.3, c.z, true);   // 三连泼花=惊喜感比普通高一档（池 7 覆盖峰值）
+    buzz([12, 24, 30]);
+    elCoinS.textContent = coinSupTotal;
+    elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
+  } else {
+    coinSession++; coinTotal++;
+    try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
+    coinBlip(coinComboN);
+    coinFx(c.x, c.y, c.z, false);
+    buzz(10);
+    elCoinN.textContent = coinTotal;
+    elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
+  }
 };
 const coinFxTick = dt => {
   if (!coinFxPool) return;
@@ -6675,7 +6718,7 @@ const coinFxTick = dt => {
     f.sp.material.opacity = 0.95 * (1 - k) * (1 - k);
   }
 };
-const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结币也冻结）：窗滑移→收集→自转矩阵→泼花
+const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结币也冻结）：窗滑移→收集→双 mesh 自转矩阵（普通/超级分流）→Q 弹消散→泼花
   if (!coinMesh) return;
   const s = state.camS;
   if (Math.abs(s - coinAnchor) > COIN_STEP) coinRebuild(s);
@@ -6686,16 +6729,39 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
     const c = coinSlots[k];
     if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= COIN_DL) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }
   }
-  let n = 0;
+  if (coinSupMesh) {   // 超级币材质主题色跟随（dialGlow 与轮盘 --padTint 同源；null=暖白金兜底；白提亮 0.25=色相保留+明度拉开与普通金的差距）
+    const g = dialGlow, r = g ? g.r : 0.95, gg = g ? g.g : 0.9, b = g ? g.b : 0.75;
+    coinSupMesh.material.color.setRGB(0.25 + r * 0.75, 0.25 + gg * 0.75, 0.25 + b * 0.75);
+    coinSupMesh.material.emissive.setRGB(r * 0.85, gg * 0.85, b * 0.85);
+  }
+  let n = 0, ns = 0;
   for (const c of coinSlots) {
-    _ce.set(0, coinT * 2.4 + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 自转 2.4rad/s（3.3→2.4 真机反馈质感批次：慢一点轮缘闪光可读）+逐币相位差=波浪错落
-    _cv.set(c.x, c.y + Math.sin(coinT * 2.1 + c.i * 1.7) * 0.07, c.z);   // 浮沉呼吸 ±7cm
+    const sup = c.sup, mesh = sup ? coinSupMesh : coinMesh;
+    if (sup) { if (!mesh) continue; }   // COINS_OFF 已早退，防御性
+    _ce.set(0, coinT * (sup ? 4.8 : 2.4) + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 超级转速×2=动感身份；普通 2.4（3.3→2.4 质感批次：慢一点轮缘闪光可读）+逐币相位差=波浪错落
+    _cv.set(c.x, c.y + Math.sin(coinT * 2.1 + c.i * 1.7) * (sup ? 0.175 : 0.07), c.z);   // 超级浮沉×2.5=飘忽感
+    if (sup) { const p = 1 + Math.sin(coinT * 2.8 + c.i) * 0.08; _cs.set(p, p, p); }   // 超级呼吸脉动 ±8%
     _cm.compose(_cv, _cq, _cs);
-    coinMesh.setMatrixAt(n++, _cm);
+    mesh.setMatrixAt(sup ? ns++ : n++, _cm);
+    if (sup) _cs.set(1, 1, 1);
+  }
+  for (const d of coinDying) {   // Q 弹消散（2026-11-13 用户需求「收集起来的那种弹跳Q动效」）：40% 时长压扁(×1.3,×0.5)→拉长上抛(×0.65,×2.1)加速腾空→缩灭
+    const dur = d.sup ? 0.34 : 0.3, k = Math.min(1, d.t / dur), mesh = d.sup ? coinSupMesh : coinMesh;
+    let sx, sy;
+    if (k < 0.4) { const q = k / 0.4; sx = 1 + 0.3 * q; sy = 1 - 0.5 * q; }
+    else { const q = (k - 0.4) / 0.6; sx = 1.3 - 1.3 * q; sy = 0.5 + (d.sup ? 2.1 : 1.6) * q; }
+    _ce.set(0, coinT * (d.sup ? 9 : 6), 0); _cq.setFromEuler(_ce);   // 收集瞬间急速自转=马里奥吃币语系
+    _cv.set(d.x, d.y + (k < 0.4 ? 0 : (k - 0.4) * (k - 0.4) * (d.sup ? 14 : 9)), d.z);   // 上抛加速（二次曲线）
+    _cs.set(sx, sy, sx);
+    _cm.compose(_cv, _cq, _cs);
+    mesh.setMatrixAt(d.sup ? ns++ : n++, _cm);
+    _cs.set(1, 1, 1);
   }
   _cm.makeScale(0, 0, 0);
   for (let k2 = n; k2 < COIN_MAX; k2++) coinMesh.setMatrixAt(k2, _cm);   // 空槽零缩放隐藏（count 恒满=免每帧改 count 重建绑定）
   coinMesh.instanceMatrix.needsUpdate = true;
+  if (coinSupMesh) { for (let k3 = ns; k3 < COIN_SUP_MAX; k3++) coinSupMesh.setMatrixAt(k3, _cm); coinSupMesh.instanceMatrix.needsUpdate = true; }
+  for (let k4 = coinDying.length - 1; k4 >= 0; k4--) { const d = coinDying[k4]; d.t += dt; if (d.t >= (d.sup ? 0.34 : 0.3)) coinDying.splice(k4, 1); }
   coinFxTick(dt);
 };
 
@@ -7415,7 +7481,7 @@ window.ride = {
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
   setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列 12 兽群迁徙 13 鱼群跃迁 14 金叶飘落，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
-  coins: () => ({ total: coinTotal, session: coinSession, off: COINS_OFF, winN: coinSlots.length, next: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { if (!coinGot.has(i)) { const c = coinOf(i); if (c) return { s: c.s, off: c.off }; } } return null; })() }),   // 金币探针（headless 验收口=T5 ride._dbg 同哲学）：next=前方首枚未收币落位（纯函数布点=探针可预知，teleport 到 s−30 直骑断言收集）
+  coins: () => ({ total: coinTotal, session: coinSession, supT: coinSupTotal, supS: coinSupSession, off: COINS_OFF, winN: coinSlots.length, next: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { if (!coinGot.has(i)) { const c = coinOf(i); if (c) return { s: c.s, off: c.off, sup: c.sup }; } } return null; })(), nextSup: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { const c = coinOf(i); if (c && c.sup && !coinGot.has(i)) return { s: c.s, off: c.off }; } return null; })() }),   // 金币探针（headless 验收口=T5 ride._dbg 同哲学）：next=前方首枚未收币落位、nextSup=前方首枚未收超级币（纯函数布点=探针可预知，teleport 到 s−30 直骑断言收集）
   gen: (n = 1, seed) => genBiomes(n, seed),   // ⟳ 场景生成器：gen(4) 随机 4 个；gen(4, 123) 种子 123 可复现；返回 [{idx,name,seed}]
   reset,
   seed: SEED,
