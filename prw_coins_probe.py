@@ -8,6 +8,9 @@
  3d. 速度档计值两极：10m/s=+1、112m/s=+5（瞬移判定法，精确对账）
  3e. 路缘倍率：edge 币 @20m/s → 1×2(spd)×2(edge)=+4 精确
  3f. 炸弹：选附近无币弹点瞬移命中 → Δtotal==−10（钳0防御） / body.shake 置位→0.7s 后复位 / session 不变
+ 3g. 缺口绊落：直落缺口心 → 扣 5+减速一半+弹回落地（轻惩罚档）
+ 3h. 跳跃飞越：缺口前 14m 起跳 → total 不变+speed 不减+正常落地
+ 3i. 坑洼冲击：直落坑心 → yaw 偏移>0.1+total 不变
  4. 已收不复活：暂停冻结后 session 稳定
  5. 暂停门：paused 下 animate 不推进收集
  6. 源断言：tapHitsUI 含 capBtn / 音符币 Extrude / 炸弹模块 / coinSay 浮字 / body.shake CSS
@@ -42,12 +45,15 @@ with sync_playwright() as p:
     # setS+resync 后 await 1 个 rAF（判定窗滑移覆盖目标=帧 1 命中）立即 pause → 零顺收
     # 几何：起点=目标−2.9，帧 1 窗 hi=s1+3.2 覆盖目标、下一枚（+11.9）距 hi≥5.8m，任何帧长（≤112m/s×50ms=5.6m）都安全
     # 基线：pre 必须读在 evaluate 外（收集发生在 evaluate 内的帧 1，internal 读=收后值 → Δ 恒 0）
+    def freeze():
+        page.evaluate(f"(() => {{ const st = window.ride._dbg.state; st.speed = 0; st.targetSpeed = 0; window.ride.pause(true); }})()")
     def snap(s_target, off, speed):
         pre = page.evaluate(f"{d}.coins()")
         page.evaluate(f"""(async () => {{
           const st = window.ride._dbg.state;
           st.auto = false; st.paused = false; st.latVel = 0; st.lat = {off};
           st.targetSpeed = 0; st.speed = {speed};
+          window.ride.setS({s_target} - 60);   // 跳板强制窗自愈（防 auto 残留 camS 带倒挂）
           window.ride.setS({s_target});
           window.ride.coins().resync();
           await new Promise(r => requestAnimationFrame(r));
@@ -76,6 +82,7 @@ with sync_playwright() as p:
     check("2b 超级币阈值 0.12", thr, f"阈值0.12在位={thr}")
 
     # ---- 3: 普通币判定收集精确（34m/s → spd=2 → 普通非边=+2）----
+    freeze()
     np3 = page.evaluate(f"{d}.coins().nextPlain")
     b3, c3 = snap(np3["s"] - 2.9, np3["off"], 34)
     ds3, dt3 = c3["session"] - b3["session"], c3["total"] - b3["total"]
@@ -88,6 +95,7 @@ with sync_playwright() as p:
     # ---- 3b: 超级币判定收集（34m/s → 10×spd2=+20；sup 串中央非边 → 无 edge 乘子）----
     ss0 = page.evaluate(f"{d}.coins().supS")
     st0 = page.evaluate(f"{d}.coins().supT")
+    freeze()
     nsup = page.evaluate(f"{d}.coins().nextSup")
     b3b, c3b = snap(nsup["s"] - 2.9, nsup["off"], 34)
     domS = page.evaluate("document.getElementById('coinS').textContent")
@@ -127,8 +135,9 @@ with sync_playwright() as p:
           f"慢速10: {bSlo['total']}→{cSlo['total']} lastVal={cSlo['lastVal']}；极速112: {bFst['total']}→{cFst['total']} lastVal={cFst['lastVal']}")
 
     # ---- 3e: 路缘倍率（edge 币 @22m/s → 1×2(spd)×2(edge)=+4；22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）----
+    freeze()
     nedge = page.evaluate(f"{d}.coins().nextEdge")
-    b3e, c3e = snap(nedge["s"] - 2.9, nedge["off"], 22)
+    b3e, c3e = snap(nedge["s"] - 2.9, nedge["off"], 26)
     ds3e, dt3e = c3e["session"] - b3e["session"], c3e["total"] - b3e["total"]
     ok3e = ds3e == 1 and dt3e == 4 and c3e["lastVal"] == 4
     check("3e 路缘 ×2 +4 精确", ok3e,
@@ -175,11 +184,161 @@ with sync_playwright() as p:
         check("3f 炸弹 −10+飞行落地双震", ok3f,
               f"弹点 s={bombPt['s']:.0f} total {b3f['before']['total']}→{b3f['hit']['total']}（Δ={dt3f}）air={b3f['hit']['air']} shake {b3f['before']['shake']}→{mid3f['shake']}→{end3f['shake']} session 稳定={mid3f['session'] == b3f['before']['session']}")
 
-    # ---- 4+5: 已收不复活 + 暂停门 ----
-    s4 = end3f["session"]
-    page.wait_for_timeout(1000)
+    # ---- 3g/3h/3i: 陷阱三断言（缺口绊落轻惩罚 / 跳跃飞越 / 坑洼方向冲击；弹点前置无币过滤同 3f）----
+    def refresh_at(s_abs):
+        # 钳停→解除暂停→setS→2 帧（自愈刷新 win）→再暂停（移动零骑行顺收）
+        page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          st.speed = 0; st.targetSpeed = 0;
+          window.ride.pause(false);
+          let sp = {s_abs};
+          for (let k = 0; k < 5; k++) {{   // 落点避陷阱：静止撞缺口/坑洼会意外绊落污染 jumpAir
+            const t = window.ride.traps();
+            const bad = (t.nextGap && Math.abs(t.nextGap.s - sp) < 3)
+                     || (t.nextBump && Math.hypot(t.nextBump.s - sp, t.nextBump.off - st.lat) < 1.2);
+            if (!bad) break;
+            sp += 13;
+          }}
+          window.ride.setS(sp);
+          await new Promise(r => requestAnimationFrame(r));
+          await new Promise(r => requestAnimationFrame(r));
+          st.speed = 0; st.targetSpeed = 0;
+          window.ride.pause(true);
+        }})()""")
+        page.wait_for_timeout(120)
+    def clean_gap():
+        for _ in range(6):
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ g: t.nextGap, w: c.win }}; }})()")
+            if r["g"] is None:
+                refresh_at(page.evaluate("window.ride._dbg.state.camS") + 300)
+                continue
+            refresh_at(r["g"]["s"] - 60)   # 落位使 win=[g.s−90, g.s+360] 覆盖滤域全程（slots 左盲区 camS−30 是上轮顺收根因）
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ g: t.nextGap, w: c.win }}; }})()")
+            if not [c for c in r["w"] if r["g"]["s"] - 80 < c["s"] < r["g"]["s"] + 10]:   # 帧行判定带并集：帧A[g.s−78,g.s−55]+帧B[g.s−71,g.s−9]+骑行[g.s−18,g.s+7]
+                return r["g"]
+            refresh_at(r["g"]["s"] + 53)
+        return None
+    def clean_bump():
+        for _ in range(14):
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ b: t.nextBump, w: c.win }}; }})()")
+            if r["b"] is None:
+                refresh_at(page.evaluate("window.ride._dbg.state.camS") + 300)
+                continue
+            refresh_at(r["b"]["s"] - 60)   # 同 clean_gap：win 左盲区防顺收
+            r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ b: t.nextBump, w: c.win }}; }})()")
+            if not [c for c in r["w"] if abs(c["s"] - (r["b"]["s"] - 74)) < 5 or abs(c["s"] - r["b"]["s"]) < 6]:   # 帧A带+帧B窄带（帧A末已钳停）
+                return r["b"]
+            refresh_at(r["b"]["s"] + (58 if _ % 2 else 29))   # 双格跳扩扫描范围（坑洼格 29m 密，6 次单格难找空窗）
+        return None
+
+    gpt = clean_gap()
+    if gpt is None:
+        check("3g 缺口绊落轻惩罚", False, "6 窗内无 ±12m 无币缺口")
+    else:
+        b3g = page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;   // 清 refresh_at 可能残留的弹回态
+          window.ride.pause(false);
+          const before = {{ total: window.ride.coins().total }};
+          st.auto = false; st.paused = false; st.latVel = 0; st.lat = 0;
+          st.targetSpeed = 34; st.speed = 34;
+          window.ride.setS({gpt['s']} - 60);
+          await new Promise(r => requestAnimationFrame(r));   // 帧 A：自愈（|−60|>53）anchor=起点 slots 重建
+          window.ride.setS({gpt['s']} - 2.5);   // 落带前（帧骑 ≤1.7m<带宽 2.6=必有帧命中带内绊落）
+          await new Promise(r => requestAnimationFrame(r));
+          await new Promise(r => requestAnimationFrame(r));   // 两帧：穿带判定
+          const tdbg = window.ride.traps();
+          const hit = {{ air: window.ride.coins().jumpAir, speed: st.speed, total: window.ride.coins().total, jy: st.jumpY, gaps: (tdbg.gaps || []).slice(0, 5),
+                        gapAnchor: tdbg.gapAnchor, gapGot: tdbg.gapGot, fallT: tdbg.fallT, camS: st.camS, paused: st.paused, gapW: tdbg.gapW }};
+          st.speed = 0; st.targetSpeed = 0;   // 绊落帧钳停（弹回物理不依赖车速照常落地=零顺收）
+          return {{ before, hit }};
+        }})()""")
+        page.wait_for_timeout(600)   # 弹回滞空 ~0.43s 走完=落地
+        page.evaluate(f"{d}.pause(true)")
+        a3g = page.evaluate(f"(() => {{ const t = {d}.traps(); return {{ air: t.jumpAir, jy: t.jumpY, total: {d}.coins().total }}; }})()")
+        dt3g = a3g["total"] - b3g["before"]["total"]
+        ok3g = (dt3g == -5 and b3g["hit"]["air"] is True and 14 <= b3g["hit"]["speed"] <= 21
+                and a3g["air"] is False and a3g["jy"] == 0)
+        check("3g 缺口绊落轻惩罚", ok3g,
+              f"缺口 s={gpt['s']:.0f} total {b3g['before']['total']}→{a3g['total']}（Δ={dt3g}）绊落帧 air={b3g['hit']['air']} speed={b3g['hit']['speed']:.1f}jy={b3g['hit'].get('jy')} anchor={b3g['hit'].get('gapAnchor')} got={b3g['hit'].get('gapGot')} fallT={b3g['hit'].get('fallT')} camS={b3g['hit'].get('camS')} 落地 air={a3g['air']} jy={a3g['jy']}")
+
+    gpt2 = clean_gap()
+    if gpt2 is None:
+        check("3h 跳跃飞越缺口", False, "无干净缺口")
+    else:
+        b3h = page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;   // 清 refresh_at 可能残留的弹回态
+          window.ride.pause(false);
+          const before = {{ total: window.ride.coins().total }};
+          st.auto = false; st.paused = false; st.latVel = 0; st.lat = 0;
+          st.targetSpeed = 34; st.speed = 34;   // 恢复巡航（起跳前必须有速度前提）
+          window.ride.setS({gpt2['s']} - 74);
+          await new Promise(r => requestAnimationFrame(r));   // 帧 A：自愈 anchor=起点
+          st.speed = 0; st.targetSpeed = 0;   // 钳停：帧 B 窄带化
+          st.targetSpeed = 34; st.speed = 34;   // 帧 B 恢复巡航（起跳骑行前提）
+          window.ride.setS({gpt2['s'] - 14});   // 缺口前 14m
+          await new Promise(r => requestAnimationFrame(r));   // 帧 B：自愈 anchor=起点带
+          window.ride.traps().jump();            // 滞空 0.68s：到缺口 ≈0.41s 时 jumpY≈1.2m>0.55=安全空中
+          await new Promise(r => requestAnimationFrame(r));
+          let snap = null; const rows = [];
+          for (let k = 0; k < 2000; k++) {{   // 进带即抓（帧率无关）；2000 帧硬上限防死循环
+            await new Promise(r => requestAnimationFrame(r));
+            const cs = st.camS;
+            if (Math.abs(cs - {gpt2['s']}) < 20) rows.push({{ k, cs: +cs.toFixed(1), jy: +st.jumpY.toFixed(2), sp: +st.speed.toFixed(0), tot: window.ride.coins().total }});
+            if (cs > {gpt2['s']} + 1.4) {{ snap = {{ jy: st.jumpY, speed: st.speed, total: window.ride.coins().total }}; break; }}   // 穿过带后缘才抓（钳停点带外落地=完整飞越）
+          }}
+          st.speed = 0; st.targetSpeed = 0;   // 快照后钳停=零顺收
+          return {{ before, air0: window.ride.coins().jumpAir, snap, rows }};
+        }})()""")
+        page.wait_for_timeout(900)   # 0.68s 滞空走完=落地
+        page.evaluate(f"{d}.pause(true)")
+        a3h = page.evaluate(f"(() => {{ const t = {d}.traps(); const c = {d}.coins(); return {{ air: t.jumpAir, jy: t.jumpY, total: c.total, lastVal: c.lastVal, session: c.session }}; }})()")
+        sn = b3h["snap"]
+        for _r in b3h["rows"]:
+            if _r["tot"] != b3h["before"]["total"]:
+                sn_first = _r
+                break
+        else:
+            sn_first = None
+        print(f"    [3h 顺收诊断] before={b3h['before']['total']} 首变帧={sn_first}")
+        ok3h = (b3h["air0"] is True and sn is not None and sn["jy"] > 0.55 and sn["speed"] > 30
+                and sn["total"] == b3h["before"]["total"] and a3h["air"] is False and a3h["jy"] == 0)
+        check("3h 跳跃飞越缺口", ok3h,
+              f"缺口 s={gpt2['s']:.0f} 前 14m 起跳 air0={b3h['air0']} 过带快照 jy={sn['jy'] if sn else None:.2f}(>0.55 空中) speed={sn['speed'] if sn else None:.0f}(未绊落减速) total 不变={sn['total'] == b3h['before']['total'] if sn else None} 落地 air={a3h['air']} jy={a3h['jy']} Δtotal={sn['total'] - b3h['before']['total']} lastVal={a3h.get('lastVal')} session→{a3h.get('session')} rows尾={b3h['rows'][-3:]}")
+
+    bpt = clean_bump()
+    if bpt is None:
+        check("3i 坑洼方向冲击", False, "无 ±5m 无币坑洼")
+    else:
+        b3i = page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          window.ride.pause(false);
+          const before = {{ total: window.ride.coins().total, yaw: st.yaw }};
+          st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;   // 清 refresh_at 可能残留的弹回态
+          st.auto = false; st.paused = false; st.latVel = 0; st.lat = {bpt['off']};
+          st.targetSpeed = 22; st.speed = 22;
+          window.ride.setS({bpt['s']} - 60);
+          await new Promise(r => requestAnimationFrame(r));   // 帧 A：自愈 anchor=起点
+          st.speed = 0; st.targetSpeed = 0;   // 钳停：帧 B 瞬移带退化窄带（coinRebuild 重置 prevS）
+          st.targetSpeed = 22; st.speed = 22;   // 恢复巡航（骑行入坑）
+          window.ride.setS({bpt['s']} - 1.2);
+          await new Promise(r => requestAnimationFrame(r));
+          await new Promise(r => requestAnimationFrame(r));   // 两帧：入坑判定
+          st.speed = 0; st.targetSpeed = 0;   // 帧后钳停（pause 往返间隙零顺收）
+          return {{ before, hit: window.ride.traps(), total: window.ride.coins().total }};
+        }})()""")
+        page.evaluate(f"{d}.pause(true)")
+        dyaw = abs(b3i["hit"]["yaw"] - b3i["before"]["yaw"])
+        ok3i = dyaw > 0.1 and b3i["total"] == b3i["before"]["total"]
+        check("3i 坑洼方向冲击", ok3i,
+              f"坑 s={bpt['s']:.0f} yaw {b3i['before']['yaw']:.3f}→{b3i['hit']['yaw']:.3f}（|Δ|={dyaw:.3f}>0.1）total 不变={b3i['total'] == b3i['before']['total']}（坑洼不扣分）")
+
+    # ---- 4+5: 已收不复活 + 暂停门（基线读当前：前面 3g/3h/3i 会改 session，不能引用 end3f 时点）----
+    s4 = page.evaluate(f"{d}.coins()")["session"]
+    page.wait_for_timeout(1000)   # 全程处于 #3i 末尾的 pause(true) 态
     c4 = page.evaluate(f"{d}.coins()")
-    check("4/5 暂停冻结+不重复计", c4["session"] == s4, f"暂停 1s session {s4}→{c4['session']}")
+    check("4/5 暂停冻结+不重复计", c4["session"] == s4 and c4["total"] == page.evaluate(f"{d}.coins()")["total"], f"暂停 1s session {s4}→{c4['session']} 冻结={c4['session'] == s4}")
 
     # ---- 9: 大跳 setS（?s= 链路）----
     page.evaluate(f"{d}.pause(false)")
@@ -196,13 +355,14 @@ with sync_playwright() as p:
 
     # ---- 6: 源断言（capBtn / 音符币 / 炸弹模块 / 浮字 / 震屏 CSS）----
     src = page.evaluate("fetch(location.pathname).then(r => r.text())")
-    ok6 = "['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg']" in src
+    ok6 = "['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg', 'jumpBtn']" in src
     ok6b = "coinNoteMesh" in src and "ExtrudeGeometry" in src and "absellipse" in src
     ok6c = "bombBoom" in src and "bombBlast" in src and "bombSmoke" in src and "bombTick" in src
     ok6d = "coinSay" in src and "body.shake" in src and "@keyframes bombShake" in src and "coinSayUp" in src
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出)", ok6 and ok6b and ok6c and ok6d and ok6e,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e}")
+    ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{

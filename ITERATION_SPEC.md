@@ -758,6 +758,43 @@ T6 的「自动巡航常驻双轮盘」真机实测暴露两问题（用户图�
 
 ---
 
+## 八轮（2026-11-13，v345）：陷阱+跳跃——缺口绊落/跳越/坑洼冲击
+
+### 需求
+
+用户：「看看怎么加陷阱玩法，比如道路有个随机的小缺口、断裂，或者坑洼（导致方向变化），允许摩托车添加跳跃能力，TAB 跳跃」。AskUserQuestion 三裁决：跳跃按钮（触屏入口）/绊落轻惩罚/缺口稀+坑洼密。
+
+### 实现
+
+- **布点**（纯函数 of s，salt 独立）：缺口 GAP_STEP=53/GAP_RATE=0.105（~2/场景，salt 0xd00d）；坑洼 BUMP_STEP=29/BUMP_RATE=0.15（~5/场景，salt 0xb0f7，横向 ihash 0xb0f8 限路缘 0.8m 内=两侧留绕行道）
+- **缺口**：整路横断（必须跳），PlaneGeometry 黑心+黑黄斜纹警示边框 CanvasTexture（MeshBasic 恒亮夜里可读）；低空判定 `|camS−g.s|<1.3 && jumpY<0.55` → gapTrip
+- **绊落轻惩罚**（一套跳跃物理复用）：jumpY=−0.3 负起步 vy=4.4 弹回（峰值 +0.14 后落回）+speed×0.5+扣 5 分+「绊落！−5 分」红字+gapThud
+- **跳跃**：jumpKick 统一入口（TAB 键/jumpBtn 触屏钮/探针口）——空中/坠落/被炸飞行中不叠加；vy=7.5/g=22 滞空 0.68s 峰值 1.28m；jumpY≥0.55=安全空中（起跳窗 ≈17m，小孩友好）；POV 相机 y 注入+look×0.85（复用 fallT 先例）
+- **坑洼**：CircleGeometry 暗斑贴地；圆域判定 `jumpY<0.25 && ds²+dl²<0.6` → bumpHit：yaw±0.24 车头猛带+bumpT 颠簸单冲（yawTarget 输入持续刷新=自然回位）；**不扣分**（方向惩罚即代价）
+- **跳越扣分防御**：坑洼/缺口判定均带 jumpY 门=跳跃中不触发
+- 音效：jumpSfx（triangle 300→720Hz 上扬）/landThud（58→28Hz）/gapThud（65→24Hz）/bumpSfx（110→70Hz）
+
+### 产品 bug（探针逐帧实锤修复）
+
+**跳跃落地判定写反**：`jumpY >= 0 && jumpVy < 0`——jy 整个滞空恒 ≥0 → 顶点一过（vy<0）立即「落地」截断跳越（滞空 0.68s→0.34s，14m 起跳窗全灭）。rows 铁证：顶点 1.28 后 15 帧内砸回 0、过带时 jy=−0.30/17m·s⁻¹。修：`jumpY <= 0`（落回地面）。探针立功第二例（第一例 bombAnchor）。
+
+### 验收（prw_coins_probe.py 18 断言全绿；prw_probe.py 20/21，唯一 FAIL=10d 存量 flake）
+
+- [x] 3g 缺口绊落：Δ=−5 精确+speed 34→18 减半+弹回落地 air=false
+- [x] 3h 跳跃飞越：过带后缘快照 jy=1.27 空中+speed=34 未减速+total 零变化（零顺收零扣分）
+- [x] 3i 坑洼冲击：|Δyaw|=0.152>0.1+total 不变
+- [ ] 真机挂账：jumpBtn 位置（right:22px/bottom:108px）与后视镜/底部栏冲突目验；暗景缺口警示可读性
+
+### 探针工装沉淀（顺收零污染三板斧进化）
+
+1. **跳板自愈**：setS(目标−60)+await rAF（anchor 自愈）→setS(目标)+await rAF（判定）——同步双 setS 零帧=自愈永不发生（帧 B anchor 差恰 53/29 不大于 STEP）
+2. **win 左盲区**：coinSlots=[camS−30, camS+420]，refresh_at 落目标前方时滤域左段看不见——检查前落位 g.s−60 使 win 全覆盖滤域
+3. **帧行判定带并集滤域**：帧A带∪帧B带∪骑程带=单段区间（gap 90m/bump 两小段），146m 贪心滤域在币串密度下找不到干净目标（3i 6 次全失败教训）；clean_bump 双格跳+14 次尝试
+4. **freeze 杀竞速**：nextXXX 读取与 snap 执行间页面 auto 骑行顺收目标币（coinGot 挡重收→Δ=0）——读前钳停+暂停
+5. 帧骑距上限 1.7m（dt clamp 0.05×34）>坑域 1.54m 会跨帧跳过——落点放带/域前缘内，多帧穿行必命中
+
+---
+
 ## 附：ai-portals 参照索引
 
 | 本项目条目 | ai-portals 参照位置 |

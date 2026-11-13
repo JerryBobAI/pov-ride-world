@@ -52,6 +52,9 @@
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
+  #jumpBtn { position: fixed; right: 22px; bottom: 108px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .6; color: rgba(255,255,255,.92); user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .15s; }   /* 跳跃钮（八轮：TAB/触屏双入口，触屏专属显示）：右下拇指区独立浮钮 */
+  #jumpBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 热区 44→72px 同 modeBtn 口径 */
+  #jumpBtn:active { transform: scale(.92); opacity: .9; }
   #modeBtn:hover { opacity: .8; }
   #modeBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }   /* 点亮=手动驾驶：暖金同 tips 亮档色系 */
   #feelBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 手感档按钮（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认）：点亮=物理（离心∝v²+二次转向供给，弯前减速才有张力=真实驾驶核心），不亮=街机（离心∝v+线性供给，中高速全从容）；桌面 F 键等价 */
@@ -152,6 +155,7 @@
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b><span class="sep"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(255,224,138,.28)" stroke="#ffe08a" stroke-width="1.6"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg><b id="coinS">0</b></div>
+<div class="ui" id="jumpBtn"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg></div>
 <div class="ui" id="coinSay"></div>
 <div class="ui" id="bombFlash"></div>
 <div id="statsBox" hidden></div>
@@ -4538,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 344;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；344=六轮：经典炸弹三件套+密度 11%+全屏火光+扣分红字+被炸飞行演出+落地双震）
+  window.__PRW_FACTORY_VER = 345;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；345=八轮：缺口陷阱+坑洼方向冲击+TAB/jumpBtn 跳跃+绊落轻惩罚）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5859,6 +5863,7 @@ const state = {
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // true=自动巡航观赏（默认：原骑行体验，←→ 扭头+lat 回正）/ 按 G 切手动驾驶（←→ 移动·↑↓ 油门，冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
+  jumpY: 0, jumpVy: 0, jumpAir: false,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）
   gentle: true,              // 平稳模式默认开（2026-11-12 用户指令：进游戏即平稳态，B 键/按钮可关；原 false+移动端特判双轨废除）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
   time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
@@ -6055,6 +6060,7 @@ function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio �
 }
 syncMode();
 if (IS_TOUCH) modeBtn.style.display = 'flex';   // 桌面有 G 键不显示；flex=svg 在圆钮内居中（block 会偏位）
+if (IS_TOUCH) document.getElementById('jumpBtn').style.display = 'flex';   // 跳跃钮（八轮）：触屏专属显示（桌面有 TAB）
 if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏全屏遮罩挡死=Web 最强强制；桌面窄窗口不受影响（无键盘侧需求）
   const rm = document.getElementById('rotateMask');
   const pm = matchMedia('(orientation: portrait)');
@@ -6066,6 +6072,7 @@ if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏
   });
 }
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
+document.getElementById('jumpBtn').addEventListener('click', e => { e.stopPropagation(); jumpKick(); });   // 跳跃钮=jumpKick 同入口（统一结算纪律）
 let feel = 'phys'; try { feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys'; } catch (e) {}   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
 const feelBtn = document.getElementById('feelBtn');
 const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街机'; feelBtn.classList.toggle('lit', feel === 'phys'); };
@@ -6319,7 +6326,7 @@ const padLit = (a, r, breath = 1) => { const t = dialGlow, tr = t ? Math.round(t
 const tapPulse = a => { if (!a) return; a.classList.remove('tap'); void a.offsetWidth; a.classList.add('tap'); setTimeout(() => a.classList.remove('tap'), 520); };   // 点按单脉冲（void offsetWidth 重排重启动画；.5s 动画+留 20ms 余量后摘类）
 const breath = hold => 0.5 + 0.5 * Math.sin(performance.now() * 0.006283 / (0.9 + Math.min(1, hold / 2.5) * 1.5));   // 呼吸相位 0..1（2026-11-12 用户需求「节奏跟时长有关」）：周期 0.9s(刚输入 急促)→2.4s(驻留 2.5s 舒缓)，按住越久呼吸越慢越沉
 let silentUnlockPid = -1;   // 首次手势=开声专属触点（2026-11-12 用户反馈：无声时单击是为了出声，别暂停）——该触点的 up 不翻 paused
-const tapHitsUI = (x, y) => ['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas；2026-11-13 用户报「单击暂停会在控制胶囊上生效」=capBtn 新控件漏登记名单——点准了被 ::after 热区吃掉没事，点偏 14px 外落到 canvas 的触点被登记→松手<10px 判单击→误暂停）
+const tapHitsUI = (x, y) => ['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg', 'jumpBtn'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas；2026-11-13 用户报「单击暂停会在控制胶囊上生效」=capBtn 新控件漏登记名单——点准了被 ::after 热区吃掉没事，点偏 14px 外落到 canvas 的触点被登记→松手<10px 判单击→误暂停）
 const regSpeed = (pid, x, y) => {   // 速度轴登记（2026-11-13 八报动态分区：从 down 内联块抽出，down/ 首段位移判定共用——落点即原点+浮动锚点定位原样保留）
   if (speedPid !== -1) return;   // 区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   speedPid = pid; speedLastY = y; speedBaseX = x; speedBaseY = y;
@@ -6502,6 +6509,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyC') toggleCapsule();   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验；触屏走 capBtn 按钮）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
+  else if (e.code === 'Tab') { e.preventDefault(); jumpKick(); }   // TAB=跳跃（八轮陷阱玩法：键盘入口；preventDefault 防焦点跳转夺走游戏键）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
   else if (e.code === 'KeyL') shareLink();   // L=link：分享链接复制到剪贴板（面板「分享（L）」同入口）
   else if (e.code === 'KeyN') { const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length; dbgJumpPos((vp + 1) % BIOMES.length); }   // N=下一场景：播放位+1（洗牌序=播放器「下一首」语义，尾段回卷段 0）
@@ -6537,6 +6545,7 @@ function applyKeys(dt) {
 function reset() {
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
+  state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
@@ -6994,6 +7003,167 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
   }
 };
 
+/* ---------- 陷阱+跳跃（2026-11-13 八轮用户需求「随机缺口/断裂+坑洼方向变化+TAB 跳跃」，裁决：跳跃钮触屏入口/绊落轻惩罚/缺口稀坑洼密）----------
+   缺口=整路横断 2.6m（黑黄警示斜纹边框，必须跳：跳跃滞空 vy7.5/g22≈0.68s、安全飞越窗≈17m=起跳时机宽裕小孩友好）；没跳过=绊落轻惩罚（入洞顿挫弹回+减速一半+扣 5 分，不打断骑行流）
+   坑洼=横向随机暗斑（压过=车头猛偏+颠簸单冲，可绕开）；跳跃=键盘 TAB / 触屏 jumpBtn 双入口（tapHitsUI 已登记防误暂停）
+   布点=纯函数同炸弹词汇（53/29 质数步距避开币 9/弹 37 节奏；判定=区域直判无扫掠带，gapGot/bumpGot 挡重复） */
+const GAP_STEP = 53, GAP_RATE = 0.105, GAP_W = 2.6, GAP_MAX = 6;   // ~2 缺口/场景（致命层比炸弹略稀）
+const BUMP_STEP = 29, BUMP_RATE = 0.15, BUMP_R = 0.75, BUMP_MAX = 14;   // ~5 坑洼/场景（颠簸层密集=路面活）
+const gapGot = new Set(), bumpGot = new Set();
+const gapSlots = [], bumpSlots = [];
+let gapAnchor = -1e9, bumpAnchor = -1e9, bumpT = 0;
+const gapOf = i => ihash(i, 0xd00d) < GAP_RATE ? { i, s: i * GAP_STEP } : null;
+const bumpOf = i => {   // 坑洼横向随机（限路缘 0.8m 内=两侧留绕行道）
+  if (ihash(i, 0xb0f7) >= BUMP_RATE) return null;
+  const s = i * BUMP_STEP, hw = roadHW(s);
+  const o = Math.max(-(hw - 0.8), Math.min(hw - 0.8, (ihash(i, 0xb0f8) * 2 - 1) * hw * 0.55));
+  return { i, s, off: o };
+};
+const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警示边框（MeshBasic 恒亮=夜里警示可读）
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#050508'; x.fillRect(0, 0, 256, 64);
+  const stripe = (bx, by, bw, bh) => {
+    x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip();
+    x.fillStyle = '#d8a018'; x.fillRect(bx, by, bw, bh);
+    x.fillStyle = '#15151a';
+    for (let k = -bh; k < bw + bh; k += 16) { x.beginPath(); x.moveTo(bx + k, by); x.lineTo(bx + k + 8, by); x.lineTo(bx + k + 8 - bh, by + bh); x.lineTo(bx + k - bh, by + bh); x.fill(); }
+    x.restore();
+  };
+  stripe(0, 0, 256, 10); stripe(0, 54, 256, 10); stripe(0, 10, 10, 44); stripe(246, 10, 10, 44);
+  return new THREE.CanvasTexture(cv);
+})();
+const bumpTex = (() => {   // 坑洼纹理：radial 暗斑（中心近黑边缘融路面）
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 3, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(8,8,12,.92)'); gr.addColorStop(0.55, 'rgba(14,14,20,.55)'); gr.addColorStop(1, 'rgba(14,14,20,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+})();
+const trapInst = (g, m, n) => {
+  const mesh = new THREE.InstancedMesh(g, m, n);
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+};
+const gapGeo = new THREE.PlaneGeometry(12, GAP_W); gapGeo.rotateX(-Math.PI / 2);   // 预平放：instance 只剩位置+宽缩放
+const gapMesh = COINS_OFF ? null : trapInst(gapGeo, new THREE.MeshBasicMaterial({ map: gapTex, transparent: true, depthWrite: false }), GAP_MAX);
+const bumpGeo = new THREE.CircleGeometry(BUMP_R, 20); bumpGeo.rotateX(-Math.PI / 2);
+const bumpMesh = COINS_OFF ? null : trapInst(bumpGeo, new THREE.MeshBasicMaterial({ map: bumpTex, transparent: true, depthWrite: false }), BUMP_MAX);
+const jumpSfx = () => {   // 起跳 whoosh：三角波 300→720Hz 短滑+微噪=轻盈蹬地
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.16);
+  g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.22);
+};
+const landThud = () => {   // 落地短 thud（跳跃回落；绊落用更重的 gapThud）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.14);
+  g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.18);
+};
+const gapThud = () => {   // 绊落重响：低频砸+白噪=铁疙瘩掉坑里
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(65, t); o.frequency.exponentialRampToValueAtTime(24, t + 0.24);
+  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.3);
+};
+const bumpSfx = () => {   // 压坑噗通：sine 110→70 短促
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.1);
+  g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.14);
+};
+const jumpKick = () => {   // 起跳（TAB/jumpBtn/探针同入口=统一结算纪律）：空中/坠落/被炸飞行中不叠加
+  if (state.jumpAir || state.fallT >= 0 || bombAirT >= 0) return;
+  state.jumpAir = true; state.jumpVy = 7.5;
+  jumpSfx(); buzz(12);
+};
+const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回（jumpY 负起步 vy4.4=峰值 +0.14 后落回，一套跳跃物理）+减速一半+扣 5 分（钳 0）+红字
+  gapGot.add(g.i);
+  state.jumpY = -0.3; state.jumpVy = 4.4; state.jumpAir = true;
+  state.speed *= 0.5;
+  if (!COINS_OFF) {
+    coinTotal = Math.max(0, coinTotal - 5);
+    try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
+    elCoinN.textContent = coinTotal;
+    elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');
+    coinSay('绊落！−5 分', false, true);
+  }
+  gapThud(); buzz([70, 30, 70]);
+};
+const bumpHit = b => {   // 压坑：车头猛带一下（往坑侧拽）+颠簸单冲；yawTarget 由输入持续刷新=自然回位
+  bumpGot.add(b.i);
+  state.yaw += (Math.sign(b.off - state.lat) || 1) * 0.24;
+  bumpT = 0.18;
+  bumpSfx(); buzz(15);
+};
+const gapRebuild = s => {   // 渲染窗（同炸弹独立 anchor 节奏）
+  gapSlots.length = 0;
+  for (let i = Math.floor((s - COIN_BACK) / GAP_STEP); i <= Math.floor((s + COIN_FWD) / GAP_STEP); i++) { const g = gapOf(i); if (g) gapSlots.push(g); }
+  gapAnchor = s;
+};
+const bumpRebuild = s => {
+  bumpSlots.length = 0;
+  for (let i = Math.floor((s - COIN_BACK) / BUMP_STEP); i <= Math.floor((s + COIN_FWD) / BUMP_STEP); i++) { const b = bumpOf(i); if (b) bumpSlots.push(b); }
+  bumpAnchor = s;
+};
+const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺口/坑洼判定→颠簸衰减→两 mesh 矩阵
+  if (!gapMesh) return;
+  const s = state.camS;
+  if (Math.abs(s - gapAnchor) > COIN_STEP) gapRebuild(s);
+  if (Math.abs(s - bumpAnchor) > COIN_STEP) bumpRebuild(s);
+  if (state.jumpAir) {   // 跳跃物理：vy7.5/g22（滞空 0.68s 峰值 1.28m）；落地判定=回落穿 0 且 vy<0（兼容绊落 jumpY 负起步弹回）
+    state.jumpY += state.jumpVy * dt; state.jumpVy -= 22 * dt;
+    if (state.jumpY <= 0 && state.jumpVy < 0) { state.jumpY = 0; state.jumpAir = false; landThud(); buzz(18); }
+  }
+  for (const g of gapSlots) {   // 缺口判定：横断区域+低空（jumpY≥0.55=安全空中；起跳时机窗≈17m 宽裕）
+    if (gapGot.has(g.i) || state.fallT >= 0) continue;
+    if (Math.abs(s - g.s) < GAP_W / 2 && state.jumpY < 0.55) gapTrip(g);
+  }
+  if (state.jumpY < 0.25) {   // 坑洼判定：贴地+圆域（跳跃中不触发=跳过坑也行）
+    for (const b of bumpSlots) {
+      if (bumpGot.has(b.i)) continue;
+      const ds = s - b.s, dl = state.lat - b.off;
+      if (ds * ds + dl * dl < 0.6) bumpHit(b);
+    }
+  }
+  bumpT = Math.max(0, bumpT - dt);
+  let ng = 0, nb = 0;
+  for (const g of gapSlots) {
+    roadCenter(g.s, _bv);
+    _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
+    _bv.y += 0.03; _cs.set(roadHW(g.s) * 2.1 / 12, 1, 1);   // 宽随路幅缩放（12 为几何基准宽）
+    _cm.compose(_bv, _cq, _cs);
+    gapMesh.setMatrixAt(ng++, _cm);
+  }
+  _cs.set(1, 1, 1);
+  for (const b of bumpSlots) {
+    roadCenter(b.s, _bv);
+    _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
+    _bv.set(_bv.x + b.off, _bv.y + 0.03, b.s);
+    _cm.compose(_bv, _cq, _cs);
+    bumpMesh.setMatrixAt(nb++, _cm);
+  }
+  _cm.makeScale(0, 0, 0);
+  for (let k = ng; k < GAP_MAX; k++) gapMesh.setMatrixAt(k, _cm);
+  for (let k2 = nb; k2 < BUMP_MAX; k2++) bumpMesh.setMatrixAt(k2, _cm);
+  gapMesh.instanceMatrix.needsUpdate = true;
+  bumpMesh.instanceMatrix.needsUpdate = true;
+};
 /* ---------- 主循环 ---------- */
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
@@ -7028,6 +7198,7 @@ function animate() {
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本）
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
+    gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
   }
   const s = state.camS;
   {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
@@ -7528,6 +7699,8 @@ function animate() {
   } else {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55, _pos.z);
     if (bombAirT >= 0) camera.position.y += bombAirY(bombAirT);   // 被炸起飞（六轮：整机升空→顶点微浮→重力砸地→落地强震；fallT 坠落分支不叠加）
+    if (state.jumpAir) camera.position.y += state.jumpY;   // 玩家跳跃：整机离地（八轮）
+    if (bumpT > 0) camera.position.y -= Math.sin((1 - bumpT / 0.18) * Math.PI) * 0.2;   // 压坑颠簸单冲（0→0.2→0 单峰）
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
@@ -7549,6 +7722,7 @@ function animate() {
   _look.y += 1.1;
   if (state.fallT >= 0) _look.y -= state.fallVy * state.fallT;   // 坠落时视线同步下坠=水平坠落视角（世界整体上移+速度线=坠落感）
   if (bombAirT >= 0) _look.y += bombAirY(bombAirT) * 0.85;   // 飞行时视线同步升但少 15%=轻微低头看地面远离=离地感
+  if (state.jumpAir) _look.y += state.jumpY * 0.85;   // 跳跃视线同步（同被炸飞行口径）
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
@@ -7719,10 +7893,17 @@ window.ride = {
     nextEdge: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { if (!coinGot.has(i)) { const c = coinOf(i); if (c && !c.sup && c.edge) return { s: c.s, off: c.off }; } } return null; })(),   // 前方首枚路缘币=路缘倍率断言口
     nextSup: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { const c = coinOf(i); if (c && c.sup && !coinGot.has(i)) return { s: c.s, off: c.off }; } return null; })(),
     nextBomb: (() => { for (let i = Math.floor(state.camS / BOMB_STEP) + 1; i < 1e9; i++) { const b = bombOf(i); if (b && !bombGot.has(i)) return { s: b.s, off: b.off }; } return null; })(),
+    jumpY: state.jumpY, jumpAir: state.jumpAir,   // 八轮跳跃读数
     win: coinSlots.map(c => ({ s: c.s, off: c.off, sup: c.sup, edge: c.edge })),
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
-    resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),   // 瞬移后判定窗重同步（探针 teleport 口径；coinRebuild 尾部已自愈，此口兜底 <COIN_STEP 的小瞬移）；win/bombs=窗内枚举（探针选无干扰测试点用）
+    resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),
+traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, speed: state.speed,
+  nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s }; } return null; })(),
+  nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off }; } return null; })(),
+  gaps: gapSlots.map(g => ({ s: g.s })), bumps: bumpSlots.map(b => ({ s: b.s, off: b.off })),
+  gapAnchor, bumpAnchor, gapGot: [...gapGot], bumpGot: [...bumpGot], fallT: state.fallT,
+  jump: () => jumpKick() }),   // 八轮陷阱探针口：nextGap/nextBump 纯函数可预知=teleport 断言；jump 统一入口,   // 瞬移后判定窗重同步（探针 teleport 口径；coinRebuild 尾部已自愈，此口兜底 <COIN_STEP 的小瞬移）；win/bombs=窗内枚举（探针选无干扰测试点用）
   coinTones: () => {   // 币声双音色探针（2026-11-13 五声钢琴批次）：mapSeg 播放序逐段分类 ihash(0xc03a)（段中央 t=0 主导=mapSeg(段号)，与 coinCollect 同口径）；返回两类首段中央 s=探针 teleport 口
     let nb = 0, np = 0, ib = -1, ip = -1;
     for (let v = 0; v < BIOMES.length; v++) {
