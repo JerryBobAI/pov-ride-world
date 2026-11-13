@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 352;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；352=十三轮补丁：炸弹跳跃门 jumpY≥0.55 空中安全——用户真机「跳了还是被炸」）
+  window.__PRW_FACTORY_VER = 353;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；353=缺口可见性：警示纹满铺贴图+高度 0.06——用户真机「跑了几个场景都没看到缺口」两轮实锤）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7076,18 +7076,20 @@ const bumpOf = i => {   // 九轮减速带化+十二轮锚点配额（用户实�
   const o = (ihash(i, 0xb0f8) * 2 - 1) * L;   // 带心偏移（判定/渲染同用 off=带心，不再 ×0.5）
   return { i, s, off: o, wl, p, hl };
 };
-const gapTex = (() => {   // 缺口纹理：近黑洞面+四周黑黄斜纹警示边框（MeshBasic 恒亮=夜里警示可读）
+const gapTex = (() => {   // 缺口纹理：黑黄警示斜纹满铺+中央暗化（v353 重画：旧版 91% 面积近纯黑 #050508——与暗路面同色+贴地 z-fight=真机「跑了几个场景都没看到」两轮实锤；desktop 近景截图清晰掩盖了问题）
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const x = cv.getContext('2d');
   x.fillStyle = '#050508'; x.fillRect(0, 0, 256, 64);
-  const stripe = (bx, by, bw, bh) => {
+  const stripe = (bx, by, bw, bh, gp = 16) => {   // gp=斜纹格距（中央宽格更远距可辨）
     x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip();
     x.fillStyle = '#d8a018'; x.fillRect(bx, by, bw, bh);
     x.fillStyle = '#15151a';
-    for (let k = -bh; k < bw + bh; k += 16) { x.beginPath(); x.moveTo(bx + k, by); x.lineTo(bx + k + 8, by); x.lineTo(bx + k + 8 - bh, by + bh); x.lineTo(bx + k - bh, by + bh); x.fill(); }
+    for (let k = -bh; k < bw + bh; k += gp) { x.beginPath(); x.moveTo(bx + k, by); x.lineTo(bx + k + gp / 2, by); x.lineTo(bx + k + gp / 2 - bh, by + bh); x.lineTo(bx + k - bh, by + bh); x.fill(); }
     x.restore();
   };
-  stripe(0, 0, 256, 10); stripe(0, 54, 256, 10); stripe(0, 10, 10, 44); stripe(246, 10, 10, 44);
+  stripe(0, 0, 256, 10); stripe(0, 54, 256, 10); stripe(0, 10, 10, 44); stripe(246, 10, 10, 44);   // 四周亮纹边框（洞缘轮廓）
+  stripe(10, 10, 236, 44, 28);   // 中央宽格警示纹（洞内信号：远距/手机 GPU 深度精度下也可辨——黑色实心面在任何 GPU 上都可能隐形）
+  x.fillStyle = 'rgba(5,5,8,0.45)'; x.fillRect(10, 10, 236, 44);   // 中央 45% 暗化=洞深坠落感保留（纹透过 55% 仍醒目）
   return new THREE.CanvasTexture(cv);
 })();
 const bumpTex = (() => {   // 十三轮单行化（用户「路障就单行」；4 椭圆=双行观感废弃）：带内黄-黑-黄横条、带外透明（MeshBasic 恒亮夜里可读）
@@ -7212,7 +7214,7 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
   for (const g of gapSlots) {
     roadCenter(g.s, _bv);
     _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
-    _bv.y += 0.03; _cs.set(roadHW(g.s) * 2.1 / 12, g.gw / GAP_W, 1);   // 宽随路幅缩放（12 为几何基准宽）；十三轮洞深随 gw 缩放（几何基准 GAP_W）
+    _bv.y += 0.06; _cs.set(roadHW(g.s) * 2.1 / 12, g.gw / GAP_W, 1);   // 宽随路幅缩放（12 为几何基准宽）；十三轮洞深随 gw 缩放；v353 高度 0.03→0.06（路表面 +0.02~0.03 九轮实锤，手机 GPU 深度精度下 0.03 margin z-fight 隐形——九轮炸弹光圈同款根因第二次发作；6cm 悬浮骑行速度下不可辨）
     _cm.compose(_bv, _cq, _cs);
     gapMesh.setMatrixAt(ng++, _cm);
   }
