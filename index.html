@@ -43,11 +43,15 @@
   #capBtn.lit { opacity: 1; color: #a8ffd9; border-color: rgba(168,255,217,.75); box-shadow: 0 0 14px rgba(120,255,190,.35), inset 0 0 6px rgba(120,255,190,.18); }   /* 点亮态薄荷青（与物理金色区分双按钮） */
   #zoneGuide { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .9s ease; }   /* 开局分区呼吸引导（2026-11-13 用户裁决恢复按下点定区+1:2 比例：「可以在一开始进入游戏的时候有个区域呼吸感的引导说明」）——纯视觉不挡操作，首次触摸或 6s 后淡出 */
   #zoneGuide.on { opacity: 1; }
+  #zoneGuide .zZone { position: absolute; top: 0; bottom: 0; animation: zZoneBreathe 2.8s ease-in-out infinite; }   /* 1:2 布局背景色呼吸区分（2026-11-13 九报用户追加「标注 1:2 布局区域，有个背景色呼吸区分」）——上下端渐隐避免生硬横边界 */
+  #zoneGuide .zSpdZone { left: 0; width: 33.33%; background: linear-gradient(180deg, transparent, rgba(96,165,250,.10) 28%, rgba(96,165,250,.10) 72%, transparent); }   /* 调速区冷蓝 */
+  #zoneGuide .zStrZone { left: 33.33%; width: 66.67%; background: linear-gradient(180deg, transparent, rgba(52,211,153,.09) 28%, rgba(52,211,153,.09) 72%, transparent); animation-delay: 1.4s; }   /* 转向区暖青，delay 半周期=两区错峰呼吸 */
   #zoneGuide .zLine { position: absolute; left: 33.33%; top: 14%; bottom: 20%; border-left: 1.5px dashed rgba(255,255,255,.22); }   /* 1/3 分区虚线（调速区|转向区分界） */
   #zoneGuide .zHint { position: absolute; bottom: 22%; display: flex; flex-direction: column; align-items: center; gap: 10px; color: rgba(255,255,255,.9); font-size: 13px; letter-spacing: 2px; text-shadow: 0 2px 12px rgba(0,0,0,.55); animation: zBreathe 2.4s ease-in-out infinite; }   /* 呼吸=opacity 脉动 */
   #zoneGuide .zSpd { left: 16.6%; transform: translateX(-50%); }
   #zoneGuide .zStr { left: 66.6%; transform: translateX(-50%); }
   @keyframes zBreathe { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
+  @keyframes zZoneBreathe { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
   #dbgTitle { font-size: 10px; letter-spacing: .4em; opacity: .4; cursor: pointer; margin-bottom: 9px; padding-right: 9px; }   /* 标题与列表拉开（v191）；右让 9px 与列表文字右缘对齐（滚动条悬在右侧空隙） */
   #dbgTitle:hover { opacity: .85; }
   #dbg.fold #dbgList { min-height: 0; max-height: 0; }   /* 收起=列表完全缩没（用户裁决 2026-11-12）：旧两态「展开低 min(400px,50vh)/展开高 calc(100vh-190px)」改两态「展开低/不展开」——展开高删除，收起从限高改完全隐藏；标题行保留=重新展开的入口。min-height:0 必须覆盖——CSS 里 min-height 优先于 max-height，缺这行收起会被基态撑破 */
@@ -151,7 +155,7 @@
 </div>
 <div id="speedPad"><span class="pArr up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr dn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div id="steerPad"><span class="pArr lf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr rt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></div>
-<div id="zoneGuide"><div class="zLine"></div><div class="zHint zSpd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/></svg>上下滑 · 调速</div><div class="zHint zStr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg>左右滑 · 转向</div></div>
+<div id="zoneGuide"><div class="zZone zSpdZone"></div><div class="zZone zStrZone"></div><div class="zLine"></div><div class="zHint zSpd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/></svg>上下滑 · 调速区 1/3</div><div class="zHint zStr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg>左右滑 · 转向区 2/3</div></div>
 <div id="pausefx"><div class="ppBtn"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
@@ -6272,7 +6276,7 @@ function updateAccent(dt) {   // 点缀调度：随机间隔触发当前场景�
 
 /* ---------- 输入 ---------- */
 let dragging = false, dragLastY = 0, dragBaseX = 0, dragBaseY = 0;   // 桌面鼠标：拖拽调速（拖拽扭头已随触屏分区裁决删除——扭头=触控板双指左右滑/触屏右半屏拖动）；base=按下点基点（pointerup 单击判定用）
-let steerPid = -1, steerBaseX = 0, steerBaseY = 0, steerLastX = 0;   // 触屏右半屏：拖车把冲量模型（2026-11-12 用户裁决「滑动距离控制转向、手停不持续拐弯」）——每次 move 的位移增量直接注入 latVel（手动）/yawTarget（自动，停手保持视角），keys 二值链仅键盘使用；steerBaseX/Y 只供单击判定 moved
+let steerPid = -1, steerBaseX = 0, steerBaseY = 0, steerLastX = 0, steerDownX = 0;   // 触屏右 2/3 屏：拖车把冲量模型（2026-11-12 用户裁决「滑动距离控制转向、手停不持续拐弯」）——每次 move 的位移增量直接注入 latVel（手动）/yawTarget（自动，停手保持视角），keys 二值链仅键盘使用；steerDownX=真实按下点（单击判定+激发净位移确认）；steerBaseX=胶囊判定原点（2026-11-13 九报「右侧超胶囊无法继续拐」实锤：贴右缘按下距边<88px 时超程 44px 永不满足=虚拟延续永不激活、顶住仅停手衰减——原点内让 min(x, innerWidth-88) 让贴边按下即有超程空间）
 let speedPid = -1, speedLastY = 0, speedBaseX = 0, speedBaseY = 0;   // 触屏左 1/3 屏：竖直滑动=速度增量——只看 dy，水平分量完全忽略（分区后每区单轴，旧「上下滑蹭转向」耦合 bug 由分区消解；分区历史：半屏→2026-11-13 八报动态判轴（按哪都能拐）→用户裁决同日撤回恢复定区+1:2 比例+开局呼吸引导——判轴虽修「太靠左不识别左拐」但模糊了双摇杆心智=误操作面更大，用户取舍定区）
 const TAP_DIST = 10;    // 单击判定：触点总位移 <10px=单击（暂停⇄恢复），不卡时长（长按不动也算=误触成本最低）
 let steerHoldRate = 0, steerHoldT = 0, holdK = 0;   // 虚拟延续（2026-11-13 用户五报基准裁决「没有胶囊逻辑时左右拐弯手感自然无缝，现在有断层」：胶囊持续注入作为第二力源与冲量模型动力学异构=断层根源——推倒重做为最小介入：拖动链路恢复原样（撤 dragScale 削峰），仅「停住 60ms 且超程」时按停手前注入率 steerHoldRate 延续（力源同构=无缝衔接）+超程底薪渐起接力保持满舵；holdK=延续强度 0-1 连续渐变供衰减档插值）
@@ -6305,7 +6309,8 @@ const regSpeed = (pid, x, y) => {   // 速度轴登记（2026-11-13 八报动态
 };
 const regSteer = (pid, x, y) => {   // 转向轴登记（同上抽出）
   if (steerPid !== -1) return;
-  steerPid = pid; steerBaseX = x; steerBaseY = y; steerLastX = x;   // steerLastX=增量基点（每次 move 前进）
+  steerPid = pid; steerDownX = x; steerBaseY = y; steerLastX = x;   // steerDownX=真实按下点（单击判定+激发确认）；steerLastX=增量基点（每次 move 前进）
+  steerBaseX = Math.min(x, innerWidth - 88);   // 右缘原点内让（2026-11-13 九报「右侧超胶囊无法继续拐」：贴边按下距边<88px 超程永不满足=顶住无延续——内让 88px=44 超程+40 满舵+4 缓冲，按下即有向右映射空间；注入是增量制不受 base 影响，仅超程判定/knob 视觉用）
   steerPad.style.left = Math.max(80, Math.min(innerWidth - 80, x)) + 'px';   // 152×52 之半+4px
   steerPad.style.top = Math.max(34, Math.min(innerHeight - 34, y + 40)) + 'px';   // 下偏 40px（2026-11-13 用户实机「右边的更下一点」：手指盖盘，下偏露出横轨上半）
   knobX.cur = knobX.vel = knobX.tgt = knobX.over = 0;   // 落点即原点（同速度轮盘）
@@ -6435,7 +6440,7 @@ canvas.addEventListener('pointerup', e => {
     return;
   }
   if (e.pointerId === steerPid) {
-    const moved = Math.hypot(e.clientX - steerBaseX, e.clientY - steerBaseY);
+    const moved = Math.hypot(e.clientX - steerDownX, e.clientY - steerBaseY);   // 单击判定用真实按下点（2026-11-13 九报：右缘内让后 base≠downX，贴边按下直接松手 moved 初始=内让量>TAP_DIST 会误判为拖动不翻暂停）
     keys['ArrowLeft'] = keys['ArrowRight'] = false;
     steerPid = -1;   // 显隐不在此复位（padSync 停留窗接管：松手保持 1s 滑块回中再淡出，与速度轮盘对称 2026-11-13 用户裁决）
     if (moved < TAP_DIST && !silent) { state.paused = !state.paused; buzz(8); }   // 两区单击对称判定（极轻触觉）
@@ -6491,14 +6496,14 @@ function applyKeys(dt) {
   state.targetSpeed = clampSpeed(state.targetSpeed + rate('ArrowUp') - rate('ArrowDown'));   // WASD 已归一为箭头键名（WASD 常量），此处只认箭头
   if (state.auto) {   // 自动巡航：←/→ 保留扭头观赏，横移回正
     state.yawTarget = clamp(state.yawTarget + ((keys['ArrowLeft'] ? 1.2 * dt : 0) - (keys['ArrowRight'] ? 1.2 * dt : 0)) * (1 - 0.4 * gk), -0.75, 0.75);   // ←/→ 持续扭头（拖左看左同向：yaw+ =
-    if (steerPid >= 0 && capsule) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0) { const t = Math.min(1, over / 40), k = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 触屏滑出胶囊持续扭头（2026-11-13 三报连续化②：渐入曲线线性→smoothstep，起点斜率 0=边界处缓起无陡增）（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
+    if (steerPid >= 0 && capsule) { const over = Math.abs(steerLastX - steerBaseX) - 44; if (over > 0 && Math.abs(steerLastX - steerDownX) > 12) { const t = Math.min(1, over / 40), k = (t * t * (3 - 2 * t)) * Math.sign(steerLastX - steerBaseX); state.yawTarget = clamp(state.yawTarget - k * 1.2 * dt * (1 - 0.4 * gk), -0.75, 0.75); } }   // 净位移确认同 holdOn（2026-11-13 九报右缘内让配套：贴边按下停手不误激发持续扭头）   // 触屏滑出胶囊持续扭头（2026-11-13 三报连续化②：渐入曲线线性→smoothstep，起点斜率 0=边界处缓起无陡增）（2026-11-13 用户二报语义修正「滑出胶囊就要激发拐弯」：56px 屏缘判定太窄——手指停在离屏缘一段距离处不触发；改为触点超出轨道半宽 44px 起判、超出 40px 渐满，对齐键盘 ←/→ 1.2 rad/s；右超→yawTarget− 同 move 右拖看右）看左）；平稳模式灵敏度×0.6
     const apex = clamp(steerAt(state.camS + 15) * (roadHW(state.camS) - 1.8), -roadHW(state.camS) + 1.2, roadHW(state.camS) - 1.2);   // 自动走线：入弯切内侧（steerAt+ =画面左弯=内侧 lat+，同号），直路 steerAt≈0 自然回中线；边距 1.2m 防贴缘
     state.lat += (apex - state.lat) * Math.min(1, dt * 1.2);   // 走线跟随比原回中略缓=切弯从容（切自动瞬间从偏移位平滑归位到走线）
     state.latVel = 0;
   } else {   // 手动驾驶：←/→=拐弯（车头朝向随转向速度偏转+横向移动+车身倾斜=弧线过弯，松手车头自动回正）
     const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 骑手朝 +z 前进的右手系里 +x 在画面左：←=lat+（画面左）/ →=lat−（画面右）
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
-    const holdOn = capsule && steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44;   // 超程+停手 40ms=激发态（2026-11-13 七报「胶囊边没拐弯/拐不动」复现：停手 150ms 力度腰斩 52%——90ms 门槛+0.33s 渐起期延续力缺位、8/s 衰减独杀所致；门槛 40ms=触屏 move 间隔 8~30ms 之上判真停；capsule=false 全短路=衰减档恒 8/s 原版、holdK 经 else 渐灭归零）
+    const holdOn = capsule && steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44 && Math.abs(steerLastX - steerDownX) > 12;   // 超程+停手 40ms+净位移确认=激发态（2026-11-13 七报力谷 52% 修复的门槛/渐起；净位移 12px=2026-11-13 九报右缘内让配套：贴边按下即超程 63px，若无数值确认则按下停手就满舵激发=意外拐弯，真实拖过 12px 才认激发意图；正常按下场景 base=downX 时该条件与超程 44px 重叠无影响）
     if (holdOn) { holdK = Math.min(1, holdK + dt * 10); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：激发态→0.1s 快渐起（0.33s 渐起拖长力谷=主因）；动了/回胶囊内→0.12s 渐灭（连续无跳变）
     if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
