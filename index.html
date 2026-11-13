@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 347;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
+  window.__PRW_FACTORY_VER = 348;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7022,7 +7022,7 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
    坑洼=横向随机暗斑（压过=车头猛偏+颠簸单冲，可绕开）；跳跃=键盘 TAB / 触屏 jumpBtn 双入口（tapHitsUI 已登记防误暂停）
    布点=纯函数同炸弹词汇（53/29 质数步距避开币 9/弹 37 节奏；判定=区域直判无扫掠带，gapGot/bumpGot 挡重复） */
 const GAP_STEP = 53, GAP_RATE = 0.105, GAP_W = 2.6, GAP_MAX = 6;   // ~2 缺口/场景（致命层比炸弹略稀）
-const BUMP_STEP = 29, BUMP_RATE = 0.15, BUMP_R = 0.75, BUMP_MAX = 14;   // ~5 坑洼/场景（颠簸层密集=路面活）
+const BUMP_STEP = 29, BUMP_RATE = 0.09, BUMP_R = 0.75, BUMP_MAX = 14;   // ~3 路障/场景（十轮用户反馈：密度不需要这么高，5→3）
 const gapGot = new Set(), bumpGot = new Set();
 const gapSlots = [], bumpSlots = [];
 let gapAnchor = -1e9, bumpAnchor = -1e9, bumpT = 0, bumpHitMaxT = 0.18;   // bumpHitMaxT=当前颠簸单冲时长基准（九轮强度分档，相机下沉深度按它归一）
@@ -7030,7 +7030,7 @@ const gapOf = i => ihash(i, 0xd00d) < GAP_RATE ? { i, s: i * GAP_STEP } : null;
 const bumpOf = i => {   // 九轮减速带化（用户裁决）：宽度随机分档（半宽=可绕/全宽=必须跳或吃）+强度随机分档（车头/减速/颠簸三维各档）；纯函数 ihash 派生=确定性保持
   if (ihash(i, 0xb0f7) >= BUMP_RATE) return null;
   const s = i * BUMP_STEP, hw = roadHW(s);
-  const w = ihash(i, 0xb0f9) < 0.5 ? 1 : 0;   // 1=全宽（横断必须跳或硬吃）/ 0=半宽（偏一侧可绕）
+  const w = ihash(i, 0xb0f9) < 1 / 3 ? 1 : 0;   // 全宽:半宽=1:2（十轮用户裁决：半宽可绕为主，一个场景 3 个≈1 全宽 2 半宽）   // 1=全宽（横断必须跳或硬吃）/ 0=半宽（偏一侧可绕）
   const p = ihash(i, 0xb0fa) < 0.4 ? 0 : ihash(i, 0xb0fa) < 0.75 ? 1 : 2;   // 强度档 0 轻/1 中/2 重（40/35/25 分布）
   const hl = hw - 0.8;   // 半宽档判定半宽（路缘 0.8m 绕行道保留）
   const o = w ? 0 : Math.max(-(hw - 0.8), Math.min(hw - 0.8, (ihash(i, 0xb0f8) * 2 - 1) * hw * 0.55));   // 全宽居中；半宽偏一侧
