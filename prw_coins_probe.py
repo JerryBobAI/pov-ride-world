@@ -410,7 +410,7 @@ with sync_playwright() as p:
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
     ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "GAP_ANCHORS" in src and "bumpSceneSlots" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "0xd0dc" in src and "AdditiveBlending" in src
-    ok6h = "减速带 −2" in src and "连收" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and "coinComboBadge" in src
+    ok6h = "减速带 −2" in src and "连收" in src and "coinComboN = 0" in src and "coinSay.gold" in src and "coinSay.bad2" in src and "coinSay.bad" in src and "comboTag" in src and " · x" in src and "classList.add('hold')" in src
     _gt = src[src.index("const gapTrip"):]
     _gt = _gt[:_gt.index("\n};")]
     _bb = src[src.index("const bombBoom"):]
