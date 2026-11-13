@@ -184,6 +184,49 @@ with sync_playwright() as p:
         check("3f 炸弹 −10+飞行落地双震", ok3f,
               f"弹点 s={bombPt['s']:.0f} total {b3f['before']['total']}→{b3f['hit']['total']}（Δ={dt3f}）air={b3f['hit']['air']} shake {b3f['before']['shake']}→{mid3f['shake']}→{end3f['shake']} session 稳定={mid3f['session'] == b3f['before']['session']}")
 
+    # ---- 3j: 跳跃越炸弹（十三轮补丁：jumpY≥0.55 空中安全=贴地才炸；用户真机「跳了还是被炸」实锤视觉欺骗）----
+    bombPt2 = None
+    for _ in range(6):
+        r = page.evaluate(f"(() => {{ const t = {d}.traps(), c = {d}.coins(); return {{ b: c.nextBomb, w: c.win, g: t.nextGap }}; }})()")
+        b = r["b"]
+        if b is None:
+            break
+        near = [c for c in r["w"] if abs(c["s"] - b["s"]) < 5]
+        if not near and not (r["g"] and abs(r["g"]["s"] - b["s"]) < 10):   # 弹点 ±5m 无币+±10m 无缺口（缺口绊落会污染跳跃态）
+            bombPt2 = b
+            break
+        page.evaluate(f"window.ride.setS({b['s'] + 37})")  # 换窗跳过这枚
+        page.wait_for_timeout(300)
+    if bombPt2 is None:
+        check("3j 跳跃越炸弹不炸", False, "6 窗内无干净弹点")
+    else:
+        b3j = page.evaluate(f"""(async () => {{
+          const st = window.ride._dbg.state;
+          const before = {{ total: window.ride.coins().total, session: window.ride.coins().session }};
+          st.auto = false; st.paused = false; st.latVel = 0; st.lat = {bombPt2['off']};
+          st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;   // 清 refresh 残留
+          st.targetSpeed = 34; st.speed = 34;
+          window.ride.setS({bombPt2['s'] - 9});
+          await new Promise(r => requestAnimationFrame(r));   // 帧 A：自愈 anchor
+          window.ride.traps().jump();            // 起跳：安全窗 0.5s×34m/s=17m ≫ 4.4m 判定窗，弹心距 9m=峰值区通过
+          let minJy = 99;
+          for (let k = 0; k < 1200; k++) {{
+            await new Promise(r => requestAnimationFrame(r));
+            const cs = st.camS;
+            if (Math.abs(cs - {bombPt2['s']}) < 3) minJy = Math.min(minJy, st.jumpY);   // 判定窗内最低高度
+            if (cs > {bombPt2['s']} + 2.6) break;   // 穿过判定窗后缘
+          }}
+          st.speed = 0; st.targetSpeed = 0;   // 钳停零顺收
+          return {{ before, minJy, air: window.ride.coins().air, total: window.ride.coins().total, session: window.ride.coins().session }};
+        }})()""")
+        page.evaluate(f"{d}.pause(true)")
+        a3j = page.evaluate(f"(() => {{ const c = {d}.coins(); return {{ total: c.total, air: c.air, shake: c.shake }}; }})()")
+        dt3j = a3j["total"] - b3j["before"]["total"]
+        ok3j = (b3j["minJy"] > 0.55 and b3j["air"] is False and dt3j == 0 and a3j["air"] is False and a3j["shake"] is False
+                and b3j["session"] == b3j["before"]["session"])
+        check("3j 跳跃越炸弹不炸", ok3j,
+              f"弹点 s={bombPt2['s']:.0f} 判定窗最低 jumpY={b3j['minJy']:.2f}(>0.55 空中) 过窗 air={b3j['air']} Δtotal={dt3j}（不炸不扣分）落地 air={a3j['air']} shake={a3j['shake']}")
+
     # ---- 3g/3h/3i: 陷阱三断言（缺口绊落轻惩罚 / 跳跃飞越 / 坑洼方向冲击；弹点前置无币过滤同 3f）----
     def refresh_at(s_abs):
         # 钳停→解除暂停→setS→2 帧（自愈刷新 win）→再暂停（移动零骑行顺收）
