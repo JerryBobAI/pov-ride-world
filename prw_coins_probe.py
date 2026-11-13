@@ -4,6 +4,7 @@
  2b. 超级币稀有度 sanity：camS 起 5000m 窗内 sup 枚数 1~14（12% 串×中央枚≈期望 5.9，界外=hash 或阈值错）
  3. 真实骑行收集：手动档 lat 对齐串道 → 直骑过币 → session+1 / total+1 / DOM+pop 同步
  3b. 超级币真实收集：teleport 到 nextSup.s−30 对齐直骑 → supS+1 / 差值对账 / pov.coinsSuper / DOM coinS+popBig
+ 3c. 币声双音色：BIOMES 全表 ihash(0xc03a) 分配两类都非零（街机 blip / 五声钢琴）+ 两类场景各真实收集一次零报错（频谱/悦耳度留真机听感）
  4. 已收不复活：暂停冻结后 session 稳定（coinGot 挡窗滑回）
  5. 暂停门：paused 下 animate 不推进收集（coinTick 在 !paused 块）
  6. tapHitsUI 含 capBtn（源码断言：穿透豁免名单回归）
@@ -87,8 +88,26 @@ with sync_playwright() as p:
     check("3b 超级币收集+徽章", ok3b,
           f"supS {ss0}→{c3b['supS']} supT {st0}→{c3b['supT']} 对账={c3b['supT'] - st0 == c3b['supS'] - ss0} dom={domS} popBig={popBig} ls {lsSup0}→{lsSup1}")
 
+    # ---- 3c: 币声双音色（分配两类都非零 + 两类场景各真实收集一次零报错）----
+    cov = page.evaluate(f"{d}.coinTones()")
+    def ride_collect(s_center):
+        page.evaluate(f"""() => {{
+          window.ride.setS({s_center});
+          const st = window.ride._dbg.state, nx = window.ride.coins().next;
+          st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off; st.targetSpeed = 34;
+          window.ride.setS(Math.max(0, nx.s - 30)); }}""")
+        page.wait_for_timeout(2500)
+        page.evaluate(f"{d}.pause(true)")
+        page.wait_for_timeout(400)
+        return page.evaluate(f"{d}.coins()")
+    cA = ride_collect(cov["ib"])
+    cB = ride_collect(cov["ip"])
+    ok3c = cov["nb"] > 0 and cov["np"] > 0 and cA["session"] > c3b["session"] and cB["session"] > cA["session"] and not errors
+    check("3c 币声双音色覆盖", ok3c,
+          f"blip 段 {cov['nb']} piano 段 {cov['np']}（首段 s={cov['ib']}/{cov['ip']}）；两类各骑收一次 session {c3b['session']}→{cA['session']}→{cB['session']}（频谱/悦耳度留真机）")
+
     # ---- 4+5: 已收不复活 + 暂停门（paused 下 1s session 稳定）----
-    s4 = c3b["session"]
+    s4 = cB["session"]
     page.wait_for_timeout(1000)
     c4 = page.evaluate(f"{d}.coins()")
     check("4/5 暂停冻结+不重复计", c4["session"] == s4, f"暂停 1s session {s4}→{c4['session']}")

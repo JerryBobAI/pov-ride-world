@@ -4524,7 +4524,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 340;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；340=金币二轮：尺寸再收+Q 弹消散+超级金币主题色+专属徽章计数）
+  window.__PRW_FACTORY_VER = 341;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；341=币声双音色：五声钢琴+场景 ihash 分配切换）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6661,6 +6661,19 @@ const coinChime = () => {   // 超级币三音琶音 C6→E6→G6（2026-11-13 �
   };
   mk(1046, 0, 0.09, 0.10, 'square'); mk(1319, 0.07, 0.09, 0.11, 'square'); mk(1568, 0.14, 0.42, 0.14, 'triangle');   // 收尾 triangle 长音=亮堂余韵
 };
+const COIN_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];   // C 大调五声音阶 2 个八度（C D E G A，无半音摩擦——2026-11-13 用户需求「随机但悦耳」：怎么随机都不刺耳，连收自然成随机小旋律）
+const coinPiano = () => {   // 钢琴质感单音（三角波基音+八度/十二度正弦泛音堆=简易谐波模型，不引入采样资产；每次收集随机取音=每枚币是一个音符）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, f = COIN_SCALE[(Math.random() * COIN_SCALE.length) | 0];
+  const partials = [[f, 'triangle', 0.15], [f * 2, 'sine', 0.06], [f * 3, 'sine', 0.025]];   // 基音长衰减、泛音短衰减=敲击后的余韵层次
+  for (const [freq, type, g0] of partials) {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type; o.frequency.value = freq; o.detune.value = Math.random() * 6 - 3;   // ±3 音分失谐=机械钢琴的「不完美」质感
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(g0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + (freq === f ? 0.5 : 0.28));
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t); o.stop(t + 0.52);
+  }
+};
 const coinFxPool = (() => {   // 金辉泼花 sprite 池（7 枚循环占用：币串最密 3.8 枚/s×0.38s 寿命=峰值 2 并发，池 7 冗余）
   if (COINS_OFF) return null;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -6699,7 +6712,8 @@ const coinCollect = c => {
   } else {
     coinSession++; coinTotal++;
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
-    coinBlip(coinComboN);
+    const sceneKey = biomeNow.t < 0.5 ? biomeNow.a : biomeNow.b;   // 主导场景（过渡带中点硬切=换场景的瞬间币声换装；2026-11-13 用户需求「2 种声音在切场景时切换」）
+    if (ihash(sceneKey, 0xc03a) < 0.5) coinBlip(coinComboN); else coinPiano();   // 确定性分配：ihash(sceneIdx)=场景↔音色固定映射，?s= 重放一致；连收升调只属街机 blip，钢琴侧随机五声已是旋律
     coinFx(c.x, c.y, c.z, false);
     buzz(10);
     elCoinN.textContent = coinTotal;
@@ -7482,6 +7496,14 @@ window.ride = {
   setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列 12 兽群迁徙 13 鱼群跃迁 14 金叶飘落，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
   coins: () => ({ total: coinTotal, session: coinSession, supT: coinSupTotal, supS: coinSupSession, off: COINS_OFF, winN: coinSlots.length, next: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { if (!coinGot.has(i)) { const c = coinOf(i); if (c) return { s: c.s, off: c.off, sup: c.sup }; } } return null; })(), nextSup: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { const c = coinOf(i); if (c && c.sup && !coinGot.has(i)) return { s: c.s, off: c.off }; } return null; })() }),   // 金币探针（headless 验收口=T5 ride._dbg 同哲学）：next=前方首枚未收币落位、nextSup=前方首枚未收超级币（纯函数布点=探针可预知，teleport 到 s−30 直骑断言收集）
+  coinTones: () => {   // 币声双音色探针（2026-11-13 五声钢琴批次）：mapSeg 播放序逐段分类 ihash(0xc03a)（段中央 t=0 主导=mapSeg(段号)，与 coinCollect 的 biomeNow.t<0.5 同口径）；返回两类首段中央 s=探针 teleport 口
+    let nb = 0, np = 0, ib = -1, ip = -1;
+    for (let v = 0; v < BIOMES.length; v++) {
+      if (ihash(mapSeg(v), 0xc03a) < 0.5) { nb++; if (ib < 0) ib = v * BIOME_LEN + 500; }
+      else { np++; if (ip < 0) ip = v * BIOME_LEN + 500; }
+    }
+    return { nb, np, ib, ip };
+  },
   gen: (n = 1, seed) => genBiomes(n, seed),   // ⟳ 场景生成器：gen(4) 随机 4 个；gen(4, 123) 种子 123 可复现；返回 [{idx,name,seed}]
   reset,
   seed: SEED,
