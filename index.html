@@ -30,6 +30,9 @@
   body.touch #biomeSub { top: 82px; }   /* 触屏：摩托钮/手感钮 36px 高撑场景名行（wrap 40-76），小字下压让位 */
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
+  #coinHud { top: 18px; left: 50%; transform: translateX(-50%); height: 36px; padding: 0 13px 0 10px; border-radius: 18px; border: 1px solid rgba(255,215,130,.30); background: rgba(8,10,16,.42); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 300; font-variant-numeric: tabular-nums; color: rgba(255,232,178,.95); }   /* 金币收藏计数（2026-11-13 小孩向玩法）：顶中胶囊 pill=液态玻璃同配方（capBtn 底色+金调描边呼应收集主题）；pointer-events 继承 .ui 默认穿透=纯显示不挡触控（新控件不新增暂停穿透面）；top/left 与 #speed 同高对齐 */
+  #coinHud.pop { animation: coinPop .32s cubic-bezier(.2,.8,.3,1); }   /* 收集瞬间计数弹跳（void offsetWidth 重启动画=T6 tapPulse 同惯例） */
+  @keyframes coinPop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22); } 100% { transform: translateX(-50%) scale(1); } }   /* keyframes 覆盖 transform 需带回 translateX(-50%)，否则弹跳瞬间归位跳左 */
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
@@ -132,6 +135,7 @@
 <div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div><div id="capBtn">胶囊</div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
+<div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b></div>
 <div id="statsBox" hidden></div>
 <div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
@@ -4516,7 +4520,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 338;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；338=kenney instanced 化+stats 显示 ver 行批次）
+  window.__PRW_FACTORY_VER = 339;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；339=金币收集+capBtn 暂停豁免批次）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6297,7 +6301,7 @@ const padLit = (a, r, breath = 1) => { const t = dialGlow, tr = t ? Math.round(t
 const tapPulse = a => { if (!a) return; a.classList.remove('tap'); void a.offsetWidth; a.classList.add('tap'); setTimeout(() => a.classList.remove('tap'), 520); };   // 点按单脉冲（void offsetWidth 重排重启动画；.5s 动画+留 20ms 余量后摘类）
 const breath = hold => 0.5 + 0.5 * Math.sin(performance.now() * 0.006283 / (0.9 + Math.min(1, hold / 2.5) * 1.5));   // 呼吸相位 0..1（2026-11-12 用户需求「节奏跟时长有关」）：周期 0.9s(刚输入 急促)→2.4s(驻留 2.5s 舒缓)，按住越久呼吸越慢越沉
 let silentUnlockPid = -1;   // 首次手势=开声专属触点（2026-11-12 用户反馈：无声时单击是为了出声，别暂停）——该触点的 up 不翻 paused
-const tapHitsUI = (x, y) => ['modeBtn', 'feelBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas）
+const tapHitsUI = (x, y) => ['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg'].some(id => { const el = document.getElementById(id); if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14; });   // 点偏落在任何可见可点控件外扩 14px 矩形内=意图属于 UI：不登记手势不翻暂停（2026-11-12 用户反馈「点 UI 控件都识别为暂停」=36px/29px 热区小于指尖接触面积，点偏穿透 canvas；2026-11-13 用户报「单击暂停会在控制胶囊上生效」=capBtn 新控件漏登记名单——点准了被 ::after 热区吃掉没事，点偏 14px 外落到 canvas 的触点被登记→松手<10px 判单击→误暂停）
 const regSpeed = (pid, x, y) => {   // 速度轴登记（2026-11-13 八报动态分区：从 down 内联块抽出，down/ 首段位移判定共用——落点即原点+浮动锚点定位原样保留）
   if (speedPid !== -1) return;   // 区已占则该触点忽略（多点=一手速度一手转向，第三指不抢）
   speedPid = pid; speedLastY = y; speedBaseX = x; speedBaseY = y;
@@ -6568,6 +6572,133 @@ visualViewport?.addEventListener('resize', resize);   // iOS Safari 工具栏收
 matchMedia('(orientation: portrait)').addEventListener('change', () => setTimeout(resize, 80));   // iOS 转屏后 innerHeight 更新滞后于 resize 事件（横屏黑边帮凶），翻转后补一刀（resize 幂等）
 resize();
 
+/* ---------- 金币收集（2026-11-13 用户需求「超级马里奥式金币，小孩子特别喜欢」） ----------
+   布点=纯函数 of s（cell hash 决定串存在，串内 7 枚步距 9m 顺路排布+弧线横偏=引导走线，小孩追着金币骑）；确定性=同一 s 任何会话落位一致（?s= 分享重放对齐，事件 ihash 分窗同词汇）
+   渲染=滑动窗 InstancedMesh（[camS−30, camS+420] 全窗 51 枚单 draw call，路面 rewriteRoad 同窗哲学；币自发光金=夜段/压曝光不发灰）
+   收集=扫窗 |Δs|<3.2 且 |Δlat|<2.5（横向半幅冗余=小孩友好；6.4m 纵窗>最大单帧推进 5m=极速低帧不隧穿）
+   反馈=双音币声 B5→E6（连收 1.4s 内每枚升半音封顶 +12=链收上扬）+ 金辉 sprite 泼花（池 7）+ HUD 计数弹跳 + buzz(10)（Android）
+   持久=localStorage pov.coins 总数跨会话只增（币每局重出可重收=重玩钩子，总量=攒钱欲）；?coins=0 一键关（prwCapsule A/B 同款 URL 开关惯例） */
+const COINS_OFF = /coins=0/.test(location.search);
+const COIN_STEP = 9, COIN_STRN = 7, COIN_BACK = 30, COIN_FWD = 420, COIN_MAX = 72;
+const COIN_DS = 3.2, COIN_DL = 2.5;   // 收集判定半宽（横向 2.5m≈半幅路，出界坠落判定 roadHW+0.3 之前全可及）
+let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwFeel/prwCapsule 同款惯例）
+const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
+let coinSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboT = -9;
+const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN');
+elCoinN.textContent = coinTotal;
+if (COINS_OFF) elCoinHud.style.display = 'none';
+const coinMesh = (() => {
+  if (COINS_OFF) return null;
+  const pts = [new THREE.Vector2(0, 0.035), new THREE.Vector2(0.235, 0.035), new THREE.Vector2(0.235, 0.05), new THREE.Vector2(0.28, 0.05), new THREE.Vector2(0.28, -0.05), new THREE.Vector2(0.235, -0.05), new THREE.Vector2(0.235, -0.035), new THREE.Vector2(0, -0.035)];   // 车削币轮廓（2026-11-13 真机反馈「金币太大且没渲染质感」：半径 0.5→0.28 减半近处占屏；平圆饼→外缘凸轮圈+内凹盘面=马里奥浮雕剪影，质感来自几何转折线的高光变化而非材质参数）
+  const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);   // 立币朝骑手（自转轴=Y，转起来轮缘闪光=马里奥语系）；Lathe 单面→材质 DoubleSide
+  const m = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.55, roughness: 0.32, emissive: 0xffb830, emissiveIntensity: 0.4, side: THREE.DoubleSide });   // 自发光 0.55→0.4=PBR 明暗主导（旧值自发光平涂成贴纸感）；metalness 0.75→0.55=无 envMap 场景不死黑
+  const mesh = new THREE.InstancedMesh(g, m, COIN_MAX);
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;   // 窗外不可见由窗管理保证；不进阴影管线=省 fill（T1 填充率批次同纪律）
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+})();
+const coinSlots = [];   // 窗内活动币：{i,s,off,x,y,z}（i=全局枚 idx=floor(s/STEP)）
+const _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3(1, 1, 1);
+const coinOf = i => {   // 全局枚 idx → 布点（纯函数：roadCenter 贴路+bankRoll 同款贴坡 cy−off×roll+悬空 1.05m=视线高度）
+  const strId = Math.floor(i / COIN_STRN);
+  if (ihash(strId, 0xc01d) >= 0.62) return null;   // 62% 的 63m cell 有币串≈每 1000m 场景 6 串=节奏感（够密但不密到无感）
+  const j = i - strId * COIN_STRN, sMid = (strId * COIN_STRN + 3) * COIN_STEP;
+  const base = (ihash(strId, 0xc01e) * 2 - 1) * roadHW(sMid) * 0.42;   // 串道基线：居中或偏某半幅（确定性）
+  const s = i * COIN_STEP, hw = roadHW(s);
+  const o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, base + Math.sin(j / (COIN_STRN - 1) * Math.PI) * (ihash(strId, 0xc01f) * 2 - 1) * 1.5));   // 串内正弦弧横偏 ±1.5m=顺路引导线；钳路缘内 0.9m（小孩骑歪也够得着）
+  roadCenter(s, _cv);
+  return { i, s, off: o, x: _cv.x + o, y: _cv.y - o * steerAt(s) * 0.42 + 1.05, z: s };
+};
+const coinRebuild = s => {   // 窗重建（setS 跳场景/滑移超步距触发；已收币跳过=窗滑回也不复活）
+  coinAnchor = s;
+  coinSlots.length = 0;
+  for (let i = Math.floor((s - COIN_BACK) / COIN_STEP); i <= Math.floor((s + COIN_FWD) / COIN_STEP); i++) {
+    if (coinGot.has(i)) continue;
+    const c = coinOf(i);
+    if (c) coinSlots.push(c);
+  }
+};
+const coinBlip = n => {   // 双音币声（B5→E6 马里奥语系）：连收升调封顶 +12 半音；静音/suspended 短路省节点=edgeBeep 同守卫
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const mul = Math.pow(2, Math.min(n, 12) / 12), t = audio.ctx.currentTime;
+  const mk = (f, d0, dur, g0) => {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = 'square'; o.frequency.value = f * mul;
+    g.gain.setValueAtTime(0, t + d0); g.gain.linearRampToValueAtTime(g0, t + d0 + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + d0 + dur);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t + d0); o.stop(t + d0 + dur + 0.02);
+  };
+  mk(988, 0, 0.09, 0.10); mk(1319, 0.055, 0.34, 0.13);   // 短导音+长主音（点缀层总线 accentGain，音量统一层管）
+};
+const coinFxPool = (() => {   // 金辉泼花 sprite 池（7 枚循环占用：币串最密 3.8 枚/s×0.38s 寿命=峰值 2 并发，池 7 冗余）
+  if (COINS_OFF) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,244,214,1)'); gr.addColorStop(0.4, 'rgba(255,214,110,.85)'); gr.addColorStop(1, 'rgba(255,190,60,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv), arr = [];
+  for (let k = 0; k < 7; k++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sp.visible = false;
+    scene.add(sp);
+    arr.push({ sp, t: -1 });
+  }
+  return arr;
+})();
+let coinFxI = 0;
+const coinFx = (x, y, z) => {
+  const f = coinFxPool && coinFxPool[coinFxI++ % coinFxPool.length];
+  if (!f) return;
+  f.t = 0; f.sp.position.set(x, y, z); f.sp.visible = true;
+};
+const coinCollect = c => {
+  coinSession++; coinTotal++;
+  try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
+  const t = performance.now() / 1000;
+  coinComboN = t - coinComboT < 1.4 ? coinComboN + 1 : 0; coinComboT = t;
+  coinBlip(coinComboN);
+  coinFx(c.x, c.y, c.z);
+  buzz(10);
+  elCoinN.textContent = coinTotal;
+  elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
+};
+const coinFxTick = dt => {
+  if (!coinFxPool) return;
+  for (const f of coinFxPool) {
+    if (f.t < 0) continue;
+    f.t += dt;
+    const k = f.t / 0.38;
+    if (k >= 1) { f.t = -1; f.sp.visible = false; continue; }
+    const sc = 0.7 + 2.0 * k;
+    f.sp.scale.set(sc, sc, 1); f.sp.position.y += dt * 0.9;
+    f.sp.material.opacity = 0.95 * (1 - k) * (1 - k);
+  }
+};
+const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结币也冻结）：窗滑移→收集→自转矩阵→泼花
+  if (!coinMesh) return;
+  const s = state.camS;
+  if (Math.abs(s - coinAnchor) > COIN_STEP) coinRebuild(s);
+  coinT += dt;
+  if (coinPrevS < -900) coinPrevS = s;   // 首帧不收集（窗起点不回溯收身后）
+  const lo = Math.min(coinPrevS, s) - COIN_DS, hi = Math.max(coinPrevS, s) + COIN_DS; coinPrevS = s;
+  for (let k = coinSlots.length - 1; k >= 0; k--) {
+    const c = coinSlots[k];
+    if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= COIN_DL) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }
+  }
+  let n = 0;
+  for (const c of coinSlots) {
+    _ce.set(0, coinT * 2.4 + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 自转 2.4rad/s（3.3→2.4 真机反馈质感批次：慢一点轮缘闪光可读）+逐币相位差=波浪错落
+    _cv.set(c.x, c.y + Math.sin(coinT * 2.1 + c.i * 1.7) * 0.07, c.z);   // 浮沉呼吸 ±7cm
+    _cm.compose(_cv, _cq, _cs);
+    coinMesh.setMatrixAt(n++, _cm);
+  }
+  _cm.makeScale(0, 0, 0);
+  for (let k2 = n; k2 < COIN_MAX; k2++) coinMesh.setMatrixAt(k2, _cm);   // 空槽零缩放隐藏（count 恒满=免每帧改 count 重建绑定）
+  coinMesh.instanceMatrix.needsUpdate = true;
+  coinFxTick(dt);
+};
+
 /* ---------- 主循环 ---------- */
 const _dir = new THREE.Vector3(), _look = new THREE.Vector3(), _pos = new THREE.Vector3();
 let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固定世界系，弯道摆头不注入）
@@ -6600,6 +6731,7 @@ function animate() {
     if (state.camS < 0) state.camS = 0;
     state.time += dt;
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
+    coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本）
   }
   const s = state.camS;
   {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
@@ -7283,6 +7415,7 @@ window.ride = {
   get event() { const r = eventRoll(state.camS); const u = r ? (state.camS - (r.evS - 400)) / EV_SPAN : -1; return { ...r, u: +u.toFixed(2), type: r ? r.type : -1 }; },
   setEvent(n) { eventForce = n; eventAnchor = state.camS + 600; },   // 0 喷发柱 1 巨鲸 2 极光 3 萤火群 4 迁徙群 5 陨石雨 6 莫比乌斯环 7 同心环隧道 8 龙卷 9 裂隙光脉动 10 光魂骑手 11 信标列 12 兽群迁徙 13 鱼群跃迁 14 金叶飘落，-1 恢复伪随机（强制时事件锚在调用瞬间前方 600m）
   pause(v = !state.paused) { state.paused = v; },
+  coins: () => ({ total: coinTotal, session: coinSession, off: COINS_OFF, winN: coinSlots.length, next: (() => { for (let i = Math.floor(state.camS / COIN_STEP) + 1; i < 1e9; i++) { if (!coinGot.has(i)) { const c = coinOf(i); if (c) return { s: c.s, off: c.off }; } } return null; })() }),   // 金币探针（headless 验收口=T5 ride._dbg 同哲学）：next=前方首枚未收币落位（纯函数布点=探针可预知，teleport 到 s−30 直骑断言收集）
   gen: (n = 1, seed) => genBiomes(n, seed),   // ⟳ 场景生成器：gen(4) 随机 4 个；gen(4, 123) 种子 123 可复现；返回 [{idx,name,seed}]
   reset,
   seed: SEED,

@@ -1,0 +1,112 @@
+"""pov-ride-world 金币收集探针——2026-11-13 金币批次（跑法 python3 -I prw_coins_probe.py，需 3120 服务在跑）
+ 1. 加载零报错 + 探针口可用（off=false / total=localStorage / DOM 同步）
+ 2. 布点确定性：next 两次读取一致（纯函数 of s）
+ 3. 真实骑行收集：手动档 lat 对齐串道 → 直骑过币 → session+1 / total+1 / DOM+pop 同步
+ 4. 已收不复活：暂停冻结后 session 稳定（coinGot 挡窗滑回）
+ 5. 暂停门：paused 下 animate 不推进收集（coinTick 在 !paused 块）
+ 6. tapHitsUI 含 capBtn（源码断言：穿透豁免名单回归）
+ 7. ?coins=0 关断：off=true / HUD 隐藏 / 零报错
+ 8. ♾️ 生成段：gen(2, seed) 后布点不炸、next 可得（roadHW 在生成段有效）
+ 9. 大跳 setS：窗重建无报错、next 恢复可用（?s= 分享链路回归）
+"""
+import json, sys, time
+from playwright.sync_api import sync_playwright
+
+TS = int(time.time())
+URL = "http://localhost:3120/index.html?s=1&v=%d" % TS
+results = []
+errors = []
+
+def check(name, ok, detail):
+    results.append((name, ok, detail))
+    print(("PASS" if ok else "FAIL") + f"  {name}  {detail}")
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu"])
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_function("window.ride && window.ride.coins", timeout=60000)
+    page.wait_for_timeout(3000)  # 等场景建完+进场序列
+
+    d = "window.ride"
+
+    # ---- 1: 加载零报错 + 探针口 ----
+    c0 = page.evaluate(f"{d}.coins()")
+    dom0 = page.evaluate("document.getElementById('coinN').textContent")
+    ls0 = page.evaluate("(() => { try { return localStorage.getItem('pov.coins') } catch (e) { return null } })()")
+    check("1 加载零报错+探针口", c0["off"] is False and dom0 == str(c0["total"]) and ls0 == str(c0["total"]),
+          f"coins={json.dumps(c0)} dom={dom0} ls={ls0}")
+    s0, t0 = c0["session"], c0["total"]   # 基线（进场巡航已收的币计入基线，差值对账=不被开场量污染）
+
+    # ---- 2: 布点确定性（next 两次一致）----
+    n1 = page.evaluate(f"{d}.coins().next")
+    n2 = page.evaluate(f"{d}.coins().next")
+    check("2 布点确定性", n1 is not None and n1 == n2, f"next={json.dumps(n1)} 两读一致={n1 == n2}")
+
+    # ---- 3: 真实骑行收集（手动档对齐串道直骑）----
+    page.evaluate(f"""() => {{
+      const st = window.ride._dbg.state, nx = window.ride.coins().next;
+      st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off; st.targetSpeed = 34;
+      window.ride.setS(nx.s - 30); }}""")
+    page.wait_for_timeout(3000)  # 30m @34m/s≈0.9s，冗余等收完+过币
+    page.evaluate(f"{d}.pause(true)")
+    page.wait_for_timeout(600)
+    c3 = page.evaluate(f"{d}.coins()")
+    dom3 = page.evaluate("document.getElementById('coinN').textContent")
+    pop3 = page.evaluate("document.getElementById('coinHud').classList.contains('pop')")
+    check("3 骑行收集", c3["session"] > s0 and c3["total"] - t0 == c3["session"] - s0 and dom3 == str(c3["total"]) and pop3,
+          f"session {s0}→{c3['session']} total {t0}→{c3['total']} 差值对账={c3['total'] - t0 == c3['session'] - s0} dom={dom3} pop={pop3}")
+
+    # ---- 4+5: 已收不复活 + 暂停门（paused 下 1s session 稳定）----
+    s4 = c3["session"]
+    page.wait_for_timeout(1000)
+    c4 = page.evaluate(f"{d}.coins()")
+    check("4/5 暂停冻结+不重复计", c4["session"] == s4, f"暂停 1s session {s4}→{c4['session']}")
+
+    # ---- 9: 大跳 setS（?s= 链路）----
+    page.evaluate(f"{d}.pause(false)")
+    page.evaluate(f"window.ride.setS(24500)")  # 大跳到段 24 中央附近
+    page.wait_for_timeout(800)
+    c9 = page.evaluate(f"{d}.coins()")
+    check("9 大跳窗重建", c9["next"] is not None and c9["winN"] > 0 and not errors, f"next={json.dumps(c9['next'])} winN={c9['winN']}")
+
+    # ---- 8: ♾️ 生成段（gen 后布点不炸）----
+    page.evaluate(f"window.ride.gen(2, 424242); window.ride.setS(49500)")  # 生成段区间（48 段之后）
+    page.wait_for_timeout(800)
+    c8 = page.evaluate(f"{d}.coins()")
+    check("8 生成段布点", c8["next"] is not None and not errors, f"next={json.dumps(c8['next'])} winN={c8['winN']}")
+
+    # ---- 6: tapHitsUI 含 capBtn（源码断言）----
+    src = page.evaluate("fetch(location.pathname).then(r => r.text())")
+    ok6 = "['modeBtn', 'feelBtn', 'capBtn', 'tipsInfo', 'dbg']" in src
+    check("6 tapHitsUI 含 capBtn", ok6, "名单含 capBtn" if ok6 else "名单缺 capBtn")
+
+    # ---- 截图（币可见性目验：1280×800，巡航中帧不暂停=币串纵深可见）----
+    page.evaluate(f"""() => {{
+      const st = window.ride._dbg.state, nx = window.ride.coins().next;
+      st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off * 0.9; st.targetSpeed = 34;
+      window.ride.setS(Math.max(0, nx.s - 72)); }}""")
+    page.wait_for_timeout(1150)  # 72m @34m/s≈2.1s，1.15s 时距串心 ~40m=串在眼前纵深展开
+    page.screenshot(path="artifacts/coins-shot.png")
+    page.evaluate(f"{d}.pause(true)")
+    print("SHOT  artifacts/coins-shot.png")
+
+    # ---- 7: ?coins=0 关断（新页）----
+    page2 = browser.new_page(viewport={"width": 1280, "height": 800})
+    errs2 = []
+    page2.on("pageerror", lambda e: errs2.append(str(e)))
+    page2.goto("http://localhost:3120/index.html?s=1&coins=0&v=%d" % TS, wait_until="domcontentloaded", timeout=60000)
+    page2.wait_for_function("window.ride && window.ride.coins", timeout=60000)
+    page2.wait_for_timeout(1500)
+    c7 = page2.evaluate(f"{d}.coins()")
+    disp7 = page2.evaluate("getComputedStyle(document.getElementById('coinHud')).display")
+    check("7 coins=0 关断", c7["off"] is True and c7["winN"] == 0 and disp7 == "none" and not errs2,
+          f"off={c7['off']} winN={c7['winN']} display={disp7} errs2={errs2}")
+
+    browser.close()
+
+check("0 全程零 pageerror", not errors, f"errors={errors}")
+fails = [r for r in results if not r[1]]
+print(f"\n{len(results) - len(fails)}/{len(results)} PASS" + ("  —— 全绿" if not fails else "  —— 有 FAIL"))
+sys.exit(1 if fails else 0)
