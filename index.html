@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 366;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；366=连击叫法统一「连中」——用户「x8 换成 8 连中，10 连收也改成 10 连中」：浮字后缀/里程碑话术一致）
+  window.__PRW_FACTORY_VER = 367;      // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；367=浮字语序统一「分数 · 描述」（用户「分数都在前面」：+15 分 · 10 连中！/−10 分 · 砰！）+里程碑每 5 连提示（分值 5/10/15 线性、20 连起每 5 枚 +15 封顶））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6764,22 +6764,22 @@ const coinCollect = c => {
     buzz([12, 24, 30]);
     elCoinS.textContent = coinSupTotal;
     elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
-    coinSay('SUPER！<b>+' + val + '</b>' + comboSuffix, false, 'gold');
+    coinSay('<b>+' + val + ' 分</b> · SUPER！' + comboSuffix, false, 'gold');   // v367 分数前置
   } else {
     if (c.tone) coinPiano(); else coinBlip(coinComboN);   // 音画绑币：币所在段音色类别决定形状与币声=跨边界零错位；连收升调只属街机 blip
     coinFx(c.x, c.y, c.z, false);
     buzz(10);
-    if (edge > 1 && spd >= 3) coinSay('贴边高手！<b>+' + val + '</b>' + comboSuffix, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺
-    else if (spd === 5) coinSay('极速收集！<b>+' + val + '</b>' + comboSuffix, false, 'gold');
-    else if (spd === 3) coinSay('好快！<b>+' + val + '</b>' + comboSuffix);
-    else coinSay('<b>+' + val + '</b>' + comboSuffix);
+    if (edge > 1 && spd >= 3) coinSay('<b>+' + val + ' 分</b> · 贴边高手！' + comboSuffix, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置
+    else if (spd === 5) coinSay('<b>+' + val + ' 分</b> · 极速收集！' + comboSuffix, false, 'gold');
+    else if (spd === 3) coinSay('<b>+' + val + ' 分</b> · 好快！' + comboSuffix);
+    else coinSay('<b>+' + val + ' 分</b>' + comboSuffix);
     elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
   }
-  if (coinComboN > 0 && coinComboN % 10 === 0) {   // 连中里程碑（v356 用户「连收也有加成吧」：10/20/30 枚奖 +5/+10/+15，30+ 每 10 枚 +15；v363 距离窗；v366 叫法统一「连中」；浮字覆盖普通文案=里程碑信息优先；吃缺口/炸弹会断连归零=避坑双重动机）
-    const bonus = coinComboN >= 30 ? 15 : coinComboN === 20 ? 10 : 5;
+  if (coinComboN > 0 && coinComboN % 5 === 0) {   // 连中里程碑（v356 每 10 连；v367 用户「连中每 5 个就提示」=5/10/15/20/25…；分值 5/10/15 连=+5/+10/+15 线性、20 连起每 5 枚 +15 封顶；v363 距离窗；v366 叫法统一「连中」；浮字覆盖普通文案=里程碑信息优先；吃缺口/炸弹会断连归零=避坑双重动机）
+    const bonus = coinComboN >= 20 ? 15 : coinComboN;
     coinTotal += bonus; coinLastVal = bonus;
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
-    coinSay(coinComboN + ' 连中！<b>+' + bonus + '</b>', false, 'gold');   // v366 叫法统一（原「连收」）
+    coinSay('<b>+' + bonus + ' 分</b> · ' + coinComboN + ' 连中！', false, 'gold');   // v367 用户「分数都在前面」：语序统一「分数 · 描述」
     buzz([10, 20, 10]);
   }
   elCoinN.textContent = coinTotal;
@@ -6952,7 +6952,7 @@ const bombAirY = t => {   // 被炸抛射曲线（相机 y 偏移）：easeOutCu
 };
 const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分不为负）+全屏火光+「砰！−10 分」红大字+爆音三层+黑烟五连+整机起飞 1.0s（落地时才强震=两次震动节奏：爆震轻、落地重）
   bombGot.add(b.i);
-  const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v359 用户「连中后 miss 也要提示中断」：合并进罚档文案（≥5 连才值得提示；独立第二条浮字会互相顶掉）
+  const comboLost = coinComboN >= 5 ? ' ' + coinComboN + ' 连断了' : '';   // v359 用户「连中后 miss 也要提示中断」：合并进罚档文案（≥5 连才值得提示；独立第二条浮字会互相顶掉）
   coinComboN = 0; coinComboS = -1e9;   // 被炸断连（v356：陷阱惩罚联动连击）
   const idx = bombSlots.indexOf(b);   // v360 修复：上轮 patch new 串漏带回声明行，idx 悬空 ReferenceError（3f 炸弹 FAIL+pageerror 刷屏实锤）
   if (idx >= 0) bombSlots.splice(idx, 1);
@@ -6960,7 +6960,7 @@ const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分�
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
   elCoinN.textContent = coinTotal;
   elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');   // 扣分红弹（先缩后弹=损失语义）
-  coinSay('砰！<b>−10 分</b>' + comboLost, true);
+  coinSay('<b>−10 分</b> · 砰！' + comboLost, true);   // v367 分数前置
   bombBlast();
   bombSmoke(b.x, b.y, b.z);
   const fl = document.getElementById('bombFlash');
@@ -7173,14 +7173,14 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   gapGot.add(g.i);
   state.jumpY = -0.3; state.jumpVy = 4.4; state.jumpAir = true;
   state.speed *= 0.5;
-  const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v360 修复：先读后清零（v359 在 coinComboN=0 之后才读=恒空串，「绊落 · N 连断了」从未生效）
+  const comboLost = coinComboN >= 5 ? ' ' + coinComboN + ' 连断了' : '';   // v360 修复：先读后清零（v359 在 coinComboN=0 之后才读=恒空串，「绊落 · N 连断了」从未生效）
   coinComboN = 0; coinComboS = -1e9;   // 绊落断连（v356：陷阱惩罚联动连击=避坑双重动机）
   if (!COINS_OFF) {
     coinTotal = Math.max(0, coinTotal - 5);
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
     elCoinN.textContent = coinTotal;
     elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');
-    coinSay('绊落！<b>−5 分</b>' + comboLost, true);
+    coinSay('<b>−5 分</b> · 绊落！' + comboLost, true);   // v367 分数前置
   }
   gapThud(); buzz([70, 30, 70]);
 };
@@ -7196,7 +7196,7 @@ const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「�
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
   elCoinN.textContent = coinTotal;
   elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');
-  coinSay('减速带 <b>−2</b>', true, 'bad2');   /* v362 扣分数值加粗；v361 变灰悬置随常驻标签一并删（用户「重复的 x10 去掉」=浮字形态已够） */
+  coinSay('<b>−2 分</b> · 减速带', true, 'bad2');   // v367 分数前置；v362 数值加粗；v361 变灰悬置随常驻标签一并删（用户「重复的 x10 去掉」=浮字形态已够）
   bumpSfx(); buzz(15 + b.p * 6);
 };
 const gapRebuild = s => {   // 渲染窗（同炸弹独立 anchor 节奏）
