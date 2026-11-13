@@ -365,9 +365,9 @@ with sync_playwright() as p:
     ok6d = "coinSay" in src and "body.shake" in src and "@keyframes bombShake" in src and "coinSayUp" in src
     ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
     ok6f = "'jumpBtn'" in src and "e.code === 'Tab'" in src and "gapTrip" in src and "bumpHit" in src and "jumpKick" in src
-    ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "0xb0f9" in src and "0xb0fa" in src and "AdditiveBlending" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈分档)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+分档={ok6g}")
+    ok6g = "bombGlowMesh" in src and "bumpHitMaxT" in src and "BUMP_ANCHORS" in src and "0xb0f6" in src and "0xb0f5" in src and "0xb0fa" in src and "AdditiveBlending" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出/陷阱跳跃/九轮光圈+十二轮锚点)", ok6 and ok6b and ok6c and ok6d and ok6e and ok6f and ok6g,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e} 陷阱跳跃={ok6f} 九轮光圈+十二轮锚点分档={ok6g}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{
