@@ -6045,6 +6045,7 @@ const toggleCapsule = () => { capsule = !capsule; try { localStorage.setItem('pr
 capSync();
 capBtn.addEventListener('click', e => { e.stopPropagation(); toggleCapsule(); });
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
+if (IS_TOUCH) capBtn.style.display = 'flex';   // 胶囊开关同口径（2026-11-13 实机「没看到胶囊设置按钮」：CSS display:none 无激活行=触屏也隐藏，feelBtn 对照实锤）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
   tipsSet('♪ 声音已开启');
