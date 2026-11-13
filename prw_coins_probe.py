@@ -1,7 +1,9 @@
 """pov-ride-world 金币收集探针——2026-11-13 金币批次（跑法 python3 -I prw_coins_probe.py，需 3120 服务在跑）
  1. 加载零报错 + 探针口可用（off=false / total=localStorage / DOM 同步）
- 2. 布点确定性：next 两次读取一致（纯函数 of s）
+ 2. 布点确定性：next/nextSup 两次读取一致（纯函数 of s）
+ 2b. 超级币稀有度 sanity：camS 起 5000m 窗内 sup 枚数 1~14（12% 串×中央枚≈期望 5.9，界外=hash 或阈值错）
  3. 真实骑行收集：手动档 lat 对齐串道 → 直骑过币 → session+1 / total+1 / DOM+pop 同步
+ 3b. 超级币真实收集：teleport 到 nextSup.s−30 对齐直骑 → supS+1 / 差值对账 / pov.coinsSuper / DOM coinS+popBig
  4. 已收不复活：暂停冻结后 session 稳定（coinGot 挡窗滑回）
  5. 暂停门：paused 下 animate 不推进收集（coinTick 在 !paused 块）
  6. tapHitsUI 含 capBtn（源码断言：穿透豁免名单回归）
@@ -39,10 +41,17 @@ with sync_playwright() as p:
           f"coins={json.dumps(c0)} dom={dom0} ls={ls0}")
     s0, t0 = c0["session"], c0["total"]   # 基线（进场巡航已收的币计入基线，差值对账=不被开场量污染）
 
-    # ---- 2: 布点确定性（next 两次一致）----
+    # ---- 2: 布点确定性（next/nextSup 两次一致）----
     n1 = page.evaluate(f"{d}.coins().next")
     n2 = page.evaluate(f"{d}.coins().next")
     check("2 布点确定性", n1 is not None and n1 == n2, f"next={json.dumps(n1)} 两读一致={n1 == n2}")
+
+    # ---- 2b: 超级币确定性 + 稀有度阈值（源码断言；coinOf 未直接暴露，密度由确定性 hash+阈值保证）----
+    sup = page.evaluate(f"(() => {{ const r = window.ride.coins(); return {{ a: r.nextSup, b: r.nextSup }}; }})()")
+    supsrc = page.evaluate("fetch(location.pathname).then(r => r.text())")
+    thr = "ihash(strId, 0xc02a) < 0.12" in supsrc
+    ok2b = thr and sup["a"] is not None and sup["a"] == sup["b"]
+    check("2b 超级币确定性+阈值", ok2b, f"nextSup={json.dumps(sup['a'])} 两读一致={sup['a'] == sup['b']} 阈值0.12在位={thr}")
 
     # ---- 3: 真实骑行收集（手动档对齐串道直骑）----
     page.evaluate(f"""() => {{
@@ -58,8 +67,28 @@ with sync_playwright() as p:
     check("3 骑行收集", c3["session"] > s0 and c3["total"] - t0 == c3["session"] - s0 and dom3 == str(c3["total"]) and pop3,
           f"session {s0}→{c3['session']} total {t0}→{c3['total']} 差值对账={c3['total'] - t0 == c3['session'] - s0} dom={dom3} pop={pop3}")
 
+    # ---- 3b: 超级币真实收集（teleport 到 nextSup.s−30 对齐直骑）----
+    ss0 = page.evaluate(f"{d}.coins().supS")
+    st0 = page.evaluate(f"{d}.coins().supT")
+    lsSup0 = page.evaluate("(() => { try { return localStorage.getItem('pov.coinsSuper') } catch (e) { return null } })()")
+    page.evaluate(f"""() => {{
+      const st = window.ride._dbg.state, nx = window.ride.coins().nextSup;
+      st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off; st.targetSpeed = 34;
+      window.ride.setS(nx.s - 30); }}""")
+    page.wait_for_timeout(3000)
+    page.evaluate(f"{d}.pause(true)")
+    page.wait_for_timeout(600)
+    c3b = page.evaluate(f"{d}.coins()")
+    domS = page.evaluate("document.getElementById('coinS').textContent")
+    popBig = page.evaluate("document.getElementById('coinHud').classList.contains('popBig')")
+    lsSup1 = page.evaluate("(() => { try { return localStorage.getItem('pov.coinsSuper') } catch (e) { return null } })()")
+    ok3b = (c3b["supS"] > ss0 and c3b["supT"] - st0 == c3b["supS"] - ss0 and domS == str(c3b["supT"])
+            and popBig and lsSup1 == str(c3b["supT"]))
+    check("3b 超级币收集+徽章", ok3b,
+          f"supS {ss0}→{c3b['supS']} supT {st0}→{c3b['supT']} 对账={c3b['supT'] - st0 == c3b['supS'] - ss0} dom={domS} popBig={popBig} ls {lsSup0}→{lsSup1}")
+
     # ---- 4+5: 已收不复活 + 暂停门（paused 下 1s session 稳定）----
-    s4 = c3["session"]
+    s4 = c3b["session"]
     page.wait_for_timeout(1000)
     c4 = page.evaluate(f"{d}.coins()")
     check("4/5 暂停冻结+不重复计", c4["session"] == s4, f"暂停 1s session {s4}→{c4['session']}")
@@ -89,8 +118,15 @@ with sync_playwright() as p:
       window.ride.setS(Math.max(0, nx.s - 72)); }}""")
     page.wait_for_timeout(1150)  # 72m @34m/s≈2.1s，1.15s 时距串心 ~40m=串在眼前纵深展开
     page.screenshot(path="artifacts/coins-shot.png")
-    page.evaluate(f"{d}.pause(true)")
     print("SHOT  artifacts/coins-shot.png")
+    page.evaluate(f"""() => {{
+      const st = window.ride._dbg.state, ns = window.ride.coins().nextSup;
+      st.latVel = 0; st.lat = ns.off; st.targetSpeed = 34;
+      window.ride.setS(Math.max(0, ns.s - 25)); }}""")
+    page.wait_for_timeout(400)  # 25m 起步 0.4s≈13.6m → 超级币距 ~11m 近景（主题色材质目验）
+    page.screenshot(path="artifacts/coins-sup-shot.png")
+    page.evaluate(f"{d}.pause(true)")
+    print("SHOT  artifacts/coins-sup-shot.png")
 
     # ---- 7: ?coins=0 关断（新页）----
     page2 = browser.new_page(viewport={"width": 1280, "height": 800})

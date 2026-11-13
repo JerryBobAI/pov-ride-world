@@ -1,4 +1,5 @@
 """金币质感目验截图——静止帧（speed=8 准静止）多距离多场景，不暂停（pausefx 压暗会骗目验）
+v340 二轮：定位跳过 sup 币（近景目验普通币 0.22 新尺寸）；sup=true 的 next 顺延到下一枚
 跑法：python3 -I prw_coins_look.py；产物 artifacts/coins-look-*.png
 """
 import time
@@ -18,7 +19,8 @@ with sync_playwright() as p:
         for tag, d in DIST:
             page.evaluate(f"""() => {{
               window.ride.setS({sbase});
-              const nx = window.ride.coins().next;
+              const r = window.ride.coins();
+              const nx = r.next && r.next.sup ? {{ s: r.nextSup.s + 9, off: r.nextSup.off }} : r.next;   // next 撞上 sup 币则取 sup 后 9m 的串内下一枚（近似对齐串道）
               const st = window.ride._dbg.state;
               st.auto = false; st.paused = false; st.latVel = 0; st.lat = nx.off * 0.85; st.targetSpeed = 8; st.speed = 8;
               window.ride.setS(nx.s - {d}); }}""")
