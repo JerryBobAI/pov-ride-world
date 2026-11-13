@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 351;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；351=十三轮：扭头≤30°/路障单行连续宽/缺口锚点化+洞深随机/E 键冗余绑定）
+  window.__PRW_FACTORY_VER = 352;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；352=十三轮补丁：炸弹跳跃门 jumpY≥0.55 空中安全——用户真机「跳了还是被炸」）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6835,7 +6835,7 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
 
 /* ---------- 炸弹（2026-11-13 五轮用户需求「加个炸弹要避开，撞到扣分+黑烟震动晃动特效」）----------
    布点=纯函数（37m 质数步距避免与币 9m 节奏同步；11% cell=每 ~336m 一颗 ≈ 3 颗/场景；横向限半幅 0.6 内=路缘是奖励区、路中是风险区，与币串同区=避让决策）
-   渲染=黑球 InstancedMesh（容量 8）+红光呼吸脉动（危险语义夜里醒目）；碰撞窗比币窄（|Δlat|<1.4 vs 币 2.5）=要能避开；命中=本颗消失（bombGot 挡窗滑回）不重复爆 */
+   渲染=黑球 InstancedMesh（容量 8）+红光呼吸脉动（危险语义夜里醒目）；碰撞窗比币窄（|Δlat|<1.4 vs 币 2.5）=要能避开；命中=本颗消失（bombGot 挡窗滑回）不重复爆；十三轮补丁：贴地才炸（jumpY≥0.55 跳过=三陷阱统一「空中安全」语义：缺口/炸弹 0.55、减速带 0.25 矮带小跳过） */
 const BOMB_STEP = 37, BOMB_MAX = 8, BOMB_DS = 2.2, BOMB_DL = 1.4;
 const bombGot = new Set();
 const bombSlots = [];
@@ -6963,7 +6963,7 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
   const lo = Math.min(bombPrevS, s) - BOMB_DS, hi = Math.max(bombPrevS, s) + BOMB_DS; bombPrevS = s;
   for (let k = bombSlots.length - 1; k >= 0; k--) {
     const b = bombSlots[k];
-    if (b.s >= lo && b.s <= hi && Math.abs(state.lat - b.off) <= BOMB_DL) bombBoom(b);
+    if (b.s >= lo && b.s <= hi && state.jumpY < 0.55 && Math.abs(state.lat - b.off) <= BOMB_DL) bombBoom(b);   // 十三轮补丁：jumpY≥0.55=空中安全（与缺口门统一=「跳起来就安全」一个规则；炸弹悬浮 0.9m<跳跃峰值 1.28m=视觉可越判定补齐，用户真机「跳了还是被炸」实锤视觉欺骗；安全窗 0.5s×巡航 19m/s=9.5m ≫ 4.4m 判定窗）
   }
   if (bombAirT >= 0) {   // 被炸飞行演出推进（相机 y 注入在 animate 相机段读 bombAirY(bombAirT)）；落地帧=第二次强震+闷响（爆震轻、落地重的双震节奏）
     bombAirT += dt;
