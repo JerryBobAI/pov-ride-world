@@ -4542,7 +4542,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 348;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
+  window.__PRW_FACTORY_VER = 349;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；346=九轮：炸弹贴地光圈+火花增强+落地震屏加大+减速带视觉/机制分档）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
