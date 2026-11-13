@@ -37,7 +37,7 @@
   #coinHud b#coinS { color: #fff; font-weight: 400; }   /* 超级计数提亮=与普通暖金拉开一档 */
   #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
   @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
-  #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(50,38,10,.66); border: 1px solid rgba(255,215,94,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,240,190,.10); font-size: 16px; font-weight: 400; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 液态玻璃板；v359 用户「普通收币背景色不好看」：冷灰蓝深板→暖金板=收入一族统一金系；四档截图实锤 .52 暗板糊进暗路面→alpha 提 .66+描边 .42 可辨）上浮渐隐不挡视线 */
+  #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(50,38,10,.66); border: 1px solid rgba(255,215,94,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,240,190,.10); font-size: 18px; font-weight: 500; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 液态玻璃板；v359 暖金板两族色彩语义；v363 用户「+2 字号还是小了，对比 SUPER 差别太大」：16px/400→18px/500=阶梯 18/20/22 连续过渡，档位感靠色彩+icon 而非尺寸突变）上浮渐隐不挡视线 */
   #coinSay.gold { background: rgba(80,60,10,.68); border-color: rgba(255,215,94,.5); color: #ffd75e; font-size: 20px; font-weight: 500; animation-duration: 2.2s; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字+2.2s（v358 停留加长；v359 alpha 提升可辨） */
   #coinSay.gold::before { content: '✦ '; }   /* 大额 icon=四角星（项目 HUD ◎☆ 同族细线符号语言） */
   #coinSay.bad2 { background: rgba(80,45,12,.68); border-color: rgba(255,150,60,.5); color: #ffa050; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 轻罚档（减速带 −2）=橙板橙字+2.6s（v358 停留加长；v359 alpha 提升可辨） */
@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 362;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；362=浮字数值加粗（+N/−N 分/xN）+常驻「xN 连」标签删（用户「重复」裁决）+连击 1.4s 时间窗改 100m 距离窗（用户「空档没币断连不合理」：串间空档骑过去不断连，撞陷阱才断））
+  window.__PRW_FACTORY_VER = 363;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；363=普通收币浮字 18px/500（用户「对比 SUPER 差别太大」：阶梯 18/20/22 连续，档位感靠色彩+icon））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
