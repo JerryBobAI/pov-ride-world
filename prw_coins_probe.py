@@ -158,20 +158,22 @@ with sync_playwright() as p:
           window.ride.setS({bombPt['s'] - 1});   // 判定窗 ±2.2m：−1m 起步帧 1 即爆（resync 由 bombRebuild 尾部自愈+独立 bombAnchor）
           window.ride.coins().resync();
           await new Promise(r => requestAnimationFrame(r));   // 帧 1：窗滑移覆盖弹点=命中
-          window.ride.pause(true);
-          return {{ before, after: window.ride.coins() }};
+          st.speed = 0; st.targetSpeed = 0;   // 钳停（飞行演出 1.0s 内车静止=零顺收零二次命中；airT 推进不依赖车速照常落地）
+          return {{ before, hit: window.ride.coins() }};
         }})()""")
+        page.wait_for_timeout(1400)   # 飞行 1.0s 完成+落地 shake 窗 [1.0, 1.65s]
         page.evaluate(f"{d}.pause(true)")
         mid3f = page.evaluate(f"{d}.coins()")
         page.evaluate(f"{d}.pause(false)")
-        page.wait_for_timeout(700)  # unpause 跑完 0.5s 抖动衰减（bombShakeT 归零依赖帧循环）
+        page.wait_for_timeout(700)  # unpause 跑完 0.65s 抖动衰减（bombShakeT 归零依赖帧循环）
         page.evaluate(f"{d}.pause(true)")
         end3f = page.evaluate(f"{d}.coins()")
-        dt3f = mid3f["total"] - b3f["before"]["total"]
-        ok3f = (b3f["before"]["total"] >= 10 and dt3f == -10 and b3f["before"]["shake"] is False and mid3f["shake"] is True
-                and end3f["shake"] is False and mid3f["session"] == b3f["before"]["session"] and mid3f["total"] == end3f["total"])
-        check("3f 炸弹 −10+震屏", ok3f,
-              f"弹点 s={bombPt['s']:.0f} total {b3f['before']['total']}→{mid3f['total']}（Δ={dt3f}）shake {b3f['before']['shake']}→{mid3f['shake']}→{end3f['shake']} session 稳定={mid3f['session'] == b3f['before']['session']}")
+        dt3f = b3f["hit"]["total"] - b3f["before"]["total"]
+        ok3f = (b3f["before"]["total"] >= 10 and dt3f == -10 and b3f["hit"]["air"] is True and b3f["before"]["shake"] is False
+                and mid3f["shake"] is True and end3f["shake"] is False and mid3f["session"] == b3f["before"]["session"]
+                and mid3f["total"] == end3f["total"])
+        check("3f 炸弹 −10+飞行落地双震", ok3f,
+              f"弹点 s={bombPt['s']:.0f} total {b3f['before']['total']}→{b3f['hit']['total']}（Δ={dt3f}）air={b3f['hit']['air']} shake {b3f['before']['shake']}→{mid3f['shake']}→{end3f['shake']} session 稳定={mid3f['session'] == b3f['before']['session']}")
 
     # ---- 4+5: 已收不复活 + 暂停门 ----
     s4 = end3f["session"]
@@ -198,8 +200,9 @@ with sync_playwright() as p:
     ok6b = "coinNoteMesh" in src and "ExtrudeGeometry" in src and "absellipse" in src
     ok6c = "bombBoom" in src and "bombBlast" in src and "bombSmoke" in src and "bombTick" in src
     ok6d = "coinSay" in src and "body.shake" in src and "@keyframes bombShake" in src and "coinSayUp" in src
-    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏)", ok6 and ok6b and ok6c and ok6d,
-          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d}")
+    ok6e = "bombSparkMesh" in src and "bombAirY" in src and "bombLand" in src and "bombFlash" in src and "popLoss" in src
+    check("6 源断言(capBtn/音符币/炸弹/浮字/震屏/飞行演出)", ok6 and ok6b and ok6c and ok6d and ok6e,
+          f"capBtn={ok6} 音符币={ok6b} 炸弹模块={ok6c} 浮字+震屏CSS={ok6d} 六轮三件套+飞行={ok6e}")
 
     # ---- 截图（币串纵深 / 超级币近景 / 炸弹黑球近景）----
     page.evaluate(f"""() => {{
