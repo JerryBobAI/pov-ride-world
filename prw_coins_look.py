@@ -29,4 +29,13 @@ with sync_playwright() as p:
             path = f"artifacts/coins-look-{tname}-{tag}.png"
             page.screenshot(path=path)
             print("SHOT", path)
+    # 炸弹黑球近景（红光脉动+悬空浮动目验）
+    nb = page.evaluate("window.ride.coins().nextBomb")
+    page.evaluate(f"""() => {{
+      const st = window.ride._dbg.state;
+      st.auto = false; st.paused = false; st.latVel = 0; st.lat = {nb['off']}; st.targetSpeed = 8; st.speed = 8;
+      window.ride.setS({nb['s']} - 10); }}""")
+    page.wait_for_timeout(400)
+    page.screenshot(path="artifacts/coins-look-bomb.png")
+    print("SHOT artifacts/coins-look-bomb.png")
     browser.close()

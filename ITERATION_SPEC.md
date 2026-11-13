@@ -716,6 +716,15 @@ T6 的「自动巡航常驻双轮盘」真机实测暴露两问题（用户图�
 - **验收增量**：prw_coins_probe.py **13/13**——#3 改巡航档 ×2 对账（原子基线=evaluate 内先读再 setS，speed 瞬设 34 绕 ramp 防 MIN_SPEED 16.7 界下顺收污染）、新增 3d 两极断言（慢速 10m/s +1/枚、极速 112m/s ×5/枚 全对账）、#6 扩音符币源结构断言；look 脚本改 blip/piano 段对照（piano 段 ♪ 币剪影完整、倒悬之城夜景金辉醒目；blip 段圆币不变）；回归 prw_probe.py 20/21 与改前一致
 - [ ] 真机挂账：音符币剪影远距可读性（符旗偏小可能远看像水滴）；速度分反馈感知度（HUD 数字跳 +N 是否够直观，要不要浮字）；换段瞬间圆币/音符币并存的过渡观感
 
+### 五轮增量（2026-11-13 用户 /reprompt「路缘区分+超级币基数+高分提示阶梯+炸弹黑烟震屏」，确认用优化版）
+
+- **得分公式唯一分解**：`val = (sup ? 10 : 1) × spd × edge`——spd=speed≥75?5:≥45?3:≥20?2:1；edge=|off|>roadHW×0.7 ? 2 : 1（`coinOf` 加 `edge` 字段=路缘币纯函数可预知）。超级币基数 10 同乘倍（极速贴边超级币=+100 上限）；锚点唯一分解：普通 1/2/3/5、路缘 ×2（+4/+6/+10）、超级 20/40=设计表全覆盖
+- **提示阶梯浮字**：`#coinSay` 顶部居中（CSS 动画 coinSayUp 0.8s 上浮渐隐，`void offsetWidth` 重触发）——sup→「SUPER！+N」/ edge∧spd≥3→「贴边高手！」/ spd5→「极速收集！」/ spd3→「好快！」/ else 纯「+N」小字（≥3 分才带文案=难度门槛，收集反馈全覆盖）。普通收集 +1/+2 也浮小字；HUD pop 同步
+- **炸弹**：37m 质数步距（避开币 9m 节奏同步）+ 5% cell（每 ~740m 一颗）+ 横向限 0.6hw 内（路缘=奖励区安全、路中=风险区，与币串同区=避让决策）；渲染黑球 InstancedMesh（容量 8）+ 红光呼吸脉动（emissiveIntensity 0.25±0.15 夜里醒目）+ 悬空 0.9m 浮动；碰撞 |Δlat|≤1.4（比币 2.5 窄=要能避开）；命中=扣 10 分（钳 0）+ `coinSay('砰！−10')` + 爆音 sawtooth 120→38Hz + 黑烟 3 连发（radial gradient 粒子上浮扩散 0.9s）+ **整页晃动**：`body.shake` class（fixed UI 全体晃=「整个页面」效果，bombShake keyframes 0.5s 衰减曲线，bombShakeT 归零移除）+ buzz([60,40,60])
+- **瞬移判定窗隐患修复（两处）**：`coinPrevS`/`bombPrevS` 残留旧位置 → 大跳判定窗横跨瞬移区间沿路白收——`coinRebuild`/`bombRebuild` 尾部重置 `prevS=s` + 探针 `resync` 口兜底小瞬移；**`bombAnchor` 独立锚 bug（探针立功）**：bombTick 复用 coinAnchor 判窗重建，但 coinTick 先跑 rebuild 已把它更新 → 条件永 False → bombSlots 永不填（#1 `bombs:[]` 实锤=炸弹从不显示/碰撞）→ 独立 `bombAnchor` 修复
+- **验收增量**：prw_coins_probe.py 重写 **15/15 全绿**——atomic 帧命中法（evaluate 内 setS+resync → await 1 rAF → pause：帧 1 判定窗滑移覆盖目标=命中即停零顺收；**基线必须读在 evaluate 外**——收集发生在 evaluate 内的帧，internal 读=收后值 Δ 恒 0）+ 探针口扩 `nextPlain/nextEdge/nextBomb/win/bombs/lastVal/shake/resync`；精确锚：普通 +2 / 超级 +20（锚 sup 基数）/ 慢 +1 / 极速 +5 / 路缘 +4（22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）/ 炸弹 Δtotal==−10+shake False→True→False+session 稳定；#3f 弹点前置过滤（win 枚举选 5m 内无币弹点防顺收污染）；look 脚本加炸弹帧（黑球红光脉动+路缘币同框目验）；回归 prw_probe.py 20/21 与改前一致（唯一 FAIL=10d 存量 flake）
+- [ ] 真机挂账：炸弹避让手感（37m 节奏在巡航速下的反应窗口）；整页晃动幅度观感（0.5s 是否过长）；浮字阶梯文案感知度（「贴边高手！」触发时机）；路缘币 ×2 的引导性（玩家是否自发贴边）
+
 ## G2. capBtn 暂停穿透豁免
 
 ### 背景
