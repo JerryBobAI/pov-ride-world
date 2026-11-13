@@ -37,10 +37,10 @@
   #coinHud b#coinS { color: #fff; font-weight: 400; }   /* 超级计数提亮=与普通暖金拉开一档 */
   #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
   @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
-  #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 16px; font-weight: 400; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 用户「字太小且没背景看不清」：toast 同款液态玻璃板=半透深底+白描边+blur+内高光，字号 14→16）上浮渐隐不挡视线 */
-  #coinSay.gold { background: rgba(80,60,10,.55); border-color: rgba(255,215,94,.45); color: #ffd75e; font-size: 20px; font-weight: 500; animation-duration: 2.2s; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字+2.2s（v358 停留加长） */
+  #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(50,38,10,.66); border: 1px solid rgba(255,215,94,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,240,190,.10); font-size: 16px; font-weight: 400; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 液态玻璃板；v359 用户「普通收币背景色不好看」：冷灰蓝深板→暖金板=收入一族统一金系；四档截图实锤 .52 暗板糊进暗路面→alpha 提 .66+描边 .42 可辨）上浮渐隐不挡视线 */
+  #coinSay.gold { background: rgba(80,60,10,.68); border-color: rgba(255,215,94,.5); color: #ffd75e; font-size: 20px; font-weight: 500; animation-duration: 2.2s; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字+2.2s（v358 停留加长；v359 alpha 提升可辨） */
   #coinSay.gold::before { content: '✦ '; }   /* 大额 icon=四角星（项目 HUD ◎☆ 同族细线符号语言） */
-  #coinSay.bad2 { background: rgba(70,35,10,.55); border-color: rgba(255,150,60,.45); color: #ffa050; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 轻罚档（减速带 −2）=橙板橙字+2.6s（v358 用户「扣分还没看清楚就消失了」） */
+  #coinSay.bad2 { background: rgba(80,45,12,.68); border-color: rgba(255,150,60,.5); color: #ffa050; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 轻罚档（减速带 −2）=橙板橙字+2.6s（v358 停留加长；v359 alpha 提升可辨） */
   #coinSay.bad2::before { content: '⚠ '; }   /* 轻罚 icon=警示三角 */
   #coinSay.bad { background: rgba(70,15,10,.55); border-color: rgba(255,90,60,.45); color: #ff6a50; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 重罚档（炸弹 −10/绊落 −5）=红板红字+2.6s（文案自带语气词=无需 icon；新事件重放动画立刻顶掉=「马上撞上不受拖延」语义天然满足） */
   #coinSay.go { animation: coinSayUp 1.8s cubic-bezier(.2,.7,.3,1); }   /* v358 停留加长（原 .8s：18% 后就边浮边淡=可读窗 ~0.5s「还没看清楚就消失」） */
@@ -4545,7 +4545,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 358;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；358=浮字停留加长——用户「扣分还没看清楚就消失」：三段式 keyframes+默认 1.8s/gold 2.2s/罚 2.6s，新事件重放顶掉不打拖延）
+  window.__PRW_FACTORY_VER = 359;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；359=浮字三轮打磨——普通收币暖金板（用户「背景色不好看」）+金系三档 alpha 提升可辨（四档截图实锤暗板糊进路面）+连击中断合并提示「N 连断了」（用户「miss 也要提示」））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6950,6 +6950,7 @@ const bombAirY = t => {   // 被炸抛射曲线（相机 y 偏移）：easeOutCu
 };
 const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分不为负）+全屏火光+「砰！−10 分」红大字+爆音三层+黑烟五连+整机起飞 1.0s（落地时才强震=两次震动节奏：爆震轻、落地重）
   bombGot.add(b.i);
+  const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v359 用户「连中后 miss 也要提示中断」：合并进罚档文案（≥5 连才值得提示；独立第二条浮字会互相顶掉）
   coinComboN = 0; coinComboT = -9;   // 被炸断连（v356：陷阱惩罚联动连击）
   const idx = bombSlots.indexOf(b);
   if (idx >= 0) bombSlots.splice(idx, 1);
@@ -6957,7 +6958,7 @@ const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分�
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
   elCoinN.textContent = coinTotal;
   elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');   // 扣分红弹（先缩后弹=损失语义）
-  coinSay('砰！−10 分', true);
+  coinSay('砰！−10 分' + comboLost, true);
   bombBlast();
   bombSmoke(b.x, b.y, b.z);
   const fl = document.getElementById('bombFlash');
@@ -7172,11 +7173,12 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   state.speed *= 0.5;
   coinComboN = 0; coinComboT = -9;   // 绊落断连（v356：陷阱惩罚联动连击=避坑双重动机）
   if (!COINS_OFF) {
+    const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v359 连击中断提示（合并式，同炸弹）
     coinTotal = Math.max(0, coinTotal - 5);
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
     elCoinN.textContent = coinTotal;
     elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');
-    coinSay('绊落！−5 分', true);
+    coinSay('绊落！−5 分' + comboLost, true);
   }
   gapThud(); buzz([70, 30, 70]);
 };
