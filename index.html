@@ -51,6 +51,7 @@
   #bombFlash.on { animation: bombFlashUp .3s ease-out; }
   @keyframes bombFlashUp { 0% { opacity: .9; } 100% { opacity: 0; } }
   #coinHud.popLoss { animation: coinPopLoss .5s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,110,80,.8); }   /* 扣分红弹（同 pop 语系换色）：数字缩水可感 */
+  #coinHud b#coinComboBadge { color: #ffd75e; font-weight: 600; font-size: 13px; }   /* v360 连击常显（用户「一直提示几连中」）：xN 金字挂在币徽章尾，≥2 连显示、断连/超时即隐=断了从头计数一看就知道 */
   @keyframes coinPopLoss { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(.88); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }   /* 先缩后弹=损失语义（与得分放大相反） */
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
@@ -157,7 +158,7 @@
 <div class="ui" id="biomeWrap"><div id="biome"></div><div id="modeBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16.5" r="3"/><circle cx="19" cy="16.5" r="3"/><path d="M7.6 15.3 L10.2 9 h4.3 l2.7 6.2"/><path d="M10.2 9 H7.6"/><path d="M14.5 9 h2.3 l1.8 3.2"/><path d="M16.8 9 L18.5 6.4"/></svg></div><div id="feelBtn">物理</div><div id="capBtn">胶囊</div></div>
 <div class="ui" id="biomeSub"></div>
 <div class="ui" id="speed">0<small>KM/H</small></div>
-<div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b><span class="sep"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(255,224,138,.28)" stroke="#ffe08a" stroke-width="1.6"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg><b id="coinS">0</b></div>
+<div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b><span class="sep"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(255,224,138,.28)" stroke="#ffe08a" stroke-width="1.6"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg><b id="coinS">0</b><b id="coinComboBadge" style="display:none">x2</b></div>
 <div class="ui" id="jumpBtn"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg></div>
 <div class="ui" id="coinSay"></div>
 <div class="ui" id="bombFlash"></div>
@@ -4545,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 359;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；359=浮字三轮打磨——普通收币暖金板（用户「背景色不好看」）+金系三档 alpha 提升可辨（四档截图实锤暗板糊进路面）+连击中断合并提示「N 连断了」（用户「miss 也要提示」））
+  window.__PRW_FACTORY_VER = 360;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；360=连击常显徽章 xN——用户「一直提示几连中，断了从头计数一看就知道」：HUD 币徽章尾金字 ≥2 连显示，陷阱断连/1.4s 超时即隐）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6616,7 +6617,7 @@ let coinSupTotal = 0; try { coinSupTotal = +localStorage.getItem('pov.coinsSuper
 const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
 let coinSession = 0, coinSupSession = 0, coinT = 0, coinAnchor = -1e9, coinPrevS = -1e9, coinComboN = 0, coinComboT = -9, coinLastVal = 0;   // coinLastVal=最后一枚收集的得分（探针对账口）
 const coinDying = [];   // Q 弹消散中（2026-11-13 用户需求「收集起来的那种弹跳Q动效」：压扁→拉长上抛→缩灭，0.3s/超级 0.34s；已进 coinGot 不会重复判定）
-const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN'), elCoinS = document.getElementById('coinS'), elCoinSay = document.getElementById('coinSay');
+const elCoinHud = document.getElementById('coinHud'), elCoinN = document.getElementById('coinN'), elCoinS = document.getElementById('coinS'), elCoinSay = document.getElementById('coinSay'), elComboBadge = document.getElementById('coinComboBadge');
 elCoinN.textContent = coinTotal; elCoinS.textContent = coinSupTotal;
 if (COINS_OFF) elCoinHud.style.display = 'none';
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.55, roughness: 0.32, emissive: 0xffb830, emissiveIntensity: 0.4, side: THREE.DoubleSide });   // 币金材质单例（2026-11-13 三轮提升共享：圆币/音符币换形不换色，省一份 uniform；自发光 0.55→0.4=PBR 明暗主导防贴纸感；metalness 0.55=无 envMap 场景不死黑）
@@ -6747,6 +6748,7 @@ const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
   coinComboN = t - coinComboT < 1.4 ? coinComboN + 1 : 0; coinComboT = t;
+  elComboBadge.textContent = 'x' + coinComboN; elComboBadge.style.display = coinComboN >= 2 ? '' : 'none';   // v360 连击常显徽章（≥2 连才显示=单枚不算连）
   const spd = state.speed >= 75 ? 5 : state.speed >= 45 ? 3 : state.speed >= 20 ? 2 : 1;   // 速度档（2026-11-13 四轮「速度不一样得分不同，越来越高」）
   const edge = Math.abs(c.off) > roadHW(c.s) * 0.7 ? 2 : 1;   // 路缘倍率（2026-11-13 五轮「越靠道路两边也得有区分」：|横向偏移|>70% 半幅=骑偏去拿的风险溢价 ×2）
   const val = (c.sup ? 10 : 1) * spd * edge;   // 超级币基数 10 同乘倍（2026-11-13 五轮用户裁决「乘倍的算法一样」：极速贴边超级币=10×5×2=+100）；普通币=速度档×路缘
@@ -6952,7 +6954,8 @@ const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分�
   bombGot.add(b.i);
   const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v359 用户「连中后 miss 也要提示中断」：合并进罚档文案（≥5 连才值得提示；独立第二条浮字会互相顶掉）
   coinComboN = 0; coinComboT = -9;   // 被炸断连（v356：陷阱惩罚联动连击）
-  const idx = bombSlots.indexOf(b);
+  elComboBadge.style.display = 'none';   // v360 连击徽章即隐（罚档浮字带「 · N 连断了」）
+  const idx = bombSlots.indexOf(b);   // v360 修复：上轮 patch new 串漏带回声明行，idx 悬空 ReferenceError（3f 炸弹 FAIL+pageerror 刷屏实锤）
   if (idx >= 0) bombSlots.splice(idx, 1);
   coinTotal = Math.max(0, coinTotal - 10);
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
@@ -7171,9 +7174,10 @@ const gapTrip = g => {   // 绊落轻惩罚（裁决档）：入洞顿挫弹回�
   gapGot.add(g.i);
   state.jumpY = -0.3; state.jumpVy = 4.4; state.jumpAir = true;
   state.speed *= 0.5;
+  const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v360 修复：先读后清零（v359 在 coinComboN=0 之后才读=恒空串，「绊落 · N 连断了」从未生效）
   coinComboN = 0; coinComboT = -9;   // 绊落断连（v356：陷阱惩罚联动连击=避坑双重动机）
+  elComboBadge.style.display = 'none';   // v360 连击徽章即隐
   if (!COINS_OFF) {
-    const comboLost = coinComboN >= 5 ? ' · ' + coinComboN + ' 连断了' : '';   // v359 连击中断提示（合并式，同炸弹）
     coinTotal = Math.max(0, coinTotal - 5);
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
     elCoinN.textContent = coinTotal;
@@ -7283,6 +7287,7 @@ function animate() {
     if (state.camS < 0) state.camS = 0;
     state.time += dt;
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
+    if (coinComboN > 0 && performance.now() / 1000 - coinComboT >= 1.4) { coinComboN = 0; elComboBadge.style.display = 'none'; }   // v360 连击窗超时主动清零（原懒清零=下次收集才生效，常显徽章断了须即时隐）
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本）
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
