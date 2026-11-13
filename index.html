@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 367;      // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；367=浮字语序统一「分数 · 描述」（用户「分数都在前面」：+15 分 · 10 连中！/−10 分 · 砰！）+里程碑每 5 连提示（分值 5/10/15 线性、20 连起每 5 枚 +15 封顶））
+  window.__PRW_FACTORY_VER = 368;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；368=收集判定收紧+腾空磁吸（真机「离很远也能收」=地面横 2.5→1.4 纵 3.2→1.8；「跳跃漏 1-2 枚」=腾空横放宽 2.8 补偿蛇形串直线飞行））
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6611,7 +6611,7 @@ resize();
    持久=localStorage pov.coins 总数跨会话只增（币每局重出可重收=重玩钩子，总量=攒钱欲）；?coins=0 一键关（prwCapsule A/B 同款 URL 开关惯例） */
 const COINS_OFF = /coins=0/.test(location.search);
 const COIN_STEP = 9, COIN_STRN = 7, COIN_BACK = 30, COIN_FWD = 420, COIN_MAX = 72, COIN_SUP_MAX = 8;   // 超级币独立 InstancedMesh（材质主题色跟随 biomeNow.glow，普通币金材质共享无法逐实例换 emissive）；窗内超级币期望 ~0.3 枚、容量 8 冗余
-const COIN_DS = 3.2, COIN_DL = 2.5;   // 收集判定半宽（横向 2.5m≈半幅路，出界坠落判定 roadHW+0.3 之前全可及）
+const COIN_DS = 1.8, COIN_DL = 1.4, COIN_DL_AIR = 2.8;   // 收集判定半宽（v368 真机反馈两连：①地面「离很远也能收」=原横向 2.5≈半幅路隔车道吸币+纵向 3.2 还没到就吸——地面收窄到车宽+币径量级；②「跳跃会漏 1-2 枚」=币串蛇形横排×跳跃直线飞行的几何必然——腾空磁吸 2.8 补偿（路缘币道 3.4 仍需贴边=贴边风险路线不被跳跃白拿）。纵向 1.8=防高速穿帧功能窗（34m/s×帧 17ms≈0.6m 有 3 倍余量，掉帧 30fps 仍 1.6 倍）
 let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwFeel/prwCapsule 同款惯例）
 let coinSupTotal = 0; try { coinSupTotal = +localStorage.getItem('pov.coinsSuper') || 0; } catch (e) {}   // 超级币专属徽章计数（2026-11-13 用户裁决「专属徽章计数」：与总量分开攒=收集感挂钩子）
 const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
@@ -6805,7 +6805,7 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
   const lo = Math.min(coinPrevS, s) - COIN_DS, hi = Math.max(coinPrevS, s) + COIN_DS; coinPrevS = s;
   for (let k = coinSlots.length - 1; k >= 0; k--) {
     const c = coinSlots[k];
-    if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= COIN_DL) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }
+    if (c.s >= lo && c.s <= hi && Math.abs(state.lat - c.off) <= (state.jumpY > 0.05 ? COIN_DL_AIR : COIN_DL)) { coinGot.add(c.i); coinSlots.splice(k, 1); coinCollect(c); }   // v368 腾空磁吸分支（jumpY>0.05 判空中）
   }
   if (coinSupMesh) {   // 超级币材质主题色跟随（dialGlow 与轮盘 --padTint 同源；null=暖白金兜底；白提亮 0.25=色相保留+明度拉开与普通金的差距）
     const g = dialGlow, r = g ? g.r : 0.95, gg = g ? g.g : 0.9, b = g ? g.b : 0.75;
@@ -7986,7 +7986,8 @@ window.ride = {
     win: coinSlots.map(c => ({ s: c.s, off: c.off, sup: c.sup, edge: c.edge })),
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
-    resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),
+    comboReset: () => { coinComboN = 0; coinComboS = -1e9; },   // v368：连击归零（探针速度档对账口——v367 里程碑每 5 连 bonus 会污染精确计值断言）
+    resync: () => { coinPrevS = state.camS; coinAnchor = state.camS; bombPrevS = state.camS; } }),   // v368：anchor 与 prevS 一并归位（实测只重置 prevS 时残留 anchor 让下帧 |s−anchor|>9 误 rebuild(帧末)→桥接丢失跨币漏收）
 traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latVel: state.latVel, speed: state.speed,
   nextGap: (() => { for (let i = Math.floor(state.camS / GAP_STEP) + 1; i < 1e9; i++) { const g = gapOf(i); if (g && !gapGot.has(i)) return { s: g.s, gw: g.gw }; } return null; })(),
   nextBump: (() => { for (let i = Math.floor(state.camS / BUMP_STEP) + 1; i < 1e9; i++) { const b = bumpOf(i); if (b && !bumpGot.has(i)) return { s: b.s, off: b.off, wl: b.wl, p: b.p }; } return null; })(),

@@ -41,10 +41,14 @@ with sync_playwright() as p:
 
     d = "window.ride"
 
-    # 瞬移判定收集 helper（atomic 帧命中）：speed 瞬设锚定计值档+targetSpeed=0 命中即减速；
-    # setS+resync 后 await 1 个 rAF（判定窗滑移覆盖目标=帧 1 命中）立即 pause → 零顺收
-    # 几何：起点=目标−2.9，帧 1 窗 hi=s1+3.2 覆盖目标、下一枚（+11.9）距 hi≥5.8m，任何帧长（≤112m/s×50ms=5.6m）都安全
-    # 基线：pre 必须读在 evaluate 外（收集发生在 evaluate 内的帧 1，internal 读=收后值 → Δ 恒 0）
+    # 瞬移判定收集 helper（v368 两段式）：起点=目标−0.5（COIN_DS=1.8 窗内深处）。
+    # 段 1（speed=0 空 1 帧）：消化 teleport 后的首次 rebuild——resync 只重置 prevS 不重置 anchor，
+    # coinTick 顶部 |s−anchor|>9 会以「帧末位置」重跑 rebuild 并把 prevS 重置为帧末（rebuild 尾部 prevS=s），
+    # 高速大步进帧=帧末已跨过币 → 窗排除币（90m/s 恒 FAIL 的根因，游戏侧打点实锤）。
+    # 起点=目标−2：窗 [−3.8, −0.2] 不含目标（差 0.2）/前一枚（±9）=判定空转，仅 anchor 归位（v2 起点 −0.5 时空帧把币以 speed=0 档 1 收走：3d 极速 +6/3b lastVal=10 实锤）。
+    # 段 2（speed 瞬设锚定计值档+targetSpeed=0）：起点=目标+0.5（币后方）——窗 lo=min(prevS,s)−1.8=币−1.3 恒罩币（与推进大小彻底无关）；
+    # anchor(币−2) 距段 2 帧 2.5m：帧内推进 <6.5m（90m/s×72ms 慢帧容限）不触发二次 rebuild；零顺收：前一枚 −9 距 lo 7.7m、后一枚 +9 距 hi≥2.2m（推<6.5m）
+    # 基线：pre 必须读在 evaluate 外（收集发生在 evaluate 内，internal 读=收后值 → Δ 恒 0）
     def freeze():
         page.evaluate(f"(() => {{ const st = window.ride._dbg.state; st.speed = 0; st.targetSpeed = 0; window.ride.pause(true); }})()")
     def snap(s_target, off, speed):
@@ -52,11 +56,15 @@ with sync_playwright() as p:
         page.evaluate(f"""(async () => {{
           const st = window.ride._dbg.state;
           st.auto = false; st.paused = false; st.latVel = 0; st.lat = {off};
-          st.targetSpeed = 0; st.speed = {speed};
-          window.ride.setS({s_target} - 60);   // 跳板强制窗自愈（防 auto 残留 camS 带倒挂）
-          window.ride.setS({s_target});
-          window.ride.coins().resync();
+          st.targetSpeed = 0; st.speed = 0;
+          window.ride.setS({s_target} - 60);   // 跳板：远跳强制 rebuild 归位 anchor（防 auto 残留 camS 倒挂）
           await new Promise(r => requestAnimationFrame(r));
+          window.ride.setS({s_target} - 2);   // 段 1：窗外起点（必 rebuild+判定空转，窗 [−3.8,−0.2]）
+          await new Promise(r => requestAnimationFrame(r));
+          window.ride.setS({s_target} + 0.5);   // 段 2：币后方 0.5m（窗 lo=币−1.3 恒罩币）
+          window.ride.coins().resync();   // anchor=prevS=币+0.5（v368 resync 一并归位 anchor）
+          st.speed = {speed};
+          await new Promise(r => requestAnimationFrame(r));   // 段 2 判定帧（prevS 桥接罩币）
           window.ride.pause(true);
         }})()""")
         page.wait_for_timeout(400)
@@ -84,7 +92,7 @@ with sync_playwright() as p:
     # ---- 3: 普通币判定收集精确（34m/s → spd=2 → 普通非边=+2）----
     freeze()
     np3 = page.evaluate(f"{d}.coins().nextPlain")
-    b3, c3 = snap(np3["s"] - 2.9, np3["off"], 34)
+    b3, c3 = snap(np3["s"], np3["off"], 34)   # v368 起点=币位（窗内 −0.5 由 snap 内部定，调用点不再带偏移——旧 −2.9 与内部 −0.5 叠加=币在窗外 1.6m，低速帧够不着）
     ds3, dt3 = c3["session"] - b3["session"], c3["total"] - b3["total"]
     dom3 = page.evaluate("document.getElementById('coinN').textContent")
     pop3 = page.evaluate("document.getElementById('coinHud').classList.contains('pop')")
@@ -97,7 +105,7 @@ with sync_playwright() as p:
     st0 = page.evaluate(f"{d}.coins().supT")
     freeze()
     nsup = page.evaluate(f"{d}.coins().nextSup")
-    b3b, c3b = snap(nsup["s"] - 2.9, nsup["off"], 34)
+    b3b, c3b = snap(nsup["s"], nsup["off"], 34)
     domS = page.evaluate("document.getElementById('coinS').textContent")
     popBig = page.evaluate("document.getElementById('coinHud').classList.contains('popBig')")
     lsSup = page.evaluate("(() => { try { return localStorage.getItem('pov.coinsSuper') } catch (e) { return null } })()")
@@ -124,20 +132,22 @@ with sync_playwright() as p:
     check("3c 币声双音色覆盖", ok3c,
           f"blip 段 {cov['nb']} piano 段 {cov['np']}（首段 s={cov['ib']}/{cov['ip']}）；两类各骑收一次 session {c3b['session']}→{cA['session']}→{cB['session']}（频谱/悦耳度留真机）")
 
-    # ---- 3d: 速度档计值两极（10m/s→spd1=+1；112m/s→spd5=+5）----
+    # ---- 3d: 速度档计值两极（10m/s→spd1=+1；90m/s→spd5=+5；档界 75）----
+    page.evaluate(f"{d}.coins().comboReset()")   # v368：连击归零（v367 里程碑每 5 连 bonus 污染精确对账：3c 残留 comboN=3 时顺收 2 枚恰触发 +5=lastVal 被 bonus 覆盖）
     npSlo = page.evaluate(f"{d}.coins().nextPlain")
-    bSlo, cSlo = snap(npSlo["s"] - 2.9, npSlo["off"], 10)
+    bSlo, cSlo = snap(npSlo["s"], npSlo["off"], 10)
+    page.evaluate(f"{d}.coins().comboReset()")
     npFst = page.evaluate(f"{d}.coins().nextPlain")
-    bFst, cFst = snap(npFst["s"] - 2.9, npFst["off"], 112)
+    bFst, cFst = snap(npFst["s"], npFst["off"], 90)   # 90 非 112：慢帧防御（>76ms 帧让 112 单帧位移>8.5m=COIN_STEP 触发窗重建 prevS 重置跨过币；90 容忍到 94ms，档界 75 不变=仍 spd5）
     okSlo = cSlo["session"] - bSlo["session"] == 1 and cSlo["total"] - bSlo["total"] == 1 and cSlo["lastVal"] == 1
     okFst = cFst["session"] - bFst["session"] == 1 and cFst["total"] - bFst["total"] == 5 and cFst["lastVal"] == 5
     check("3d 速度档计值两极", okSlo and okFst,
-          f"慢速10: {bSlo['total']}→{cSlo['total']} lastVal={cSlo['lastVal']}；极速112: {bFst['total']}→{cFst['total']} lastVal={cFst['lastVal']}")
+          f"慢速10: {bSlo['total']}→{cSlo['total']} lastVal={cSlo['lastVal']}；极速90: {bFst['total']}→{cFst['total']} lastVal={cFst['lastVal']}")
 
     # ---- 3e: 路缘倍率（edge 币 @22m/s → 1×2(spd)×2(edge)=+4；22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）----
     freeze()
     nedge = page.evaluate(f"{d}.coins().nextEdge")
-    b3e, c3e = snap(nedge["s"] - 2.9, nedge["off"], 26)
+    b3e, c3e = snap(nedge["s"], nedge["off"], 26)
     ds3e, dt3e = c3e["session"] - b3e["session"], c3e["total"] - b3e["total"]
     ok3e = ds3e == 1 and dt3e == 4 and c3e["lastVal"] == 4
     check("3e 路缘 ×2 +4 精确", ok3e,
