@@ -725,6 +725,16 @@ T6 的「自动巡航常驻双轮盘」真机实测暴露两问题（用户图�
 - **验收增量**：prw_coins_probe.py 重写 **15/15 全绿**——atomic 帧命中法（evaluate 内 setS+resync → await 1 rAF → pause：帧 1 判定窗滑移覆盖目标=命中即停零顺收；**基线必须读在 evaluate 外**——收集发生在 evaluate 内的帧，internal 读=收后值 Δ 恒 0）+ 探针口扩 `nextPlain/nextEdge/nextBomb/win/bombs/lastVal/shake/resync`；精确锚：普通 +2 / 超级 +20（锚 sup 基数）/ 慢 +1 / 极速 +5 / 路缘 +4（22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）/ 炸弹 Δtotal==−10+shake False→True→False+session 稳定；#3f 弹点前置过滤（win 枚举选 5m 内无币弹点防顺收污染）；look 脚本加炸弹帧（黑球红光脉动+路缘币同框目验）；回归 prw_probe.py 20/21 与改前一致（唯一 FAIL=10d 存量 flake）
 - [ ] 真机挂账：炸弹避让手感（37m 节奏在巡航速下的反应窗口）；整页晃动幅度观感（0.5s 是否过长）；浮字阶梯文案感知度（「贴边高手！」触发时机）；路缘币 ×2 的引导性（玩家是否自发贴边）
 
+### 六轮增量（2026-11-13 用户反馈「红色不像炸弹+爆炸震屏不够明显+没说明扣分」+/reprompt「炸起飞半空再落地+落地震晃」）
+
+- **经典炸弹三件套**（红色语义废除）：球（亮面黑 0x14141b metalness .55=高光剪影）+ 引信短柱 + 火花球（纯 emissive 橙黄，双频急闪 1.3±0.9±0.4=跳火质感）——三个 InstancedMesh 同步矩阵（bombInst 工厂），「点火待爆」取代旧红光脉动
+- **密度 5%→11%**（用户反馈偏稀）：37m 步距×11%≈336m 一颗 ≈ 3 颗/场景，巡航 34m/s ≈ 10s 一遇=避让节奏成形又不烦
+- **爆炸三层加强**：全屏 `#bombFlash` 火光（radial 白心橙边 0.3s 快闪）+ shake 0.65s 幅度×2.5 加 rotate 分量（±0.7deg 更乱）+ 黑烟 5 连发（池 6、粒径 1.1+3.4k、寿命 1.1s）+ 爆音三层（sine 90→30Hz sub thump + saw 130→36Hz 滑音 + 白噪 burst 低通 900→120Hz=碎屑沙感）
+- **扣分醒目**：`coinSay` 加 `bad` 档（22px 红 #ff6a50+红晕，1.2s 停留不被混乱吞）文案「砰！−10 分」；HUD `popLoss` 红弹（先缩后弹=与得分放大相反的损失语义）
+- **被炸飞行演出**（bombAirT 状态机 1.0s）：easeOutCubic 上抛 3.4m(0.42s)→顶点微浮失重(0.16s)→重力 easeInQuad 砸地(0.42s)；相机 y 注入（`bombAirY`）+ 视线同步×0.85（轻微低头看地远离=离地感）；**双震节奏**=命中轻震（爆点）+ 落地帧强震 0.65s+bombLand 闷响（triangle 70→26Hz）+buzz——骑行速度不受影响继续前进=小孩向挫折最小化，纯视觉演出；fallT 坠落中不叠加
+- **验收增量**：探针仍 15/15——#3f 改 air→shake 时序断言（命中帧 `air=True`+钳停零顺收 → wait 1400 落地窗内 `shake=True` → unpause 0.7s 后 False）；#6 加六轮源断言（bombSparkMesh/bombAirY/bombLand/bombFlash/popLoss）；look 炸弹帧目验=黑球+橙火花经典剪影；回归 prw_probe.py 20/21 一致
+- [ ] 真机挂账：暗景黑球可读性（当前危险信号以火花急闪为主，暗景球体偏暗）；飞行演出幅度（3.4m/1.0s 真机晕动评估）；落地双震节奏手感
+
 ## G2. capBtn 暂停穿透豁免
 
 ### 背景

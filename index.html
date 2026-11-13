@@ -39,10 +39,16 @@
   @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
   #coinSay { top: 60px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 300; color: rgba(255,232,178,.9); text-shadow: 0 1px 8px rgba(0,0,0,.5); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 收集浮字（五轮提示阶梯）：HUD 币数下方，上浮渐隐不挡视线 */
   #coinSay.big { font-size: 19px; font-weight: 400; color: #ffd75e; }   /* 高分/超级档=大号亮金 */
+  #coinSay.bad { font-size: 22px; font-weight: 500; color: #ff6a50; text-shadow: 0 0 14px rgba(255,80,40,.55), 0 1px 8px rgba(0,0,0,.6); animation-duration: 1.2s; }   /* 炸弹扣分档=大红字+红晕（六轮：扣分说明要醒目），浮字停留 1.2s 不被爆炸混乱吞掉 */
   #coinSay.go { animation: coinSayUp .8s cubic-bezier(.2,.7,.3,1); }
   @keyframes coinSayUp { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 18% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }   /* 浮起渐隐；keyframes 带回 translateX(-50%) 同 coinPop 纪律 */
-  body.shake { animation: bombShake .5s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class */
-  @keyframes bombShake { 10%,90% { transform: translate(-2px,1px); } 20%,80% { transform: translate(4px,-2px); } 30%,50%,70% { transform: translate(-7px,2px); } 40%,60% { transform: translate(7px,-1px); } }   /* 经典衰减抖动曲线 */
+  body.shake { animation: bombShake .65s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class。六轮：幅度加大+rotate 分量=更猛更乱 */
+  @keyframes bombShake { 10%,90% { transform: translate(-5px,2px) rotate(-.4deg); } 20%,80% { transform: translate(9px,-4px) rotate(.5deg); } 30%,50%,70% { transform: translate(-15px,5px) rotate(-.7deg); } 40%,60% { transform: translate(16px,-4px) rotate(.6deg); } }   /* 经典衰减抖动曲线 ×2.5+rotate */
+  #bombFlash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 62%, rgba(255,244,214,.95), rgba(255,170,60,.55) 34%, rgba(255,90,30,.22) 60%, transparent 78%); }   /* 爆炸全屏火光（白心橙边径向=爆点在路面上方）；.on 触发 0.3s 快闪 */
+  #bombFlash.on { animation: bombFlashUp .3s ease-out; }
+  @keyframes bombFlashUp { 0% { opacity: .9; } 100% { opacity: 0; } }
+  #coinHud.popLoss { animation: coinPopLoss .5s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,110,80,.8); }   /* 扣分红弹（同 pop 语系换色）：数字缩水可感 */
+  @keyframes coinPopLoss { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(.88); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }   /* 先缩后弹=损失语义（与得分放大相反） */
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
@@ -147,6 +153,7 @@
 <div class="ui" id="speed">0<small>KM/H</small></div>
 <div class="ui" id="coinHud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></svg><b id="coinN">0</b><span class="sep"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(255,224,138,.28)" stroke="#ffe08a" stroke-width="1.6"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg><b id="coinS">0</b></div>
 <div class="ui" id="coinSay"></div>
+<div class="ui" id="bombFlash"></div>
 <div id="statsBox" hidden></div>
 <div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
@@ -4531,7 +4538,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 343;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；343=五轮：路缘×2+超级币基数 10 同乘+提示阶梯浮字+炸弹）
+  window.__PRW_FACTORY_VER = 344;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；344=六轮：经典炸弹三件套+密度 11%+全屏火光+扣分红字+被炸飞行演出+落地双震）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6719,9 +6726,10 @@ const coinFx = (x, y, z, sup) => {   // sup=主题色泼花+放大（普通币�
   const g = dialGlow;
   f.sp.material.color.setRGB(sup && g ? 0.55 + g.r * 0.45 : 1, sup && g ? 0.55 + g.g * 0.45 : 1, sup && g ? 0.55 + g.b * 0.45 : 1);
 };
-const coinSay = (txt, big) => {   // 收集浮字（2026-11-13 五轮：高分提示阶梯——单枚 ≥3 分才带文案=稀缺不噪音；+1/+2 也浮小数字=速度分反馈感知）；HUD 币数下方浮起渐隐，不占居中 toast 通道
+const coinSay = (txt, big, bad) => {   // 收集浮字（2026-11-13 五轮：高分提示阶梯——单枚 ≥3 分才带文案=稀缺不噪音；+1/+2 也浮小数字=速度分反馈感知；六轮 bad 档=炸弹扣分红大字 1.2s）；HUD 币数下方浮起渐隐，不占居中 toast 通道
   elCoinSay.textContent = txt;
-  elCoinSay.classList.toggle('big', !!big);
+  elCoinSay.classList.toggle('big', !!big && !bad);
+  elCoinSay.classList.toggle('bad', !!bad);
   elCoinSay.classList.remove('go'); void elCoinSay.offsetWidth; elCoinSay.classList.add('go');
 };
 const coinCollect = c => {
@@ -6817,23 +6825,25 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
 };
 
 /* ---------- 炸弹（2026-11-13 五轮用户需求「加个炸弹要避开，撞到扣分+黑烟震动晃动特效」）----------
-   布点=纯函数（37m 质数步距避免与币 9m 节奏同步；5% cell=每 ~740m 一颗；横向限半幅 0.6 内=路缘是奖励区、路中是风险区，与币串同区=避让决策）
+   布点=纯函数（37m 质数步距避免与币 9m 节奏同步；11% cell=每 ~336m 一颗 ≈ 3 颗/场景；横向限半幅 0.6 内=路缘是奖励区、路中是风险区，与币串同区=避让决策）
    渲染=黑球 InstancedMesh（容量 8）+红光呼吸脉动（危险语义夜里醒目）；碰撞窗比币窄（|Δlat|<1.4 vs 币 2.5）=要能避开；命中=本颗消失（bombGot 挡窗滑回）不重复爆 */
 const BOMB_STEP = 37, BOMB_MAX = 8, BOMB_DS = 2.2, BOMB_DL = 1.4;
 const bombGot = new Set();
 const bombSlots = [];
-let bombShakeT = 0, bombPrevS = -1e9, bombAnchor = -1e9;   // 独立锚：若复用 coinAnchor，coinTick 先跑 rebuild 已把它更新→bombTick 的同款条件永远 False=窗永不重建（探针 #1 bombs=[] 实锤过）
-const bombMesh = (() => {
-  if (COINS_OFF) return null;
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 14, 12), new THREE.MeshStandardMaterial({ color: 0x181820, metalness: 0.3, roughness: 0.4, emissive: 0xff2a2a, emissiveIntensity: 0.25 }), BOMB_MAX);
+let bombShakeT = 0, bombPrevS = -1e9, bombAnchor = -1e9, bombAirT = -1;   // bombAirT=被炸飞行演出进度（−1 闲置；六轮用户需求「炸起飞半空再落地+落地震晃」）；独立锚：若复用 coinAnchor，coinTick 先跑 rebuild 已把它更新→bombTick 的同款条件永远 False=窗永不重建（探针 #1 bombs=[] 实锤过）
+const bombInst = geo => {   // 三件套同参数 InstancedMesh（经典炸弹造型=黑球+引信+火花，六轮用户反馈：红色球不像炸弹→黑哑光+橙黄点火火花语义）
+  const mesh = new THREE.InstancedMesh(geo.g, geo.m, BOMB_MAX);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
   return mesh;
-})();
+};
+const bombMesh = COINS_OFF ? null : bombInst({ g: new THREE.SphereGeometry(0.28, 16, 12), m: new THREE.MeshStandardMaterial({ color: 0x14141b, metalness: 0.55, roughness: 0.3, emissive: 0x0a0a10, emissiveIntensity: 0.5 }) });   // 亮面黑（高光划过=夜里剪影可读；去红光——红色语义转移到火花）
+const bombFuseMesh = COINS_OFF ? null : bombInst({ g: new THREE.CylinderGeometry(0.02, 0.034, 0.16, 8), m: new THREE.MeshStandardMaterial({ color: 0x3a3a44, metalness: 0.4, roughness: 0.5 }) });   // 引信短柱
+const bombSparkMesh = COINS_OFF ? null : bombInst({ g: new THREE.SphereGeometry(0.055, 8, 6), m: new THREE.MeshStandardMaterial({ color: 0xffb040, emissive: 0xffa030, emissiveIntensity: 1.6 }) });   // 火花球（纯自发光橙黄，急闪=点火待爆）
 const _bv = new THREE.Vector3();
 const bombOf = i => {   // 炸弹布点（纯函数同币词汇，探针可预知=teleport 断言）
-  if (ihash(i, 0xb00b) >= 0.05) return null;
+  if (ihash(i, 0xb00b) >= 0.11) return null;   // 11% cell（六轮用户反馈 5% 偏稀）：37m 步距×11%≈336m 一颗 ≈ 3 颗/场景，巡航 34m/s ≈ 10s 一遇=避让节奏成形又不烦
   const s = i * BOMB_STEP, hw = roadHW(s);
   const o = Math.max(-(hw - 1.0), Math.min(hw - 1.0, (ihash(i, 0xb01c) * 2 - 1) * hw * 0.6));   // 限路缘 1.0m 内（炸弹不挤占最边缘=小孩贴边玩法保有安全区）
   roadCenter(s, _bv);
@@ -6849,23 +6859,46 @@ const bombRebuild = s => {   // 与币同窗同节奏（独立 bombAnchor，见 
   bombPrevS = s;   // 同 coinRebuild：瞬移后窗从新位置起算
   bombAnchor = s;
 };
-const bombBlast = () => {   // 爆音：sawtooth 120→38Hz 快滑+快衰减（单振荡器省节点；accentGain 点缀总线=edgeBeep 同守卫）
+const bombBlast = () => {   // 爆音三层（六轮加强：sub thump 胸口闷响+saw 滑音+白噪冲击沙）：accentGain 点缀总线=edgeBeep 同守卫
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  const osc = (type, f0, f1, g0, dur) => {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.85);
+    g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t); o.stop(t + dur + 0.05);
+  };
+  osc('sine', 90, 30, 0.5, 0.34);        // sub thump=低频砸胸口
+  osc('sawtooth', 130, 36, 0.3, 0.26);   // 爆裂滑音
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * 0.18 | 0, audio.ctx.sampleRate);   // 白噪 burst=爆炸碎屑沙感
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / ch.length);
+  const ns = audio.ctx.createBufferSource(), nf = audio.ctx.createBiquadFilter(), ng = audio.ctx.createGain();
+  ns.buffer = nb; nf.type = 'lowpass';
+  nf.frequency.setValueAtTime(900, t); nf.frequency.exponentialRampToValueAtTime(120, t + 0.16);
+  ng.gain.setValueAtTime(0.32, t);
+  ns.connect(nf); nf.connect(ng); ng.connect(audio.accentGain);
+  ns.start(t);
+};
+const bombLand = () => {   // 落地闷响（六轮飞行演出：整机砸地=低频 thud+悬挂哐当）
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.25);
-  g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.22);
+  g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   o.connect(g); g.connect(audio.accentGain);
-  o.start(t); o.stop(t + 0.3);
+  o.start(t); o.stop(t + 0.32);
 };
-const bombSmokePool = (() => {   // 黑烟池（4 枚循环：命中 3 连发；灰黑径向渐变纹理=泼花金辉同工艺换色，normal blending=烟不发光）
+const bombSmokePool = (() => {   // 黑烟池（6 枚循环：命中 5 连发；灰黑径向渐变纹理=泼花金辉同工艺换色，normal blending=烟不发光）
   if (COINS_OFF) return null;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 30);
   gr.addColorStop(0, 'rgba(42,42,48,.95)'); gr.addColorStop(0.5, 'rgba(28,28,34,.6)'); gr.addColorStop(1, 'rgba(20,20,24,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(cv), arr = [];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 6; k++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, opacity: 0 }));
     sp.visible = false;
     scene.add(sp);
@@ -6874,30 +6907,38 @@ const bombSmokePool = (() => {   // 黑烟池（4 枚循环：命中 3 连发；
   return arr;
 })();
 let bombSmokeI = 0;
-const bombSmoke = (x, y, z) => {   // 三连发：命中点+左右微偏各一团=烟团扩散
+const bombSmoke = (x, y, z) => {   // 五连发（六轮加强）：命中点+左右两对微偏=烟团立体扩散
   if (!bombSmokePool) return;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 5; k++) {
     const f = bombSmokePool[bombSmokeI++ % bombSmokePool.length];
-    f.t = 0; f.vx = (k - 1) * 1.2;
-    f.sp.position.set(x + (k - 1) * 0.3, y + 0.2, z);
+    f.t = 0; f.vx = (k - 2) * 1.3;
+    f.sp.position.set(x + (k - 2) * 0.35, y + 0.2 + (k % 2) * 0.25, z);
     f.sp.visible = true;
   }
 };
-const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分不为负）+「砰！−10」浮字+爆音+黑烟三连+整页晃动 0.5s+强震动
+const bombAirY = t => {   // 被炸抛射曲线（相机 y 偏移）：easeOutCubic 上抛 3.4m(0.42s)→顶点微浮失重(0.16s)→重力 easeInQuad 加速砸地(0.42s)=总 1.0s 完整演出
+  if (t < 0.42) { const q = t / 0.42; return 3.4 * (1 - (1 - q) * (1 - q) * (1 - q)); }
+  if (t < 0.58) return 3.4 + Math.sin((t - 0.42) * 39) * 0.12;
+  const q = Math.min(1, (t - 0.58) / 0.42);
+  return 3.4 * (1 - q * q);
+};
+const bombBoom = b => {   // 命中：扣 10 分（钳 0=小孩向保护总分不为负）+全屏火光+「砰！−10 分」红大字+爆音三层+黑烟五连+整机起飞 1.0s（落地时才强震=两次震动节奏：爆震轻、落地重）
   bombGot.add(b.i);
   const idx = bombSlots.indexOf(b);
   if (idx >= 0) bombSlots.splice(idx, 1);
   coinTotal = Math.max(0, coinTotal - 10);
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
   elCoinN.textContent = coinTotal;
-  coinSay('砰！−10', true);
+  elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');   // 扣分红弹（先缩后弹=损失语义）
+  coinSay('砰！−10 分', false, true);
   bombBlast();
   bombSmoke(b.x, b.y, b.z);
-  bombShakeT = 0.5;
-  document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');   // body 抖=fixed UI 全体晃=「整个页面」效果，0.5s 动画结束复原
+  const fl = document.getElementById('bombFlash');
+  if (fl) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
   buzz([60, 40, 60]);
+  if (state.fallT < 0) bombAirT = 0;   // 冲出路面坠落中不叠加飞行（fallT 分支相机不注入 air 偏移）；否则整机起飞，落地 shake 在 bombTick 落地帧触发
 };
-const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：窗滑移→碰撞→黑球矩阵+红光脉动→整页晃动衰减→黑烟浮升
+const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：窗滑移→碰撞→三件套矩阵（球自转+引信+火花急闪）→飞行演出推进（落地帧=强震+闷响）→黑烟浮升
   if (!bombMesh) return;
   const s = state.camS;
   if (Math.abs(s - bombAnchor) > COIN_STEP) bombRebuild(s);
@@ -6907,24 +6948,47 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
     const b = bombSlots[k];
     if (b.s >= lo && b.s <= hi && Math.abs(state.lat - b.off) <= BOMB_DL) bombBoom(b);
   }
+  if (bombAirT >= 0) {   // 被炸飞行演出推进（相机 y 注入在 animate 相机段读 bombAirY(bombAirT)）；落地帧=第二次强震+闷响（爆震轻、落地重的双震节奏）
+    bombAirT += dt;
+    if (bombAirT >= 1.0) {
+      bombAirT = -1;
+      bombShakeT = 0.65;
+      document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+      bombLand();
+      buzz([90, 50, 90]);
+    }
+  }
   let nb = 0;
   for (const b of bombSlots) {
     _ce.set(0, coinT * 1.2 + b.i, 0); _cq.setFromEuler(_ce);   // 慢自转
     _bv.set(b.x, b.y + Math.sin(coinT * 1.7 + b.i * 2.3) * 0.05, b.z);
     _cm.compose(_bv, _cq, _cs);
-    bombMesh.setMatrixAt(nb++, _cm);
+    bombMesh.setMatrixAt(nb, _cm);
+    _bv.y = b.y + 0.36;   // 引信=球顶短柱（0.28 球半径+0.08 柱心）
+    _cm.compose(_bv, _cq, _cs);
+    bombFuseMesh.setMatrixAt(nb, _cm);
+    _bv.y = b.y + 0.46 + Math.sin(coinT * 17 + b.i * 5) * 0.018; _bv.x += Math.sin(coinT * 23 + b.i * 3) * 0.015;   // 火花=引信顶端急促跳动
+    _cm.compose(_bv, _cq, _cs);
+    bombSparkMesh.setMatrixAt(nb, _cm);
+    nb++;
   }
   _cm.makeScale(0, 0, 0);
-  for (let k2 = nb; k2 < BOMB_MAX; k2++) bombMesh.setMatrixAt(k2, _cm);
+  for (let k2 = nb; k2 < BOMB_MAX; k2++) {
+    bombMesh.setMatrixAt(k2, _cm);
+    bombFuseMesh.setMatrixAt(k2, _cm);
+    bombSparkMesh.setMatrixAt(k2, _cm);
+  }
   bombMesh.instanceMatrix.needsUpdate = true;
-  bombMesh.material.emissiveIntensity = 0.25 + Math.sin(coinT * 5) * 0.15;   // 红光呼吸脉动
+  bombFuseMesh.instanceMatrix.needsUpdate = true;
+  bombSparkMesh.instanceMatrix.needsUpdate = true;
+  bombSparkMesh.material.emissiveIntensity = 1.3 + Math.sin(coinT * 13) * 0.9 + Math.sin(coinT * 31) * 0.4;   // 火花急闪（双频叠加=跳火质感，经典炸弹「点火待爆」语义取代旧红光）
   if (bombShakeT > 0) { bombShakeT -= dt; if (bombShakeT <= 0) document.body.classList.remove('shake'); }
   if (bombSmokePool) for (const f of bombSmokePool) {
     if (f.t < 0) continue;
     f.t += dt;
-    const k3 = f.t / 0.9;
+    const k3 = f.t / 1.1;
     if (k3 >= 1) { f.t = -1; f.sp.visible = false; continue; }
-    const sc = 0.8 + 2.6 * k3;
+    const sc = 1.1 + 3.4 * k3;
     f.sp.scale.set(sc, sc, 1); f.sp.position.y += dt * 1.4; f.sp.position.x += f.vx * dt;   // 上浮+横向扩散
     f.sp.material.opacity = 0.9 * (1 - k3);
   }
@@ -7463,6 +7527,7 @@ function animate() {
     }
   } else {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55, _pos.z);
+    if (bombAirT >= 0) camera.position.y += bombAirY(bombAirT);   // 被炸起飞（六轮：整机升空→顶点微浮→重力砸地→落地强震；fallT 坠落分支不叠加）
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
@@ -7483,6 +7548,7 @@ function animate() {
   _look.x += state.lat * 0.6;   // 视线随走线/横移方向微偏：自动切弯在内侧时不盯着中线看，手动朝移动方向看（60m 前偏 lat×0.6=3° 量级）
   _look.y += 1.1;
   if (state.fallT >= 0) _look.y -= state.fallVy * state.fallT;   // 坠落时视线同步下坠=水平坠落视角（世界整体上移+速度线=坠落感）
+  if (bombAirT >= 0) _look.y += bombAirY(bombAirT) * 0.85;   // 飞行时视线同步升但少 15%=轻微低头看地面远离=离地感
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
@@ -7655,6 +7721,7 @@ window.ride = {
     nextBomb: (() => { for (let i = Math.floor(state.camS / BOMB_STEP) + 1; i < 1e9; i++) { const b = bombOf(i); if (b && !bombGot.has(i)) return { s: b.s, off: b.off }; } return null; })(),
     win: coinSlots.map(c => ({ s: c.s, off: c.off, sup: c.sup, edge: c.edge })),
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
+    air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
     resync: () => { coinPrevS = state.camS; bombPrevS = state.camS; } }),   // 瞬移后判定窗重同步（探针 teleport 口径；coinRebuild 尾部已自愈，此口兜底 <COIN_STEP 的小瞬移）；win/bombs=窗内枚举（探针选无干扰测试点用）
   coinTones: () => {   // 币声双音色探针（2026-11-13 五声钢琴批次）：mapSeg 播放序逐段分类 ihash(0xc03a)（段中央 t=0 主导=mapSeg(段号)，与 coinCollect 同口径）；返回两类首段中央 s=探针 teleport 口
     let nb = 0, np = 0, ib = -1, ip = -1;
