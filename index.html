@@ -38,13 +38,13 @@
   #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
   @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
   #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 16px; font-weight: 400; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 用户「字太小且没背景看不清」：toast 同款液态玻璃板=半透深底+白描边+blur+内高光，字号 14→16）上浮渐隐不挡视线 */
-  #coinSay.gold { background: rgba(80,60,10,.55); border-color: rgba(255,215,94,.45); color: #ffd75e; font-size: 20px; font-weight: 500; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字，背景配合语义 */
+  #coinSay.gold { background: rgba(80,60,10,.55); border-color: rgba(255,215,94,.45); color: #ffd75e; font-size: 20px; font-weight: 500; animation-duration: 2.2s; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字+2.2s（v358 停留加长） */
   #coinSay.gold::before { content: '✦ '; }   /* 大额 icon=四角星（项目 HUD ◎☆ 同族细线符号语言） */
-  #coinSay.bad2 { background: rgba(70,35,10,.55); border-color: rgba(255,150,60,.45); color: #ffa050; font-size: 22px; font-weight: 500; animation-duration: 1.2s; }   /* 轻罚档（减速带 −2）=橙板橙字 */
+  #coinSay.bad2 { background: rgba(70,35,10,.55); border-color: rgba(255,150,60,.45); color: #ffa050; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 轻罚档（减速带 −2）=橙板橙字+2.6s（v358 用户「扣分还没看清楚就消失了」） */
   #coinSay.bad2::before { content: '⚠ '; }   /* 轻罚 icon=警示三角 */
-  #coinSay.bad { background: rgba(70,15,10,.55); border-color: rgba(255,90,60,.45); color: #ff6a50; font-size: 22px; font-weight: 500; animation-duration: 1.2s; }   /* 重罚档（炸弹 −10/绊落 −5）=红板红字（文案自带「砰！/绊落！」语气=无需 icon） */
-  #coinSay.go { animation: coinSayUp .8s cubic-bezier(.2,.7,.3,1); }
-  @keyframes coinSayUp { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 18% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }   /* 浮起渐隐；keyframes 带回 translateX(-50%) 同 coinPop 纪律 */
+  #coinSay.bad { background: rgba(70,15,10,.55); border-color: rgba(255,90,60,.45); color: #ff6a50; font-size: 22px; font-weight: 500; animation-duration: 2.6s; }   /* 重罚档（炸弹 −10/绊落 −5）=红板红字+2.6s（文案自带语气词=无需 icon；新事件重放动画立刻顶掉=「马上撞上不受拖延」语义天然满足） */
+  #coinSay.go { animation: coinSayUp 1.8s cubic-bezier(.2,.7,.3,1); }   /* v358 停留加长（原 .8s：18% 后就边浮边淡=可读窗 ~0.5s「还没看清楚就消失」） */
+  @keyframes coinSayUp { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 14% { opacity: 1; transform: translateX(-50%) translateY(0); } 70% { opacity: 1; transform: translateX(-50%) translateY(-6px); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }   /* 三段式：14% 快速入场→56% 可见平台（停住可读，微浮 6px 生命感）→30% 渐隐收尾；keyframes 带回 translateX(-50%) 同 coinPop 纪律 */
   body.shake { animation: bombShake .8s cubic-bezier(.36,.07,.19,.97); }   /* 撞炸弹整页晃动（body 抖=fixed UI 全体晃）；bombShakeT 归零时移除 class。九轮：0.65s→0.8s=落地震更沉（用户「落地的晃动感可以更大点」） */
   @keyframes bombShake { 10%,90% { transform: translate(-7px,3px) rotate(-.5deg); } 20%,80% { transform: translate(13px,-6px) rotate(.7deg); } 30%,50%,70% { transform: translate(-23px,8px) rotate(-.9deg); } 40%,60% { transform: translate(26px,-6px) rotate(.8deg); } }   /* 九轮：峰值 ±16→±26px（落地「砰」的顿挫再上台阶） */
   #bombFlash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 62%, rgba(255,244,214,.95), rgba(255,170,60,.55) 34%, rgba(255,90,30,.22) 60%, transparent 78%); }   /* 爆炸全屏火光（白心橙边径向=爆点在路面上方）；.on 触发 0.3s 快闪 */
@@ -4545,7 +4545,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 357;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；357=浮字语义四档——用户 /reprompt「颜色+icon+背景区分度」：gold ✦ 金板/bad2 ⚠ 橙板/bad 红板）
+  window.__PRW_FACTORY_VER = 358;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；358=浮字停留加长——用户「扣分还没看清楚就消失」：三段式 keyframes+默认 1.8s/gold 2.2s/罚 2.6s，新事件重放顶掉不打拖延）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
