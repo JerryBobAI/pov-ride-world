@@ -829,6 +829,37 @@ with sync_playwright() as p:
           and not ci17["stingBfly"] and ci17["ok1"] and ci17["stingEnd"] is None,
           f"bee 锚 i={ci17.get('beeI')}/蝶锚 i={ci17.get('bflyI')} 恒同={ci17.get('same')} 蝶群过圈 sting={ci17.get('stingBfly')}(负例=null) 蜂群进圈 sting={ci17.get('st1')}(n∈[1,4]/dur∈[2.5,4.5]) 走完 sting={ci17.get('stingEnd')}(归零)")
 
+    # CI21 传送门捷径（批次七拨 3：布点恒同/trapNear 让位/骑过触发白光 pend/演出过半峰值换景瞬移 +500m/setS+anchor 三归位/rg 幻影基线/落点安全/账本防重触/白光收尾——spec「瞬移后全链 resync=最大坑，探针先行」兑现）
+    ci21 = page.evaluate(f"""() => {{
+      const d = {dbg}, po = d.ci.portal;
+      po.reset();   // 断言环境自净（账本/白光/pend 清零）
+      window.ride.coins().airReset(); d.state.jumpY = 0; d.state.jumpAir = false;   // 环境自净（上游 CI16c 跨必掉弹 boom 后 bombAirT 残留≥0=portal 判定门 bombAirT<0 恒挡 pend 永假实锤；coins() 挂 ride 一级非 _dbg.ci）
+      d.state.paused = true; d.state.auto = true; d.state.speed = 0;
+      const p5 = po.of(5), p5b = po.of(5);   // 纯函数恒同：同 i 两次一致
+      const same = p5 === null ? p5b === null : !!(p5b && p5b.s === p5.s && p5b.off === p5.off);
+      let a = null, trapFree = true;
+      for (let i = 0; i < 60; i++) {{ const q = po.of(i); if (q) {{ a = q; break; }} }}   // 首锚（60 锚窗≈40km 内必有）
+      if (!a) return {{ skip: 1 }};
+      for (let i = 0; i < 200; i++) {{ const q = po.of(i); if (q && po.trapNear(q.s)) {{ trapFree = false; break; }} }}   // trapNear 让位实证（同窗语义：CI_AVOID 内无缺口/坑洼/炸弹；probe 初版用 gapAt ±32m 格点窗=与 trapNear 窗不一致断言面自己打架实锤弃）
+      d.state.camS = a.s - 1.2; d.state.lat = a.off;   // 门前进位（判定窗纵 3m：-1.2 起步两帧内跨过门平面）
+      po.tick(1/60); po.tick(1/60);
+      const trig = po.rd();   // pend=true flash>0=判定帧只起光不换景
+      const sAtTrig = trig.s;
+      for (let k = 0; k < 16; k++) po.tick(1/60);   // 快进 ~0.27s：跨过半点（0.225）=峰值换景已执行
+      const post = po.rd();   // camS≈s+500（落点安全检查可能 +53 错格）+anchor 三归位+rg=-1
+      const landClean = !po.gapAt(post.s);   // 落点干净（无缺口/坑洼/炸弹）
+      const gotHas = po.got.has(a.i);   // 账本已记
+      const gone = po.of(a.i) === null;   // 账本挡布点=同门不二穿
+      for (let k = 0; k < 16; k++) po.tick(1/60);   // 演出走完
+      const fin = po.rd();   // flash=-1 收尾
+      return {{ skip: 0, same, trapFree, pend: trig.pend, flash0: trig.flash > 0, jumped: post.s >= sAtTrig + 480, cAok: Math.abs(post.cA - post.s) < 1, cPok: Math.abs(post.cP - post.s) < 1, bPok: Math.abs(post.bP - post.s) < 1, rgReset: post.rg === -1, landClean, gotHas, gone, flashFin: fin.flash === -1 }};
+    }}""")
+    check("CI21 传送门穿越瞬移全链",
+          ci21.get("skip", 0) == 0 and ci21["same"] and ci21["trapFree"]
+          and ci21["pend"] and ci21["flash0"] and ci21["jumped"] and ci21["cAok"] and ci21["cPok"] and ci21["bPok"] and ci21["rgReset"]
+          and ci21["landClean"] and ci21["gotHas"] and ci21["gone"] and ci21["flashFin"],
+          f"布点恒同={ci21.get('same')} 锚位全避陷阱={ci21.get('trapFree')} 判定帧只起光(pend={ci21.get('pend')} flash={ci21.get('flash0')}) 瞬移 camS +≥480={ci21.get('jumped')} anchor 三归位(coin/cPrev/bomb={ci21.get('cAok')}/{ci21.get('cPok')}/{ci21.get('bPok')}) rg 幻影基线={ci21.get('rgReset')} 落点无陷阱={ci21.get('landClean')} 账本记门={ci21.get('gotHas')} 同门不二穿={ci21.get('gone')} 白光收尾={ci21.get('flashFin')}")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
