@@ -525,6 +525,32 @@ with sync_playwright() as p:
           ci12["n"] > 0 and ci12["kNear"] > 0.5 and ci12["kFar"] < 0.3,
           f"锚 {ci12['n']} 个 锚前 10m k={ci12['kNear']}(>0.5 散开绕车) 锚后 30m k={ci12['kFar']}(<0.3 合拢回锚=「离开合拢」)")
 
+    # ---- CI13: 金币雨（type15 arm→3s 落币窗生成→重力落地→收集进 coinCollect 统一口）----
+    ci13 = page.evaluate(f"""() => {{
+      const d = {dbg}, rn = d.ci.rain;
+      d.state.paused = true; d.state.auto = true; d.state.lat = 0;
+      const s0 = window.ride.coins().total;
+      rn.arm(777001);
+      for (let k = 0; k < 60; k++) rn.tick(1/60);   // 1s 生成节拍（0.13s/枚≈7 枚）
+      const gen = rn.list().length;
+      for (let k = 0; k < 60; k++) rn.tick(1/60);   // 再 1s（y8m vy20 落地 0.9s 内）
+      const ls = rn.list();
+      const landed = ls.filter(c => c.landed).length;
+      // 收集：贴到一枚已落地币
+      const tgt = ls.find(c => c.landed);
+      let got = 0;
+      if (tgt) {{
+        d.state.camS = tgt.s; d.state.lat = tgt.off;
+        for (let k = 0; k < 10; k++) rn.tick(1/60);
+        got = ls.filter(c => c.i === tgt.i).length === 0 ? 1 : 0;
+      }}
+      const s1 = window.ride.coins().total;
+      return {{ gen, landed, got, dS: s1 - s0 }};
+    }}""")
+    check("CI13 金币雨落币+收集对账",
+          ci13["gen"] > 0 and ci13["landed"] > 0 and ci13["got"] == 1 and ci13["dS"] > 0,
+          f"生成 {ci13['gen']} 枚(1s) 落地 {ci13['landed']} 枚(重力物理) 贴身收集 {ci13['got']} 分数 +{ci13['dS']}(coinCollect 统一口)")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]

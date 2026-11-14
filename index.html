@@ -299,7 +299,7 @@ const BIOMES = [
     giant: 'crystalPeak',   // 签名：晶柱圣山（GIANT_BUILDERS 注册表）——晶族的图腾
     road: { x1: [0.001, 170], x2: [0.005, 30], y1: [0.0045, 22], y2: [0.018, 3.5] },  // 弯道中等、大坡丘陵
     props: { island: 0.08, tower: 0.08, crystal: 1, cluster: 0.9, tree: 0, arch: 0.5, pillar: 0.22, hill: 0.9, monolith: 0, hive: 0 },// 晶簇主导+晶簇群
-    events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0, rider: 0.25, beacon: 0.3 },   // 陨石雨主导
+    events: { eruption: 0.15, whale: 0, aurora: 0.4, fireflies: 0, migration: 0, meteor: 1, ring: 0.05, tunnel: 0, rider: 0.25, beacon: 0.3, coinRain: 0.3 },   // 陨石雨主导
     weather: [0.35, 0.15, 0.3, 0, 0.2, 0, 0, 0, 0, 0, 0],
     atmo: { color: '#9fdcff', size: 0.4, opacity: 0.65, vy: -0.8, vx: 6.5 } },        // 冰晶横飘
   { name: '巨树穹谷', top: '#ffdf9e', bot: '#7fae6a', fog: '#cddd9f', hemiSky: '#fff2c8', hemiGnd: '#3c4a2c',
@@ -388,7 +388,7 @@ const BIOMES = [
     blurMul: 0.85, fogFar: 900, expo: 1.12, roadW: 5.6, roadTint: '#c8dce8', roadRough: 0.22,
     road: { x1: [0.0006, 120], x2: [0.0035, 24], y1: [0.004, 14], y2: [0.013, 2.6] },   // 开阔缓直：冰原一望无际
     props: { island: 0, tower: 0, crystal: 1.15, cluster: 0.95, tree: 0, arch: 0.15, pillar: 0.4, hill: 0.5, monolith: 0, hive: 0 },  // 冰晶簇主导+冰晶簇群+低矮丘（0.8/0.6 时代两侧空旷实锤：1km 只有 2-3 簇冰晶掠过，近景密度拉满冰原纪念碑的石林感）
-    events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25 },  // 极光拉满+冰原夜空流星
+    events: { eruption: 0, whale: 0, aurora: 0.8, fireflies: 0, migration: 0.1, meteor: 0.3, ring: 0.05, tunnel: 0, rider: 0.35, beacon: 0.25, coinRain: 0.3 },  // 极光拉满+冰原夜空流星
     weather: [0.15, 0.15, 0.5, 0, 0.2, 0, 0, 0, 0, 0, 0],   // 雪幕主场+雾
     atmo: { color: '#dff0ff', size: 0.4, opacity: 0.45, vy: -1.2, vx: 2.5 } },        // 冰晶横飘
   { name: '星环虚空', top: '#060a18', bot: '#1a2a4e', fog: '#101c36', hemiSky: '#24365a', hemiGnd: '#0a1224',
@@ -408,7 +408,7 @@ const BIOMES = [
     blurMul: 1.0, fogFar: 780, expo: 0.92, roadW: 5.0, roadTint: '#5a504c', laneMark: 2,   // lm=2 同熔岩裂谷：暗主题段靠虚线撑路感（F1 野路无漆语义只适用亮主题，时环荒漠保留 lm=0）
     road: { x1: [0.0008, 130], x2: [0.0045, 28], y1: [0.004, 18], y2: [0.014, 2.8] },   // 平原缓弯缓坡：烬海开阔感
     props: { island: 0.3, tower: 0, crystal: 0.18, tree: 0, arch: 0.45, pillar: 0.5, hill: 0.9, monolith: 0.1, hive: 0, lake: 0.18, wreck: 0.5, boneArch: 0.2 },   // 漂浮烬块（island 取色跟 biome=暗烬变体）+岩柱+烬拱；hill 低密度=平原感；lake 低密=暗烬原上的凝灰墨镜湖；wreck=文明灰烬残骸主导副项+骨拱点缀
-    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
+    events: { eruption: 0.35, whale: 0, aurora: 0.3, fireflies: 0.15, migration: 0.1, meteor: 0.3, ring: 0.12, tunnel: 0, tornado: 0.9, fissure: 0.5, rider: 0.5, beacon: 0, coinRain: 0.3 },   // 远方喷发余光+余烬极光（色跟 glow=暖橙）+烬海夜空流星+余烬龙卷
     weather: [0, 0, 0, 0.5, 0.12, 0, 0, 0, 0, 0, 0],   // 灰烬上浮主打（#ff8a4a 火星）+薄雾；雪档白粒子+fogMul 0.6 会把暗场洗灰，禁用
     atmo: { color: '#ff9a5a', size: 0.42, opacity: 0.6, vy: 1.8, vx: 2.2 } },          // 余烬上飘
   { name: '时环荒漠', top: '#d8b060', bot: '#e8d8a8', fog: '#c8a878', hemiSky: '#ffe8b0', hemiGnd: '#a89058',
@@ -457,7 +457,7 @@ const BIOMES = [
     blurMul: 0.95, fogFar: 760, expo: 1.0, roadW: 5.2, roadTint: '#9cc0a8', roadRough: 0.35,   // 翡翠晨昏：天压深一档荧光才跳得出来（首版亮绿天把 '#4ae8b0' 鲸洗成糊影）
     road: { x1: [0.0013, 170], x2: [0.0045, 32], y1: [0.005, 15], y2: [0.016, 3] },    // 海湾蜿蜒弯
     props: { island: 0.45, tower: 0, crystal: 0.3, tree: 0.55, arch: 0.35, pillar: 0, hill: 0.5, monolith: 0, hive: 0.6, lake: 0.3 },   // 翡翠巨树+浮空绿洲+倒垂水母帘（hive 倒垂晶帘天然读作水母群）；lake=雨林水泽
-    events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0, rider: 0.3, beacon: 0.3 },   // 发光浮游主导+游鲸呼应巨物
+    events: { eruption: 0, whale: 0.6, aurora: 0.3, fireflies: 1, migration: 0.2, meteor: 0, ring: 0.05, tunnel: 0, tornado: 0, fissure: 0, rider: 0.3, beacon: 0.3, coinRain: 0.35 },   // 发光浮游主导+游鲸呼应巨物
     weather: [0.35, 0.15, 0, 0, 0.2, 0.3, 0, 0, 0, 0, 0],   // 晴/花瓣（荧光絮）/雾
     atmo: { color: '#6affc0', size: 0.48, opacity: 0.6, vy: 1.8, vx: 0.6 } },          // 荧光孢子上升
 ];
@@ -5293,8 +5293,8 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
-const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
-const EV_ZH = { eruption: '熔岩喷发柱', whale: '巨鲸掠空', aurora: '极光幕布', fireflies: '萤火群', migration: '浮岛迁徙', meteor: '流星雨', ring: '星环异象', tunnel: '时空甬道', tornado: '余烬龙卷', fissure: '地缝裂隙', rider: '光魂骑手', beacon: '信标列', herd: '巨兽群', fishSchool: '鱼群洄游', leaves: '金叶飘落' };   // C9 首见提示用中文名（键序=EVENT_KEYS 序）
+const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves', 'coinRain'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落/15 金币雨）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
+const EV_ZH = { eruption: '熔岩喷发柱', whale: '巨鲸掠空', aurora: '极光幕布', fireflies: '萤火群', migration: '浮岛迁徙', meteor: '流星雨', ring: '星环异象', tunnel: '时空甬道', tornado: '余烬龙卷', fissure: '地缝裂隙', rider: '光魂骑手', beacon: '信标列', herd: '巨兽群', fishSchool: '鱼群洄游', leaves: '金叶飘落', coinRain: '金币雨' };   // C9 首见提示用中文名（键序=EVENT_KEYS 序）
 /* C10 事件条件表：稀有度=条件交叉（Wild Willows 借鉴裁决 2026-11-12）——数据驱动层间联动，键=事件 key，字段全可选缺省无条件。
    boostLight=光照索引数组（命中 ×boostMul，不命中 ×1 向后等价）；needWeather=天气索引数组（WEATHERS 序，不命中权重归零——跳过而非降权：
    降权=哪里都偶见，归零=「特定天气去特定场景蹲」）。weather/light 一律按 evS 求值=eventRoll 保持里程纯函数（weatherForce/lightForce 强制时跟随强制档，
@@ -6855,6 +6855,62 @@ const coinFxTick = dt => {
     f.sp.material.opacity = 0.95 * (1 - k) * (1 - k);
   }
 };
+
+/* ---------- 金币雨（批次七拨 2：eventRoll type15——3s 落币窗+收集对账）----------
+   落币=独立 rainCoins 数组（idx 9e5 起防与真币撞）：车前 24m 天降 vy20 重力落体→贴地停=可收态；
+   收集判定同 coinTick 语义（|Δs|≤COIN_DS+磁吸分层），进 coinCollect=分数/连击/Q 弹/浮字全走统一口（对账纪律）；
+   事件触发边沿=rainDoneEv 记 evS（每窗一次，倒骑重进不重触发=防刷）；收集音随 25 枚自然密集=金币雨听感涌现（零新音效） */
+const rainMesh = (() => {   // 雨币 InstancedMesh（币同款轮廓 ×1.15+coinMat 共享）
+  if (COINS_OFF) return null;
+  const pts = [new THREE.Vector2(0, 0.032), new THREE.Vector2(0.21, 0.032), new THREE.Vector2(0.21, 0.046), new THREE.Vector2(0.25, 0.046), new THREE.Vector2(0.25, -0.046), new THREE.Vector2(0.21, -0.046), new THREE.Vector2(0.21, -0.032), new THREE.Vector2(0, -0.032)];
+  const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);
+  const mesh = new THREE.InstancedMesh(g, coinMat, 28);
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+})();
+const rainCoins = [];
+let rainT = 0, rainSpawn = 0, rainI = 0, rainDoneEv = -1;
+const rainArm = evS => {   // 事件分支触发（每窗一次）+探针手动臂
+  if (rainDoneEv === evS) return;
+  rainDoneEv = evS; rainT = 3; rainSpawn = 0;
+  coinSay('💰 <b>金币雨！</b> 疯狂收集', false, 'gold', 'rain');
+};
+const rainTick = dt => {
+  if (!rainMesh) return;
+  const s = state.camS, t = performance.now() / 1000;
+  if (rainT > 0) {   // 落币生成节拍 0.13s×3s≈23 枚
+    rainT -= dt; rainSpawn -= dt;
+    if (rainSpawn <= 0) {
+      rainSpawn = 0.13;
+      const hw = roadHW(s + 24);
+      rainCoins.push({ i: 900000 + (rainI++), s: s + 20 + Math.random() * 10, off: (Math.random() * 2 - 1) * hw * 0.8, y: 7 + Math.random() * 2, vy: 0, landed: false, sup: 0, tone: 0 });
+    }
+  }
+  let n = 0;
+  for (let k = rainCoins.length - 1; k >= 0; k--) {
+    const c = rainCoins[k];
+    roadCenter(c.s, _civ);
+    const gy = _civ.y - c.off * steerAt(c.s) * 0.42 + 0.34;
+    if (!c.landed) {   // 天降重力落体→贴地停=可收态
+      c.vy -= 20 * dt; c.y += c.vy * dt;
+      if (c.y <= gy) { c.y = gy; c.landed = true; }
+    }
+    c.x = _civ.x + c.off; c.z = c.s;
+    if (Math.abs(c.s - s) <= COIN_DS && Math.abs(state.lat - c.off) <= (state.jumpY <= 0.05 ? COIN_DL : COIN_DL_AIR)) {   // 收集同 coinTick 判定语义→统一口
+      coinCollect({ i: c.i, s: c.s, off: c.off, x: c.x, y: c.y, z: c.z, sup: 0, tone: 0 });
+      rainCoins.splice(k, 1); continue;
+    }
+    if (c.s < s - 30) { rainCoins.splice(k, 1); continue; }   // 身后 30m 清理
+    _ce.set(0, t * 4 + c.i, 0); _cq.setFromEuler(_ce);   // 立币自转
+    _cv.set(c.x, c.y, c.z);
+    rainMesh.setMatrixAt(n++, _cm.compose(_cv, _cq, _cs.set(1, 1, 1)));
+  }
+  _cm.makeScale(0, 0, 0);
+  for (let k2 = n; k2 < 28; k2++) rainMesh.setMatrixAt(k2, _cm);
+  rainMesh.instanceMatrix.needsUpdate = true;
+};
 const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结币也冻结）：窗滑移→收集→双 mesh 自转矩阵（普通/超级分流）→Q 弹消散→泼花
   if (!coinMesh) return;
   const s = state.camS;
@@ -7840,6 +7896,7 @@ function animate() {
     state.time += dt;
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本；v363 连击距离窗=判定懒发生在下次收集，无需每帧清零）
+    rainTick(dt);   // 金币雨落币（批次七拨 2：type15 事件窗触发）
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     ciTickAll(dt);   // CollideItem 壳：窗滑移+判定+矩阵（批次六 M6-a；老四类道具独立管线照旧）
@@ -8296,6 +8353,8 @@ function animate() {
           m.material.opacity = env * 0.9;
           m.material.color.copy(biomeNow.glow).lerp(_tmpA.set('#ffffff'), 0.15);   // 叶色跟场景 glow（与萤火/兽群同口径）
         }
+      } else if (roll.type === 15) {   // 金币雨：无场景演出物=雨币本身是演出（rainTick 独立系统）；进窗 u∈(0,0.6) 边沿 rainArm（每窗一次 3s 落币窗）
+        if (u > 0 && u < 0.6) rainArm(roll.evS);
       } else {   // 莫比乌斯巨环（epic）：横跨天空的巨大双环缓慢自旋
         mring.visible = true;
         mring.position.set(pos.x + roll.side * 60, laneY(roll.evS) + 150, roll.evS + 420);
@@ -8677,6 +8736,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       near: { got: nearGot, check: nearCheck },
       sparks: { pool: () => sparkPool, tick: dt => sparkTick(dt) },   // 批次七拨 1 调试口（CI6-CI9 断言）
       flock: { of: i => flockOf(i), k: () => +flockK.toFixed(3), a: () => flockA, tick: dt => flockTick(dt) },   // 拨 2 蝶群调试口（CI12）
+      rain: { list: () => rainCoins, arm: evS => { rainDoneEv = -1; rainArm(evS); }, tick: dt => rainTick(dt) },   // 拨 2 金币雨调试口（CI13；arm 清边沿账本=可重复臂）
       trapNear: s => trapNear(s),
       scoreDelta: d => scoreDelta(d),
       bombTick: dt => bombTick(dt),   // 老体系炸弹手动驱动口（CI8 近失断言：冻结主循环零背景干扰）
