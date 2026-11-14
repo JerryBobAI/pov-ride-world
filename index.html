@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 376;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；376=连击门限收满整串（漏 1 枚断=用户裁决，连击=完美收串勋章；COIN_STRN 语义化）；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 377;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；377=版本自愈定时化（60s 轮询+paused 才 reload——发新版时在线会话 1 分钟内感知，对局不打断）；376=连击门限收满整串（漏 1 枚断）；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -8025,17 +8025,16 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
-/* ---------- 版本自愈：iOS Safari 软缓存穿透（v372） ---------- */
-// dtl 重启只换服务进程；Safari 对无 cache-control 的响应 heuristic 缓存（下拉刷新都可能不发请求）=手机永远跑旧页面，「感觉没生效」主嫌。加载 3s 后 fetch 自己一次（?vcheck= 时间戳 + no-store 双保险穿透缓存）对比指纹，落后即 reload 一次；同版本不动=无循环。以后发新版不再依赖手动刷新。
-setTimeout(() => {
-  fetch(location.pathname + '?vcheck=' + Date.now(), { cache: 'no-store' })
-    .then(r => r.text())
-    .then(t => {
-      const m = t.match(/__PRW_FACTORY_VER = (\d+)/);
-      if (m && +m[1] > window.__PRW_FACTORY_VER) location.reload();
-    })
-    .catch(() => {});
-}, 3000);
+/* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
+// dtl 重启只换服务进程；Safari 对无 cache-control 的响应 heuristic 缓存（下拉刷新都可能不发请求）=设备永远跑旧页面，「感觉没生效」主嫌。v372 单次 3s 检查有盲区：发新版时正开着页面的会话永远不更新（2026-11-14 实锤：用户开着 v375 玩、v376 上线不知情）——v377 改 60s 轮询+state.paused 才 reload=对局不被打断，暂停/开局空闲时 1 分钟内自动更新。?vcheck= 时间戳+no-store 双保险穿透缓存；同版本不动=无循环。
+const verCheck = () => fetch(location.pathname + '?vcheck=' + Date.now(), { cache: 'no-store' })
+  .then(r => r.text())
+  .then(t => {
+    const m = t.match(/__PRW_FACTORY_VER = (\d+)/);
+    if (m && +m[1] > window.__PRW_FACTORY_VER && state.paused) location.reload();   // paused=暂停覆盖层开着或开局未动（state 5865 行声明早于此=无 TDZ）
+  }).catch(() => {});
+setTimeout(verCheck, 3000);
+setInterval(verCheck, 60000);
 
 /* ---------- DEBUG 场景速切面板（右上角时速下方；点击/两位数字键=跳段中央+天气/光照/事件恢复伪随机） ---------- */
 const dbgList = document.querySelector('#dbgList'), dbgRoot = document.querySelector('#dbg'), dbgTitle = document.querySelector('#dbgTitle');
