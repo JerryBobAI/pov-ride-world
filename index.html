@@ -6569,6 +6569,9 @@ function reset() {
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false; state.lastLandVy = 0;   // 跳跃状态归位（八轮；lastLandVy 拨 2）
   state.slipT = 0; state.slipDir = 0; slipK = 0;   // 打滑状态归位（批次六香蕉）
   state.boostT = 0; boostK = 0;   // 超频状态归位（批次七加速带）
+  rainT = 0; rainSpawn = 0; rainDoneEv = -1; rainCoins.length = 0;   // 金币雨账清（审查 L1：旧局雨币滞留=骑回去跨局收旧分）
+  rgGot.clear(); rgStreak = 0; rgPrevS = -1;   // 穿圈账清（同种子重骑圈阵反馈归零）
+  flockK = 0; flockOn = 0;   // 蝶群态清
   sayQ.length = 0; sayBusy = false; sayCur = null; elCoinSay.classList.remove('go');   // 浮字队列归位（M7-0：重开局不播旧浮字）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
@@ -6801,10 +6804,13 @@ const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
   const cell = Math.floor(c.i / COIN_STRN);   // 币串=63m cell（7 枚×9m，coinOf 同构）；v379 结算已抽 coinSettle——收币路径循环恒空（骑过检测已把 coinComboCell 推进到当前 cell）=结算全部由骑过承担（串内半漏骑出 cell 边界时结算，避开后零延迟断连、静默回落）
-  coinSettle(cell, false);
-  coinComboCell = Math.max(coinComboCell, cell);
-  coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
-  coinComboN++;
+  const isRain = c.i >= 900000;   // 雨币旁路（审查 H1 实锤：idx 9e5 命名空间即标记——伪 cell≈128571 会炸穿连击账本：coinSettle 从真串向上扫=静默断真连击+coinComboCell 卡伪值→串级结算永久失效真币跨串不断白拿里程碑）
+  if (!isRain) {
+    coinSettle(cell, false);
+    coinComboCell = Math.max(coinComboCell, cell);
+    coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
+    coinComboN++;
+  }
   const coinIco = c.tone ? coinIcoNote : coinIcoCoin;   // v381 币种 icon：钢琴段音符币 🎵 / 街机段圆币（音画绑币同源判定）
   const comboSuffix = coinComboN >= 2 ? ' · <b>' + coinComboN + ' 连中</b>' : '';   // v361 收币浮字带连击（用户「每个+2或者+xx都有」）；v362 加粗；v366 用户「x8 换成 8 连中，叫法一致」=连击话术统一「连中」；描述无标点时用（「+2 分 · 3 连中」）
   const comboSuffixSp = coinComboN >= 2 ? ' <b>' + coinComboN + ' 连中</b>' : '';   // v374 空格连接版：描述自带「！」时「 · 」多余（用户「+3 · 好快！ · 3连中——第二个·多余」=「好快！ 3 连中」）
@@ -6885,7 +6891,8 @@ const rainTick = dt => {
     if (rainSpawn <= 0) {
       rainSpawn = 0.13;
       const hw = roadHW(s + 24);
-      rainCoins.push({ i: 900000 + (rainI++), s: s + 20 + Math.random() * 10, off: (Math.random() * 2 - 1) * hw * 0.8, y: 7 + Math.random() * 2, vy: 0, landed: false, sup: 0, tone: 0 });
+      const rI = 900000 + (rainI++);
+      rainCoins.push({ i: rI, s: s + 20 + ihash(rI, 0x9e1) * 10, off: (ihash(rI, 0x9e2) * 2 - 1) * hw * 0.8, y: 7 + ihash(rI, 0x9e3) * 2, vy: 0, landed: false, sup: 0, tone: 0 });   // 三掷点 ihash 派生（审查 M2：Math.random 非纯=同 ?s= 重放不成立、探针无法预知断言；ihash 同 i 恒同=纪律对齐。s 基准=生成时 camS 属事件演出语义（锚 evS+窗内节拍），掷点确定即可复现）
     }
   }
   let n = 0;
@@ -6898,7 +6905,7 @@ const rainTick = dt => {
       if (c.y <= gy) { c.y = gy; c.landed = true; }
     }
     c.x = _civ.x + c.off; c.z = c.s;
-    if (Math.abs(c.s - s) <= COIN_DS && Math.abs(state.lat - c.off) <= (state.jumpY <= 0.05 ? COIN_DL : COIN_DL_AIR)) {   // 收集同 coinTick 判定语义→统一口
+    if (c.landed && Math.abs(c.s - s) <= COIN_DS && Math.abs(state.lat - c.off) <= (state.jumpY <= 0.05 ? COIN_DL : state.jumpY <= 0.55 ? COIN_DL_AIR : COIN_DL)) {   // 收集同 coinTick 判定语义→统一口；landed 门+磁吸三档（审查 M1：注释宣称贴地停=可收态但半空 3-8m 也能收=头顶币凭空消失；磁吸两档与 coinTick 三档不一致=腾空雨币 2.8 宽域真币 1.4 肉眼可见双标）
       coinCollect({ i: c.i, s: c.s, off: c.off, x: c.x, y: c.y, z: c.z, sup: 0, tone: 0 });
       rainCoins.splice(k, 1); continue;
     }
@@ -6934,7 +6941,7 @@ const ringAt = (i, j) => {   // 阵内第 j 圈布局（rgTick/探针同源=判�
 const rgMesh = (() => {   // 环 InstancedMesh（金色发光圆环，圈心 1.1m=POV 车身穿心）
   if (COINS_OFF) return null;
   const g = new THREE.TorusGeometry(1.6, 0.14, 8, 24);
-  const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffc125, fog: false }), 10);   // cap 10=窗内主阵 5+邻阵溢出冗余；恒色金环雾免疫（emissive 0.7/1.15 两拍实锤：fog 在 emissive 之后混合=浓雾场景金环被洗成灰白剪影；门式目标要远距可辨指路，fog:false 恒亮）
+  const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xd9982e }), 10);   // cap 10=窗内主阵 5+邻阵溢出冗余；暗金+雾衰减恢复（用户真机实锤：恒色 fog:false 近距全亮金在雾景=刺眼；basic 恒色雾混合后近距操作窗 20~60m 仍金可辨、远距自然融雾——emissive standard 版远距灰白剪影是 emissive 后雾混根因，basic 色即本体不被洗）
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
@@ -6956,7 +6963,7 @@ const rgTick = dt => {
       _ce.set(0, Math.atan2(tx - _civ.x, tz - _civ.z), 0); _cq.setFromEuler(_ce);   // 圈轴对齐切向（弯道圈面垂直路向，非恒世界 Z）
       _cv.set(r.x, r.y + 1.1, r.s);
       rgMesh.setMatrixAt(n++, _cm.compose(_cv, _cq, _cs.set(1, 1, 1)));
-      if (!rgGot.has(i * 10 + j) && rgPrevS < r.s && r.s <= s) {   // 跨圈平面帧判定（正向骑行）
+      if (!rgGot.has(i * 10 + j) && state.jumpY < 2.2 && rgPrevS < r.s && r.s <= s) {   // 跨圈平面帧判定（正向骑行）；jumpY<2.2 门（审查 M3：环顶缘=r.y+1.1+1.6≈2.7m，跳台腾空峰值 7.4m 飞越=「全穿」被白拿；门式目标语义=从圈里穿才算穿）
         rgGot.add(i * 10 + j);
         const d = Math.abs(state.lat - r.off);
         if (d < RG_R) {   // 穿中：连锁音升调（里程碑不浮字=音效即反馈）
@@ -6968,6 +6975,7 @@ const rgTick = dt => {
         rgGot.add(i * 10 + 99);
         if (rgStreak === RG_N) {   // 全穿奖励
           scoreDelta(10);
+          rgDoneSfx();
           coinSay('⭕ <b>全穿！</b> ' + RG_N + ' 连环 +10 分', false, 'gold', 'rg' + i);
         }
         rgStreak = 0;   // 下一阵从零计
@@ -7368,6 +7376,64 @@ const slipSfx = () => {   // 打滑滑哨（轮胎擦地）：带通噪声扫频
   ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
   ns.start(t);
 };
+const splashSfx = () => {   // 压水花：白噪高通突发 0.28s（噼啪溅水）+正弦 180→60Hz 短坠（扑通水底）双层
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, dur = 0.28;
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * dur | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / ch.length, 1.6);
+  const ns = audio.ctx.createBufferSource(), hp = audio.ctx.createBiquadFilter(), g = audio.ctx.createGain();
+  ns.buffer = nb; hp.type = 'highpass'; hp.frequency.value = 1200;
+  g.gain.setValueAtTime(0.30, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  ns.connect(hp); hp.connect(g); g.connect(audio.accentGain);
+  ns.start(t);
+  const o = audio.ctx.createOscillator(), g2 = audio.ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.15);
+  g2.gain.setValueAtTime(0.22, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g2); g2.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.17);
+};
+const signSfx = () => {   // 路牌翻正：方波 220→160Hz 短哐当 0.14s+带通敲击瞬态（金属牌回弹质感）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, dur = 0.14;
+  const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(160, t + dur);
+  g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + dur + 0.01);
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * 0.06 | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / ch.length);
+  const ns = audio.ctx.createBufferSource(), bp = audio.ctx.createBiquadFilter(), g2 = audio.ctx.createGain();
+  ns.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 4;
+  g2.gain.setValueAtTime(0.20, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  ns.connect(bp); bp.connect(g2); g2.connect(audio.accentGain);
+  ns.start(t);
+};
+const whooshSfx = () => {   // 近失呼啸：带通噪声 300→2400→400Hz 先扬后抑 0.42s（贴身掠过车速感）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, dur = 0.42;
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * dur | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) { const u = k / ch.length; ch[k] = (Math.random() * 2 - 1) * Math.sin(u * 3.14159); }   // 正弦包络=中间满两头无
+  const ns = audio.ctx.createBufferSource(), bp = audio.ctx.createBiquadFilter(), g = audio.ctx.createGain();
+  ns.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(2400, t + dur * 0.45); bp.frequency.exponentialRampToValueAtTime(400, t + dur);
+  g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.30, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
+  ns.start(t);
+};
+const rgDoneSfx = () => {   // 穿圈全穿小琶音：E5→G5→C6 三角波三连升调（完成感吹奏语系，coinBlip 马里奥同族）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  for (const [k, f] of [[0, 659], [1, 784], [2, 1047]]) {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain(), t0 = t + k * 0.09;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.20, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t0); o.stop(t0 + 0.24);
+  }
+};
 let boostK = 0;   // 超频包络 0..1（低通 dt*5：渐入渐出=加速带离带不瞬变）
 
 /* ---------- CI·拨 1（M7-a 四件：加速带/近失奖励/点赞路牌/压弯擦火星）----------
@@ -7454,13 +7520,13 @@ const splashFx = () => {   // 压水洼=镜头挂水珠速落（POV 独有拟真
 const CI_PUDDLE = (() => {   // 雨天水洼：47m/50% grid 但 when 雨档才出（雨窗 1800m≈每 94m 一洼；非雨窗全 null=纯函数交叉）；edge 压过=溅屏+微打滑（不消耗可反复压）
   const it = ciCreate({
     name: 'puddle',
-    layout: { mode: 'grid', step: 47, rate: 0.5, salt: 0x9d3, lateral: 0.75, when: s => weatherIndexAt(s) === 1 },
+    layout: { mode: 'grid', step: 47, rate: 0.5, salt: 0x9d3, lateral: 0.75, when: s => { const w = weatherIndexAt(s); return w === 1 || w === 6 || w === 9; } },   // 雨档白名单=雨/雷暴/光雨（审查 L3：三者都是下雨视觉但只雨档出洼=雨天没洼观感断层；水雾 8=瀑布飞沫不算雨不入单）
     trigger: { ds: 1.6, dl: 1.3, jumpGate: 0.55, mode: 'edge' },
     render: { cap: 6 },
     hoverY: 0.06,   // v353 z-fight 惯例（贴地暗斑）
     onHit(p) {
-      state.slipT = Math.max(state.slipT, 0.25); state.slipDir = ihash(p.i, 0x9d4) < 0.5 ? -1 : 1;   // 打滑微增（0.25s 短置=slipK 峰约 0.6 即落=「微」；香蕉 1.2s 强失控对照；max 不缩短香蕉打滑）
-      splashFx(); buzz(6);
+      state.slipT = Math.max(state.slipT, 0.25); if (state.slipT <= 0.25) state.slipDir = ihash(p.i, 0x9d4) < 0.5 ? -1 : 1;   // 打滑微增（0.25s 短置=slipK 峰约 0.6 即落=「微」；香蕉 1.2s 强失控对照；max 不缩短香蕉打滑；方向仅无滑时设=审查 L4 香蕉滑中压洼漂移方向瞬变）
+      splashFx(); splashSfx(); buzz(6);
     },
     writeMatrix(p) {
       _ce.set(0, p.rot * 0.9, 0); _cq.setFromEuler(_ce);   // 随机朝向椭圆
@@ -7501,6 +7567,7 @@ const CI_SIGN = (() => {   // 点赞路牌：83m/5% grid 路外 1.5m（情感·�
     onHit(p) {
       p._flip = performance.now();   // 翻转动画起点（writeMatrix 读插值推进）
       cheerSfx();
+      signSfx();
       coinSay('👍 ' + SAY[Math.floor(ihash(p.i, 0x51e) * SAY.length) % SAY.length], false, null, 'sign');   // 文案轮换（同牌恒同文案）
     },
     writeMatrix(p, k) {
@@ -7543,6 +7610,7 @@ const nearCheck = (kind, i, ok) => {   // 三陷阱判定窗外圈通用分支�
   if (!ok || nearGot.has(kind + i)) return;
   nearGot.add(kind + i);
   scoreDelta(2);
+  whooshSfx();
   coinSay(coinIcoCoin + ' <b>+2 分</b> · 好险！', false, null, 'near' + kind + i);   // id 带锚号=不同锚连擦各占一条浮字（同 id 刷新会两笔 +2 只显示一条对不上账，审查拨 1 修复）
 };
 const sparkPool = (() => {   // 压弯擦地火星池（12 枚循环：满压弯 ~4 枚/s×0.5s 寿命）
@@ -7618,12 +7686,20 @@ const flockOf = i => {   // 蝶群锚布点纯函数（环境件不走 ciCreate�
   return { i, s, x: _civ.x, y: _civ.y + 1.2, z: s };
 };
 const FLOCK_N = 20;
-const flockSpr = (() => {   // 20 光点 sprite 池（暖黄白 additive 呼吸闪烁=萤火虫；COINS_OFF 同火花池惯例停用）
+const flockSpr = (() => {   // 20 蝴蝶 sprite 池（双翼剪影纹理+scale.x 扑翼振荡=蝶形可辨；additive 保萤光感；COINS_OFF 同火花池惯例停用）
   if (COINS_OFF) return null;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
-  const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15);
-  gr.addColorStop(0, 'rgba(255,244,200,1)'); gr.addColorStop(0.4, 'rgba(255,210,120,.85)'); gr.addColorStop(1, 'rgba(255,180,80,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d');
+  x.translate(32, 32);
+  const wing = (fx) => {   // 半边翼（fx=+1 右/-1 左镜像）：上翼大圆+下翼小圆+翼缘微光=萤火虫蝶剪影
+    x.fillStyle = 'rgba(255,214,120,0.95)';
+    x.beginPath(); x.ellipse(fx * 11, -6, 10, 7.5, fx * 0.5, 0, 6.29); x.fill();
+    x.fillStyle = 'rgba(255,190,90,0.8)';
+    x.beginPath(); x.ellipse(fx * 8, 6, 7, 5.5, fx * -0.4, 0, 6.29); x.fill();
+  };
+  wing(1); wing(-1);
+  x.fillStyle = 'rgba(255,240,200,0.95)';
+  x.beginPath(); x.ellipse(0, 0, 1.8, 9, 0, 0, 6.29); x.fill();   // 身体细梭线
   const tex = new THREE.CanvasTexture(cv), arr = [];
   for (let k = 0; k < FLOCK_N; k++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
@@ -7638,7 +7714,7 @@ const flockTick = dt => {
   if (!flockSpr) return;
   const s = state.camS, t = performance.now() / 1000;
   let best = null;
-  for (let i = Math.floor((s - 60) / FLOCK_STEP); i <= Math.floor((s + 60) / FLOCK_STEP); i++) {   // 最近锚选择（|d|<80 激活窗）
+  for (let i = Math.floor((s - 60) / FLOCK_STEP); i <= Math.floor((s + 60) / FLOCK_STEP); i++) {   // 最近锚选择（枚举窗 ±60=实际消失距离；flockOn 淡出用）
     const p = flockOf(i);
     if (p && Math.abs(p.s - s) < 80 && (!best || Math.abs(p.s - s) < Math.abs(best.s - s))) best = p;
   }
@@ -7653,7 +7729,7 @@ const flockTick = dt => {
   const cx = _civ.x + state.lat;
   for (let j = 0; j < FLOCK_N; j++) {
     const f = flockSpr[j], ph = ihash(j, 0x37e) * 6.283, ph2 = ihash(j, 0x37f) * 6.283, spd = 0.5 + ihash(j, 0x380) * 0.6;
-    const vis = flockOn > 0.02;
+    const vis = flockOn > 0.02 && !!flockA;   // flockA=null 离场淡出期不显示（审查 L2：ix/iy/iz 兜底 0=sprite 淡出在原点，低里程/倒骑可见一簇亮点贴地）
     f.visible = vis;
     if (!vis) continue;
     const ix = flockA ? flockA.x + Math.sin(t * spd * 1.1 + ph) * 2.6 : 0;
@@ -7664,8 +7740,8 @@ const flockTick = dt => {
     const sz = s - 1.5 - ihash(j, 0x381) * 3;
     f.position.set(ix + (sx - ix) * flockK, iy + (sy - iy) * flockK, iz + (sz - iz) * flockK);
     f.material.opacity = flockOn * (0.45 + 0.45 * Math.sin(t * 3 + ph2));   // 呼吸闪烁
-    const s2 = 0.22 + 0.08 * Math.sin(t * 2 + ph);
-    f.scale.set(s2, s2, 1);
+    const s2 = 0.3 + 0.06 * Math.sin(t * 2 + ph);
+    f.scale.set(s2 * (0.5 + 0.5 * Math.abs(Math.sin(t * 9 + ph2))), s2, 1);   // scale.x 扑翼振荡（|sin| 合拢-张开≈1.4Hz 拍翼，相位 ph2 逐只错拍）
   }
 };
 
@@ -8745,7 +8821,7 @@ window.ride = {
   setAuto(v) { state.auto = !!v; },   // 调试：手动/自动切换（v387 持久化退役）
   get auto() { return state.auto; },
   get yaw() { return state.yaw; },   // 调试：转向朝向（手动拐弯 latVel 驱动/自动扭头）
-  setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬
+  setS(v) { state.camS = v; roadHead = -100; rgPrevS = -1; rgStreak = 0; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬；rg 基线重置（审查 H2：teleport 落点身后 ≤30m 的圈首帧全幻影判定=假连锁音/概率 +10，探针 CI14 flake 同根因）
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
   unlockAudio, setMuted,
