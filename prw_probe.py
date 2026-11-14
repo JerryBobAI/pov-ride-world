@@ -27,7 +27,7 @@ def check(name, ok, detail):
     print(("PASS" if ok else "FAIL") + f"  {name}  {detail}")
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu"])
+    browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])   # autoplay 放开=AudioContext resume 成功→CI15 BGM 半音升速率读数走钟
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
@@ -588,6 +588,49 @@ with sync_playwright() as p:
     check("CI14 连环穿圈全穿+漏穿重计",
           ci14["n"] >= 2 and ci14["full"] == 6 and ci14["dS"] == 10 and ci14["missStreak"] == 0 and ci14["recnt"] == 1,
           f"阵 {ci14['n']} 个 全穿账本 +{ci14['full']}(5 圈+结算标记) +{ci14['dS']} 分奖励 漏穿 streak={ci14['missStreak']}(归零) 再穿中={ci14['recnt']}(重计 1)")
+
+    # ---- CI15: 彩虹路段（拨 3：板显形+进板 ×2+BGM 半音升+浮字 / 出板复位 / 切事件类型保险复位+板收）----
+    # 演出窗=evS±400m（u=(s-evS+400)/800）→ 摆位必须窗内；paused=true 会让 syncAudio suspend ctx（rate 不走钟）
+    # → 「真跑窗」：paused=false+targetSpeed=0+speed=0（camS 不漂）+lat=0（不坠落），事件链与音频钟真走
+    page.evaluate(f"() => {{ const s = {dbg}.state; s.paused = false; s.auto = false; s.targetSpeed = 0; s.speed = 0; s.lat = 0; }}")
+    page.evaluate("() => window.ride.setEvent(16)")
+    page.wait_for_timeout(300)
+    a15 = page.evaluate("() => window.__evProbe().anchor")
+    page.evaluate("(t) => window.ride.setS(t + 80)", a15)   # 板中（板=[anchor, anchor+160]；u=0.6 窗内 env≈1）
+    # 轮询捕捉 rbow 上屏：浮字队列 FIFO（CI8/CI13/CI14 等历史消息积压在前，蝶群/穿圈文案先后实证）→ rbow 必轮到，100ms 步进最长 10s
+    got_say = ""
+    for _ in range(100):
+        t = page.evaluate("() => document.getElementById('coinSay').textContent")
+        if '×2' in t:
+            got_say = t.strip()
+            break
+        page.wait_for_timeout(100)
+    page.wait_for_timeout(400)   # 让 playbackRate 再走一段（合计逼近 1.06）
+    ci15a = page.evaluate("() => window.__evProbe()")
+    check("CI15a 板显形+进板 ×2+浮字+BGM 半音升",
+          ci15a["force"] == 16 and ci15a["vis"]["rbDeck"] == True and ci15a["mul"] == 2 and ci15a["rb"] == True and got_say != "" and ci15a["rate"] > 1.05,
+          f"force={ci15a['force']} deck={ci15a['vis']['rbDeck']} mul={ci15a['mul']}(×2) rbPrev={ci15a['rb']} 浮字「{got_say[:16]}」 rate={ci15a['rate']}(>1.05 半音升)")
+
+    page.evaluate("(t) => window.ride.setS(t + 200)", a15)   # 板外 40m（窗内 u=0.75，roll 恒 16）
+    page.wait_for_timeout(1600)   # 出板边沿：mul 回 1 + rate 指数回落（1.6s 处 ≈1.008）
+    ci15c = page.evaluate("() => window.__evProbe()")
+    check("CI15c 出板复位 mul+速率",
+          ci15c["mul"] == 1 and ci15c["rb"] == False and ci15c["rate"] < 1.02,
+          f"mul={ci15c['mul']}(回 1) rbPrev={ci15c['rb']}(出板边沿) rate={ci15c['rate']}(<1.02 回落途中)")
+
+    page.evaluate("() => window.ride.setEvent(16)")   # 再锚定→进板→切类型（骑进窗时事件滚档的真实场景）
+    page.wait_for_timeout(300)
+    a2 = page.evaluate("() => window.__evProbe().anchor")
+    page.evaluate("(t) => window.ride.setS(t + 80)", a2)
+    page.wait_for_timeout(800)
+    mid15 = page.evaluate("() => window.__evProbe().mul")
+    page.evaluate("() => window.ride.setEvent(0)")   # 切喷发柱：roll.type 0≠16 → 统一关行关板（CI15d 修复验证）→ 保险复位 buff 链
+    page.wait_for_timeout(600)
+    ci15d = page.evaluate("() => window.__evProbe()")
+    page.evaluate(f"() => {{ {dbg}.state.paused = true; }}")   # 回冻结，别污染后续（探针尾段无其他 CI，防御性）
+    check("CI15d 切事件类型保险复位+板收",
+          mid15 == 2 and ci15d["mul"] == 1 and ci15d["vis"]["rbDeck"] == False and ci15d["rb"] == False,
+          f"切前 mul={mid15}(板上 ×2) 切后 mul={ci15d['mul']}(保险归 1) deck={ci15d['vis']['rbDeck']}(统一关已收) rbPrev={ci15d['rb']}")
 
     browser.close()
 
