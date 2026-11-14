@@ -1572,7 +1572,7 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 ---
 
-# 批次十 · 玩法模式：限时挑战+每日一骑（2026-11-14 SPEC 立项，未开工）
+# 批次十 · 玩法模式：限时挑战+每日一骑（2026-11-14 立项；一期 v401 已完成，分支 batch10-time-mode@22097c6 待主仓 merge）
 
 > 主题：现状无限漫骑「一直开没有玩法变化」——立项**模式化玩法**。核心洞察：`gseed` 确定性 + `?inf=1&gseed=N&s=` 分享重放（shareLink v396 前）=**异步竞速地基已在**——无需排行榜后端，分享链接即挑战（Wordle 式：同串场景比数字），规则参数必须进 URL。**等开工指令再动代码。**
 
@@ -1614,4 +1614,35 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 - 结算屏三数字（距离/最高速/收集）+本机最佳对比+挑战链接复制（shareLink 同款三级降级）
 - 探针扩展：倒数归零冻结断言/结算屏 DOM 断言/URL 参数解析断言
 - 每日种子确定性：同日同 gseed 跨设备同串（ihash 日期哈希，气球确定性先例）
+
+## 10.4 一期实施记录（v401，2026-11-14，worktree 隔离开发）
+
+**开发方式**：`git worktree`（batch10-time-mode 分支）隔离——主仓同日另一会话正在写 v402（I 键双击调试开关），单文件项目并行开发必须 worktree。
+
+**落点**（index.html，+319/−10）：
+- `challenge` 状态机（模块级）：`{ on, tLimit, tLeft, done, daily, startS, maxSpd, coins0, supers0 }`；URL 解析块 `?m=time` 直入，加载即开局（分享/再来一局/继续骑全部 reload=零状态胶水）
+- `challenge.finish()` 挂 challenge 对象（**不挂 window.ride**——结算块执行时 ride 尚未挂载，时序崩）；`_dbg.challenge` getter=探针口
+- 结算屏 `#resultMask`（z-53，pausefx 液态玻璃语系+--padTint 描边）：距离 camS−startS/极速 maxSpd×3.6/收集增量/超级币增量（supNow 兜底）+best `pov.best.time.{t}.{d日期|g种子|w}` 三维落盘+新纪录金标
+- 倒数块在 `!paused` 门内（P/失焦即冻结）；drawLCD 挑战态 mm:ss 倒数+挑战里程+<10s 红字，结算后回落全程模式
+- 分享：shareLink 挑战分支 `?m=time&t=N[&daily=1][&inf=1&gseed=N]&s=0`；daily 分支**不拼 inf 段**（见审查修复 F4）
+- Shift+R=弃局重开：tLeft/done/maxSpd/coins0/supers0/startS 全部重置（重取基线）
+- SHOT_UI_IDS 加 resultMask（截图含结算屏实拍验证）；ⓘ 面板挑战入口两行（120s+每日）
+
+**审查修复五件**（code-review 子代理实审+专项复验 6/6）：
+- F1[85] reset 不重基线 startS：inf 入口（setInf 内 setS(500)）Shift+R 后里程负数→挑战分支补 `startS = state.camS`
+- F2[90] rShare 内联 clipboard.writeText 在 http/局域网=undefined 静默失效（正是 shareLink 注释里用户实锤的故障模式）→复用 shareLink（三级降级+反馈；**包 arrow**——shareLink 是尾部 const，结算块执行时直接传引用=TDZ ReferenceError，修复过程中踩到并当场修）
+- F3[85] 重开 supers0 不重读→与 coins0 同口径补重读
+- F4[82] daily 分享拼 inf 段→接受方 inf 块先 setInf→daily 分支被 `!infMode` 跳过→bestKey 劈成 `g+hash`/`d+日期` 两命名空间→daily 非空不拼 inf 段，接受方自走 daily 播种归一
+- F5[80] Enter 无 done 守卫→结算屏后世界继续骑→`!(challenge.on && challenge.done)` 门（键盘重开出路=Shift+R）
+
+**顺手修 v399 遗留真 bug**：funnySfx 的 `osc()` 辅助函数漏 `return o`→boing 分支（四选一 25%）`lg.connect(o.frequency)` 必炸=音频回调整帧中断+boing 无声。对照实验实锤与 v401 无关（v400 同路径同炸，碰撞时机随机未踩中）；**这可能就是「压带搞笑音听感缺失」的根源**，真机可复听。
+
+**与 SPEC 决策对照（偏差如实记）**：
+- 决策 5「60/120/180 三档」→实做=任意 t 值 clamp 30~600（ⓘ 面板只放 120 一档+每日入口；三档 UI 留二期细化，URL 已支持任意档）
+- 决策 4「P 截图入结算」→SHOT_UI_IDS 实装 ✓（合成产物目验 OK）
+- 决策 2「坠落=纯亏时间」→一期未特判 ✓；决策 7「reset=弃局」→✓ 成绩作废不弹结算
+
+**验证**：挑战探针 14/14（prw_challenge_probe.py）+findings 复验 6/6（prw_v401_fix_probe.py）+金币回归 23/23；结算屏视口+Shift+P 合成产物截图目验；headless 时间冻结坑（无交互不倒数，v400 已知）用 load 后画布中央 click+轮询解锁解决。
+
+**待办**：主仓 merge（另一会话 v402 未提交，dirty 工作区阻塞 merge——等它落库后 fast-forward/merge 本分支）；真机听 boing 修复后的压带搞笑音。
 
