@@ -92,6 +92,7 @@ with sync_playwright() as p:
     # ---- 3: 普通币判定收集精确（34m/s → spd=2 → 普通非边=+2）----
     freeze()
     np3 = page.evaluate(f"{d}.coins().nextPlain")
+    page.evaluate(f"{d}.coins().comboReset()")   # v385：默认手动改变加载期巡航轨迹=前序连击点位漂移，此收币恰好踩 5 触发里程碑污染 lastVal（136 行 3c v367 同款雷）；币值对账独立于连击态
     b3, c3 = snap(np3["s"], np3["off"], 34)   # v368 起点=币位（窗内 −0.5 由 snap 内部定，调用点不再带偏移——旧 −2.9 与内部 −0.5 叠加=币在窗外 1.6m，低速帧够不着）
     ds3, dt3 = c3["session"] - b3["session"], c3["total"] - b3["total"]
     dom3 = page.evaluate("document.getElementById('coinN').textContent")
@@ -105,6 +106,7 @@ with sync_playwright() as p:
     st0 = page.evaluate(f"{d}.coins().supT")
     freeze()
     nsup = page.evaluate(f"{d}.coins().nextSup")
+    page.evaluate(f"{d}.coins().comboReset()")   # 同场景 3：sup 币对账独立于连击态
     b3b, c3b = snap(nsup["s"], nsup["off"], 34)
     domS = page.evaluate("document.getElementById('coinS').textContent")
     popBig = page.evaluate("document.getElementById('coinHud').classList.contains('popBig')")
@@ -228,6 +230,7 @@ with sync_playwright() as p:
     # ---- 3e: 路缘倍率（edge 币 @22m/s → 1×2(spd)×2(edge)=+4；22 非 20=档内安全值，targetSpeed=0 帧内减速不跨档）----
     freeze()
     nedge = page.evaluate(f"{d}.coins().nextEdge")
+    page.evaluate(f"{d}.coins().comboReset()")   # 同场景 3：edge 币对账独立于连击态
     b3e, c3e = snap(nedge["s"], nedge["off"], 26)
     ds3e, dt3e = c3e["session"] - b3e["session"], c3e["total"] - b3e["total"]
     ok3e = ds3e == 1 and dt3e == 4 and c3e["lastVal"] == 4
