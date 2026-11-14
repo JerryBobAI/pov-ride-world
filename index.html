@@ -171,9 +171,9 @@
   <div><b>M</b> 静音 / 恢复声音</div>
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
   <div><b>WASD/方向键</b> 驾驶（W 加速 · S 减速 · A 左 · D 右） · <b>SPACE</b> 跳跃 · <b>G</b> 自动↔手动 · <b>V</b> 手感档（默认物理）</div>
-  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（上限 404）</div>
-  <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
-  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>Shift+P</b> 截图（自动暂停 · 纯画面不含 UI）</div>
+  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>W</b> / <b>↑</b> / 滚轮上 加速（上限 404）</div>
+  <div><b>P</b> 暂停 / 继续 · <b>SPACE</b> 跳跃 · <b>B</b> 平稳模式（晕动软削）</div>
+  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>Shift+P</b> 截图（自动暂停 · 含得分与浮字，调试面板不入图）</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
   <div>鼠标拖拽 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 391;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；391=截图 Shift+P（自动暂停+纯画面，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 392;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6019,7 +6019,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint"><b>V</b> 手感</span> · <span class="hint" id="hintG"><b>G</b> 驾驶档</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 用户终版顺序（跳跃/静音/倒放/暂停/下一段/手感/驾驶档）；操控=WASD+方向键不再列（常识化）；hint id 不动=亮档联动零改动
+  '<span class="hint"><b>WASD</b>/方向键 驾驶</span> · <span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint"><b>V</b> 手感</span> · <span class="hint" id="hintG"><b>G</b> 驾驶档</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 终版顺序+v392 首位恢复驾驶列（用户裁决「底部的说明没包含最基础的 WASD 和方向键操控？」=最基础操控必须列）；hint id 不动=亮档联动零改动
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -6080,7 +6080,7 @@ if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏
 }
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
 document.getElementById('jumpBtn').addEventListener('click', e => { e.stopPropagation(); jumpKick(); });   // 跳跃钮=jumpKick 同入口（统一结算纪律）
-let feel = 'phys'; try { feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys'; } catch (e) {}   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
+let feel = 'phys'; try { feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys'; } catch (e) {} if (IS_TOUCH) feel = 'phys';   // v392 触屏锁物理（用户裁决「手感/平稳都选最好的给移动端不让调」：读档后覆盖=历史 localStorage 街机档也归位；桌面 V 键可调保留）   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
 const feelBtn = document.getElementById('feelBtn');
 const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街机'; feelBtn.classList.toggle('lit', feel === 'phys'); };
 const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; try { localStorage.setItem('prwFeel', feel); } catch (e) {} feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
@@ -6099,7 +6099,7 @@ setTimeout(zoneGuideHide, 7500);   // 最长 6s 可见后淡出
 canvas.addEventListener('pointerdown', () => { if (zoneGuide.classList.contains('on')) zoneGuideHide(); });   // 首次触摸即淡出（玩家已上手）
 let grabSwitch = true;
 canvas.addEventListener('pointerdown', () => { if (!grabSwitch) return; grabSwitch = false; if (state.auto) toggleDrive(); });   // v387 点击/操控联动（用户裁决「显示自动，点击或者操控后变手动」）：页内首次点击或驾驶键=开始玩→自动档拉回手动（走 toggleDrive 唯一入口=toast+仪表+syncMode 全联动）；一次性=此后主动按 D 切自动观赏不被打扰
-if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
+// v392 feelBtn 触屏显示退役（用户裁决「移动端不允许调整」：手感锁物理，IS_TOUCH 时 feel 已强制归位；桌面保持 CSS display:none）
 if (IS_TOUCH) capBtn.style.display = 'flex';   // 胶囊开关同口径（2026-11-13 实机「没看到胶囊设置按钮」：CSS display:none 无激活行=触屏也隐藏，feelBtn 对照实锤）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
   audioReadyNotified = true;
@@ -6138,6 +6138,7 @@ function syncAudio() {            // 声音开关统一收敛：暂停/静音/�
     (want === 'running' ? audio.ctx.resume().catch(() => {}) : audio.ctx.suspend()); }
 }
 document.addEventListener('visibilitychange', () => { if (audio) syncAudio(); });   // 切后台/回前台即时收敛：rAF 已停，animate 里的每帧 syncAudio 不可依赖
+window.addEventListener('blur', () => { if (!state.paused) { state.paused = true; syncHints(); buzz(8); } });   // v392 失焦自动暂停（用户裁决：切窗口/切后台即停，防无人驾驶跑丢；blur=窗口级失焦，页内点击不触发；pausefx 遮罩由 animate 每帧 toggle 自动亮；后台旧页顺手满足自愈刷新的 paused 条件=送达更快）
 function engineRpm() {            // 伪档位 RPM 0..1：档内爬升、换档回落——「随速度变化」的机车感核心（平缓变速听着还是同一条声，只有换挡才像机车）
   const kmh = state.speed * 3.6;
   const gear = Math.min(9, Math.floor(kmh / 50));                             // 10 档，每 50km/h 一档（铺满 60..500 全速域；6 档版 300 封顶会在 500km/h 超程爆表）
@@ -7890,7 +7891,6 @@ function animate() {
     }
     elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
     elPausefx.classList.toggle('on', state.paused);   // 暂停态遮罩+播放 icon 每帧收敛（免穷举翻转接线点；同值 toggle 零写入）
-    { const gi = document.getElementById('dbgGentle'); if (gi) gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关'); }   // 面板项文字态现取刷新（getElementById 免疫列表重建，syncHints 同哲学）
     {   // ?stats=1 排查面板（一次做全，用户裁决 2026-11-12「别一次次加」）：画质档+fps+渲染后端 / dpr+实际渲染分辨率（封顶问题一眼看出）/ 场景号+名+骑行位置（?s= 直接复现）+时长 / JS 堆（Chrome）+ draw/tri 负载 / 性能档案+档位轨迹（120ms 节流=肉眼流畅；hidden 直接短路）
       const sb = document.getElementById('statsBox');
       if (!sb.hidden) {
@@ -7920,14 +7920,18 @@ function animate() {
 for (const f of fields) f.seedAll(-40);
 renderer.setAnimationLoop(animate);
 
-/* ---------- 截图 + 水印（P 键 / dbgTitle 相机按钮） ---------- */
-function doShot() {   // 同帧抓 canvas→离屏复制→captioned 水印→PNG 下载（renderer.render 后同一 JS task 内 drawing buffer 内容有效）
+/* ---------- 截图（Shift+P / dbgTitle 相机按钮）：自动暂停后截 3D+UI 合成图 ---------- */
+const SHOT_UI_IDS = ['title', 'biomeWrap', 'biomeSub', 'speed', 'coinHud', 'jumpBtn', 'coinSay', 'bombFlash', 'tips', 'toast'];   // 游戏 UI 白名单（v392 用户裁决「保留游戏界面原来的文字和按钮，包括顶部的得分和正在显示的 toast；左下/右下单独加的水印文字不要」）；白名单外一概不入图——dbg 场景面板/statsBox 性能观测/tipsDetail 说明页/pausefx 暂停层即使正开着也不入（用户问「debug 时截图含 stats 吗」：不含）；首版 foreignObject 合成被 taint 规范否决→改手绘
+function doShot() {   // 同帧抓 canvas→UI 白名单手绘叠加→PNG 下载；渲染循环暂停态照常 render=暂停中取帧正常
   const src = renderer.domElement;
   const shot = document.createElement('canvas');
   shot.width = src.width; shot.height = src.height;
-  shot.getContext('2d').drawImage(src, 0, 0);
-  const out = captioned(shot, biomeNow.name);   // 场景名=HUD 大字同名（过渡期取主导侧）
-  out.toBlob(blob => {
+  shot.getContext('2d').drawImage(src, 0, 0);   // 同帧取 buffer（render 后同一 JS task 内有效）
+  try { drawUiOverlay(shot.getContext('2d'), src.width / innerWidth); } catch (e) {}   // UI 手绘异常→纯画面兜底（3D 帧已在=保底可交付）
+  savePng(shot);
+}
+function savePng(c) {   // PNG 下载（合成/兜底两路共用）
+  c.toBlob(blob => {
     if (!blob) { tipsSet('⚠️ 截图失败'); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -7937,28 +7941,85 @@ function doShot() {   // 同帧抓 canvas→离屏复制→captioned 水印→PN
     tipsSet('📷 已截图：' + a.download);
   }, 'image/png');
 }
-function captioned(src, name, site = 'pov-ride-world') {   // 水印合成（ai-portals ui/share.js captioned 裁剪版）：底部渐变遮带+左下场景名（衬线斜体）+右下站址（小号 sans 字距 0.09em）
-  const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
-  const u = Math.max(11, Math.round(Math.min(w, h) * 0.024)), pad = Math.round(u * 1.2);
-  const serif = px => 'italic ' + px + 'px "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-  const sans = Math.max(9, Math.round(u * 0.66)) + 'px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-  const spaced = em => { if ('letterSpacing' in g) g.letterSpacing = em ? (u * em).toFixed(1) + 'px' : '0px'; };
-  g.font = serif(u); const nameW = g.measureText(name).width;
-  g.font = sans; spaced(0.09); const siteW = g.measureText(site).width; spaced(0);
-  const room = w - pad * 2;
-  const two = nameW + u * 1.8 + siteW > room;   // 两行退让：窄图站址落到名字下方（照抄 ai-portals 双行布局逻辑）
-  const lines = two ? 2 : 1, strip = Math.min(Math.round(u * (two ? 3.9 : 2.5)), Math.round(h / 8));
-  const shade = g.createLinearGradient(0, h - strip * 1.7, 0, h);
-  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.45, 'rgba(0,0,0,0.38)'); shade.addColorStop(1, 'rgba(0,0,0,0.62)');
-  g.fillStyle = shade; g.fillRect(0, Math.floor(h - strip * 1.7), w, Math.ceil(strip * 1.7));
-  g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = u * 0.5;
-  const base = h - Math.round(u * 0.85), top = lines === 2 ? base - Math.round(u * 1.45) : base;
-  g.fillStyle = 'rgba(255,255,255,0.94)'; g.font = serif(u); g.textAlign = 'left'; g.fillText(name, pad, top, room);
-  g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = sans; spaced(0.09);
-  if (two) g.fillText(site, pad, base, room); else { g.textAlign = 'right'; g.fillText(site, w - pad, base); }
-  spaced(0);
-  return c;
+function drawUiOverlay(g, dpr) {   // UI 白名单手绘。为何不用 foreignObject：规范行为=SVG image 含 foreignObject 绘入 canvas 一律 taint（v392 实测 toBlob 抛 Tainted，Chrome/Safari 同）——改 canvas 2D 逐元素手绘：rect 取浏览器排版=位置/文字/字号/颜色忠实，玻璃板/描边/阴影近似（无 backdrop blur）
+  for (const id of SHOT_UI_IDS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;   // 隐藏态不入图（桌面无 jumpBtn/静默期无浮字）
+    paintTree(g, el, dpr, 1);
+  }
+}
+function paintTree(g, el, dpr, alpha) {   // 递归画元素：底板圆角矩形→直接文本→svg icon（Path2D）→子元素各自 rect 定位（不猜 padding/居中）
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  g.save();
+  g.globalAlpha = alpha * (+cs.opacity || 1);
+  const rad = parseFloat(cs.borderTopLeftRadius) * dpr || 0;
+  const bg = cs.backgroundColor;
+  const hasBg = bg && !/rgba\(0, 0, 0, 0\)/.test(bg);
+  const bw = parseFloat(cs.borderTopWidth);
+  if (hasBg || (bw > 0 && !/rgba\(0, 0, 0, 0\)/.test(cs.borderTopColor))) {
+    g.beginPath();
+    if (g.roundRect) g.roundRect(r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr, rad); else g.rect(r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr);
+    if (hasBg) { g.fillStyle = bg; g.fill(); }
+    if (bw > 0 && !/rgba\(0, 0, 0, 0\)/.test(cs.borderTopColor)) { g.lineWidth = bw * dpr; g.strokeStyle = cs.borderTopColor; g.stroke(); }
+  }
+  let txt = '';
+  for (const n of el.childNodes) if (n.nodeType === 3) txt += n.textContent;
+  if (txt.trim()) drawText(g, txt, r, cs, dpr);
+  for (const ch of el.children) {
+    if (ch instanceof SVGSVGElement) paintSvg(g, ch, dpr);
+    else if (!(ch instanceof SVGElement)) paintTree(g, ch, dpr, alpha * (+cs.opacity || 1));
+  }
+  g.restore();
+}
+function drawText(g, txt, r, cs, dpr) {   // 文本：字号/字族/字重/颜色/对齐/阴影忠实；color=transparent（渐变裁切字）回退白
+  let col = cs.color;
+  if (col === 'transparent' || /rgba\(0, 0, 0, 0\)/.test(col)) col = '#fff';
+  g.fillStyle = col;
+  g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  g.textBaseline = 'top';
+  g.textAlign = cs.textAlign === 'center' ? 'center' : cs.textAlign === 'right' ? 'right' : 'left';
+  const ts = cs.textShadow;
+  const m = ts && ts !== 'none' ? ts.match(/(rgba?\([^)]+\)|#[0-9a-fA-F]+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?/) : null;
+  if (m) { g.shadowColor = m[1]; g.shadowOffsetX = +m[2] * dpr; g.shadowOffsetY = +m[3] * dpr; g.shadowBlur = +(m[4] || 0) * dpr; }
+  else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+  const x = g.textAlign === 'center' ? (r.left + r.width / 2) * dpr : g.textAlign === 'right' ? (r.right - parseFloat(cs.paddingRight)) * dpr : (r.left + parseFloat(cs.paddingLeft)) * dpr;
+  g.fillText(txt, x, (r.top + parseFloat(cs.paddingTop)) * dpr);
+}
+function paintSvg(g, sv, dpr) {   // svg icon 复刻（feather 风格 path/circle/line）：Path2D 直接吃 path d 语法；stroke=currentColor 时取 computed color
+  const r = sv.getBoundingClientRect();
+  if (!r.width) return;
+  const vb = (sv.getAttribute('viewBox') || '0 0 24 24').split(/[\s,]+/).map(Number);
+  const sx = r.width * dpr / (vb[2] || 24), sy = r.height * dpr / (vb[3] || 24);
+  g.save();
+  g.translate(r.left * dpr - (vb[0] || 0) * sx, r.top * dpr - (vb[1] || 0) * sy);
+  g.scale(sx, sy);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const n of sv.querySelectorAll('path,circle,line')) {
+    const ns = getComputedStyle(n);
+    const stk = n.getAttribute('stroke');
+    const col = !stk || stk === 'currentColor' ? ns.color : stk;
+    const fl = n.getAttribute('fill');
+    const fcol = fl && fl !== 'none' ? (fl === 'currentColor' ? ns.color : fl) : null;
+    const tag = n.tagName.toLowerCase();
+    const d = tag === 'path' ? n.getAttribute('d') : null;
+    g.strokeStyle = col === 'none' ? 'transparent' : col;
+    g.lineWidth = parseFloat(n.getAttribute('stroke-width') || '2');
+    g.fillStyle = fcol || 'transparent';
+    if (d) {
+      const p = new Path2D(d);
+      if (fcol) g.fill(p);
+      g.stroke(p);
+    } else if (tag === 'circle') {
+      g.beginPath(); g.arc(+n.getAttribute('cx'), +n.getAttribute('cy'), +n.getAttribute('r'), 0, 6.2832);
+      if (fcol) g.fill(); g.stroke();
+    } else if (tag === 'line') {
+      g.beginPath(); g.moveTo(+n.getAttribute('x1'), +n.getAttribute('y1')); g.lineTo(+n.getAttribute('x2'), +n.getAttribute('y2')); g.stroke();
+    }
+  }
+  g.restore();
 }
 
 /* ---------- 调试 API（偷五天共有的 window.<name> 签名） ---------- */
@@ -8037,7 +8098,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; } },   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; } },   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
@@ -8152,15 +8213,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     }
   }
 
-  if (IS_TOUCH) {   // 触屏保留面板开关（无键盘）；桌面入口=B 键+速查条亮档（用户裁决 2026-11-11 收敛）
-    const gi = document.createElement('div');   // 平稳模式面板项：文字态由 animate DOM 节流块现取刷新，免疫列表重建
-    gi.className = 'dbgItem';
-    gi.id = 'dbgGentle';
-    gi.style.opacity = '0.55';
-    gi.textContent = '◎ 平稳模式：' + (state.gentle ? '开' : '关');
-    gi.onclick = () => toggleGentle();
-    dbgList.appendChild(gi);
-  }
+  // v392 触屏平稳面板项退役（用户裁决「移动端不允许调整」：gentle 默认恒开+会话级刷新回默认=触屏天然恒平稳；桌面入口=B 键+速查条亮档）
   if (statsOn) {   // ⏱ 性能档案（?stats=1）：console.table 最近 ≤64 段（⚠️ 前缀=avgFps<45 红标语义）
     const pf = document.createElement('div');
     pf.className = 'dbgItem';
