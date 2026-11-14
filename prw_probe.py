@@ -736,6 +736,7 @@ with sync_playwright() as p:
       if (!dropB || !dropB2 || !keepB) return {{ skip: 2, n1 }};
       d.state.camS = dropB.s - 2; d.state.lat = dropB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨必掉弹（n=1 时）→ 掉唯一的 = drop 态
+      for (let k = 0; k < 65; k++) d.ci.bombTick(1/60);   // 原地快进：bombAirT 飞行演出自收（≥1.0→-1）防残留挡下游撞弹判定（v368 教训/flaky 两跑读数漂移实锤：16 帧只推 0.27s 残留跨进第二颗弹窗=判定门被空中态吞）
       const stDrop = d.pet.st, dropT0 = d.pet.drop, mulDrop = d.pet.mul, dashDrop = d.pet.dash;   // v441 深度审查补：drop 态把上可见性=只左把坠（右把漏挡 bug 断言）
       for (let k = 0; k < 90; k++) pt.tick(1/60);   // 1.5s 快进：坠地演出走完
       const stAfterFall = d.pet.st, mulAfter = d.pet.mul;
@@ -752,7 +753,8 @@ with sync_playwright() as p:
       const n2 = d.pet.n;
       d.state.camS = dropB2.s - 2; d.state.lat = dropB2.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨第二颗必掉弹：2→1（坠地演出中；同颗 got 账本防重触=必须换弹）
-      const afterDrop = d.pet.n, stAfter2 = d.pet.st, d2 = d.pet.d2;
+      const afterDrop = d.pet.n, stAfter2 = d.pet.st, d2 = d.pet.d2;   // 读数在自净前（d2>=0 要在坠地演出中读）
+      for (let k = 0; k < 65; k++) d.ci.bombTick(1/60);   // 原地快进自收 bombAirT（同上：防残留挡 keepB 判定窗）
       d.state.camS = keepB.s - 2; d.state.lat = keepB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨不掉弹：恒 1
       const afterKeep = d.pet.n;
@@ -859,6 +861,75 @@ with sync_playwright() as p:
           and ci21["pend"] and ci21["flash0"] and ci21["jumped"] and ci21["cAok"] and ci21["cPok"] and ci21["bPok"] and ci21["rgReset"]
           and ci21["landClean"] and ci21["gotHas"] and ci21["gone"] and ci21["flashFin"],
           f"布点恒同={ci21.get('same')} 锚位全避陷阱={ci21.get('trapFree')} 判定帧只起光(pend={ci21.get('pend')} flash={ci21.get('flash0')}) 瞬移 camS +≥480={ci21.get('jumped')} anchor 三归位(coin/cPrev/bomb={ci21.get('cAok')}/{ci21.get('cPok')}/{ci21.get('bPok')}) rg 幻影基线={ci21.get('rgReset')} 落点无陷阱={ci21.get('landClean')} 账本记门={ci21.get('gotHas')} 同门不二穿={ci21.get('gone')} 白光收尾={ci21.get('flashFin')}")
+
+    # CI22 水帘洞（批次七拨 3：布点恒同/kind 三档贴线 40/30/30/trapNear+portal 让位/反应窗 45~60/幕前遮蔽 lootVis=false/破幕揭幕/币堆撞上+分/土堆避开零罚/撞上吃罚 −2/双选侧恒定——spec 1437「幕后遮蔽断言+组合反应断言」兑现）
+    ci22 = page.evaluate(f"""() => {{
+      const d = {dbg}, cn2 = d.ci.curtain, ppo = d.ci.portal;
+      cn2.reset(); ppo.reset();   // 断言环境自净（两账本+演出态；ppo.reset 后 of=纯布点口径可复算让位）
+      d.state.paused = true; d.state.auto = true; d.state.speed = 0;
+      const r5 = cn2.raw(5), r5b = cn2.raw(5);   // 纯函数恒同
+      const same = r5 === null ? r5b === null : !!(r5b && r5b.s === r5.s && r5b.kind === r5.kind && r5b.s2 === r5.s2);
+      const kinds = [0, 0, 0]; let trapFree = true, portalFree = true, dOk = true;
+      let a0 = null, a1 = null, a2 = null;
+      for (let i = 0; i < 200; i++) {{
+        const q = cn2.raw(i);
+        if (!q) continue;
+        kinds[q.kind]++;
+        if (ppo.trapNear(q.s)) trapFree = false;   // trapNear 让位（口挂 ci.portal 同纯函数）
+        const pi = Math.round(q.s / 659);   // portal ±80m 让位实证（枚举 portal 布点口=同 cRaw 内几何判断面）
+        for (let k = pi - 1; k <= pi + 1; k++) {{
+          const p = ppo.of(k);
+          if (p && Math.abs(p.s - q.s) < 80) portalFree = false;
+        }}
+        if (q.D < 45 || q.D > 60) dOk = false;   // 反应窗 45~60m
+        if (q.kind === 0 && !a0) a0 = q;
+        if (q.kind === 1 && !a1) a1 = q;
+        if (q.kind === 2 && !a2) a2 = q;
+      }}
+      if (!a0 || !a1 || !a2) return {{ skip: 1, kinds }};
+      const kdOk = kinds[0] >= 28 && kinds[0] <= 62 && kinds[1] >= 18 && kinds[1] <= 50 && kinds[2] >= 18 && kinds[2] <= 50;   // ~110 非 null 锚贴 40/30/30≈44/33/33（方差宽容 ±14）
+      // ① kind0 币堆：遮蔽→破幕→币堆撞上+分
+      cn2.reset(); d.state.jumpY = 0;
+      d.state.camS = a0.s - 30; d.state.lat = 0;
+      cn2.tick(1/60); cn2.tick(1/60);
+      const veil = cn2.rd();   // 幕前遮蔽：vis=true lootVis=false
+      d.state.camS = a0.s; d.state.lat = 0;   // 骑至幕平面 ±2m
+      cn2.tick(1/60);
+      const brk = cn2.rd();   // lootVis=true+open 起（揭幕）
+      const cBefore = cn2.rd().coins;
+      d.state.camS = a0.s2; d.state.lat = a0.offA;   // 内容位摆币道
+      cn2.tick(1/60); cn2.tick(1/60);
+      const cGot = cn2.rd();   // coins 增+coinsGotN>0
+      // ② kind1 土堆：避开零罚→reset→撞上吃罚
+      cn2.reset(); d.state.jumpY = 0;
+      d.state.camS = a1.s; d.state.lat = 0;
+      cn2.tick(1/60);   // 破幕
+      d.state.camS = a1.s2; d.state.lat = -a1.offA;   // 骑另一道（土堆判定横带 |lat-offA|<1.2 反侧 ≈2×0.4HW 不中）
+      cn2.tick(1/60); cn2.tick(1/60);
+      const avoid = cn2.rd();   // moundGotN=0=零罚
+      const cAvoid = avoid.coins;
+      cn2.reset(); d.state.camS = a1.s; d.state.lat = 0;
+      cn2.tick(1/60);   // 重破幕
+      const cPre = cn2.rd().coins;
+      d.state.camS = a1.s2 - 0.4; d.state.lat = a1.offA;   // 摆土道
+      cn2.tick(1/60); cn2.tick(1/60);
+      const hit = cn2.rd();   // coins −2（cPre<2 时钳 0 只验账本）+moundGotN=1
+      // ③ kind2 双选：侧恒定+对侧
+      cn2.reset();
+      const s2ok = a2.coinSide === -a2.moundSide && (a2.coinRight === (a2.coinSide > 0));
+      return {{ skip: 0, same, kdOk, kinds, trapFree, portalFree, dOk,
+        veil: veil.vis && !veil.lootVis, brk: brk.lootVis && brk.open !== null,
+        coinGain: cGot.coins > cBefore && cGot.coinsGotN > 0,
+        avoidOk: avoid.moundGotN === 0, hitOk: hit.moundGotN === 1 && (cPre < 2 || hit.coins === cPre - 2),
+        s2ok }};
+    }}""")
+    if ci22.get("skip", 0):
+        check("CI22 水帘洞赌盒全链", False, f"SKIP：三 kind 锚不全 kinds={ci22.get('kinds')}")
+    else:
+        check("CI22 水帘洞赌盒全链",
+              ci22["same"] and ci22["kdOk"] and ci22["trapFree"] and ci22["portalFree"] and ci22["dOk"]
+              and ci22["veil"] and ci22["brk"] and ci22["coinGain"] and ci22["avoidOk"] and ci22["hitOk"] and ci22["s2ok"],
+              f"布点恒同={ci22.get('same')} kind 三档贴线={ci22.get('kdOk')}({ci22.get('kinds')}) 陷阱让位={ci22.get('trapFree')} portal 让位={ci22.get('portalFree')} 反应窗 45~60={ci22.get('dOk')} 幕前遮蔽(vis/lootVis)={ci22.get('veil')} 破幕揭幕={ci22.get('brk')} 币堆撞上+分={ci22.get('coinGain')} 土堆避开零罚={ci22.get('avoidOk')} 撞上吃罚−2={ci22.get('hitOk')} 双选侧恒定对侧={ci22.get('s2ok')}")
 
     browser.close()
 
