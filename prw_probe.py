@@ -144,7 +144,7 @@ with sync_playwright() as p:
       for (let i = 0; i < 25; i++) {dbg}.padSync(1/60);   // 0.42s 相位差（周期 0.9-2.4s）呼吸应波动
       const c2 = rt.style.color;
       const lf = document.querySelector('#steerPad .lf');
-      const m = c => +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）
+      const m = c => c.startsWith('rgb(') ? 1 : +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）；rgb() 无 alpha 段=Chrome 把 alpha 恰 1.0 序列化为 rgb（9a flake 实锤：m() 提到 B 通道整数 117→>1.0 误判，此前 PASS 纯采样运气）
       return {{c1, c2, lit, a1: m(rt.style.color), lfOff: lf.style.color}}; }}""")
     # 呼吸相位差在 headless 同步驱动下不可测（performance.now() 只走几 ms，与 CSS transition 截图不可信同款陷阱）——改断言亮度落在呼吸域 [0.41, 1]
     check("9a 长按呼吸(右侧亮+呼吸亮度域)", br["lit"] and 0.41 <= br["a1"] <= 1.0 and not br["lfOff"],
@@ -273,18 +273,17 @@ with sync_playwright() as p:
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
     r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1560, "12a")
-    check("12a 强坠→水世界转场出水落点=下一场景段中央+手动档救车偏移", 1500 <= r["camS"] < 1560 and r["fallT"] < 0 and 3.0 <= abs(r["lat"]) <= 6.1 and abs(r["yaw"]) > 0.05,
-          f"camS={r['camS']}(应≈1536 nx 段中央+水下0.6s前冲,N 键同款;水下浓雾内换世界=遮罩) lat={r['lat']}(压线内侧固定0.35) yaw={r['yaw']}(>0.05,空中满值~0.16+ 因 applyKeys camLift>0 冻结) fx={r['fx']}(应 0)")
-    check("12b 速度保坠前值+外滑满值在场", r["speed"] >= 55 and abs(r["latVel"]) > 6.5,
-          f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应>6.5=出水注入满值 7~9,applyKeys 空中冻结不衰减→落地才开滑)")
-    t0 = time.time(); prev = 1; falls = 0; maxS = 0   # 「骑行→坠落」翻转计数+进度峰值:不救车=出水压线落地外滑出缘再坠,每次坠落翻进下一层段中央=「再坠再翻页」无限循环且进度真前进（水世界落点=段中央,窗起点「原地循环」时代已退役）
-    while time.time() - t0 < 30 and falls < 3:
+    check("12a 强坠→水世界转场出水落点=下一场景段中央+安全位扰动", 1500 <= r["camS"] < 1560 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.8 and abs(r["yaw"]) > 0.05,
+          f"camS={r['camS']}(应≈1536 nx 段中央+水下0.6s前冲,N 键同款;水下浓雾内换世界=遮罩) lat={r['lat']}(偏侧半程 roadHW×0.45≈1.6~2.2=安全区,压线版退役) yaw={r['yaw']}(>0.05 空中满值,车头斜保留) fx={r['fx']}(应 0)")
+    check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
+          f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
+    t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409):首坠已被 12a/12b 消费(fallT<0),本段监听 30s「出水安全位落地后零新坠」=连锁坠退役实锤(压线外滑版 30s 内必再坠)
+    while time.time() - t0 < 30 and newFalls < 1:
         r = f_snap(pg2)
-        cur = 1 if r["fallT"] < 0 else 0
-        if prev == 1 and cur == 0: falls += 1
-        prev = cur; maxS = max(maxS, r["camS"]); time.sleep(0.12)
-    check("12c 不救再坠→再翻页推进(坠→翻页循环链)", falls >= 2 and maxS > 1600,
-          f"30s 内坠落×{falls} 进度峰值={maxS}(≥2 坠+每次翻页落点=下层段中央,不救=循环但真前进)")
+        if r["fallT"] >= 0: newFalls += 1
+        time.sleep(0.12)
+    check("12c 转场落地安全位→无连锁坠继续骑", newFalls == 0 and r["fallT"] < 0 and r["camS"] > 1700,
+          f"30s 新坠×{newFalls}(应=0,压线外滑连锁坠退役) camS={r['camS']}(>1700=落地安全位直接继续骑前进 200m+)")
     pg2.close()
 
     pg3 = browser.new_page(viewport={"width": 860, "height": 480})
