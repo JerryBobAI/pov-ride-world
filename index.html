@@ -6647,7 +6647,7 @@ if (COINS_OFF) elCoinHud.style.display = 'none';
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.55, roughness: 0.32, emissive: 0xffb830, emissiveIntensity: 0.4, side: THREE.DoubleSide });   // 币金材质单例（2026-11-13 三轮提升共享：圆币/音符币换形不换色，省一份 uniform；自发光 0.55→0.4=PBR 明暗主导防贴纸感；metalness 0.55=无 envMap 场景不死黑）
 const coinMesh = (() => {
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.028), new THREE.Vector2(0.185, 0.028), new THREE.Vector2(0.185, 0.04), new THREE.Vector2(0.22, 0.04), new THREE.Vector2(0.22, -0.04), new THREE.Vector2(0.185, -0.04), new THREE.Vector2(0.185, -0.028), new THREE.Vector2(0, -0.028)];   // 车削币轮廓（2026-11-13 二轮反馈「还是有点大」：半径 0.28→0.22≈原 0.5 的 44%；外缘凸轮圈+内凹盘面=马里奥浮雕剪影，质感来自几何转折线的高光变化而非材质参数）
+  const pts = [new THREE.Vector2(0, 0.05), new THREE.Vector2(0.185, 0.05), new THREE.Vector2(0.185, 0.075), new THREE.Vector2(0.22, 0.075), new THREE.Vector2(0.22, -0.075), new THREE.Vector2(0.185, -0.075), new THREE.Vector2(0.185, -0.05), new THREE.Vector2(0, -0.05)];   // 车削币轮廓（2026-11-13 二轮反馈「还是有点大」：半径 0.28→0.22≈原 0.5 的 44%；外缘凸轮圈+内凹盘面=马里奥浮雕剪影，质感来自几何转折线的高光变化而非材质参数；厚 0.08→0.15——真机实锤「牙签」：绕 Y 自转侧棱相占 ~1/4 周期，薄币读作牙签而非金币侧面）
   const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);   // 立币朝骑手（自转轴=Y，转起来轮缘闪光=马里奥语系）；Lathe 单面→材质 DoubleSide
   const mesh = new THREE.InstancedMesh(g, coinMat, COIN_MAX);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;   // 窗外不可见由窗管理保证；不进阴影管线=省 fill（T1 填充率批次同纪律）
@@ -6657,7 +6657,7 @@ const coinMesh = (() => {
 })();
 const coinSupMesh = (() => {   // 超级金币独立 InstancedMesh（2026-11-13 用户需求「时不时有个超级金币，颜色配合主题色，动效独特」）：材质 color/emissive 每帧跟随 biomeNow.glow=与轮盘 --padTint 同源主题色管线；普通币金材质共享无法逐实例换 emissive，故分 mesh
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.038), new THREE.Vector2(0.25, 0.038), new THREE.Vector2(0.25, 0.054), new THREE.Vector2(0.30, 0.054), new THREE.Vector2(0.30, -0.054), new THREE.Vector2(0.25, -0.054), new THREE.Vector2(0.25, -0.038), new THREE.Vector2(0, -0.038)];   // 同款车削轮廓 ×1.36（普通币 0.22→超级 0.30=「比普通的大一点」一眼可辨）
+  const pts = [new THREE.Vector2(0, 0.068), new THREE.Vector2(0.25, 0.068), new THREE.Vector2(0.25, 0.1), new THREE.Vector2(0.30, 0.1), new THREE.Vector2(0.30, -0.1), new THREE.Vector2(0.25, -0.1), new THREE.Vector2(0.25, -0.068), new THREE.Vector2(0, -0.068)];   // 同款车削轮廓 ×1.36（普通币 0.22→超级 0.30=「比普通的大一点」一眼可辨；厚同比加厚=侧棱相牙签感同修）
   const g = new THREE.LatheGeometry(pts, 28); g.rotateX(Math.PI / 2);   // 28 段=大币轮缘更圆
   const m = new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.5, roughness: 0.26, emissive: 0xffd890, emissiveIntensity: 0.55, side: THREE.DoubleSide });   // 初始暖白金兜底（glow=null 的场景）；实际色 coinTick 每帧覆写
   const mesh = new THREE.InstancedMesh(g, m, COIN_SUP_MAX);
@@ -6868,7 +6868,7 @@ const coinFxTick = dt => {
    事件触发边沿=rainDoneEv 记 evS（每窗一次，倒骑重进不重触发=防刷）；收集音随 25 枚自然密集=金币雨听感涌现（零新音效） */
 const rainMesh = (() => {   // 雨币 InstancedMesh（币同款轮廓 ×1.15+coinMat 共享）
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.032), new THREE.Vector2(0.21, 0.032), new THREE.Vector2(0.21, 0.046), new THREE.Vector2(0.25, 0.046), new THREE.Vector2(0.25, -0.046), new THREE.Vector2(0.21, -0.046), new THREE.Vector2(0.21, -0.032), new THREE.Vector2(0, -0.032)];
+  const pts = [new THREE.Vector2(0, 0.058), new THREE.Vector2(0.21, 0.058), new THREE.Vector2(0.21, 0.086), new THREE.Vector2(0.25, 0.086), new THREE.Vector2(0.25, -0.086), new THREE.Vector2(0.21, -0.086), new THREE.Vector2(0.21, -0.058), new THREE.Vector2(0, -0.058)];   // 币同款轮廓 ×1.15（厚同比加厚=侧棱相牙签感同修）
   const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);
   const mesh = new THREE.InstancedMesh(g, coinMat, 28);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
@@ -7011,9 +7011,9 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
   for (const c of coinSlots) {
     const sup = c.sup, mesh = sup ? coinSupMesh : c.tone ? coinNoteMesh : coinMesh;
     if (!mesh) continue;   // COINS_OFF 已早退，防御性
-    _ce.set(0, coinT * (sup ? 4.8 : 2.4) + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 超级转速×2=动感身份；普通 2.4（3.3→2.4 质感批次：慢一点轮缘闪光可读）+逐币相位差=波浪错落
+    _ce.set(0, coinT * (sup ? 3.8 : 1.9) + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 超级转速×2=动感身份；普通 1.9（3.3→2.4→1.9 二度降速：侧棱相牙签感真机实锤=慢转+厚币双管下正面停留更久）+逐币相位差=波浪错落
     _cv.set(c.x, c.y + Math.sin(coinT * 2.1 + c.i * 1.7) * (sup ? 0.175 : 0.07), c.z);   // 超级浮沉×2.5=飘忽感
-    if (sup) { const p = 1 + Math.sin(coinT * 2.8 + c.i) * 0.08; _cs.set(p, p, p); }   // 超级呼吸脉动 ±8%
+    if (sup) { const p = 1 + Math.sin(coinT * 2.8 + c.i) * 0.08; _cs.set(p, p, p); } else _cs.set(1, 1, 1);   // 超级呼吸脉动 ±8%；普通币显式恒等（真机牙签实锤兜底：_cs 是共享暂存，ciTickAll 收尾已复位但币是每帧最前消费者=自带免疫不吃任何上游残留）
     _cm.compose(_cv, _cq, _cs);
     mesh.setMatrixAt(sup ? ns++ : c.tone ? nn++ : n++, _cm);
     if (sup) _cs.set(1, 1, 1);
@@ -7324,7 +7324,7 @@ function ciCreate(cfg) {
   ciRegistry.push(it);
   return it;
 }
-const ciTickAll = dt => { for (const c of ciRegistry) c.tick(dt); };
+const ciTickAll = dt => { for (const c of ciRegistry) c.tick(dt); _cs.set(1, 1, 1); };   // 壳层收尾复位共享缩放（真机「路肩牙签」实锤根因：sign 柱/puddle 横向掷点 set 后残留，下一帧 coinTick 普通币/香蕉裸用 _cs 全吃残留=币变 0.09×1.4 牙签沿币串排布；gapBumpTick 复位救不了——它在 ciTickAll 之后下帧 coinTick 之前隔了 ciTickAll 自身）
 const scoreDelta = d => {   // 统一计分口（批次六纪律①：新道具一切分数变动走此单路径；币/陷阱批次八迁壳后同路——probe lastVal 对账链不断；钳 0=小孩向总分不为负惯例）
   coinTotal = Math.max(0, coinTotal + d);
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
@@ -7351,7 +7351,7 @@ const CI_BANANA = (() => {
     writeMatrix(p) {
       _ce.set(0, p.rot, 0); _cq.setFromEuler(_ce);
       _cv.set(p.x, p.y + Math.sin(performance.now() / 1000 * 2.2 + p.i * 1.7) * 0.03, p.z);   // 微呼吸浮动（低频道具生动感，幅度 3cm=贴地不飘）
-      _cm.compose(_cv, _cq, _cs);
+      _cm.compose(_cv, _cq, _cs.set(1, 1, 1));   // 显式恒等（真机牙签实锤：_cs 共享暂存吃上游残留=香蕉横拉变形；壳收尾复位是兜底，自带免疫是纪律）
     }
   });
   if (!COINS_OFF) {

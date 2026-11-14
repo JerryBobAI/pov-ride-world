@@ -147,7 +147,7 @@ with sync_playwright() as p:
       for (let i = 0; i < 25; i++) {dbg}.padSync(1/60);   // 0.42s 相位差（周期 0.9-2.4s）呼吸应波动
       const c2 = rt.style.color;
       const lf = document.querySelector('#steerPad .lf');
-      const m = c => +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）
+      const m = c => c.startsWith('rgb(') ? 1 : +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）；rgb( 三元=CSSOM 对 alpha=1.00 的序列化丢段（呼吸波峰实锤：rgba(...,1.00) 回读 rgb(...)，末段=蓝通道 135 恒假 FAIL）=满亮语义
       return {{c1, c2, lit, a1: m(rt.style.color), lfOff: lf.style.color}}; }}""")
     # 呼吸相位差在 headless 同步驱动下不可测（performance.now() 只走几 ms，与 CSS transition 截图不可信同款陷阱）——改断言亮度落在呼吸域 [0.41, 1]
     check("9a 长按呼吸(右侧亮+呼吸亮度域)", br["lit"] and 0.41 <= br["a1"] <= 1.0 and not br["lfOff"],
