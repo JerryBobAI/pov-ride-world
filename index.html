@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 392;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 393;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6019,7 +6019,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint"><b>WASD</b>/方向键 驾驶</span> · <span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint"><b>V</b> 手感</span> · <span class="hint" id="hintG"><b>G</b> 驾驶档</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 终版顺序+v392 首位恢复驾驶列（用户裁决「底部的说明没包含最基础的 WASD 和方向键操控？」=最基础操控必须列）；hint id 不动=亮档联动零改动
+  '<span class="hint"><b>WASD</b>/方向键 驾驶</span> · <span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint" id="hintV"><b>V</b> 手感</span> · <span class="hint" id="hintG"><b>G</b> 驾驶档</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 终版顺序+v392 首位恢复驾驶列（用户裁决「底部的说明没包含最基础的 WASD 和方向键操控？」=最基础操控必须列）；hint id 不动=亮档联动零改动
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -6052,12 +6052,13 @@ const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮�
 };
 /* 初始速查条不在此直画（HTML 留空=JS 单源）：进场序列由下方声音初始化分支落定——先「♪ 声音已开启」再操作指南（用户裁决） */
 function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
-  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR'), hb = document.getElementById('hintB');
+  const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR'), hb = document.getElementById('hintB'), v = document.getElementById('hintV');
   if (m) m.classList.toggle('lit', audioMuted);
   if (g) g.classList.toggle('lit', !state.auto);
   if (p) p.classList.toggle('lit', state.paused);
   if (rr) rr.classList.toggle('lit', state.reverse);   // 倒放态亮 R（用户补：倒放无提示）——重置/倒放共用一项，倒放生效中=亮
   if (hb) hb.classList.toggle('lit', state.gentle);   // 平稳态亮 B
+  if (v) v.classList.toggle('lit', feel === 'phys');   // v393 手感态亮 V（亮=物理 灭=街机；用户实锤「按 V 没有高亮」：feelBtn 桌面/触屏均隐藏+速查条 V 无 id=切换零视觉反馈）
 }
 {   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
   const d = document.getElementById('tipsDetail');
@@ -6080,10 +6081,10 @@ if (IS_TOUCH) {   // 移动端强制横屏（用户裁决 2026-11-11）：竖屏
 }
 modeBtn.addEventListener('click', e => { e.stopPropagation(); toggleDrive(); });
 document.getElementById('jumpBtn').addEventListener('click', e => { e.stopPropagation(); jumpKick(); });   // 跳跃钮=jumpKick 同入口（统一结算纪律）
-let feel = 'phys'; try { feel = localStorage.getItem('prwFeel') === 'arcade' ? 'arcade' : 'phys'; } catch (e) {} if (IS_TOUCH) feel = 'phys';   // v392 触屏锁物理（用户裁决「手感/平稳都选最好的给移动端不让调」：读档后覆盖=历史 localStorage 街机档也归位；桌面 V 键可调保留）   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
+let feel = 'phys';   // v393 持久化退役（刷新恒物理；v392 触屏锁物理保留：用户裁决「手感/平稳都选最好的给移动端不让调」+桌面读档曾让用户长期不自知跑街机档「按 V 没有高亮，所以现在默认一直是街机？」实锤）   // 手感档（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认物理）：phys=离心∝v²+二次转向供给（弯前减速才有张力、高速贴极限=真实驾驶核心）；arcade=离心∝v+线性供给（旧版，200-300 大弯供需边缘带=253km/h 以上满曲率满舵压不住的机制缺口版，保留供对比）；try-catch 同 pov.seen 惯例（隐私模式降级=默认物理照常玩）
 const feelBtn = document.getElementById('feelBtn');
 const feelSync = () => { feelBtn.textContent = feel === 'phys' ? '物理' : '街机'; feelBtn.classList.toggle('lit', feel === 'phys'); };
-const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; try { localStorage.setItem('prwFeel', feel); } catch (e) {} feelSync(); buzz(8); };   // 切换即时生效（离心项每帧读 feel，steerVSpd 同源）
+const toggleFeel = () => { feel = feel === 'phys' ? 'arcade' : 'phys'; feelSync(); syncHints(); toast(feel === 'phys' ? '<b>物理手感</b> · 弯前减速才有张力' : '<b>街机手感</b> · 中高速转向全从容'); buzz(8); };   // v393 切换 toast+速查条亮档即时收敛（用户实锤「按 V 没有高亮，所以现在默认一直是街机？」=零反馈导致档位不可知；持久化退役：刷新恒物理——读档恢复曾让用户长期不自知跑街机档，v387 驾驶模式同哲学）；切换即时生效（离心项每帧读 feel，steerVSpd 同源）
 feelSync();
 feelBtn.addEventListener('click', e => { e.stopPropagation(); toggleFeel(); });
 let capsule = true; try { capsule = localStorage.getItem('prwCapsule') !== 'off'; } catch (e) {}   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验「感觉手感还是不同，试试没有显示胶囊是否回到之前」）：默认开=现状；关=轮盘不显示+虚拟延续/超程扭头/激发衰减档全短路（applyKeys holdOn 与 padSync inSt 双短路点）=纯原版拖动链路，供实机对比手感断层是否来自胶囊；try-catch 同 feel 惯例（隐私模式降级=默认开照常玩）
@@ -6618,7 +6619,7 @@ resize();
 const COINS_OFF = /coins=0/.test(location.search);
 const COIN_STEP = 9, COIN_STRN = 7, COIN_BACK = 30, COIN_FWD = 420, COIN_MAX = 72, COIN_SUP_MAX = 8;   // 超级币独立 InstancedMesh（材质主题色跟随 biomeNow.glow，普通币金材质共享无法逐实例换 emissive）；窗内超级币期望 ~0.3 枚、容量 8 冗余
 const COIN_DS = 1.8, COIN_DL = 1.4, COIN_DL_AIR = 2.8;   // 收集判定半宽（v368 真机反馈两连：①地面「离很远也能收」=原横向 2.5≈半幅路隔车道吸币+纵向 3.2 还没到就吸——地面收窄到车宽+币径量级；②「跳跃会漏 1-2 枚」=币串蛇形横排×跳跃直线飞行的几何必然——腾空磁吸 2.8 补偿（路缘币道 3.4 仍需贴边=贴边风险路线不被跳跃白拿）。纵向 1.8=防高速穿帧功能窗（34m/s×帧 17ms≈0.6m 有 3 倍余量，掉帧 30fps 仍 1.6 倍）
-let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwFeel/prwCapsule 同款惯例）
+let coinTotal = 0; try { coinTotal = +localStorage.getItem('pov.coins') || 0; } catch (e) {}   // try-catch=隐私模式降级（prwCapsule 同款惯例；prwFeel 已于 v393 退役）
 let coinSupTotal = 0; try { coinSupTotal = +localStorage.getItem('pov.coinsSuper') || 0; } catch (e) {}   // 超级币专属徽章计数（2026-11-13 用户裁决「专属徽章计数」：与总量分开攒=收集感挂钩子）
 const coinGot = new Set();   // 本会话已收（全局枚 idx；刷新即重置=币重出可重收，总量持久只增）
 const coinCellGot = new Map();   // v369 各币串 cell 已收计数（串级连击结算：串尾懒结算漏串断连用，陷阱断连/comboReset 清空）
