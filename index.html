@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 411;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 412;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6560,7 +6560,11 @@ function applyKeys(dt) {
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
-  if (state.slipT > 0) state.lat += state.slipDir * Math.sin((1.2 - state.slipT) * 7 + 0.9) * 2.2 * dt * slipK;   // 打滑蛇形漂移（2026-11-14 真机「只有文字没有蛇形的感觉」：恒向 1.5m/s 被自动档走线跟随对抗成无感——改正弦换向 sin 摆 ~1.3 周期×2.2m/s=左右甩尾蛇形，走线跟随也跟着换向=放大体感；slipK 低通包络保留=渐入渐出不瞬变；水洼 0.25s 微打滑共用=半次轻摆「微蛇」）
+  if (state.slipT > 0) {
+    const ph = (1.2 - state.slipT) * 7 + 0.9;
+    state.lat += state.slipDir * Math.sin(ph) * 2.2 * dt * slipK;   // 打滑蛇形漂移（2026-11-14 真机二报「没有 S 拐弯的那种扭动的感觉」第一层：走线正弦换向 sin 摆 ~1.3 周期×2.2m/s）
+    state.yawTarget = clamp(state.yawTarget + state.slipDir * Math.cos(ph) * 0.42 * slipK, -0.75, 0.75);   // 第二层 S 拐甩头（自动档视角扭动唯一通路=yawTarget；cos 与漂移 sin 90° 相位差=侧漂到头甩头归零、换向瞬间甩头最快=「甩尾」感；±0.42rad≈24° 对齐 bumpHit 头晕红线内；手动档 6561 覆写在本行之前=打滑压制玩家扭头同转向变黏语义；slipK 渐入门控两档通用）
+  }
 }
 function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
@@ -6679,7 +6683,19 @@ const coinNoteMesh = (() => {   // 音符形金币（2026-11-13 用户需求「�
   scene.add(mesh);
   return mesh;
 })();
-const coinSlots = [];   // 窗内活动币：{i,s,off,sup,tone,x,y,z}（i=全局枚 idx=floor(s/STEP)）
+const coinNote4Mesh = (() => {   // 四分音符币（2026-11-14 用户需求「1/4 与 1/8 音符两种变化，时值不一样」）：head+stem 无符旗=tone 2 专属形；与八分音符同挤出参数=质感语系一致
+  if (COINS_OFF) return null;
+  const head = new THREE.Shape(); head.absellipse(0, 0, 0.135, 0.10, 0, Math.PI * 2, false, 0.35);
+  const stem = new THREE.Shape(); stem.moveTo(0.112, 0.005); stem.lineTo(0.112, 0.40); stem.lineTo(0.145, 0.40); stem.lineTo(0.145, 0.005); stem.closePath();
+  const g = new THREE.ExtrudeGeometry([head, stem], { depth: 0.05, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2, curveSegments: 16 });
+  g.center();
+  const mesh = new THREE.InstancedMesh(g, coinMat, COIN_MAX);
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+})();
+const coinSlots = [];   // 窗内活动币：{i,s,off,sup,tone,x,y,z}（i=全局枚 idx=floor(s/STEP)；tone 0=街机圆币/1=八分音符/2=四分音符——2026-11-14 双时值扩展）
 const _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3(1, 1, 1);
 const coinOf = i => {   // 全局枚 idx → 布点（纯函数：roadCenter 贴路+bankRoll 同款贴坡 cy−off×roll+悬空 1.05m=视线高度）
   const strId = Math.floor(i / COIN_STRN);
@@ -6690,7 +6706,8 @@ const coinOf = i => {   // 全局枚 idx → 布点（纯函数：roadCenter 贴
   const o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, base + Math.sin(j / (COIN_STRN - 1) * Math.PI) * (ihash(strId, 0xc01f) * 2 - 1) * 1.5));   // 串内正弦弧横偏 ±1.5m=顺路引导线；钳路缘内 0.9m（小孩骑歪也够得着）
   roadCenter(s, _cv);
   const sup = ihash(strId, 0xc02a) < 0.12 && j === 3;   // 超级币：12% 的币串中央那枚=每 ~1.4 场景一枚（惊喜节奏：够稀但不绝迹）；salt 0xc02a 与串存在/串道/弧线 salts 同族
-  const tone = ihash(mapSeg(Math.floor(s / BIOME_LEN)), 0xc03a) < 0.5 ? 0 : 1;   // 币所在段音色类别（0=街机圆币 / 1=钢琴音符币，2026-11-13 三轮：形状+币声都绑币所在段=跨边界骑行音画零错位；mapSeg=biomeAt 同款播放序映射）
+  const segTone = ihash(mapSeg(Math.floor(s / BIOME_LEN)), 0xc03a) < 0.5;   // 币所在段音色类别（0=街机圆币 / 音符段，2026-11-13 三轮：形状+币声都绑币所在段=跨边界骑行音画零错位；mapSeg=biomeAt 同款播放序映射）
+  const tone = segTone ? (ihash(i, 0xc04) < 0.35 ? 2 : 1) : 0;   // 音符段内 35% 四分音符（时值长音）/65% 八分（2026-11-14 双时值：ihash 逐币确定性=同币恒同形，?s= 重放稳定）
   return { i, s, off: o, sup, tone, edge: Math.abs(o) > hw * 0.7, x: _cv.x + o, y: _cv.y - o * steerAt(s) * 0.42 + 1.05, z: s };   // edge=路缘币（2026-11-13 五轮「靠道路两边要有区分」：|off|>70% 半幅=骑偏去拿的风险溢价判定，×2 计值）
 };
 const coinRebuild = s => {   // 窗重建（setS 跳场景/滑移超步距触发；已收币跳过=窗滑回也不复活）
@@ -6728,16 +6745,16 @@ const coinChime = () => {   // 超级币三音琶音 C6→E6→G6（2026-11-13 �
   mk(1046, 0, 0.09, 0.10, 'square'); mk(1319, 0.07, 0.09, 0.11, 'square'); mk(1568, 0.14, 0.42, 0.14, 'triangle');   // 收尾 triangle 长音=亮堂余韵
 };
 const COIN_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];   // C 大调五声音阶 2 个八度（C D E G A，无半音摩擦——2026-11-13 用户需求「随机但悦耳」：怎么随机都不刺耳，连收自然成随机小旋律）
-const coinPiano = () => {   // 钢琴质感单音（三角波基音+八度/十二度正弦泛音堆=简易谐波模型，不引入采样资产；每次收集随机取音=每枚币是一个音符）
+const coinPiano = dur => {   // 钢琴质感单音（三角波基音+八度/十二度正弦泛音堆=简易谐波模型，不引入采样资产；每次收集随机取音=每枚币是一个音符；dur=时值（2026-11-14 用户需求「四分/八分时值不同，短的播快一点长的长一点」：八分 0.26s 短促/四分 0.5s 绵长=听感节奏差异）
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
-  const t = audio.ctx.currentTime, f = COIN_SCALE[(Math.random() * COIN_SCALE.length) | 0];
+  const t = audio.ctx.currentTime, f = COIN_SCALE[(Math.random() * COIN_SCALE.length) | 0], d2 = dur || 0.5;
   const partials = [[f, 'triangle', 0.15], [f * 2, 'sine', 0.06], [f * 3, 'sine', 0.025]];   // 基音长衰减、泛音短衰减=敲击后的余韵层次
   for (const [freq, type, g0] of partials) {
     const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
     o.type = type; o.frequency.value = freq; o.detune.value = Math.random() * 6 - 3;   // ±3 音分失谐=机械钢琴的「不完美」质感
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(g0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + (freq === f ? 0.5 : 0.28));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(g0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + (freq === f ? d2 : d2 * 0.56));
     o.connect(g); g.connect(audio.accentGain);
-    o.start(t); o.stop(t + 0.52);
+    o.start(t); o.stop(t + d2 + 0.02);
   }
 };
 const coinFxPool = (() => {   // 金辉泼花 sprite 池（7 枚循环占用：币串最密 3.8 枚/s×0.38s 寿命=峰值 2 并发，池 7 冗余）
@@ -6831,7 +6848,7 @@ const coinCollect = c => {
     elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
     coinSay('✦ <b>+' + val + ' 分</b> · SUPER！' + comboSuffixSp, false, 'gold');   // v381 ✦ 移入 txt（::before 退役=icon 归调用方）   // v367 分数前置；v374 ！后空格接连击
   } else {
-    if (c.tone) coinPiano(); else coinBlip(coinComboN);   // 音画绑币：币所在段音色类别决定形状与币声=跨边界零错位；连收升调只属街机 blip
+    if (c.tone) coinPiano(c.tone === 2 ? 0.5 : 0.26); else coinBlip(coinComboN);   // 音画绑币：币所在段音色类别决定形状与币声=跨边界零错位；四分/八分时值差异=琴音绵长 vs 短促（2026-11-14 双时值）；连收升调只属街机 blip
     coinFx(c.x, c.y, c.z, false);
     buzz(10);
     if (edge > 1 && spd >= 3) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 贴边高手！' + comboSuffixSp, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置；v374 ！后空格接连击
@@ -7007,19 +7024,19 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
     coinSupMesh.material.color.setRGB(0.25 + r * 0.75, 0.25 + gg * 0.75, 0.25 + b * 0.75);
     coinSupMesh.material.emissive.setRGB(r * 0.85, gg * 0.85, b * 0.85);
   }
-  let n = 0, nn = 0, ns = 0;   // 槽游标：n=圆币 / nn=音符币（piano 段换装）/ ns=超级币
+  let n = 0, nn = 0, n4 = 0, ns = 0;   // 槽游标：n=圆币 / nn=八分音符 / n4=四分音符（2026-11-14 双时值）/ ns=超级币
   for (const c of coinSlots) {
-    const sup = c.sup, mesh = sup ? coinSupMesh : c.tone ? coinNoteMesh : coinMesh;
+    const sup = c.sup, mesh = sup ? coinSupMesh : c.tone === 2 ? coinNote4Mesh : c.tone ? coinNoteMesh : coinMesh;
     if (!mesh) continue;   // COINS_OFF 已早退，防御性
-    _ce.set(0, coinT * (sup ? 3.8 : 1.9) + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 超级转速×2=动感身份；普通 1.9（3.3→2.4→1.9 二度降速：侧棱相牙签感真机实锤=慢转+厚币双管下正面停留更久）+逐币相位差=波浪错落
+    _ce.set(0, coinT * (sup ? 3.8 : c.tone ? 2.6 : 1.9) + c.i * 0.9, 0); _cq.setFromEuler(_ce);   // 超级转速×2=动感身份；音符 2.6（2026-11-14 真机「音符没之前好看了，是不是改丑了」：牙签修复批把 2.4→1.9 全族慢转——细杆+小旗几何慢转时剪影交叠发闷=回快转轻盈感且杆旗展开可读）；圆币 1.9（厚币侧棱相慢转=正面停留久）+逐币相位差=波浪错落
     _cv.set(c.x, c.y + Math.sin(coinT * 2.1 + c.i * 1.7) * (sup ? 0.175 : 0.07), c.z);   // 超级浮沉×2.5=飘忽感
     if (sup) { const p = 1 + Math.sin(coinT * 2.8 + c.i) * 0.08; _cs.set(p, p, p); } else _cs.set(1, 1, 1);   // 超级呼吸脉动 ±8%；普通币显式恒等（真机牙签实锤兜底：_cs 是共享暂存，ciTickAll 收尾已复位但币是每帧最前消费者=自带免疫不吃任何上游残留）
     _cm.compose(_cv, _cq, _cs);
-    mesh.setMatrixAt(sup ? ns++ : c.tone ? nn++ : n++, _cm);
+    mesh.setMatrixAt(sup ? ns++ : c.tone === 2 ? n4++ : c.tone ? nn++ : n++, _cm);
     if (sup) _cs.set(1, 1, 1);
   }
   for (const d of coinDying) {   // Q 弹消散（2026-11-13 用户需求「收集起来的那种弹跳Q动效」）：40% 时长压扁(×1.3,×0.5)→拉长上抛(×0.65,×2.1)加速腾空→缩灭
-    const dur = d.sup ? 0.34 : 0.3, k = Math.min(1, d.t / dur), mesh = d.sup ? coinSupMesh : d.tone ? coinNoteMesh : coinMesh;
+    const dur = d.sup ? 0.34 : 0.3, k = Math.min(1, d.t / dur), mesh = d.sup ? coinSupMesh : d.tone === 2 ? coinNote4Mesh : d.tone ? coinNoteMesh : coinMesh;
     let sx, sy;
     if (k < 0.4) { const q = k / 0.4; sx = 1 + 0.3 * q; sy = 1 - 0.5 * q; }
     else { const q = (k - 0.4) / 0.6; sx = 1.3 - 1.3 * q; sy = 0.5 + (d.sup ? 2.1 : 1.6) * q; }
@@ -7027,13 +7044,14 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
     _cv.set(d.x, d.y + (k < 0.4 ? 0 : (k - 0.4) * (k - 0.4) * (d.sup ? 14 : 9)), d.z);   // 上抛加速（二次曲线）
     _cs.set(sx, sy, sx);
     _cm.compose(_cv, _cq, _cs);
-    mesh.setMatrixAt(d.sup ? ns++ : d.tone ? nn++ : n++, _cm);
+    mesh.setMatrixAt(d.sup ? ns++ : d.tone === 2 ? n4++ : d.tone ? nn++ : n++, _cm);
     _cs.set(1, 1, 1);
   }
   _cm.makeScale(0, 0, 0);
   for (let k2 = n; k2 < COIN_MAX; k2++) coinMesh.setMatrixAt(k2, _cm);   // 空槽零缩放隐藏（count 恒满=免每帧改 count 重建绑定）
   coinMesh.instanceMatrix.needsUpdate = true;
   if (coinNoteMesh) { for (let k5 = nn; k5 < COIN_MAX; k5++) coinNoteMesh.setMatrixAt(k5, _cm); coinNoteMesh.instanceMatrix.needsUpdate = true; }
+  if (coinNote4Mesh) { for (let k6 = n4; k6 < COIN_MAX; k6++) coinNote4Mesh.setMatrixAt(k6, _cm); coinNote4Mesh.instanceMatrix.needsUpdate = true; }
   if (coinSupMesh) { for (let k3 = ns; k3 < COIN_SUP_MAX; k3++) coinSupMesh.setMatrixAt(k3, _cm); coinSupMesh.instanceMatrix.needsUpdate = true; }
   for (let k4 = coinDying.length - 1; k4 >= 0; k4--) { const d = coinDying[k4]; d.t += dt; if (d.t >= (d.sup ? 0.34 : 0.3)) coinDying.splice(k4, 1); }
   coinFxTick(dt);
