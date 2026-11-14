@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 383;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 384;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6745,7 +6745,7 @@ const coinFx = (x, y, z, sup) => {   // sup=主题色泼花+放大（普通币�
 };
 const coinIcoCoin = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc93c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>';   // v382 金币 icon 改描边空心（用户「要是描边空心的」：双空心圆=币面，stroke 2.2 与音符统一细线语言）
 const coinIcoNote = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc93c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';   // v381 音符币 icon（🎵 双符杆=用户「音符就是🎵的svg」；细线语言同 HUD ◎☆）
-const coinIcoBomb = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><circle cx="10.5" cy="13.5" r="7"/><path d="M15.6 8.4l3-3"/><path d="M18.6 5.4l1.2-1.2M18.6 5.4l1.7.2M18.6 5.4l-.2-1.7"/></svg>';   // v382 炸弹 icon（圆球+斜引信+三根火花；stroke 同 bad 板字色）
+const coinIcoBomb = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><path d="M22 12L16.62 13.91L19.07 19.07L13.91 16.62L12 22L10.09 16.62L4.93 19.07L7.38 13.91L2 12L7.38 10.09L4.93 4.93L10.09 7.38L12 2L13.91 7.38L19.07 4.93L16.62 10.09Z"/></svg>';   // v384 炸弹 icon 改爆炸星芒（用户「炸弹好像也不够直观」：💥 八尖爆裂形=砰！语义直给，圆角 join=爆裂火花感）
 const coinIcoTrip = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v5.8M12 14.2V20M4 12h5.8M14.2 12H20"/></svg>';   // v383 绊落 icon 改翻倒车轮（用户「绊倒不够直观」：圆+轮毂+四辐条=摩托轮朝天，贴骑车绊倒语境）
 const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用户 /reprompt「不同等级加减分要有颜色和 icon 区分度，背景也配合」）：默认=收币深板米金 / gold=大额金板✦ / bad2=轻罚橙板⚠ / bad=重罚红板（色板=液态玻璃同配方换底色，icon 用项目细线符号语言）；v355 全通道挪中下 63% toast 档位；v362 innerHTML=数值 <b> 加粗
   elCoinSay.innerHTML = txt;
