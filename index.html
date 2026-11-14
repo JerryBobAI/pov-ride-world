@@ -4550,7 +4550,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 422;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；422=车把玩偶×2（用户裁决「车把上挂 2 个🐶小玩偶代表下好了」：跟随状态视线内载体=画面下缘把上双柴犬一眼可辨，真机「看不到🐶跟随」收案；mkPet 复用缩 0.13 头朝前微外偏/hud 自动继承侧倾微震+自叠随速摇摆点头错相位/触发帧 dashPop 清零 0.45s 单弹弧过冲入场/bye 同步渐缩=取下玩偶/CI16 扩 dash 可见性断言）；421=真机晃动黑区修复（canvas#view 出血 5%：width/height 110% 显式拉伸+裁剪收归 html——两层根因 canvas=replaced element 单写 inset 被内在尺寸废掉 over-constrained 忽略 right/bottom=退化平移，body overflow:hidden 把出血裁回 body 矩形=红背景注入实验实锤三帧零露红收案，晃动 keyframes 一字不动观感保留）；420=真机三反馈（穿圈漏穿边沿提示一次「漏穿一环连穿重计」=全穿机制可感知/蝶群灰阶纹理×逐只 HSL 糖果色 tint+normal blending 替代 additive 泛白/蝶群先锋蝶 ~3 只车前盘旋逗留车过归队；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 423;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；423=水花溅脸颗粒层+🐶文案消歧（真机「好像就呲一下，要有溅水到脸上的感觉」：平铺层瞬上无溅射动作=只糊不溅；新增 elSplash 离散水珠 canvas 层 z-47——14~18 珠下缘抛物线飞溅 0.14~0.26s 错峰起飞→挂珠随机延时→重力加速下滑泪滴拉伸渐干三段各自随机=水花糊脸再流掉，r² 偏斜分布多小少大，暂停态 rAF 独立跑，平铺薄雾 0.45 打底衬托颗粒；真机「为什么收集到两个狗狗」实锤 🐶×2 误读成狗数量——petTag 改「🐶双倍」/触发字「收币双倍 30 秒」/续期字「陪你更久了·双倍续 30 秒」=倍率与狗数量彻底解歧，狗恒一只续期=计时刷新）；422=车把玩偶×2（用户裁决「车把上挂 2 个🐶小玩偶代表下好了」：跟随状态视线内载体=画面下缘把上双柴犬一眼可辨，真机「看不到🐶跟随」收案；mkPet 复用缩 0.13 头朝前微外偏/hud 自动继承侧倾微震+自叠随速摇摆点头错相位/触发帧 dashPop 清零 0.45s 单弹弧过冲入场/bye 同步渐缩=取下玩偶/CI16 扩 dash 可见性断言）；421=真机晃动黑区修复（canvas#view 出血 5%：width/height 110% 显式拉伸+裁剪收归 html——两层根因 canvas=replaced element 单写 inset 被内在尺寸废掉 over-constrained 忽略 right/bottom=退化平移，body overflow:hidden 把出血裁回 body 矩形=红背景注入实验实锤三帧零露红收案，晃动 keyframes 一字不动观感保留）；420=真机三反馈（穿圈漏穿边沿提示一次「漏穿一环连穿重计」=全穿机制可感知/蝶群灰阶纹理×逐只 HSL 糖果色 tint+normal blending 替代 additive 泛白/蝶群先锋蝶 ~3 只车前盘旋逗留车过归队；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6950,7 +6950,7 @@ const coinCollect = c => {
   const spd = state.speed >= 75 ? 5 : state.speed >= 45 ? 3 : state.speed >= 20 ? 2 : 1;   // 速度档（2026-11-13 四轮「速度不一样得分不同，越来越高」）
   const edge = Math.abs(c.off) > roadHW(c.s) * 0.7 ? 2 : 1;   // 路缘倍率（2026-11-13 五轮「越靠道路两边也得有区分」：|横向偏移|>70% 半幅=骑偏去拿的风险溢价 ×2）
   const rbTag = rainbowMul > 1 ? ' · 🌈×2' : '';   // 彩虹路段区间 buff（拨 3）：踩板收集 ×2，浮字标记可感知
-  const petTag = petMul > 1 ? ' · 🐶×2' : '';   // 跟屁宠物陪伴 buff（拨 3）：跟随期间收集 ×2，浮字标记可感知
+  const petTag = petMul > 1 ? ' · 🐶双倍' : '';   // 跟屁宠物陪伴 buff（拨 3）：跟随期间收集 ×2，浮字标记可感知（真机「为什么收集到两个狗狗」实锤歧义：×2 误读成狗的数量——「双倍」只指倍率；狗永远只有一只，续期=计时刷新）
   const val = (c.sup ? 10 : 1) * spd * edge * rainbowMul * petMul;   // 超级币基数 10 同乘倍（2026-11-13 五轮用户裁决「乘倍的算法一样」：极速贴边超级币=10×5×2=+100）；普通币=速度档×路缘×彩虹×宠物 buff（双加持=×4 稀有时刻）
   coinLastVal = val;
   coinSession++;
@@ -7711,9 +7711,62 @@ const elPuddle = (() => {   // 水花糊镜头层：canvas 水珠纹理平铺（
   document.body.appendChild(el);
   return el;
 })();
-const splashFx = () => {   // 压水洼=镜头挂水珠缓落（POV 独有拟真，SPEC 拨 2；2026-11-14 真机「水花很快就化掉，应该留两三秒」：0.38s 速落改 2.5s 挂珠=水珠糊镜头渐沥干，拟真停留感）
+const elSplash = (() => {   // 溅水颗粒层：离散水珠从下缘扑上镜头（真机「好像就呲一下，要有溅水到脸上的感觉」：平铺层瞬上无溅射动作=只糊不溅；珠子三段各自随机——flight 抛物线飞溅 0.14~0.26s 错峰起飞→hold 挂珠随机延时→重力加速下滑渐干=「水花糊脸再流掉」的层次）
+  const el = document.createElement('canvas');
+  el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:47;';
+  document.body.appendChild(el);
+  const x = el.getContext('2d');
+  let drops = [], raf = 0;
+  const resize = () => { el.width = innerWidth; el.height = innerHeight; };
+  addEventListener('resize', resize); resize();
+  const draw = () => {
+    x.clearRect(0, 0, el.width, el.height);
+    const now = performance.now();
+    drops = drops.filter(d => {
+      const age = (now - d.t0) / 1000;
+      if (age < d.flight) {   // 飞溅段：下缘→落点抛物线（sin 弧顶=水珠上抛感）
+        const u = age / d.flight;
+        d.cx = d.x0 + (d.x1 - d.x0) * u;
+        d.cy = d.y0 + (d.y1 - d.y0) * u - Math.sin(Math.PI * u) * d.arc;
+      } else if (age < d.flight + d.hold) { d.cx = d.x1; d.cy = d.y1; }   // 挂珠段：贴在「镜头」上
+      else {   // 下滑段：重力加速下滑，滑出屏即灭
+        const st = age - d.flight - d.hold;
+        d.cx = d.x1; d.cy = d.y1 + st * st * d.slideA;
+        if (d.cy > el.height + d.r) return false;
+      }
+      const age2 = Math.max(0, age - d.flight - d.hold);   // 下滑开始后渐干+拉伸成泪滴
+      const fade = 1 - Math.min(0.6, age2 * 0.3);
+      const stretch = 1 + Math.min(0.6, age2 * 0.8);
+      const gr = x.createRadialGradient(d.cx - d.r * 0.3, d.cy - d.r * 0.3, d.r * 0.15, d.cx, d.cy, d.r);
+      gr.addColorStop(0, `rgba(225,242,255,${0.8 * fade})`);
+      gr.addColorStop(0.75, `rgba(175,208,238,${0.42 * fade})`);
+      gr.addColorStop(1, 'rgba(150,190,230,0)');
+      x.fillStyle = gr;
+      x.beginPath(); x.ellipse(d.cx, d.cy, d.r, d.r * stretch, 0, 0, 7); x.fill();
+      return true;
+    });
+    if (drops.length) raf = requestAnimationFrame(draw);
+    else { raf = 0; x.clearRect(0, 0, el.width, el.height); }
+  };
+  return {
+    burst() {   // 14~18 颗（大小偏斜分布 r²：多小珠少量大珠=真水花粒谱）
+      const n = 14 + (Math.random() * 5 | 0);
+      for (let k = 0; k < n; k++) drops.push({
+        t0: performance.now() + Math.random() * 70,
+        x0: Math.random() * el.width, y0: el.height * (1 + Math.random() * 0.1),
+        x1: Math.random() * el.width, y1: el.height * (0.12 + Math.random() * 0.75),
+        arc: 60 + Math.random() * 140, flight: 0.14 + Math.random() * 0.12,
+        hold: 0.2 + Math.random() * 1.1, slideA: 300 + Math.random() * 500,
+        r: 5 + Math.random() * Math.random() * 22, cx: 0, cy: 0,
+      });
+      if (!raf) raf = requestAnimationFrame(draw);
+    },
+  };
+})();
+const splashFx = () => {   // 压水洼=溅水扑脸+镜头挂珠缓落（POV 独有拟真，SPEC 拨 2；真机三轮演进：0.38s 速落→2.5s 挂珠「留两三秒」→颗粒层飞溅「溅到脸上」；平铺薄雾 0.45 打底 2.5s 渐干=雾衬托颗粒不抢戏）
+  elSplash.burst();
   elPuddle.style.transition = 'none';
-  elPuddle.style.opacity = '0.92';
+  elPuddle.style.opacity = '0.45';
   elPuddle.style.backgroundPosition = ((Math.random() * 340) | 0) + 'px ' + ((Math.random() * 340) | 0) + 'px';
   void elPuddle.offsetWidth;   // 强制重排=无过渡瞬上
   elPuddle.style.transition = 'opacity 2.5s ease-in';
@@ -8024,10 +8077,10 @@ const petTick = dt => {
       if (Math.abs(s - near.s) < 3 && Math.abs(state.lat - near.off) < 2.2) {   // 骑过判定（纵 3m 横 2.2m）
         petGot.add(near.i);
         petWildG.visible = false;
-        if (petState === 'follow') { petT = 30; coinSay('🐶 <b>又一只小狗续上了！</b>', false, 'wow', 'petx' + near.i); petBark(); }
+        if (petState === 'follow') { petT = 30; coinSay('🐶 <b>狗狗陪你更久了！</b> 双倍续 30 秒', false, 'wow', 'petx' + near.i); petBark(); }   // 真机「收集到两个狗狗」歧义消解：续期=计时刷新不是第二只（狗恒一只）
         else {
           petState = 'follow'; petT = 30; petMul = 2; petInit = true; dashPop = 0;   // 入场弹跳重置（bye 后重新跟上也重新弹）
-          coinSay('🐶 <b>小狗跟上来了！</b> 收集 ×2', false, 'wow', 'pet' + near.i);
+          coinSay('🐶 <b>小狗跟上来了！</b> 收币双倍 30 秒', false, 'wow', 'pet' + near.i);
           petBark(); buzz([10, 18, 12]);
         }
       }

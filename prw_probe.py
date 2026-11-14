@@ -637,15 +637,17 @@ with sync_playwright() as p:
     ci16 = page.evaluate(f"""() => {{
       const d = {dbg}, pt = d.ci.pet, rn = d.ci.rain;
       d.state.paused = true; d.state.auto = true; d.state.lat = 0; d.state.speed = 0;   // speed 清零防上游 CI15 真跑窗残留=spd 档位恒 1（基线 +1 对账前提）
-      // 基线收币（idle petMul=1）：臂雨币→落地→贴身收（挑 |off| 最小路中币=edge 恒 1，防落点横向随机污染倍率对账）
-      const pick = ls => ls.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a);
+      // 基线收币（idle petMul=1）：臂雨币→落地→贴身收（挑 |off| 最小路中币=edge 恒 1；落点横向随机轮轮不同，最小 |off|≥0.6=本轮全偏路肩→换 seed 重臂防倍率对账 flaky）
+      const pick = ls => {{ const m = ls.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a); return Math.abs(m.off) < 0.6 ? m : null; }};
       const s0 = window.ride.coins().total;
-      rn.arm(888001);
-      for (let k = 0; k < 120; k++) rn.tick(1/60);
-      const ls0 = rn.list().filter(c => c.landed);
       let dS0 = 0, tgt0 = null;
-      if (ls0.length) {{
-        tgt0 = pick(ls0);
+      for (const sd of [888001, 888011, 888021]) {{
+        rn.arm(sd);
+        for (let k = 0; k < 120; k++) rn.tick(1/60);
+        tgt0 = pick(rn.list().filter(c => c.landed));
+        if (tgt0) break;
+      }}
+      if (tgt0) {{
         d.state.camS = tgt0.s; d.state.lat = tgt0.off;
         for (let k = 0; k < 10; k++) rn.tick(1/60);
         dS0 = window.ride.coins().total - s0;
@@ -664,17 +666,18 @@ with sync_playwright() as p:
       for (let k = 0; k < 30; k++) {{ pt.tick(1/60); if (k % 10 === 9) trace.push([k, d.pet.z, Math.round(d.state.camS), d.pet.st]); }}
       const st2 = d.pet;
       const dz = st2.z - d.state.camS;   // 负=车后
-      // ×2 对账：follow 中同流程收币
+      // ×2 对账：follow 中同流程收币（同款路中门槛+换 seed 重臂）
       const s1 = window.ride.coins().total;
-      rn.arm(888002);
-      for (let k = 0; k < 120; k++) rn.tick(1/60);
-      const ls1 = rn.list().filter(c => c.landed);
       let dS1 = 0;
-      if (ls1.length) {{
-        const t1 = pick(ls1);
+      for (const sd of [888002, 888012, 888022]) {{
+        rn.arm(sd);
+        for (let k = 0; k < 120; k++) rn.tick(1/60);
+        const t1 = pick(rn.list().filter(c => c.landed));
+        if (!t1) continue;
         d.state.camS = t1.s; d.state.lat = t1.off;
         for (let k = 0; k < 10; k++) rn.tick(1/60);
         dS1 = window.ride.coins().total - s1;
+        break;
       }}
       // 续期：下一锚（i+1 起找）follow 中骑过 → petT 刷回 ~30
       let anchor2 = null;
