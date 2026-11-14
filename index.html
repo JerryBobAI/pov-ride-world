@@ -5873,7 +5873,7 @@ const state = {
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
   auto: true,                // v387 用户裁决「显示自动，点击或者操控后变手动」：初始恒=自动巡航（表显与车行为一致——v385 读档恢复手动档实锤错位「显示了手动，但实际上还是自动」：手动档不操作=匀速直行与自动巡航观感难分）；玩家点击/驾驶键（grabSwitch 联动）或按 D 切手动；持久化退役（恢复上次模式=错位源头）。←→ 语义随档：自动=扭头观赏/手动=移动·油门（冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
-  jumpY: 0, jumpVy: 0, jumpAir: false,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）
+  jumpY: 0, jumpVy: 0, jumpAir: false, lastLandVy: 0,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）；lastLandVy=最近一次落地落速读数（拨 2 跳台 hard 分级+探针断言口）
   slipT: 0, slipDir: 0,   // 打滑（批次六香蕉 CI）：剩余失控时长/漂移方向（±1，ihash 确定性）
   boostT: 0,   // 超频（批次七加速带 CI）：剩余时长（boostK 低通包络壳区）
   gentle: true,              // 平稳模式默认开（2026-11-12 用户指令：进游戏即平稳态，B 键/按钮可关；原 false+移动端特判双轨废除）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
@@ -6566,7 +6566,7 @@ function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
-  state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
+  state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false; state.lastLandVy = 0;   // 跳跃状态归位（八轮；lastLandVy 拨 2）
   state.slipT = 0; state.slipDir = 0; slipK = 0;   // 打滑状态归位（批次六香蕉）
   state.boostT = 0; boostK = 0;   // 超频状态归位（批次七加速带）
   sayQ.length = 0; sayBusy = false; sayCur = null; elCoinSay.classList.remove('go');   // 浮字队列归位（M7-0：重开局不播旧浮字）
@@ -7276,6 +7276,33 @@ const CI_BOOST = (() => {   // 加速带：79m/6% grid（稀有爽件≈每 1.3k
   }
   return it;
 })();
+const CI_RAMP = (() => {   // 坡道跳台一期：101m/4% grid 稀有爽件≈每 2.5km 一个；橙色=起跳语义（与金币金/超频青/路牌金调错开）
+  const it = ciCreate({
+    name: 'ramp',
+    layout: { mode: 'grid', step: 101, rate: 0.04, salt: 0x2f2, lateral: 0.55 },
+    trigger: { ds: 2.2, dl: 1.6, jumpGate: 0.55, mode: 'consume' },   // consume=撞台即腾空（jumpGate 0.55 统一「跳起来安全」门=空中安全不撞）
+    render: { cap: 2 },
+    hoverY: 0,
+    onHit(p) {
+      state.jumpVy = 18; state.jumpY = 0.01; state.jumpAir = true;   // 撞台瞬放大起跳：vy18/g22=滞空 1.64s 峰值 7.4m（普通跳 2.4 倍高/2.4 倍滞空），复用跳跃积分零新物理；空中安全门全程豁免=腾空跨陷阱区=爽点（落地落点语义与普通跳一致不豁免）
+      boostSfx(); buzz(16);   // 起跳嗖声复用超频上滑音色（同「速度骤升」语义）
+      coinSay('🚀 <b>腾空！</b> 特技大跳', false, null, 'ramp' + p.i);
+    },
+    writeMatrix(p) {
+      _ce.set(-0.42, 0, 0); _cq.setFromEuler(_ce);   // 斜置坡面 24°（首拍 15° 太浅读作贴地条带，L3 二拍加陡=坡道语义可辨）
+      _cv.set(p.x, p.y - 0.12, p.z);
+      _cm.compose(_cv, _cq, _cs.set(1, 1, 1));
+    }
+  });
+  if (!COINS_OFF) {
+    const g = new THREE.BoxGeometry(2.6, 0.6, 4.0);   // 坡道盒（相交路面无 z-fight；触发窗 ds2.2 覆盖台面）
+    it.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xff8a3c, roughness: 0.45, emissive: 0xcc5514, emissiveIntensity: 0.5 }), it.cap);
+    it.mesh.frustumCulled = false; it.mesh.castShadow = false; it.mesh.receiveShadow = false;
+    it.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(it.mesh);
+  }
+  return it;
+})();
 const boostSfx = () => {   // 超频上扬（saw 双层滑音 200/300→660/990Hz+低通=推背感音色）
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -7621,7 +7648,10 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
   if (state.jumpAir) {   // 跳跃物理：vy7.5/g22（滞空 0.68s 峰值 1.28m）；落地判定=回落穿 0 且 vy<0（兼容绊落 jumpY 负起步弹回）
     state.jumpY += state.jumpVy * dt; state.jumpVy -= 22 * dt;
     if (state.jumpY <= 0 && state.jumpVy < 0) {
-      state.jumpY = 0; state.jumpAir = false; landThud(); buzz(18);
+      const hard = state.jumpVy < -12;   // 重落地=跳台特技落（vy18 落地 −18；普通跳 −7.5/绊落弹回 −4.4=轻）
+      state.lastLandVy = -state.jumpVy;   // 落速读数（探针 CI10 断言 hard 路径真实发生）
+      state.jumpY = 0; state.jumpAir = false; landThud(); buzz(hard ? 30 : 18);
+      if (hard) coinSay('🛞 <b>特技落地！</b> 稳稳的', false, null, 'rampLand');   // 重落地演出=跳台闭环反馈
       for (const g of gapSlots) { const d = Math.abs(s - g.s); if (!gapGot.has(g.i) && d >= g.gw / 2 && d < g.gw / 2 + 2.5) nearCheck('g', g.i, true); }   // 近失：贴边落地=擦缺口而过（落点距缺口 2.5m 内且未绊落=「好险」；落洞区 d<gw/2 排除=否则同帧「好险+2」接「绊落−5」奖惩打架，审查拨 1 修复）
     }
   }
@@ -8524,6 +8554,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       banana: { of: i => CI_BANANA.of(i), got: CI_BANANA.got, slots: CI_BANANA.slots, reg: ciRegistry, rebuild: s => CI_BANANA.rebuild(s), tick: dt => CI_BANANA.tick(dt) },   // rebuild/tick 暴露=探针手动驱动判定（冻结主循环零背景干扰断言口径）
       slip: () => ({ t: state.slipT, dir: state.slipDir, k: +slipK.toFixed(3) }),
       boost: { of: i => CI_BOOST.of(i), got: CI_BOOST.got, slots: CI_BOOST.slots, rebuild: s => CI_BOOST.rebuild(s), tick: dt => CI_BOOST.tick(dt), k: () => +boostK.toFixed(3), t: () => state.boostT },
+      ramp: { of: i => CI_RAMP.of(i), got: CI_RAMP.got, slots: CI_RAMP.slots, rebuild: s => CI_RAMP.rebuild(s), tick: dt => CI_RAMP.tick(dt) },
       sign: { of: i => CI_SIGN.of(i), got: CI_SIGN.got, slots: CI_SIGN.slots, rebuild: s => CI_SIGN.rebuild(s), tick: dt => CI_SIGN.tick(dt) },   // slots 暴露=CI7 读 _flip 翻转时间戳
       near: { got: nearGot, check: nearCheck },
       sparks: { pool: () => sparkPool, tick: dt => sparkTick(dt) },   // 批次七拨 1 调试口（CI6-CI9 断言）
