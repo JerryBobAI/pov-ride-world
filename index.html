@@ -5875,6 +5875,7 @@ const state = {
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   jumpY: 0, jumpVy: 0, jumpAir: false,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）
   slipT: 0, slipDir: 0,   // 打滑（批次六香蕉 CI）：剩余失控时长/漂移方向（±1，ihash 确定性）
+  boostT: 0,   // 超频（批次七加速带 CI）：剩余时长（boostK 低通包络壳区）
   gentle: true,              // 平稳模式默认开（2026-11-12 用户指令：进游戏即平稳态，B 键/按钮可关；原 false+移动端特判双轨废除）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
   time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
@@ -6567,6 +6568,7 @@ function reset() {
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
   state.slipT = 0; state.slipDir = 0; slipK = 0;   // 打滑状态归位（批次六香蕉）
+  state.boostT = 0; boostK = 0;   // 超频状态归位（批次七加速带）
   sayQ.length = 0; sayBusy = false; sayCur = null; elCoinSay.classList.remove('go');   // 浮字队列归位（M7-0：重开局不播旧浮字）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
@@ -7037,7 +7039,10 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
   const lo = Math.min(bombPrevS, s) - BOMB_DS, hi = Math.max(bombPrevS, s) + BOMB_DS; bombPrevS = s;
   for (let k = bombSlots.length - 1; k >= 0; k--) {
     const b = bombSlots[k];
-    if (b.s >= lo && b.s <= hi && state.jumpY < 0.55 && Math.abs(state.lat - b.off) <= BOMB_DL) bombBoom(b);   // 十三轮补丁：jumpY≥0.55=空中安全（与缺口门统一=「跳起来就安全」一个规则；炸弹悬浮 0.9m<跳跃峰值 1.28m=视觉可越判定补齐，用户真机「跳了还是被炸」实锤视觉欺骗；安全窗 0.5s×巡航 19m/s=9.5m ≫ 4.4m 判定窗）
+    { const dLat = Math.abs(state.lat - b.off);
+      if (b.s >= lo && b.s <= hi && state.jumpY < 0.55 && dLat <= BOMB_DL) bombBoom(b);   // 十三轮补丁：jumpY≥0.55=空中安全（与缺口门统一=「跳起来就安全」一个规则；炸弹悬浮 0.9m<跳跃峰值 1.28m=视觉可越判定补齐，用户真机「跳了还是被炸」实锤视觉欺骗；安全窗 0.5s×巡航 19m/s=9.5m ≫ 4.4m 判定窗）
+      else nearCheck('b', b.i, b.s >= lo && b.s <= hi && state.jumpY < 0.55 && dLat > BOMB_DL && dLat <= BOMB_DL + 1.3);   // 近失：擦弹而过（外圈进内圈不进，同锚一次）——批次七拨 1「好险！」
+    }
   }
   if (bombAirT >= 0) {   // 被炸飞行演出推进（相机 y 注入在 animate 相机段读 bombAirY(bombAirT)）；落地帧=第二次强震+闷响（爆震轻、落地重的双震节奏）
     bombAirT += dt;
@@ -7130,6 +7135,7 @@ function ciCreate(cfg) {
     const hw = roadHW(s);
     let o;
     if (L.mode === 'string') o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, base + Math.sin(j / ((L.cell || 7) - 1) * Math.PI) * (ihash(Math.floor(i / (L.cell || 7)), L.salt + 2) * 2 - 1) * (L.swing ?? 1.5)));
+    else if (L.edgeOff) o = (ihash(i, L.salt + 1) < 0.5 ? -1 : 1) * (hw + L.edgeOff);   // 路外摆放（路牌等：路缘外 edgeOff 米随机左右侧，免路内钳制=红绿灯路外自由度先落地）
     else o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, (ihash(i, L.salt + 1) * 2 - 1) * hw * (L.lateral ?? 0.55)));
     roadCenter(s, _civ);
     const p = { i, s, off: o, s0: s, rot: ihash(i, L.salt + 3) * Math.PI * 2 };
@@ -7176,10 +7182,11 @@ function ciCreate(cfg) {
     }
     if (cfg.fxTick) cfg.fxTick(dt);
     let n = 0;
-    for (const p of it.slots) { cfg.writeMatrix(p); it.mesh.setMatrixAt(n++, _cm); }
+    for (const p of it.slots) { cfg.writeMatrix(p, n); it.mesh.setMatrixAt(n++, _cm); }   // writeMatrix(p, k)：k=槽位号（双 mesh 道具第 2 件如路牌柱自己 setMatrixAt 到 mesh2）
     _cm.makeScale(0, 0, 0);
-    for (let k2 = n; k2 < it.cap; k2++) it.mesh.setMatrixAt(k2, _cm);
+    for (let k2 = n; k2 < it.cap; k2++) { it.mesh.setMatrixAt(k2, _cm); if (it.mesh2) it.mesh2.setMatrixAt(k2, _cm); }
     it.mesh.instanceMatrix.needsUpdate = true;
+    if (it.mesh2) it.mesh2.instanceMatrix.needsUpdate = true;
   };
   ciRegistry.push(it);
   return it;
@@ -7235,6 +7242,164 @@ const slipSfx = () => {   // 打滑滑哨（轮胎擦地）：带通噪声扫频
   g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
   ns.start(t);
+};
+let boostK = 0;   // 超频包络 0..1（低通 dt*5：渐入渐出=加速带离带不瞬变）
+
+/* ---------- CI·拨 1（M7-a 四件：加速带/近失奖励/点赞路牌/压弯擦火星）----------
+   加速带=consume 壳+targetSpeed 上浮率（收敛模型自带平滑=减「率」不瞬改纪律）；近失=三陷阱判定窗外圈通用分支+同锚一次（nearGot 账本防重复刷）；
+   路牌=壳 edgeOff 路外摆放+翻转动画（easeOutBack 过冲=「啪！亮牌」）+文案轮换（ihash 确定性=同牌恒同文案）；火星=满压弯 lean 接粒子池+金属刮擦音（零奖惩纯演出=大人炫技时刻） */
+const CI_BOOST = (() => {   // 加速带：79m/6% grid（稀有爽件≈每 1.3km 一个；青色=速度语义色与金币金错开）
+  const it = ciCreate({
+    name: 'boost',
+    layout: { mode: 'grid', step: 79, rate: 0.06, salt: 0xb005, lateral: 0.5 },
+    trigger: { ds: 2.4, dl: 1.5, jumpGate: 0.55, mode: 'consume' },
+    render: { cap: 3 },
+    hoverY: 0.03,
+    onHit() {
+      state.boostT = 2.2;   // 超频 2.2s：speed 收敛目标 +12m/s≈+43km/h，boostK 低通=推背感渐入离带渐回落
+      boostSfx(); buzz(12);
+      coinSay('⚡ <b>超频！</b> 推背感拉满', false, 'gold', 'boost');
+    },
+    writeMatrix(p) {
+      _ce.set(0, 0, 0); _cq.setFromEuler(_ce);   // 条带沿路方向不随 rot（整齐=方向感）
+      const pu = 1 + Math.sin(performance.now() / 1000 * 5 + p.i) * 0.06;   // 发光条脉动（宽度弹动）
+      _cv.set(p.x, p.y, p.z);
+      _cm.compose(_cv, _cq, _cs.set(pu, 1, 1));
+    }
+  });
+  if (!COINS_OFF) {
+    const g = new THREE.BoxGeometry(1.7, 0.05, 4.2);   // 贴地发光条带
+    it.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x0a2a26, roughness: 0.4, emissive: 0x22e5cc, emissiveIntensity: 0.9 }), it.cap);
+    it.mesh.frustumCulled = false; it.mesh.castShadow = false; it.mesh.receiveShadow = false;
+    it.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(it.mesh);
+  }
+  return it;
+})();
+const boostSfx = () => {   // 超频上扬（saw 双层滑音 200/300→660/990Hz+低通=推背感音色）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  const o1 = audio.ctx.createOscillator(), o2 = audio.ctx.createOscillator(), g = audio.ctx.createGain(), lp = audio.ctx.createBiquadFilter();
+  o1.type = 'sawtooth'; o2.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 2400;
+  o1.frequency.setValueAtTime(200, t); o1.frequency.exponentialRampToValueAtTime(660, t + 0.5);
+  o2.frequency.setValueAtTime(300, t); o2.frequency.exponentialRampToValueAtTime(990, t + 0.5);
+  g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(audio.accentGain);
+  o1.start(t); o2.start(t); o1.stop(t + 0.6); o2.stop(t + 0.6);
+};
+const CI_SIGN = (() => {   // 点赞路牌：83m/5% grid 路外 1.5m（情感·被夸奖=低频惊喜）
+  const SAY = ['好棒！', '稳！', '666', '太酷了', '车神！', '满分过弯'];
+  const it = ciCreate({
+    name: 'sign',
+    layout: { mode: 'grid', step: 83, rate: 0.05, salt: 0x51d, edgeOff: 1.5 },
+    trigger: { ds: 3.2, dl: 9, jumpGate: null, mode: 'edge' },   // dl 全宽：牌在路外但「骑过=被夸」任何路线都触发；jumpGate null=牌高跳不过
+    render: { cap: 2 },
+    hoverY: 0,
+    onHit(p) {
+      p._flip = performance.now();   // 翻转动画起点（writeMatrix 读插值推进）
+      cheerSfx();
+      coinSay('👍 ' + SAY[Math.floor(ihash(p.i, 0x51e) * SAY.length) % SAY.length], false, null, 'sign');   // 文案轮换（同牌恒同文案）
+    },
+    writeMatrix(p, k) {
+      const f = p._flip ? Math.min(1, (performance.now() - p._flip) / 700) : 0;
+      const eo = 1 + 2.70158 * Math.pow(f - 1, 3) + 1.70158 * Math.pow(f - 1, 2);   // easeOutBack 过冲（翻过头回弹）
+      const side = p.off > 0 ? 1 : -1;
+      roadCenter(p.s0, _civ);
+      _ce.set(0, (1 - eo) * side * 0.9, 0); _cq.setFromEuler(_ce);   // 斜立 52°（牌面半朝路=远处可辨「有块牌」）→骑过翻正 0°（过冲回弹=「啪！亮牌」）
+      _cv.set(p.x, _civ.y + 1.35, p.z);
+      _cm.compose(_cv, _cq, _cs.set(1, 1, 1));   // 牌面（壳主循环写 mesh）
+      _ce.set(0, 0, 0); _cq.setFromEuler(_ce);
+      _cv.set(p.x, _civ.y + 0.7, p.z);
+      it.mesh2.setMatrixAt(k, _cm.compose(_cv, _cq, _cs.set(0.09, 1.4, 0.09)));   // 柱恒立（mesh2 双件支持=壳 writeMatrix(p,k) 扩展）
+    }
+  });
+  if (!COINS_OFF) {
+    const gp = new THREE.BoxGeometry(1.5, 1.0, 0.08);
+    it.mesh = new THREE.InstancedMesh(gp, new THREE.MeshStandardMaterial({ color: 0x9c7c3c, roughness: 0.5, emissive: 0x6a5424, emissiveIntensity: 0.45 }), it.cap);   // 金调牌面（点赞奖牌语义=雾天远处可辨）
+    it.mesh.frustumCulled = false; it.mesh.castShadow = false; it.mesh.receiveShadow = false;
+    it.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    it.mesh2 = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.8 }), it.cap);
+    it.mesh2.frustumCulled = false; it.mesh2.castShadow = false; it.mesh2.receiveShadow = false;
+    it.mesh2.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(it.mesh); scene.add(it.mesh2);
+  }
+  return it;
+})();
+const cheerSfx = () => {   // 欢呼琶音（C5-E5-G5-C6 三角波四连快音=啦啦啦号角感）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  [523, 659, 784, 1046].forEach((f, i) => {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain(), t0 = t + i * 0.09;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + (i === 3 ? 0.5 : 0.16));
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t0); o.stop(t0 + 0.55);
+  });
+};
+const nearGot = new Set();   // 近失奖励账本（kind+i 同锚一次=防同目标重复刷分）
+const nearCheck = (kind, i, ok) => {   // 三陷阱判定窗外圈通用分支（外圈进内圈不进=擦边而过「好险」+2）
+  if (!ok || nearGot.has(kind + i)) return;
+  nearGot.add(kind + i);
+  scoreDelta(2);
+  coinSay(coinIcoCoin + ' <b>+2 分</b> · 好险！', false, null, 'near');
+};
+const sparkPool = (() => {   // 压弯擦地火星池（12 枚循环：满压弯 ~4 枚/s×0.5s 寿命）
+  if (COINS_OFF) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15);
+  gr.addColorStop(0, 'rgba(255,230,170,1)'); gr.addColorStop(0.35, 'rgba(255,160,60,.9)'); gr.addColorStop(1, 'rgba(255,110,30,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(cv), arr = [];
+  for (let k = 0; k < 12; k++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sp.visible = false;
+    scene.add(sp);
+    arr.push({ sp, t: -1, vx: 0, vy: 0, vz: 0 });
+  }
+  return arr;
+})();
+let sparkI = 0, sparkT = 0, grindT = 0;
+const grindSfx = () => {   // 金属刮擦（带通噪声 2.6~3.5kHz 共振峰+颗粒纹波=摩擦颗粒感）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, dur = 0.22;
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * dur | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(k / ch.length * 60));
+  const ns = audio.ctx.createBufferSource(), bp = audio.ctx.createBiquadFilter(), g = audio.ctx.createGain();
+  ns.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 9;
+  bp.frequency.setValueAtTime(2600 + Math.random() * 900, t);
+  g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
+  ns.start(t);
+};
+const sparkTick = dt => {   // 满压弯擦地火星（|lean| 超阈+速度>24 才出；密度随 speed 关联；压弯侧=擦地侧）
+  const hot = Math.abs(state.lean) > 0.22 * (1 - 0.5 * gk) && state.speed > 24;
+  if (hot) {
+    grindT -= dt;
+    if (grindT <= 0) { grindT = 0.28; grindSfx(); }
+    sparkT -= dt;
+    if (sparkT <= 0) {
+      sparkT = Math.max(0.04, 0.5 - state.speed * 0.008);   // 速度关联密度（34m/s≈0.23s/枚，高速更密）
+      const f = sparkPool && sparkPool[sparkI++ % sparkPool.length];
+      if (f) {
+        f.t = 0;
+        const side = state.lean > 0 ? 1 : -1;
+        roadCenter(state.camS, _civ);
+        f.sp.position.set(_civ.x + state.lat + side * 0.55, _civ.y + 0.12, state.camS - 0.4);
+        f.vx = side * (0.8 + Math.random() * 1.4); f.vy = 1.2 + Math.random() * 1.6; f.vz = -(2 + Math.random() * 3) - state.speed * 0.12;   // 向后甩+外飞
+        f.sp.visible = true;
+      }
+    }
+  } else sparkT = 0;
+  for (const f of sparkPool || []) {
+    if (f.t < 0) continue;
+    f.t += dt;
+    if (f.t > 0.5) { f.t = -1; f.sp.visible = false; continue; }
+    f.vy -= 9 * dt;
+    f.sp.position.x += f.vx * dt; f.sp.position.y += f.vy * dt; f.sp.position.z += f.vz * dt;
+    f.sp.material.opacity = 1 - f.t / 0.5;
+    const s2 = 0.28 + f.t * 0.3; f.sp.scale.set(s2, s2, 1);
+  }
 };
 
 /* ---------- 陷阱+跳跃（2026-11-13 八轮用户需求「随机缺口/断裂+坑洼方向变化+TAB 跳跃」，裁决：跳跃钮触屏入口/绊落轻惩罚/缺口稀坑洼密）----------
@@ -7455,7 +7620,10 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
   if (Math.abs(s - bumpAnchor) > COIN_STEP) bumpRebuild(s);
   if (state.jumpAir) {   // 跳跃物理：vy7.5/g22（滞空 0.68s 峰值 1.28m）；落地判定=回落穿 0 且 vy<0（兼容绊落 jumpY 负起步弹回）
     state.jumpY += state.jumpVy * dt; state.jumpVy -= 22 * dt;
-    if (state.jumpY <= 0 && state.jumpVy < 0) { state.jumpY = 0; state.jumpAir = false; landThud(); buzz(18); }
+    if (state.jumpY <= 0 && state.jumpVy < 0) {
+      state.jumpY = 0; state.jumpAir = false; landThud(); buzz(18);
+      for (const g of gapSlots) { const d = Math.abs(s - g.s); if (!gapGot.has(g.i) && d < g.gw / 2 + 2.5) nearCheck('g', g.i, true); }   // 近失：贴边落地=擦缺口而过（落点距缺口 <2.5m 且未绊落=「好险」）
+    }
   }
   for (const g of gapSlots) {   // 缺口判定：横断区域+低空（jumpY≥0.55=安全空中；起跳时机窗≈17m 宽裕）
     if (gapGot.has(g.i) || state.fallT >= 0) continue;
@@ -7466,6 +7634,7 @@ const gapBumpTick = dt => {   // 每帧（!paused 门内）：跳跃物理→缺
       if (bumpGot.has(b.i)) continue;
       const ds = s - b.s;
       if (Math.abs(ds) < 0.7 && Math.abs(state.lat - b.off) <= b.hl) bumpHit(b);   // 十三轮统一：带心 off 判定（连续宽度无全宽特例）
+      else nearCheck('p', b.i, Math.abs(ds) < 1.8 && Math.abs(state.lat - b.off) > b.hl && Math.abs(state.lat - b.off) <= b.hl + 1.2);   // 近失：擦带而过（横向外圈 1.2m+纵向擦缘窗）——批次七拨 1
     }
   }
   bumpT = Math.max(0, bumpT - dt);
@@ -7519,7 +7688,7 @@ function animate() {
   if (!state.paused) applyKeys(dt);   // 暂停=输入冻结（keys[] 状态保留，恢复即续）；否则暂停中按住方向键照常横移出界，恢复瞬间直接坠落
   padSync(dt);   // 滑块弹簧物理渲染（拖动跟手/松手过冲回中，两轮盘全闲时零成本早退）
   if (!state.paused) {
-    state.speed += (state.targetSpeed - state.speed) * Math.min(1, dt * 2.2);
+    state.speed += (state.targetSpeed + boostK * 12 - state.speed) * Math.min(1, dt * 2.2);   // 超频收敛目标 +12m/s≈+43km/h（boostK 低通=加速带离带自然回落，减「率」不瞬改纪律）
     state.camS += state.speed * dt * (state.reverse ? -1 : 1);
     if (state.camS < 0) state.camS = 0;
     state.time += dt;
@@ -7528,8 +7697,11 @@ function animate() {
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     ciTickAll(dt);   // CollideItem 壳：窗滑移+判定+矩阵（批次六 M6-a；老四类道具独立管线照旧）
+    sparkTick(dt);   // 满压弯擦地火星（批次七拨 1：零奖惩纯演出）
     state.slipT = Math.max(0, state.slipT - dt);
     slipK += ((state.slipT > 0 ? 1 : 0) - slipK) * Math.min(1, dt * 6);   // 打滑包络低通（~0.4s 渐入渐出=不瞬变）
+    state.boostT = Math.max(0, state.boostT - dt);
+    boostK += ((state.boostT > 0 ? 1 : 0) - boostK) * Math.min(1, dt * 5);   // 超频包络低通（渐入渐出=推背感平滑）
   }
   const s = state.camS;
   {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
@@ -8351,8 +8523,13 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
     ci: {   // CollideItem 壳调试口（批次六纪律②：每道具 of(i) 纯函数+_dbg 注册=teleport 断言协议）
       banana: { of: i => CI_BANANA.of(i), got: CI_BANANA.got, slots: CI_BANANA.slots, reg: ciRegistry, rebuild: s => CI_BANANA.rebuild(s), tick: dt => CI_BANANA.tick(dt) },   // rebuild/tick 暴露=探针手动驱动判定（冻结主循环零背景干扰断言口径）
       slip: () => ({ t: state.slipT, dir: state.slipDir, k: +slipK.toFixed(3) }),
+      boost: { of: i => CI_BOOST.of(i), got: CI_BOOST.got, slots: CI_BOOST.slots, rebuild: s => CI_BOOST.rebuild(s), tick: dt => CI_BOOST.tick(dt), k: () => +boostK.toFixed(3), t: () => state.boostT },
+      sign: { of: i => CI_SIGN.of(i), got: CI_SIGN.got, slots: CI_SIGN.slots, rebuild: s => CI_SIGN.rebuild(s), tick: dt => CI_SIGN.tick(dt) },   // slots 暴露=CI7 读 _flip 翻转时间戳
+      near: { got: nearGot, check: nearCheck },
+      sparks: { pool: () => sparkPool, tick: dt => sparkTick(dt) },   // 批次七拨 1 调试口（CI6-CI9 断言）
       trapNear: s => trapNear(s),
       scoreDelta: d => scoreDelta(d),
+      bombTick: dt => bombTick(dt),   // 老体系炸弹手动驱动口（CI8 近失断言：冻结主循环零背景干扰）
       say: { q: sayQ, busy: () => sayBusy, cur: () => sayCur, say: coinSay, el: elCoinSay, flush: () => { sayCur = null; sayBusy = false; coinSayPump(); } } } },   // M7-0 浮字队列调试口（CI5 断言：排队轮播/同 id 刷新/重罚打断；flush=跳过当前动画推进轮播——真实骑行攒的浮字显示中会卡断言前置态）
 };
 

@@ -357,6 +357,101 @@ with sync_playwright() as p:
           "重罚打断" in ci5c["text"],
           f"显示中低档被 bad 立即顶掉（'{ci5c['text']}'）q={ci5c['qN']}（撞炸弹不受拖延= v365 语义保留）")
 
+    # ---- CI6: 加速带（批次七拨 1：consume 踩上 boostT 置位+零分；解冻后 boostK 包络渐升+回落）----
+    ci6 = page.evaluate(f"""() => {{
+      const d = {dbg}, ci = d.ci.boost;
+      const hits = [];
+      for (let i = 900; i < 1100; i++) {{ const p = ci.of(i); if (p) hits.push(p); }}
+      const p0 = hits[0];
+      d.state.paused = true; d.state.auto = true;
+      d.state.camS = p0.s - 6; d.state.lat = p0.off;
+      ci.rebuild(d.state.camS);
+      const s0 = window.ride.coins().total, got0 = ci.got.size;
+      for (let k = 0; k < 30; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}
+      return {{ n: hits.length, got1: ci.got.size, got0, boostT: d.ci.boost.t(), score1: window.ride.coins().total, s0, s0p: p0.s }};
+    }}""")
+    check("CI6 加速带踩上置位+零分",
+          ci6["n"] >= 3 and ci6["got1"] == ci6["got0"] + 1 and ci6["boostT"] > 2.0 and ci6["score1"] == ci6["s0"],
+          f"踩带 got {ci6['got0']}→{ci6['got1']} boostT={ci6['boostT']:.2f}(≈2.2 置位) 分数恒等（零分纯爽）")
+    page.evaluate(f"{dbg}.state.paused = false")
+    page.wait_for_timeout(500)   # boostK 低通渐升（dt*5≈0.2s 到 0.63）
+    ci6b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ k: d.ci.boost.k(), t: d.ci.boost.t() }}; }}""")
+    check("CI6b 超频包络渐升",
+          ci6b["k"] > 0.3 and ci6b["t"] > 0,
+          f"解冻 0.5s boostK={ci6b['k']}(渐升中) boostT={ci6b['t']:.1f}(衰减中)=收敛目标 +12m/s 生效")
+    page.wait_for_timeout(2400)   # 等超频自然回落清尾
+
+    # ---- CI7: 点赞路牌（edge 触发翻转+零分+窗内不重触）----
+    ci7 = page.evaluate(f"""() => {{
+      const d = {dbg}, ci = d.ci.sign;
+      const hits = [];
+      for (let i = 900; i < 1100; i++) {{ const p = ci.of(i); if (p) hits.push(p); }}
+      const p0 = hits[0];
+      d.state.paused = true; d.state.auto = true;
+      d.state.camS = p0.s - 5; d.state.lat = 0;   // dl=9 全宽任意 lat 都触发
+      ci.rebuild(d.state.camS);
+      const s0 = window.ride.coins().total, got0 = ci.got.size;
+      for (let k = 0; k < 30; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}
+      const slot = ci.slots.find(p => Math.abs(p.s0 - p0.s) < 5);
+      const flip = slot && slot._flip ? slot._flip : 0;
+      for (let k = 0; k < 10; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}   // 窗内续 tick=edge 不重触
+      const flip2 = slot && slot._flip ? slot._flip : 0;
+      return {{ n: hits.length, score1: window.ride.coins().total, s0, flip, flip2, got1: ci.got.size, got0 }};
+    }}""")
+    check("CI7 路牌翻转触发+零分+不重触",
+          ci7["n"] >= 3 and ci7["flip"] > 0 and ci7["flip"] == ci7["flip2"] and ci7["score1"] == ci7["s0"],
+          f"骑过翻转 _flip 置位且窗内恒等（edge 不重触）分数恒等（纯演出零奖惩）")
+
+    # ---- CI8: 近失奖励（炸弹外圈擦过 +2 一次；回骑不重刷）----
+    ci8 = page.evaluate(f"""() => {{
+      const d = {dbg};
+      const nb = window.ride.coins().nextBomb;   // 前方首枚未爆炸弹
+      d.state.paused = true; d.state.auto = true;
+      window.ride.setS(Math.round(nb.s) - 10); window.ride.coins().resync();
+      d.state.speed = 34; d.state.lat = nb.off + 2.0;   // 横偏擦弹区（内圈 BOMB_DL 外、外圈 +1.3 内）
+      const s0 = window.ride.coins().total, n0 = d.ci.near.got.size;
+      return {{ nb, s0, n0 }};
+    }}""")
+    ci8 = dict(ci8)
+    # 手动推进 bombTick 跨弹（暂停主循环零背景干扰=币零收入，分数增量纯 +2 可精确断言）
+    ci8b = page.evaluate(f"""() => {{
+      const d = {dbg};
+      for (let k = 0; k < 44; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}
+      return {{ score1: window.ride.coins().total, s0: {ci8["s0"]}, n1: d.ci.near.got.size, n0: {ci8["n0"]} }};
+    }}""")
+    check("CI8 近失擦弹 +2 一次",
+          ci8b["score1"] == ci8b["s0"] + 2 and ci8b["n1"] == ci8b["n0"] + 1,
+          f"擦弹分数 {ci8b['s0']}→{ci8b['score1']}(+2) nearGot {ci8b['n0']}→{ci8b['n1']}（外圈进内圈不进）")
+    ci8c = page.evaluate(f"""() => {{
+      const d = {dbg};
+      d.state.camS -= 24;   // 拉回重跨同弹
+      for (let k = 0; k < 44; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}
+      return {{ score2: window.ride.coins().total, n2: d.ci.near.got.size }};
+    }}""")
+    check("CI8b 近失同锚不重刷",
+          ci8c["score2"] == ci8b["score1"] and ci8c["n2"] == ci8b["n1"],
+          f"回骑重跨分数 {ci8b['score1']}→{ci8c['score2']}（恒等=同锚一次防刷）")
+    page.evaluate(f"{dbg}.state.paused = false")
+
+    # ---- CI9: 压弯擦火星（满压弯出粒子+冷态不出）----
+    ci9 = page.evaluate(f"""() => {{
+      const d = {dbg};
+      d.state.paused = true;
+      const pool = d.ci.sparks.pool() || [];
+      const active0 = pool.filter(f => f.t >= 0).length;
+      d.state.lean = 0; d.state.speed = 34;
+      for (let k = 0; k < 30; k++) d.ci.sparks.tick(1/60);   // 冷态：直行不出
+      const cold = pool.filter(f => f.t >= 0).length;
+      d.state.lean = 0.3;   // 满压弯
+      for (let k = 0; k < 30; k++) d.ci.sparks.tick(1/60);   // 首帧即出（sparkT 初 0）
+      const hot = pool.filter(f => f.t >= 0).length;
+      return {{ active0, cold, hot }};
+    }}""")
+    check("CI9 火星满压弯出/直行不出",
+          ci9["cold"] == 0 and ci9["hot"] > 0,
+          f"直行 30 帧 active={ci9['cold']}（冷态零粒子）满压弯 active={ci9['hot']}（擦地火星出）")
+    page.evaluate(f"{dbg}.state.paused = false")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
