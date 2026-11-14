@@ -51,7 +51,7 @@ with sync_playwright() as p:
     # ---- 1~5 限时随机+横幅 ----
     load(page, f"{BASE}?m=time&t=120")
     c0 = page.evaluate("(() => { const c = window.ride._dbg.challenge, r = window.ride; return { on: c.on, startS: c.startS, seq: (window.__biomes || []).map(b => b.name).slice(0, 10).join(','), ver: window.__PRW_FACTORY_VER }; })()")
-    check("1 指纹406", c0["ver"] == 406, f"ver={c0['ver']}")
+    check("1 指纹408", c0["ver"] == 408, f"ver={c0['ver']}")
     check("2 限时真随机", c0["on"] and len(c0["seq"]) > 0 and abs(c0["startS"]) < 50,
           f"on={c0['on']} seq={c0['seq'][:30]} startS={c0['startS']:.0f}")
     order1 = c0["seq"]
