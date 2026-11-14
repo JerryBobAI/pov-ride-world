@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 379;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；379=骑过串尾即时结算（避开后当场断连+弹「N 连断了」——用户截图「币串 66 · 4/7 · 连18」实锤旧连击挂着误导）；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 380;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；380=删骑过断连弹字（用户裁决「得有惩罚才有提示」：断连提示只随炸弹/绊落等惩罚事件，避开=静默回落+stats 连0 实时）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6748,20 +6748,16 @@ const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用�
   elCoinSay.className = 'ui' + (bad ? ' bad' : '') + (kind ? ' ' + kind : '');
   elCoinSay.classList.remove('go'); void elCoinSay.offsetWidth; elCoinSay.classList.add('go');
 };
-const coinSettle = (cell, rode) => {   // 串级结算循环（v369 收币时引入；v379 抽出复用+骑过串尾即时结算）——结算 [coinComboCell, cell) 区间被完全越过的串，收 <整串（v376 门限 COIN_STRN：用户裁决「漏 1 枚就应该不算连中」=连击升格「完美收串」勋章）→ 连击从头计；空档 cell（62% 掷中无串）跳过=串间空档不断连（v362）；v371 下界含 coinComboCell 自身（收过但半漏的串不豁免）；rode=true=骑过串尾触发（v379：断连当场弹「N 连中了」——用户截图实锤「币串 66 · 4/7 · 连18」：避开后旧连击挂着误导，原版要等下一枚币才结算；≥5 连才弹=防碎连刷屏；不扣分=避开是选择非事故）
+const coinSettle = cell => {   // 串级结算循环（v369 收币时引入；v379 抽出复用+骑过串尾即时结算；v380 删 rode 弹字）——结算 [coinComboCell, cell) 区间被完全越过的串，收 <整串（v376 门限 COIN_STRN：用户裁决「漏 1 枚就应该不算连中」=连击升格「完美收串」勋章）→ 连击从头计（**静默**：用户裁决「得有惩罚才有提示」——断连提示只随惩罚事件（炸弹 −10 · 砰！N 连断了 / 绊落 −5），避开=玩家选择无惩罚不弹，stats「连0」+下次浮字无连中后缀自然回落）；空档 cell（62% 掷中无串）跳过=串间空档不断连（v362）；v371 下界含 coinComboCell 自身（收过但半漏的串不豁免）
   for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
     if (!coinOf(kk * COIN_STRN)) continue;
-    if ((coinCellGot.get(kk) || 0) < COIN_STRN) {
-      if (rode && coinComboN >= 5) coinSay('<b>' + coinComboN + ' 连断了</b>');
-      coinComboN = 0;
-      break;
-    }
+    if ((coinCellGot.get(kk) || 0) < COIN_STRN) { coinComboN = 0; break; }
   }
 };
 const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
-  const cell = Math.floor(c.i / COIN_STRN);   // 币串=63m cell（7 枚×9m，coinOf 同构）；v379 结算已抽 coinSettle——收币路径循环恒空（骑过检测已把 coinComboCell 推进到当前 cell）=结算全部由骑过承担（串内半漏骑出 cell 边界时结算，避开后零延迟断连）
+  const cell = Math.floor(c.i / COIN_STRN);   // 币串=63m cell（7 枚×9m，coinOf 同构）；v379 结算已抽 coinSettle——收币路径循环恒空（骑过检测已把 coinComboCell 推进到当前 cell）=结算全部由骑过承担（串内半漏骑出 cell 边界时结算，避开后零延迟断连、静默回落）
   coinSettle(cell, false);
   coinComboCell = Math.max(coinComboCell, cell);
   coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
@@ -6821,7 +6817,7 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
   if (Math.abs(s - coinAnchor) > COIN_STEP) coinRebuild(s);
   {   // v379 骑过串尾即时结算：camS 跨 cell 边界=上一串所有币已出判定域（尾枚 s=cell×63+54 < 边界−1.8m 恒成立）——当场结算漏串断连+弹「N 连断了」，避开后旧连击不再挂着误导（原版等下一枚币才结算=截图「币串 66 · 4/7 · 连18」认知错位）
     const cellNow = Math.floor(s / (COIN_STEP * COIN_STRN));
-    if (coinComboCell >= 0 && cellNow > coinComboCell) { coinSettle(cellNow, true); coinComboCell = cellNow; }
+    if (coinComboCell >= 0 && cellNow > coinComboCell) { coinSettle(cellNow); coinComboCell = cellNow; }   // v380 静默（v379 弹「N 连断了」被用户裁决撤销：无惩罚不配提示）
   }
   coinT += dt;
   if (coinPrevS < -900) coinPrevS = s;   // 首帧不收集（窗起点不回溯收身后）
