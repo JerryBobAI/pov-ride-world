@@ -83,6 +83,7 @@ lookAhead（转头看远处）+FOV（拉广角）真机无效——**相机本�
 | 瞬时效果写 keyframes 不写类声明 | v398 coinHud 红边常驻 | 级联回落会吃掉瞬时值，类声明要显式 |
 | 让位规则写在主规则前 | v409 speed 74px 从未生效 | CSS 覆盖看源顺序，布局改动 getBoundingClientRect 读数验证 |
 | camLift 守卫阈值 >0 | v407 浮点尾巴永不为 0=永久冻结 | 阈值 0.5+衰减 <0.01 归零钳 |
+| 多转场共用块的守卫只关一扇门 | v433 虫洞首跑实锤：换世界块守卫 `waterStage===0`,虫洞分支只置 wormStage=守卫恒真=整块每帧重入（camLift 恒 17+每帧跳段 camS 飙到 24502+音效每帧爆响+包络每帧重置爬不满） | 守卫必须覆盖**全部分支的激活量**（`waterStage===0 && wormStage===0`）,或收口为单一 transitActive 标志 |
 | 换世界只跳 camS 不动 lat | v413 水膜全程悬路缘+落地突跳 | 落点扰动在换世界帧注入 |
 | 相机震动第一帧突变 | v429 自查 | 包络加 0.08s 快起幅 |
 | DOM 覆层假设能录进视频 | v416 | composite drawImage 镜像重放 |
