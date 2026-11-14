@@ -3,3 +3,4 @@ ref04-local/
 artifacts/
 !vendor/three/build/
 !vendor/three/build/**
+.claude/

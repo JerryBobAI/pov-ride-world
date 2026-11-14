@@ -1648,3 +1648,7 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 **merge 记录**：另一会话 v402（双击 I 调试开关）提交后 merge 回 main@5e9ad0f——指纹行唯一冲突，取 402 链+挑战段升 403 解决；合并后主仓探针三套全量复验（挑战 14/14+findings 6/6+金币 23/23）+dtl 重启 curl 验指纹 403。**真机待办**：听 boing 修复后的压带搞笑音。
 
+**v405 补丁（用户结算屏截图反馈「UI 改成跟游戏界面类似的风格，要大点，高级感，不要emoji」）**：结算屏整体切游戏语系——大卡 min(680px,92vw) 液态玻璃+--padTint 描边、rDist 超大数字 clamp(56px,13vw,104px) + **countUp 800ms easeOutCubic 数字滚出**（独立 rAF 不受 paused 影响，探针读值 wait 加垫 1500ms）、三列数据细线分列（border-left 替代描边盒）、按钮纯文字 letter-spacing .16em+#rAgain 实底强调、(max-height:520px) 横屏紧凑档、文案去 emoji（「🏁 新纪录！」→「新纪录！（原 x km）」）。**顺手修 v404 横幅 hidden 覆盖真 bug**：`#chBanner{display:flex}` 作者样式 specificity 覆盖 UA `[hidden]{display:none}`——结算后横幅 0:00 仍视觉挂着（桌面截图实锤），探针 18 读属性假阴性；修法 `#chBanner[hidden], #chSplash[hidden]{display:none}`，探针升级 `getComputedStyle(b).display=='none'` 视觉断言。验证：探针 20/20+桌面/手机横屏双态截图目验。biomeSub 补 `!(challenge.on && challenge.done)` 门（结算屏不弹「已暂停」）。
+
+**每日挑战规则裁决（2026-11-14 用户两连问后确认）**：保持限时制——玩法与 120s 限时挑战完全一致（120 秒倒数跑最远，翻车/坠落只损时间），唯一差别=场景串按日期全局固定（跨设备公平对比）。用户知情裁决不改。
+
