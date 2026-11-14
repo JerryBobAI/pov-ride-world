@@ -30,13 +30,13 @@
   body.touch #biomeSub { top: 82px; }   /* 触屏：摩托钮/手感钮 36px 高撑场景名行（wrap 40-76），小字下压让位 */
   #speed { top: 18px; right: 26px; font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 11px; letter-spacing: .3em; opacity: .6; margin-left: 6px; }
-  #coinHud { top: 18px; left: 50%; transform: translateX(-50%); height: 36px; padding: 0 13px 0 10px; border-radius: 18px; border: 1px solid rgba(255,215,130,.30); background: rgba(8,10,16,.42); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 300; font-variant-numeric: tabular-nums; color: rgba(255,232,178,.95); }   /* 金币收藏计数（2026-11-13 小孩向玩法）：顶中胶囊 pill=液态玻璃同配方（capBtn 底色+金调描边呼应收集主题）；pointer-events 继承 .ui 默认穿透=纯显示不挡触控（新控件不新增暂停穿透面）；top/left 与 #speed 同高对齐 */
+  #coinHud { top: 18px; left: 50%; transform: translateX(-50%); height: 36px; padding: 0 13px 0 10px; border-radius: 18px; border: 1px solid rgba(var(--padTint), .35); background: rgba(8,10,16,.42); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 300; font-variant-numeric: tabular-nums; color: rgba(255,232,178,.95); }   /* 金币收藏计数（2026-11-13 小孩向玩法）：顶中胶囊 pill=液态玻璃同配方；v398 描边跟场景主题色 rgba(var(--padTint),.35)=同轮盘描线体系（用户实锤冷色场景金/红调描边违和「描边颜色应该跟场景主题色一样」；--padTint 每帧收敛跟 glow 渐变）；币 icon/数字金调=收集身份色保留，popBig 金闪/popLoss 红弹=事件反馈保留；pointer-events 继承 .ui 默认穿透=纯显示不挡触控（新控件不新增暂停穿透面）；top/left 与 #speed 同高对齐 */
   #coinHud.pop { animation: coinPop .32s cubic-bezier(.2,.8,.3,1); }   /* 收集瞬间计数弹跳（void offsetWidth 重启动画=T6 tapPulse 同惯例） */
   @keyframes coinPop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22); } 100% { transform: translateX(-50%) scale(1); } }   /* keyframes 覆盖 transform 需带回 translateX(-50%)，否则弹跳瞬间归位跳左 */
   #coinHud .sep { width: 1px; height: 16px; background: rgba(255,255,255,.16); margin: 0 1px; }   /* 普通/超级两计数分隔（专属徽章计数 2026-11-13 用户裁决：两类币分开攒一目了然） */
   #coinHud b#coinS { color: #fff; font-weight: 400; }   /* 超级计数提亮=与普通暖金拉开一档 */
-  #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,235,170,.75); }   /* 超级币大弹跳+描边闪光（动画结束回落到基础描边） */
-  @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系与币本体消散动画呼应 */
+  #coinHud.popBig { animation: coinPopBig .42s cubic-bezier(.2,.8,.3,1); }   /* 超级币大弹跳+描边闪光；v398 border-color 挪进 keyframes——旧版写在类声明上=动画结束属性回落级联值=类声明本身→金亮边常驻不退（注释「结束回落基础描边」是 CSS 动画 fill 语义误解实锤） */
+  @keyframes coinPopBig { 0% { transform: translateX(-50%) scale(1); border-color: rgba(255,235,170,.75); } 30% { transform: translateX(-50%) scale(1.4); } 60% { transform: translateX(-50%) scale(.96); } 100% { transform: translateX(-50%) scale(1); } }   /* 过冲回弹=Q 弹语系；border-color 只在 0% 声明→60%起插值回基础主题色（keyframes 未声明帧=向 underlaying 值插值，动画后级联回 rgba(var(--padTint),.35)） */
   #coinSay { top: 63%; left: 50%; transform: translateX(-50%); padding: 7px 20px; border-radius: 22px; background: rgba(50,38,10,.66); border: 1px solid rgba(255,215,94,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,240,190,.10); font-size: 22px; font-weight: 500; color: rgba(255,240,200,.95); opacity: 0; pointer-events: none; white-space: nowrap; }   /* 计分浮字（v355 挪中下 63%=骑行视野内；v356 液态玻璃板；v359 暖金板两族色彩语义；v365 用户终值定档 22/24/26/28=级差均匀 2px）上浮渐隐不挡视线 */
   #coinSay.gold { background: rgba(80,60,10,.68); border-color: rgba(255,215,94,.5); color: #ffd75e; font-size: 24px; font-weight: 500; animation-duration: 2.2s; }   /* 大额收入档（SUPER/贴边高手/极速/连收里程碑）=金板金字+2.2s（v358 停留加长；v359 alpha 提升；v364 整梯上移） */
   #coinSay svg { vertical-align: -.12em; margin-right: 2px; }   /* v381 币种 svg icon 基线对齐（em 尺寸随四档字号 22/24/26/28 缩放） */
@@ -50,9 +50,9 @@
   #bombFlash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 62%, rgba(255,244,214,.95), rgba(255,170,60,.55) 34%, rgba(255,90,30,.22) 60%, transparent 78%); }   /* 爆炸全屏火光（白心橙边径向=爆点在路面上方）；.on 触发 0.3s 快闪 */
   #bombFlash.on { animation: bombFlashUp .3s ease-out; }
   @keyframes bombFlashUp { 0% { opacity: .9; } 100% { opacity: 0; } }
-  #coinHud.popLoss { animation: coinPopLoss .5s cubic-bezier(.2,.8,.3,1); border-color: rgba(255,110,80,.8); }   /* 扣分红弹（同 pop 语系换色）：数字缩水可感 */
+  #coinHud.popLoss { animation: coinPopLoss .5s cubic-bezier(.2,.8,.3,1); }   /* 扣分红弹（同 pop 语系换色）：数字缩水可感；v398 红边挪进 keyframes（同 popBig 常驻 bug：用户实锤截图「描边红棕与场景不搭」的直接根因=上次扣分后红边常驻到下次 pop） */
   #coinSay b { font-weight: 700; }   /* v362 用户「+2/x10 加粗才好看」：数值（+N/−N 分/xN）粗体=扫一眼抓住数字 */
-  @keyframes coinPopLoss { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(.88); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }   /* 先缩后弹=损失语义（与得分放大相反） */
+  @keyframes coinPopLoss { 0% { transform: translateX(-50%) scale(1); border-color: rgba(255,110,80,.8); } 30% { transform: translateX(-50%) scale(.88); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }   /* 先缩后弹=损失语义（与得分放大相反）；红边 0% 起插值回主题色 */
   #dbg { top: 64px; right: 26px; text-align: right; user-select: none; pointer-events: auto; }   /* .ui 层默认点击穿透，面板须恢复可点 */
   #modeBtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 驾驶模式指示灯（触屏专属显示=手机没有 G 键）：不亮=自动巡航，亮=手动驾驶（JS toggleDrive 切 .lit）；static→relative=::after 热区锚定 */
   #modeBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* 触控热区 36→64px（Apple HIG 最小 44pt 标准）：指尖接触面积 40~50px，点偏 14px 内仍命中按钮不穿透 canvas 误暂停 */
@@ -115,8 +115,11 @@
   #tipsInfo::after { content: ''; position: absolute; inset: -8px; }   /* 热区 29→45px：触屏 44pt 标准 */
   #tipsInfo:hover { opacity: 1; }
   #tipsInfo svg { display: block; pointer-events: none; }   /* 点击统一落 span（closest 双保险之一） */
-  #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: min(480px, 62vh); overflow-y: auto; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动 */
-  body.touch #tipsDetail { font-size: 10px; letter-spacing: .06em; line-height: 1.9; }   /* 触屏端排版收敛（2026-11-12 实机反馈文字太大）：字距减半+行高收紧 */
+  #tipsDetail { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%) translateZ(0); width: min(560px, 92vw); max-height: min(560px, calc(100dvh - 130px)); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; z-index: 52; background: rgba(10,16,24,.82); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 10px 18px 12px; font-size: 11px; line-height: 2.1; letter-spacing: .12em; text-align: left; color: rgba(255,255,255,.72); -webkit-overflow-scrolling: touch; }   /* i 详细说明浮层：底部居中，触屏/键盘两段全键位（优先级同速查条）；pointer-events:auto=面板自身吃掉触摸（旧版穿透 canvas=滑动面板在调速/转向）；z-52>暂停遮罩48（暂停态打开面板仍清晰可读）；-webkit-overflow-scrolling=iOS 动量滚动；v398 触屏实锤「看不全+文字太大」：max-height 480px/62vh→min(560px, 100dvh−130px)=竖屏 iPhone 多出 ~80px（dvh=地址栏收放动态视口）+translateZ(0) 强制合成层提升（iOS Safari transform 容器内滚动失灵老坑规避）+overscroll-behavior:contain（滚到头不链页面回弹） */
+  #tipsDetail::-webkit-scrollbar { width: 4px; }   /* 桌面细滚动条=可滚暗示 */
+  #tipsDetail::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 2px; }
+  body.touch #tipsDetail { font-size: 9.5px; letter-spacing: .04em; line-height: 1.75; padding: 8px 14px 10px; }   /* 触屏端排版收敛（2026-11-12 首轮收敛后 v398 用户再反馈「文字太大」：字号 10→9.5+字距/行高/内边距二轮收紧） */
+  body.touch #tipsDetail h4 { margin: 6px 0 0; }   /* 分组标题间距同步收紧 */
   #speedPad, #steerPad { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .4s ease-in; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 8px; }   /* 驾驶反馈轮盘（用户裁决 2026-11-12 王者式浮动锚点）：按下点浮现（中心=触点，2026-11-12 真机反馈「轮盘在触点右下」实锤缺居中——此前 left/top 一直钉的是左上角，「屏缘半截出屏」即此根因表象）、松手淡出（2026-11-13 用户反馈「消失要做淡出动画」——实测旧 .22s+.3s delay：delay 的「回弹先演完」职责已被 1s 停留窗接管成纯呆滞+ease 前段陡降，有效可见渐隐仅 ~0.15s=感知瞬灭；改 .4s ease-in 慢起快收=「正在融化」可辨）；DOM overlay 不进 3D 管线；z-40 在暂停遮罩(48)之下 */
   #speedPad { flex-direction: column; width: 52px; height: 136px; }   /* 2026-11-13 用户实机「稍微小点」：60×152→52×136（纵轨高=136−箭头区52=84，(84−24)/2=30=KNOB_MAX） */
   #steerPad { width: 152px; height: 52px; }   /* 176×60→152×52（横轨 88×36，(88−24)/2=32≥KNOB_MAX） */
@@ -175,7 +178,7 @@
   <div><b>ENTER</b> 暂停 / 继续</div>
   <div><b>G</b> 自动↔手动 · <b>V</b> 手感档（物理 / 街机 · 默认物理） · <b>B</b> 平稳模式（晕动软削）</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段 · <b>M</b> 静音 / 恢复声音</div>
-  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图（自动暂停 · 含得分与浮字，调试面板不入图）</div>
+  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图（含得分与浮字，调试面板不入图）</div>
   <h4>触 屏</h4>
   <div>左半屏 上下滑=调速 · 右半屏 左右拖=拐弯（手动驾驶）／扭头（自动）</div>
   <div>单击 = 暂停 / 继续</div>
@@ -4546,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 397;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 398;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6516,7 +6519,7 @@ addEventListener('keydown', e => {
   unlockAudio();
   if (grabSwitch && e.code !== 'KeyG' && ['KeyA','KeyW','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) { grabSwitch = false; if (state.auto) toggleDrive(); }   // v390 操控联动：WASD 驾驶键+SPACE 跳跃 首次按下=开始玩→自动拉回手动；G 排除=切换键本身防双切；UI/配置键 P/M/V/C/O/H/R/I 不触发
   if (e.code === 'Enter') { state.paused = !state.paused; buzz(8); }   // v396 暂停=ENTER（用户裁决「暂停变成 ENTER，P 换为截图」）
-  else if (e.code === 'KeyP') { state.paused = true; shotPending = true; }   // v396 P=截图（自动暂停后截=画面定格；Shift+P 同效兼容——e.code 同为 KeyP）
+  else if (e.code === 'KeyP') { shotPending = true; }   // v398 P=截图不暂停（用户裁决「截图不应该导致暂停」；旧版自动暂停会把瞬时反馈定格成永久态——coinHud popLoss 红弹被误读成描边配色 bug 的实锤；暂停态按 P 照常可截，Shift+P 同效兼容——e.code 同为 KeyP）
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（v389 用户裁决 D=右拐→切换键挪 G；箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
@@ -7291,7 +7294,7 @@ let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elPausefx = document.querySelector('#pausefx');
 let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1, gaugeModeDrawn = null;   // gaugeModeDrawn=上次绘制的驾驶模式（v370：变化才重绘模式字，防静止切换不刷新）
-let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，自动暂停；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
+let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，v398 不暂停=画面继续跑；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
 
 function animate() {
   const now = performance.now();
@@ -7927,7 +7930,7 @@ function animate() {
 for (const f of fields) f.seedAll(-40);
 renderer.setAnimationLoop(animate);
 
-/* ---------- 截图（Shift+P / dbgTitle 相机按钮）：自动暂停后截 3D+UI 合成图 ---------- */
+/* ---------- 截图（Shift+P / dbgTitle 相机按钮）：同帧抓帧 3D+UI 合成图（v398 不暂停=画面继续跑） ---------- */
 const SHOT_UI_IDS = ['title', 'biomeWrap', 'biomeSub', 'speed', 'coinHud', 'jumpBtn', 'coinSay', 'bombFlash', 'tips', 'toast'];   // 游戏 UI 白名单（v392 用户裁决「保留游戏界面原来的文字和按钮，包括顶部的得分和正在显示的 toast；左下/右下单独加的水印文字不要」）；白名单外一概不入图——dbg 场景面板/statsBox 性能观测/tipsDetail 说明页/pausefx 暂停层即使正开着也不入（用户问「debug 时截图含 stats 吗」：不含）；首版 foreignObject 合成被 taint 规范否决→改手绘
 function doShot() {   // 同帧抓 canvas→UI 白名单手绘叠加→PNG 下载；渲染循环暂停态照常 render=暂停中取帧正常
   const src = renderer.domElement;
@@ -7942,10 +7945,11 @@ function savePng(c) {   // PNG 下载（合成/兜底两路共用）
     if (!blob) { tipsSet('⚠️ 截图失败'); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `pov-${biomeNow.name}-${Date.now()}.png`;
+    const d = new Date(), z = n => String(n).padStart(2, '0');   // v398 用户裁决「取名后缀应该是日期，现在感觉是随机数字」：Date.now() 毫秒戳→本地日期时间戳
+    a.download = `pov-${biomeNow.name}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    tipsSet('📷 已截图：' + a.download);
+    tipsFlash('📷 已截图：' + a.download, 2600);   // v398 用户实锤「提示一直存在不消失」：savePng 旧版走 tipsSet=永久顶掉速查条（tipsFlash 注释里同款前科实锤）；改 tipsFlash 2.6s 自动恢复=排版也回速查条常态（长文件名混排速查条=对齐观感乱的根源）
   }, 'image/png');
 }
 function drawUiOverlay(g, dpr) {   // UI 白名单手绘。为何不用 foreignObject：规范行为=SVG image 含 foreignObject 绘入 canvas 一律 taint（v392 实测 toBlob 抛 Tainted，Chrome/Safari 同）——改 canvas 2D 逐元素手绘：rect 取浏览器排版=位置/文字/字号/颜色忠实，玻璃板/描边/阴影近似（无 backdrop blur）
