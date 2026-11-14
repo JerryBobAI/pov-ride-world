@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 377;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；377=版本自愈定时化（60s 轮询+paused 才 reload——发新版时在线会话 1 分钟内感知，对局不打断）；376=连击门限收满整串（漏 1 枚断）；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 378;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；378=stats 币串对账行（已收/7+连击实时显示——「避开还连中」磁吸侧翼 vs 门限 bug 一秒分尸）；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7885,6 +7885,7 @@ function animate() {
         sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps / ' + (renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
           + '\ndpr ' + devicePixelRatio + ' → ' + canvas.width + '×' + canvas.height
           + '\n' + String(biomeNow.a).padStart(2, '0') + ' ' + biomeNow.name + ' · s=' + Math.round(state.camS) + ' · ' + (state.time | 0) + 's'
+          + '\n币串 ' + Math.floor(state.camS / COIN_STEP / COIN_STRN) + ' · ' + (coinCellGot.get(Math.floor(state.camS / COIN_STEP / COIN_STRN)) || 0) + '/' + COIN_STRN + ' · 连' + coinComboN   // v378 币串对账行：骑到的串实时已收/收满+当前连击——「避开还连中」一秒分尸（n 涨=磁吸收到侧翼币；n 不涨还连=真 bug 拿读数找我）
           + (mem ? '\nheap ' + (mem.usedJSHeapSize / 1048576 | 0) + 'MB' : '')
           + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '') + ' · v' + (window.__PRW_FACTORY_VER || '?')   // 版本指纹（makeAssetGroup 处自增）：iOS Safari 软刷新拿不到新 HTML（无 ?v= 时 heuristic 缓存）——31556 calls 旧版缓存疑云靠这行一票判定
           + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
