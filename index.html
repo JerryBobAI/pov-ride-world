@@ -6911,6 +6911,74 @@ const rainTick = dt => {
   for (let k2 = n; k2 < 28; k2++) rainMesh.setMatrixAt(k2, _cm);
   rainMesh.instanceMatrix.needsUpdate = true;
 };
+
+/* ---------- 连环穿圈（批次七拨 2：环阵串布点独立小系统——圈心距离判定+全穿奖励/漏穿重计）----------
+   环阵锚 173m/35% grid 纯函数（trapNear 让位陷阱锚）；阵内 5 圈间距 14m 蛇形横摆=「连环」路线感（左右微调穿圈）；
+   判定=跨圈平面帧 |lat-off|<1.6 圈心距离（壳矩形窗不适用=独立实现同 flock/rain 模式）；连锁音复用 coinBlip 升调
+   （独立 rgStreak 不动币连击）；全穿 +10 浮字奖励，漏穿=连击静默归零重计（不扣分，SPEC 语义） */
+const RG_STEP = 173, RG_RATE = 0.35, RG_SALT = 0x2a5, RG_N = 5, RG_GAP = 14, RG_R = 1.6;
+const ringsOf = i => {   // 环阵锚布点纯函数（探针可预知）
+  if (ihash(i, RG_SALT) >= RG_RATE) return null;
+  if (trapNear(i * RG_STEP)) return null;
+  const s = i * RG_STEP;
+  roadCenter(s, _civ);
+  return { i, s, x: _civ.x, y: _civ.y };
+};
+const ringAt = (i, j) => {   // 阵内第 j 圈布局（rgTick/探针同源=判定对账零复刻）
+  const a = ringsOf(i); if (!a) return null;
+  const rs = a.s + j * RG_GAP;
+  roadCenter(rs, _civ);
+  const roff = Math.sin(j * 0.9 + ihash(i, 0x2a6) * 6.28) * roadHW(rs) * 0.35;
+  return { i, j, s: rs, off: roff, x: _civ.x + roff, y: _civ.y - roff * steerAt(rs) * 0.42 };   // y 含横坡修正（金币/道具同纪律：漏掉=S 弯圈底入土）
+};
+const rgMesh = (() => {   // 环 InstancedMesh（金色发光圆环，圈心 1.1m=POV 车身穿心）
+  if (COINS_OFF) return null;
+  const g = new THREE.TorusGeometry(1.6, 0.14, 8, 24);
+  const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffc125, fog: false }), 10);   // cap 10=窗内主阵 5+邻阵溢出冗余；恒色金环雾免疫（emissive 0.7/1.15 两拍实锤：fog 在 emissive 之后混合=浓雾场景金环被洗成灰白剪影；门式目标要远距可辨指路，fog:false 恒亮）
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+})();
+const rgGot = new Set();   // 全局穿圈账本（i×10+j 防倒骑重穿）
+let rgStreak = 0, rgPrevS = -1;   // 本阵连穿计数（漏穿静默归零=「漏穿重计」）/跨平面判定基线
+const rgTick = dt => {
+  if (!rgMesh) return;
+  const s = state.camS;
+  if (rgPrevS < 0) rgPrevS = s;
+  let n = 0;
+  for (let i = Math.floor((s - 30) / RG_STEP); i <= Math.floor((s + 150) / RG_STEP); i++) {   // 渲染窗：阵锚 s∈[车后30,车前150]
+    const a = ringsOf(i);
+    if (!a) continue;
+    for (let j = 0; j < RG_N; j++) {
+      const r = ringAt(i, j);
+      roadCenter(r.s + 2, _civ); const tx = _civ.x, tz = _civ.z; roadCenter(r.s - 2, _civ);   // ±2m 差分取路切向
+      _ce.set(0, Math.atan2(tx - _civ.x, tz - _civ.z), 0); _cq.setFromEuler(_ce);   // 圈轴对齐切向（弯道圈面垂直路向，非恒世界 Z）
+      _cv.set(r.x, r.y + 1.1, r.s);
+      rgMesh.setMatrixAt(n++, _cm.compose(_cv, _cq, _cs.set(1, 1, 1)));
+      if (!rgGot.has(i * 10 + j) && rgPrevS < r.s && r.s <= s) {   // 跨圈平面帧判定（正向骑行）
+        rgGot.add(i * 10 + j);
+        const d = Math.abs(state.lat - r.off);
+        if (d < RG_R) {   // 穿中：连锁音升调（里程碑不浮字=音效即反馈）
+          rgStreak++;
+          coinBlip(rgStreak);
+        } else rgStreak = 0;   // 漏穿（含圈侧/远离）重计静默
+      }
+      if (j === RG_N - 1 && rgGot.has(i * 10 + j) && !rgGot.has(i * 10 + 99) && r.s <= s) {   // 阵尾结算：末圈已判+未结
+        rgGot.add(i * 10 + 99);
+        if (rgStreak === RG_N) {   // 全穿奖励
+          scoreDelta(10);
+          coinSay('⭕ <b>全穿！</b> ' + RG_N + ' 连环 +10 分', false, 'gold', 'rg' + i);
+        }
+        rgStreak = 0;   // 下一阵从零计
+      }
+    }
+  }
+  _cm.makeScale(0, 0, 0);
+  for (let k2 = n; k2 < 10; k2++) rgMesh.setMatrixAt(k2, _cm);
+  rgMesh.instanceMatrix.needsUpdate = true;
+  rgPrevS = s;
+};
 const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结币也冻结）：窗滑移→收集→双 mesh 自转矩阵（普通/超级分流）→Q 弹消散→泼花
   if (!coinMesh) return;
   const s = state.camS;
@@ -7897,6 +7965,7 @@ function animate() {
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本；v363 连击距离窗=判定懒发生在下次收集，无需每帧清零）
     rainTick(dt);   // 金币雨落币（批次七拨 2：type15 事件窗触发）
+    rgTick(dt);   // 连环穿圈（批次七拨 2：跨平面圈心判定+全穿奖励）
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     ciTickAll(dt);   // CollideItem 壳：窗滑移+判定+矩阵（批次六 M6-a；老四类道具独立管线照旧）
@@ -8737,6 +8806,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       sparks: { pool: () => sparkPool, tick: dt => sparkTick(dt) },   // 批次七拨 1 调试口（CI6-CI9 断言）
       flock: { of: i => flockOf(i), k: () => +flockK.toFixed(3), a: () => flockA, tick: dt => flockTick(dt) },   // 拨 2 蝶群调试口（CI12）
       rain: { list: () => rainCoins, arm: evS => { rainDoneEv = -1; rainArm(evS); }, tick: dt => rainTick(dt) },   // 拨 2 金币雨调试口（CI13；arm 清边沿账本=可重复臂）
+      rings: { of: i => ringsOf(i), at: (i, j) => ringAt(i, j), got: rgGot, streak: () => rgStreak, tick: dt => rgTick(dt) },   // 拨 2 穿圈调试口（CI14；at=圈布局同源查询）
       trapNear: s => trapNear(s),
       scoreDelta: d => scoreDelta(d),
       bombTick: dt => bombTick(dt),   // 老体系炸弹手动驱动口（CI8 近失断言：冻结主循环零背景干扰）

@@ -551,6 +551,44 @@ with sync_playwright() as p:
           ci13["gen"] > 0 and ci13["landed"] > 0 and ci13["got"] == 1 and ci13["dS"] > 0,
           f"生成 {ci13['gen']} 枚(1s) 落地 {ci13['landed']} 枚(重力物理) 贴身收集 {ci13['got']} 分数 +{ci13['dS']}(coinCollect 统一口)")
 
+    # ---- CI14: 连环穿圈（跨平面穿中连穿+全穿 +10+漏穿重计）----
+    ci14 = page.evaluate(f"""() => {{
+      const d = {dbg}, rg = d.ci.rings;
+      const hits = [];
+      for (let i = 900; i < 1100; i++) {{ const p = rg.of(i); if (p) hits.push(p); }}
+      if (!hits.length) return {{ n: 0 }};
+      const ai = hits[0].i;
+      d.state.paused = true; d.state.auto = true;
+      const s0 = window.ride.coins().total;
+      // 链路 1：全穿（lat 跟随每圈 off）
+      const r0 = rg.at(ai, 0);
+      d.state.camS = r0.s - 5; d.state.lat = r0.off;
+      rg.tick(1/60);
+      const k0 = rg.got.size;
+      for (let j = 0; j < 5; j++) {{
+        const r = rg.at(ai, j);
+        d.state.camS = r.s + 0.5; d.state.lat = r.off;   // 跨平面+对准圈心
+        rg.tick(1/60);
+      }}
+      const full = rg.got.size - k0, sFull = window.ride.coins().total;   // streak 在阵尾结算即清零=改读账本增量（5 圈+结算标记=6）
+      // 链路 2：漏穿重计（下一阵首圈偏航）
+      const nxt = hits[1];
+      if (nxt) {{
+        const q0 = rg.at(nxt.i, 0);
+        d.state.camS = q0.s + 0.5; d.state.lat = q0.off + 3.5;   // 圈侧 3.5m 漏穿
+        rg.tick(1/60);
+        var missStreak = rg.streak();
+        const q1 = rg.at(nxt.i, 1);
+        d.state.camS = q1.s + 0.5; d.state.lat = q1.off;   // 第二圈穿中=重计 1
+        rg.tick(1/60);
+        var recnt = rg.streak();
+      }} else {{ var missStreak = -1, recnt = -1; }}
+      return {{ n: hits.length, k0, full, dS: sFull - s0, missStreak, recnt }};
+    }}""")
+    check("CI14 连环穿圈全穿+漏穿重计",
+          ci14["n"] >= 2 and ci14["full"] == 6 and ci14["dS"] == 10 and ci14["missStreak"] == 0 and ci14["recnt"] == 1,
+          f"阵 {ci14['n']} 个 全穿账本 +{ci14['full']}(5 圈+结算标记) +{ci14['dS']} 分奖励 漏穿 streak={ci14['missStreak']}(归零) 再穿中={ci14['recnt']}(重计 1)")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
