@@ -251,6 +251,78 @@ with sync_playwright() as p:
     paused = page.evaluate(f"{dbg}.state.paused")
     check("13 鼠标单击恢复暂停", paused is False, f"点击中央后 paused={paused}（SPACE 之外的第二恢复通道）")
 
+    # ---- CI1: 壳布点纯函数可预知 + avoid 断言（批次六 M6-a：香蕉格 vs 陷阱锚 ±20m 全窗扫描）----
+    ci1 = page.evaluate(f"""() => {{
+      const d = {dbg}, ci = d.ci.banana;
+      const hits = [];
+      for (let i = 500; i < 700; i++) {{ const p = ci.of(i); if (p) hits.push(p); }}
+      // 全窗扫描：每个掷中格 ±20m 内不得有陷阱锚（trapNear 独立复核=of 丢弃式让位的等价验证）
+      let avoidOK = true, badCase = null;
+      for (const p of hits) {{ const t = d.ci.trapNear(p.s); if (t) {{ avoidOK = false; badCase = {{s: p.s, trap: t}}; break; }} }}
+      // 可预知性：同一格两次求值结果逐字段一致（纯函数）
+      const r1 = ci.of(hits[0].i), r2 = ci.of(hits[0].i);
+      const det = JSON.stringify(r1) === JSON.stringify(r2);
+      window.__ciHit = hits[0];
+      return {{ n: hits.length, avoidOK, badCase, det, s0: hits[0].s, off0: +hits[0].off.toFixed(2) }};
+    }}""")
+    check("CI1 布点纯函数可预知+avoid≥20m", ci1["n"] >= 3 and ci1["avoidOK"] and ci1["det"],
+          f"窗内掷中 {ci1['n']} 格 avoidOK={ci1['avoidOK']} 确定性={ci1['det']} 首格 s={ci1['s0']} off={ci1['off0']}")
+
+    # ---- CI2: 打滑效果（手动驱动壳 tick=暂停主循环零背景干扰：置位→分数/连击恒等→解冻自动恢复）----
+    ci2 = page.evaluate(f"""() => {{
+      const d = {dbg}, ci = d.ci.banana;
+      d.state.paused = true;   // 冻结主循环（币/陷阱/背景收币全停=判定确定性）
+      d.state.auto = true; d.state.lat = 0; d.state.speed = 34; d.state.targetSpeed = 34;
+      window.ride.coins().comboReset();
+      const score0 = window.ride.coins().total, got0 = ci.got.size;
+      const p0 = window.__ciHit;
+      d.state.camS = p0.s - 8; d.state.lat = p0.off;   // 8m 前对准横偏（ds=1.6 判定窗）
+      ci.rebuild(d.state.camS);
+      for (let k = 0; k < 40; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}   // 手动推进 20m 跨窗（consume 判定+onHit）
+      return {{ got1: ci.got.size, got0, slipT: d.ci.slip().t, score1: window.ride.coins().total, score0, combo: window.ride.coins().comboN }};
+    }}""")
+    check("CI2 打滑置位+零奖惩（手动驱动零干扰）",
+          ci2["got1"] == ci2["got0"] + 1 and ci2["slipT"] > 1.1
+          and ci2["score1"] == ci2["score0"] and ci2["combo"] == 0,
+          f"撞格 got {ci2['got0']}→{ci2['got1']} slipT={ci2['slipT']:.2f}(≈1.2 置位) 分数 {ci2['score0']}→{ci2['score1']}（恒等=零奖惩） 连击={ci2['combo']}（不断连）")
+    page.evaluate(f"{dbg}.state.paused = false")   # 解冻：恢复段走真实主循环衰减
+    page.wait_for_timeout(1600)   # slipT 1.2s + 低通余量
+    ci2c = page.evaluate(f"() => {dbg}.ci.slip().t")
+    check("CI2b 打滑 1.2s 自动恢复", ci2c == 0, f"解冻 1.6s 后 slipT={ci2c}（自动归零）")
+
+    # ---- CI3: jumpGate 空中安全（jumpY≥0.55 越窗不触发；跳后撞格=got 不增 slipT 恒 0）----
+    ci3 = page.evaluate(f"""() => {{
+      const d = {dbg};
+      const hits = [];
+      for (let i = 700; i < 900; i++) {{ const p = d.ci.banana.of(i); if (p) hits.push(p); }}
+      const p2 = hits[0];
+      d.state.speed = 34; d.state.lat = 0;
+      window.ride.setS(Math.round(p2.s) - 30); window.ride.coins().resync();
+      window.ride.traps().jump();   // 统一跳跃入口
+      return {{ s0: p2.s, got0: d.ci.banana.got.size }};
+    }}""")
+    page.wait_for_timeout(700)   # 滞空 0.68s 内巡航 34×0.68≈23m 跨窗（ds=1.6 富余）
+    ci3b = page.evaluate(f"""() => {{
+      const d = {dbg};
+      return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
+    }}""")
+    check("CI3 jumpGate≥0.55 空中越过不触发",
+          ci3b["air"] is False and ci3b["jy"] <= 0.05 and ci3b["gotN"] == ci3["got0"],
+          f"落地 jy={ci3b['jy']} air={ci3b['air']} got {ci3['got0']}→{ci3b['gotN']}（未增=跳过没踩）slipT={ci3b['slipT']}")
+
+    # ---- CI4: consume 语义（got 挡窗滑回：同格回骑不重触）----
+    ci4 = page.evaluate(f"""() => {{
+      const d = {dbg};
+      const p0 = window.__ciHit;   // CI2 已消耗的格
+      window.ride.setS(Math.round(p0.s) - 25); window.ride.coins().resync();
+      return {{ gotN: d.ci.banana.got.size }};
+    }}""")
+    page.wait_for_timeout(1600)   # 再骑过已消耗格
+    ci4b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }}; }}""")
+    check("CI4 consume got 挡窗滑回不重触",
+          ci4b["gotN"] == ci4["gotN"] and ci4b["slipT"] == 0,
+          f"回骑已耗格 got {ci4['gotN']}→{ci4b['gotN']}（恒等=不复活）slipT={ci4b['slipT']}（未再打滑）")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
