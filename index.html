@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 398;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 399;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7199,6 +7199,38 @@ const bumpSfx = () => {   // 压坑噗通：sine 110→70 短促
   o.connect(g); g.connect(audio.accentGain);
   o.start(t); o.stop(t + 0.14);
 };
+const funnySfx = () => {   // 压带随机搞笑音（v399 用户「过路障加个音效，随机搞笑的，路障不那么无聊」）：四选一+音高 ±25% 抖动防重复感，bumpSfx 撞击底噪上叠趣味层（音量克制 0.10~0.20 不压驾驶声场）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const c = audio.ctx, t0 = c.currentTime, V = 0.75 + Math.random() * 0.5;
+  const kind = Math.floor(Math.random() * 4);
+  const osc = (type, f0, f1, t, dur, vol) => {   // f1=0=单音不滑
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0 * V, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1 * V, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t); o.stop(t + dur + 0.02);
+  };
+  if (kind === 0) {   // boing 弹簧：滑落+9Hz 颤音（LFO 深度 35Hz）
+    const o = osc('sine', 380, 90, t0, 0.5, 0.2), l = c.createOscillator(), lg = c.createGain();
+    l.frequency.value = 9; lg.gain.value = 35; l.connect(lg); lg.connect(o.frequency);
+    l.start(t0); l.stop(t0 + 0.5);
+  } else if (kind === 1) {   // honk 喇叭：233+293Hz 双方波两短击（按喇叭语感）
+    osc('square', 233, 0, t0, 0.14, 0.10); osc('square', 293, 0, t0, 0.14, 0.10);
+    osc('square', 233, 0, t0 + 0.2, 0.22, 0.10); osc('square', 293, 0, t0 + 0.2, 0.22, 0.10);
+  } else if (kind === 2) {   // quack 鸭叫：锯齿短促两声
+    osc('sawtooth', 300, 180, t0, 0.09, 0.16); osc('sawtooth', 320, 190, t0 + 0.14, 0.09, 0.16);
+  } else {   // squeak 橡胶玩具：700→1300→600 波浪滑音
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(700 * V, t0);
+    o.frequency.linearRampToValueAtTime(1300 * V, t0 + 0.15);
+    o.frequency.linearRampToValueAtTime(600 * V, t0 + 0.4);
+    g.gain.setValueAtTime(0.16, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+    o.connect(g); g.connect(audio.accentGain); o.start(t0); o.stop(t0 + 0.44);
+  }
+};
 const jumpKick = () => {   // 起跳（TAB/jumpBtn/探针同入口=统一结算纪律）：空中/坠落/被炸飞行中不叠加
   if (state.jumpAir || state.fallT >= 0 || bombAirT >= 0) return;
   state.jumpAir = true; state.jumpVy = 7.5;
@@ -7232,7 +7264,7 @@ const bumpHit = b => {   // 压减速带：强度三档随机（用户裁决「�
   elCoinN.textContent = coinTotal;
   elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss');
   coinSay('<b>−2 分</b> · 减速带', true, 'bad2');   // v367 分数前置；v362 数值加粗；v361 变灰悬置随常驻标签一并删（用户「重复的 x10 去掉」=浮字形态已够）
-  bumpSfx(); buzz(15 + b.p * 6);
+  bumpSfx(); funnySfx(); buzz(15 + b.p * 6);   // v399 撞击噗通+随机搞笑音叠加
 };
 const gapRebuild = s => {   // 渲染窗（同炸弹独立 anchor 节奏）
   gapSlots.length = 0;
@@ -7940,6 +7972,20 @@ function doShot() {   // 同帧抓 canvas→UI 白名单手绘叠加→PNG 下�
   try { drawUiOverlay(shot.getContext('2d'), src.width / innerWidth); } catch (e) {}   // UI 手绘异常→纯画面兜底（3D 帧已在=保底可交付）
   savePng(shot);
 }
+const shotSfx = () => {   // 快门「咔嚓」（v399 用户「截图要有音效啊」）：两声短促高频 tick+白噪擦痕，前重后轻=相机帘幕双程；toBlob 成功点=与「已截图」提示同帧
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const c = audio.ctx, t0 = c.currentTime;
+  for (const [dt, f, vol] of [[0, 2400, 0.16], [0.07, 1900, 0.10]]) {
+    const t = t0 + dt, o = c.createOscillator(), g = c.createGain(), n = c.createBufferSource(), ng = c.createGain(), nf = c.createBiquadFilter();
+    o.type = 'square';
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.03);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    o.connect(g); g.connect(audio.accentGain); o.start(t); o.stop(t + 0.05);
+    n.buffer = audio.noiseBuf; nf.type = 'highpass'; nf.frequency.value = 3000;
+    ng.gain.setValueAtTime(vol * 0.5, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    n.connect(nf); nf.connect(ng); ng.connect(audio.accentGain); n.start(t); n.stop(t + 0.04);
+  }
+};
 function savePng(c) {   // PNG 下载（合成/兜底两路共用）
   c.toBlob(blob => {
     if (!blob) { tipsSet('⚠️ 截图失败'); return; }
@@ -7949,6 +7995,7 @@ function savePng(c) {   // PNG 下载（合成/兜底两路共用）
     a.download = `pov-${biomeNow.name}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    shotSfx();
     tipsFlash('📷 已截图：' + a.download, 2600);   // v398 用户实锤「提示一直存在不消失」：savePng 旧版走 tipsSet=永久顶掉速查条（tipsFlash 注释里同款前科实锤）；改 tipsFlash 2.6s 自动恢复=排版也回速查条常态（长文件名混排速查条=对齐观感乱的根源）
   }, 'image/png');
 }
