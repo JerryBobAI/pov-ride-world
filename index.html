@@ -4560,7 +4560,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 412;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；412=水效演出三件套+路下跳升修复（十一轮真机「先掉到路下面再跳到路上面」实锤 vDrop 满值 4.2 叠加 camLift 残余=相机压路下 -2m,落地切分支无 vDrop=+4.2m 跳升——入水后 vDrop 让位 camLift（waterStage===0 ? vDrop : 0）入水前坠向水面/入水后高空俯瞰接管=落地零跳变；「沉浸到海里的感觉」三件套：①焦散波光带（waterfx::before/::after 缓移亮带 screen 混合=水的质感）②水效音全套 WebAudio 合成零采样——入水 waterPlop（扑通低通下扫+8 气泡高 Q bandpass 上扫 blip 渐弱渐散）/水膜段 waterGain 低通隆隆 ambience+每 0.35~0.75s 随机泡泡 blip（咕噜咕噜持续感）/落地 waterSplash（哗 bandpass 扫上+砸地闷体+3 滴 accBell 滴答余韵）③waterDrops 落地视觉水滴 6 粒白珠从屏上落下=「从天上掉点水下来」）；411=水膜俯瞰叙事重做（十轮裁决「水里看下一个场景,俯冲看它,边掉边回正,水慢慢变少,带着水渍落地」：换世界并入入水帧=水下从一开始就是下一场景上方（白溅一帧=场景跳变天然遮罩）+camLift=17 提前入水注入=水下段即高空俯瞰下降+fallPitch 入水后 0.85s 渐回水平=边掉边回正+水罩 fallT1.0 起渐退至 0.06 残渍+落地水花 0.5 冲高 0.28s 退光=带着水渍落地；雾 far13→45=透过水膜可辨新场景,屏蔽层退役=俯瞰就要看到路面/地标/巨物；海草光柱退役（深水布景与俯瞰叙事不合,低头挡视线）+鱼群保留；白闪硬切退役；fog 插值条件 waterStage→waterFx>0=落地残水期雾渐回基线零跳变；fallJumped 退役）；410=水下段清澈化重做（八轮裁决「海水自然过渡/不暗/清澈/鱼海草」：雾随侵染渐变插值（入水 fog 瞬跳=视野奇怪实锤）+罩色亮青绿 #1e8a92+10% 主题色关联（25% 实锤被紫 glow 带偏灰紫）+underwaterFx 挂相机系组（鱼 0.22×0.85+z 压远——0.42×1.9/z-1.1 实锤贴脸占屏 50%=「白色大块」穿帮）+水下屏蔽层=自成一体换世界零跳变+入水白溅一帧）；409=转场落地安全位（七轮真机裁决「转场落地就该是好的」：压线外滑必坠链退役,连锁坠落挫败；落点=偏侧半程 roadHW×0.45+latVel 清零+车头斜保留=纯视觉扰动,自然骑出边缘仍坠=操作后果与转场解耦）；408=camLift 归零钳+操控冻结阈值 0.5（真机实锤「出水落地左右/加减速全失控+G 切档无反应」：applyKeys 守卫 >0 配指数衰减浮点尾巴永不为 0=永久冻结；<0.01 归零+近路面 0.5 即恢复,1.2s）；407=救车偏移仅手动档+必坠链锁死（自动巡航=辅助驾驶稳稳落地解耦,走线对冲 margin 险胜不稳；手动 latVel 7~9+压线固定0.35→过线量 0.53~0.78>hwMargin 0.3~0.55 全覆盖=不反打必坠）；406=偏移注入挪出水时+空中操控冻结（applyKeys camLift>0 早退：水下0.6s摩擦衰光 latVel e^-4.8≈0.008 实锤=落地停驻；出水注入→17m掉落期满值存活→落地才开滑）；405=水世界三段转场（坠入0.55s低头→入水蓝绿罩+浓雾far46水下世界→雾内换世界→1.65s出水白闪+从下一场景天上17m掉落到路上；挂账水花音/气泡/BGM低通）；404=坠落俯冲视野（fallPitch 渐低头~23°+落地抬头0.5s=真朝向切换的镜头感,「整个镜头都没变」退役）；403=坠落镜头改「一路下落不停+砸地压弹快回位」（vDrop tanh 软钳无平台期+camLift dt*11 快收敛,消除「贴地滑+浮起」观感）；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 413;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；413=落点扰动拆帧注入+咕噜咕噜密集化（十二轮真机「先到下一场景边缘,突然切到路中间」实锤换世界只跳 camS 出界 lat 保留到落地帧=水膜全程悬路缘+落地 lat 突跳——lat/latVel/steerHold 挪换世界帧注入,水膜全程已在落点上方落地零跳变；yaw 留落地帧（低通 dt*6 实锤水膜 1.1s 衰减 e^-6.6≈0,提前注入白费）同源采样经 fallYawSgn/Deg 模块变量传递=落定车头斜一下再回正的砸地方向感；「落水后就开始咕噜咕噜咕噜」：入水气泡 8→13 连发 ~1s 呛水感+水膜段泡泡 0.35~0.75s→0.14~0.3s 密集+ambience 0.12→0.16 加浓；入水水色 0.12 起步渐升=漫上来（0.3 瞬跳=掉入感断）,白溅帧保底 max(waterFx,0.3)=换世界跳变遮罩不降档）；412=水效演出三件套+路下跳升修复（十一轮真机「先掉到路下面再跳到路上面」实锤 vDrop 满值 4.2 叠加 camLift 残余=相机压路下 -2m,落地切分支无 vDrop=+4.2m 跳升——入水后 vDrop 让位 camLift（waterStage===0 ? vDrop : 0）入水前坠向水面/入水后高空俯瞰接管=落地零跳变；「沉浸到海里的感觉」三件套：①焦散波光带（waterfx::before/::after 缓移亮带 screen 混合=水的质感）②水效音全套 WebAudio 合成零采样——入水 waterPlop（扑通低通下扫+气泡高 Q bandpass 上扫 blip 渐弱渐散）/水膜段 waterGain 低通隆隆 ambience+随机泡泡 blip（咕噜咕噜持续感）/落地 waterSplash（哗 bandpass 扫上+砸地闷体+3 滴 accBell 滴答余韵）③waterDrops 落地视觉水滴 6 粒白珠从屏上落下=「从天上掉点水下来」）；411=水膜俯瞰叙事重做（十轮裁决「水里看下一个场景,俯冲看它,边掉边回正,水慢慢变少,带着水渍落地」：换世界并入入水帧=水下从一开始就是下一场景上方（白溅一帧=场景跳变天然遮罩）+camLift=17 提前入水注入=水下段即高空俯瞰下降+fallPitch 入水后 0.85s 渐回水平=边掉边回正+水罩 fallT1.0 起渐退至 0.06 残渍+落地水花 0.5 冲高 0.28s 退光=带着水渍落地；雾 far13→45=透过水膜可辨新场景,屏蔽层退役=俯瞰就要看到路面/地标/巨物；海草光柱退役（深水布景与俯瞰叙事不合,低头挡视线）+鱼群保留；白闪硬切退役；fog 插值条件 waterStage→waterFx>0=落地残水期雾渐回基线零跳变；fallJumped 退役）；410=水下段清澈化重做（八轮裁决「海水自然过渡/不暗/清澈/鱼海草」：雾随侵染渐变插值（入水 fog 瞬跳=视野奇怪实锤）+罩色亮青绿 #1e8a92+10% 主题色关联（25% 实锤被紫 glow 带偏灰紫）+underwaterFx 挂相机系组（鱼 0.22×0.85+z 压远——0.42×1.9/z-1.1 实锤贴脸占屏 50%=「白色大块」穿帮）+水下屏蔽层=自成一体换世界零跳变+入水白溅一帧）；409=转场落地安全位（七轮真机裁决「转场落地就该是好的」：压线外滑必坠链退役,连锁坠落挫败；落点=偏侧半程 roadHW×0.45+latVel 清零+车头斜保留=纯视觉扰动,自然骑出边缘仍坠=操作后果与转场解耦）；408=camLift 归零钳+操控冻结阈值 0.5（真机实锤「出水落地左右/加减速全失控+G 切档无反应」：applyKeys 守卫 >0 配指数衰减浮点尾巴永不为 0=永久冻结；<0.01 归零+近路面 0.5 即恢复,1.2s）；407=救车偏移仅手动档+必坠链锁死（自动巡航=辅助驾驶稳稳落地解耦,走线对冲 margin 险胜不稳；手动 latVel 7~9+压线固定0.35→过线量 0.53~0.78>hwMargin 0.3~0.55 全覆盖=不反打必坠）；406=偏移注入挪出水时+空中操控冻结（applyKeys camLift>0 早退：水下0.6s摩擦衰光 latVel e^-4.8≈0.008 实锤=落地停驻；出水注入→17m掉落期满值存活→落地才开滑）；405=水世界三段转场（坠入0.55s低头→入水蓝绿罩+浓雾far46水下世界→雾内换世界→1.65s出水白闪+从下一场景天上17m掉落到路上；挂账水花音/气泡/BGM低通）；404=坠落俯冲视野（fallPitch 渐低头~23°+落地抬头0.5s=真朝向切换的镜头感,「整个镜头都没变」退役）；403=坠落镜头改「一路下落不停+砸地压弹快回位」（vDrop tanh 软钳无平台期+camLift dt*11 快收敛,消除「贴地滑+浮起」观感）；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6192,7 +6192,7 @@ function updateAudio(norm) {      // 引擎 pitch / 风声 / 车声总线随速�
   audio.engFilter.frequency.setTargetAtTime(520 + rpm * 2100 + updateAudio.thr * 1600, t, tc);    // 低通随转速开合（三轮提亮 350→520/2150→2620）+ 轰鸣全开：顶转满油门 ≈4200 中高频全放=亮吼
   audio.engGain.gain.setTargetAtTime(1 + updateAudio.thr * 0.9, t, 0.1);      // 轰鸣音量：急加速引擎单独爆（独立增益，风/轮胎配比不动）
   audio.windGain.gain.setTargetAtTime(norm * norm * 0.58, t, 0.15);           // 极速速度感主载=宽带风噪（不嗡不腻），引擎退为衬底
-  audio.waterGain.gain.setTargetAtTime(waterStage === 1 ? 0.12 : 0, t, 0.25);   // 水膜 ambience 低通隆隆（v412：水下的闷压体感,入水渐入落地渐出）
+  audio.waterGain.gain.setTargetAtTime(waterStage === 1 ? 0.16 : 0, t, 0.25);   // 水膜 ambience 低通隆隆（v412：水下的闷压体感,入水渐入落地渐出；v413 0.12→0.16 加浓=「海水的感觉」）
   audio.windFilter.frequency.setTargetAtTime(300 + norm * 1000, t, 0.15);
   if (!TIRE_SFX_ON) {   // 胎声关闭（2026-11-13 用户裁决）：采样层靠解码跳过天然静默，合成白噪声衬底层显式归 0 防残留
     if (audio.tyreGain) { audio.tyreGain.gain.setTargetAtTime(0, t, 0.03); if (audio.skidGain) audio.skidGain.gain.value = 0; }
@@ -6269,14 +6269,14 @@ function accBell(when, f, dur, vol, pan = 0) {   // 正弦+×2.7 泛音指数衰
     o.start(when); o.stop(when + dur + 0.05);
   }
 }
-function waterPlop() {   // 入水：扑通+咕噜咕噜气泡串（v412 十一轮裁决「车跑到海里咕噜咕噜的声音」——重物破水闷响+8 气泡 blip 随机上扬渐弱渐散）
+function waterPlop() {   // 入水：扑通+咕噜咕噜气泡串（v412 十一轮裁决「车跑到海里咕噜咕噜的声音」；v413 十二轮「落水后就开始咕噜咕噜咕噜」——气泡 8→13 连发 ~1s 密集呛水感,音量渐弱渐散）
   if (!audio) return;
   const { ctx } = audio;
   const t = ctx.currentTime;
   accNoise(t, 0.35, 0.5, 320, 0.7, 70);   // 扑通=低通下扫闷体（重物破水）
-  for (let i = 0; i < 8; i++) {
-    const f = 380 + Math.random() * 520;
-    accNoise(t + 0.06 + i * (0.055 + Math.random() * 0.03), 0.09, 0.2 * (1 - i * 0.09), f, 9, f * (2.1 + Math.random() * 0.8), 'bandpass', Math.random() * 1.6 - 0.8);   // 气泡=高 Q bandpass 频率上扫 blip（水泡声特征=音高快速上扬）
+  for (let i = 0; i < 13; i++) {
+    const f = 380 + Math.random() * 560;
+    accNoise(t + 0.05 + i * (0.05 + Math.random() * 0.035), 0.085, 0.22 * (1 - i * 0.055), f, 9, f * (2.1 + Math.random() * 0.8), 'bandpass', Math.random() * 1.6 - 0.8);   // 气泡=高 Q bandpass 频率上扫 blip（水泡声特征=音高快速上扬）
   }
 }
 function waterSplash() {   // 落地：哗+砸地闷体+滴水余韵（v412「从天上掉水下来」砸到路面——车带的水甩落+残余水珠滴答）
@@ -6618,7 +6618,7 @@ function applyKeys(dt) {
 function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
-  state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0; state.camLift = 0; state.fallPitch = 0; waterFx = 0; waterStage = 0; waterWhite = false;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
+  state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0; state.camLift = 0; state.fallPitch = 0; waterFx = 0; waterStage = 0; waterWhite = false; fallYawSgn = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
@@ -7927,7 +7927,7 @@ function animate() {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - (waterStage === 0 ? vDrop : 0) + state.camLift, _pos.z);   // 入水前 vDrop 坠向水面、入水后 camLift 接管高空俯瞰（17→0 衰减渐平=「穿过越来越薄的水俯冲向目的地」）——vDrop 满值 4.2 叠加 camLift 残余 0.6 实锤相机压到路下 -2m,落地切分支无 vDrop=+4.2m 跳升（真机「先掉到路下面再跳到路上面」）
     if (waterStage === 1) { waterFx = state.fallT < 1.0 ? Math.min(0.30, waterFx + dt * 2.5) : Math.max(0.06, waterFx - dt * 0.55); waterWhite = false; }   // 水色渐升至稳态 0.30（更透=可辨下方场景,0.42 自成一体版退役）→fallT 1.0 起随回正渐退至 0.06 残渍（v411「完全回正时水慢慢变少」）
     if (!state.paused && waterStage === 0 && state.fallT > 0.55) {   // 入水=换世界同帧（v411「掉的时候已提前知道下一个场景」：白溅一帧=浪花拍镜+场景跳变的天然遮罩——雾内中途换世界/白闪硬切方案均退役）
-      waterStage = 1; waterFx = 0.3; waterWhite = true;
+      waterStage = 1; waterFx = 0.12; waterWhite = true;   // 入溅起步 0.12→渐升 0.30（v413：0.3 瞬跳实锤=水罩无「漫上来」过程,掉入感断；白溅盖帧后水色接管渐升）
       waterPlop();   // 扑通+咕噜咕噜气泡串（v412）
       state.camLift = 17;   // 高空俯瞰下降从入水开始（dt*3 衰减 1.1s 后剩 ~0.6m,落地残余由正常分支收尾=全程一路下落不停）
       if (!state.reverse) {
@@ -7937,19 +7937,20 @@ function animate() {
         ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 倒骑坠落：当前虚拟段段首+30 重开（现行路径）
         state.speed = state.targetSpeed = 34;
       }
-    }
-    if (!state.paused && state.fallT > 1.65) {   // 落地：车带着水渍砸到路面（v411：水膜已在下落中渐退殆尽,白闪硬切退役——落地只剩残水水花短促拍地）
-      state.fallT = -1; state.fallVy = 0;
-      waterStage = 0; waterFx = 0.38; waterWhite = true;   // 落地水花：白青罩冲高→正常分支 dt*1.8≈0.28s 退光=「带着水渍落到地面」（0.5 实锤连拍糊屏,收 0.38 路面可辨）
-      waterSplash(); waterDrops();   // 哗+砸地闷体+滴水余韵 / 6 粒白珠从屏上落下=「从天上掉点水下来」（v412）；挂账：气泡粒子+BGM 低通闷响
-      if (!state.auto && !state.reverse) {   // 转场落点扰动（仅手动档，2026-11-14 七轮真机裁决「转场落地就该是好的」：压线外滑必坠=反应窗 0.1s 救不回→连锁坠落挫败实锤退役；自然骑出边缘仍坠=操作后果与转场解耦）
+      if (!state.auto && !state.reverse) {   // 转场落点扰动在换世界帧就注入（v413 真机「先到下一场景边缘,突然切到路中间」实锤：换世界只跳 camS,出界 lat≈路缘外保留到落地帧才被扰动替换=水膜全程悬在路缘上方+落地 lat 突跳——挪到换世界帧,水膜全程已在落点上方,落地零跳变；仅手动档，2026-11-14 七轮真机裁决「转场落地就该是好的」）
         const d1 = ihash(Math.round(state.camS), 0xf11a), d2 = ihash(Math.round(state.camS), 0xf11a + 1);   // δ 确定性采样（同落点同扰动=可重放可断言）
-        const sgn = d1 < 0.5 ? -1 : 1, deg = 10 + d2 * 20;   // 角度 ±[10°,30°]
-        state.lat = sgn * roadHW(state.camS) * 0.45;   // 落点=偏侧半程安全区（离路缘 ~2m，落地即正常骑行，玩家从容回中线）
+        fallYawSgn = d1 < 0.5 ? -1 : 1; fallYawDeg = 10 + d2 * 20;   // 车头斜留落地帧注入（yaw 低通 dt*6 实锤水膜 1.1s 衰减 e^-6.6≈0=提前注入白费；同源采样经模块变量传递=lat/yaw 同侧同源）
+        state.lat = fallYawSgn * roadHW(state.camS) * 0.45;   // 落点=偏侧半程安全区（离路缘 ~2m，落地即正常骑行，玩家从容回中线）
         state.latVel = 0;   // 清坠落前残余（空中冻结会把它保鲜到落地，拐弯中坠落带着 ±5 落地=意外横移）
-        state.yaw = sgn * deg * Math.PI / 180 * 0.9;   // 车头视觉斜≈全角=「方向没对准」直觉；yawTarget=0 低通自然回正
         state.yawTarget = 0; state.steerHold = 0;
       } else if (state.reverse) { state.lat = 0; state.latVel = 0; state.steerHold = 0; }   // 倒骑坠落=清偏移重开（不清则带着出界 lat 落地秒坠死循环）
+    }
+    if (!state.paused && state.fallT > 1.65) {   // 落地：车带着水渍砸到路面（v411：水膜已在下落中渐退殆尽,白闪硬切退役——落地只剩残水水花短促拍地；v413 落点 lat 已挪换世界帧,落地=纯状态切换零跳变）
+      state.fallT = -1; state.fallVy = 0;
+      waterStage = 0; waterFx = 0.38; waterWhite = true;   // 落地水花：白青罩冲高→正常分支 dt*1.8≈0.28s 退光=「带着水渍落到地面」（0.5 实锤连拍糊屏,收 0.38 路面可辨）
+      if (fallYawSgn && !state.auto && !state.reverse) { state.yaw = fallYawSgn * fallYawDeg * Math.PI / 180 * 0.9; state.yawTarget = 0; }   // 车头斜落地帧注入=「落定瞬间车头斜一下再回正」的砸地方向感（位置零跳变,yaw 纯视觉）;yawTarget=0 低通自然回正
+      fallYawSgn = 0;
+      waterSplash(); waterDrops();   // 哗+砸地闷体+滴水余韵 / 6 粒白珠从屏上落下=「从天上掉点水下来」（v412）；挂账：气泡粒子+BGM 低通闷响
     }
   } else {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 + state.camLift, _pos.z);   // camLift 衰减已挪两分支共用（v411 坠落分支也要）
@@ -7960,7 +7961,7 @@ function animate() {
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
-  if (waterFxEl) { waterFxEl.style.opacity = waterFx.toFixed(3); waterFxEl.style.background = waterWhite ? '#dff3f5' : waterTint.getStyle(); }   // 水膜亮青绿罩（10% 主题色关联）/ 入溅白（水世界转场 2026-11-14）
+  if (waterFxEl) { waterFxEl.style.opacity = (waterWhite ? Math.max(waterFx, 0.3) : waterFx).toFixed(3); waterFxEl.style.background = waterWhite ? '#dff3f5' : waterTint.getStyle(); }   // 水膜亮青绿罩（10% 主题色关联）/ 入溅白（v413：白溅帧保底 0.3=换世界跳变遮罩不随起步值降档；水色 0.12 起步渐升=「漫上来」）
   underwaterFx.visible = waterStage === 1;   // 水下鱼群随水膜显隐（海草/光柱已随「自成一体」深水布景退役=v411 俯瞰水膜叙事）——世界物件层不屏蔽（v410 屏蔽层退役：俯瞰就是要看到下方新场景的路面/地标/巨物剪影）
   if (waterStage === 1 && !state.paused) {   // 水下鱼群驱动：绕相机游动（相机系=随镜头俯仰转动,俯瞰低头时鱼群在视线下方=水膜内的生命感）
     buildUnderwater();
@@ -7970,8 +7971,8 @@ function animate() {
       if (u.kind === 'f') { f.position.set(Math.cos(t * 0.8 + u.ph) * u.r, u.y + Math.sin(t * 1.3 + u.ph) * 0.4, -4.6 + Math.sin(t * 0.7 + u.ph) * 1.2); f.rotation.y = -(t * 0.8 + u.ph); }   // z 通道压远固定小幅前后（旧 -4±r·0.6 实锤最近 -1.1=贴脸穿帮）
     }
     underwaterFx.userData.fishMat.color.copy(waterTint).lerp(_wfWhite, 0.4);   // 鱼体=水色提亮 40%=水膜中可见的发光剪影
-    if (audio && t - (underwaterFx.userData.blipT || -9) > 0.35 + (underwaterFx.userData.blipR || 0)) {   // 随机泡泡 blip 每 0.35~0.75s=水膜内咕噜咕噜持续感（v412）
-      underwaterFx.userData.blipT = t; underwaterFx.userData.blipR = Math.random() * 0.4;
+    if (audio && t - (underwaterFx.userData.blipT || -9) > 0.14 + (underwaterFx.userData.blipR || 0)) {   // 随机泡泡 blip 每 0.14~0.3s=水膜内咕噜咕噜密集持续感（v413 十二轮「落水之后就开始咕噜咕噜咕噜」——0.35~0.75s 实锤太稀读作零星水滴）
+      underwaterFx.userData.blipT = t; underwaterFx.userData.blipR = Math.random() * 0.16;
       const bf = 320 + Math.random() * 620;
       accNoise(audio.ctx.currentTime, 0.08, 0.09 + Math.random() * 0.06, bf, 9, bf * (1.8 + Math.random()), 'bandpass', Math.random() * 1.6 - 0.8);
     }
@@ -8318,7 +8319,7 @@ const styleVig = document.querySelector('#stylevig');   // 风格化渲染档·�
 const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染档·胶片颗粒 overlay（BIOME style.grain 每帧直写+backgroundPosition 跳变）
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
 const waterFxEl = document.querySelector('#waterfx');   // 水世界滤镜/出水白闪
-let waterFx = 0, waterStage = 0, waterWhite = false;   // 水膜罩强度/0=未入水 1=水膜中/入溅白态（v411：换世界并入入水帧,fallJumped 独立态退役）
+let waterFx = 0, waterStage = 0, waterWhite = false, fallYawSgn = 0, fallYawDeg = 0;   // 水膜罩强度/0=未入水 1=水膜中/入溅白态/落点车头斜采样（换世界帧存,落地帧注 v413——yaw 低通 dt*6 实锤水膜段提前注入会衰光）
 const waterTint = new THREE.Color(0x1e8a92), _wc = new THREE.Color(), _wg = new THREE.Color(), _wfWhite = new THREE.Color(0xf2fbfd);   // 水世界色通道（v410）：罩/雾当前色=亮青绿底+25% 场景主题色关联；_wc/_wg=每帧插值工作色；_wfWhite=鱼体提亮目标
 const warnFx = document.querySelector('#warnfx');   // 路缘接近警告红光（手动驾驶每帧直写 opacity）
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
