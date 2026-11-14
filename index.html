@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 378;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；378=stats 币串对账行（已收/7+连击实时显示——「避开还连中」磁吸侧翼 vs 门限 bug 一秒分尸）；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 379;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；379=骑过串尾即时结算（避开后当场断连+弹「N 连断了」——用户截图「币串 66 · 4/7 · 连18」实锤旧连击挂着误导）；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6748,15 +6748,22 @@ const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用�
   elCoinSay.className = 'ui' + (bad ? ' bad' : '') + (kind ? ' ' + kind : '');
   elCoinSay.classList.remove('go'); void elCoinSay.offsetWidth; elCoinSay.classList.add('go');
 };
+const coinSettle = (cell, rode) => {   // 串级结算循环（v369 收币时引入；v379 抽出复用+骑过串尾即时结算）——结算 [coinComboCell, cell) 区间被完全越过的串，收 <整串（v376 门限 COIN_STRN：用户裁决「漏 1 枚就应该不算连中」=连击升格「完美收串」勋章）→ 连击从头计；空档 cell（62% 掷中无串）跳过=串间空档不断连（v362）；v371 下界含 coinComboCell 自身（收过但半漏的串不豁免）；rode=true=骑过串尾触发（v379：断连当场弹「N 连中了」——用户截图实锤「币串 66 · 4/7 · 连18」：避开后旧连击挂着误导，原版要等下一枚币才结算；≥5 连才弹=防碎连刷屏；不扣分=避开是选择非事故）
+  for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
+    if (!coinOf(kk * COIN_STRN)) continue;
+    if ((coinCellGot.get(kk) || 0) < COIN_STRN) {
+      if (rode && coinComboN >= 5) coinSay('<b>' + coinComboN + ' 连断了</b>');
+      coinComboN = 0;
+      break;
+    }
+  }
+};
 const coinCollect = c => {
   coinDying.push({ x: c.x, y: c.y, z: c.z, t: 0, sup: c.sup, tone: c.tone });   // Q 弹消散：本体保留位置做压扁→拉长上抛动画（coinGot 已挡重复判定）
   const t = performance.now() / 1000;
-  const cell = Math.floor(c.i / COIN_STRN);   // v369 连击串级结算（用户真机「跳跃了怎么还是连中/侧拐远离怎么也连中」：距离窗内摸到任何一枚就续=漏串虚标，数字不可信）——币串=63m cell（7 枚×9m，coinOf 同构）：收币时先结算「上一收币 cell（含）与本枚之间被越过的串」，该串收 <3 枚=跳跃飞过或侧拐躲开 → 连击从头计（静默，下次收币浮字自然回落「1 连中」）；无串 cell 不结算=串间空档不断连（v362 裁决保持）
-  for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
-    if (!coinOf(kk * COIN_STRN)) continue;   // 空档 cell（62% 掷中无串）跳过
-    if ((coinCellGot.get(kk) || 0) < COIN_STRN) { coinComboN = 0; break; }   // 漏串断连（v376 门限 3→收满整串：用户裁决「漏 1 枚就应该不算连中」=连击升格为「完美收串」勋章——蛇形串骑直线只收 3-4 枚必断，须跟串走线全收；跳跃/躲开磁吸收 1-5 枚更不满=断；裸分不受影响=新手照旧得分，连击=高手向；COIN_STRN 语义化=改串长门限自动跟）
-  }   // v371 下界 coinComboCell+1→coinComboCell（用户复测「漏了好多还是会连中」：蛇形串 off 摆动 −2.3~+3.5，骑线偏右=每串只擦到尾端 1-2 枚——旧下界把「收过币的串」自身豁免，1<3 门限形同虚设；现在收过但半漏的串在跨串收币时一并自我结算）
-  coinComboCell = cell;
+  const cell = Math.floor(c.i / COIN_STRN);   // 币串=63m cell（7 枚×9m，coinOf 同构）；v379 结算已抽 coinSettle——收币路径循环恒空（骑过检测已把 coinComboCell 推进到当前 cell）=结算全部由骑过承担（串内半漏骑出 cell 边界时结算，避开后零延迟断连）
+  coinSettle(cell, false);
+  coinComboCell = Math.max(coinComboCell, cell);
   coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
   coinComboN++;
   const comboSuffix = coinComboN >= 2 ? ' · <b>' + coinComboN + ' 连中</b>' : '';   // v361 收币浮字带连击（用户「每个+2或者+xx都有」）；v362 加粗；v366 用户「x8 换成 8 连中，叫法一致」=连击话术统一「连中」；描述无标点时用（「+2 分 · 3 连中」）
@@ -6812,6 +6819,10 @@ const coinTick = dt => {   // 每帧（!paused 才被调用=暂停世界冻结�
   if (!coinMesh) return;
   const s = state.camS;
   if (Math.abs(s - coinAnchor) > COIN_STEP) coinRebuild(s);
+  {   // v379 骑过串尾即时结算：camS 跨 cell 边界=上一串所有币已出判定域（尾枚 s=cell×63+54 < 边界−1.8m 恒成立）——当场结算漏串断连+弹「N 连断了」，避开后旧连击不再挂着误导（原版等下一枚币才结算=截图「币串 66 · 4/7 · 连18」认知错位）
+    const cellNow = Math.floor(s / (COIN_STEP * COIN_STRN));
+    if (coinComboCell >= 0 && cellNow > coinComboCell) { coinSettle(cellNow, true); coinComboCell = cellNow; }
+  }
   coinT += dt;
   if (coinPrevS < -900) coinPrevS = s;   // 首帧不收集（窗起点不回溯收身后）
   const lo = Math.min(coinPrevS, s) - COIN_DS, hi = Math.max(coinPrevS, s) + COIN_DS; coinPrevS = s;
