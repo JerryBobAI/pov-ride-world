@@ -368,17 +368,17 @@ with sync_playwright() as p:
       ci.rebuild(d.state.camS);
       const s0 = window.ride.coins().total, got0 = ci.got.size;
       for (let k = 0; k < 30; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}
-      return {{ n: hits.length, got1: ci.got.size, got0, boostT: d.ci.boost.t(), score1: window.ride.coins().total, s0, s0p: p0.s }};
+      return {{ n: hits.length, got1: ci.got.size, got0, boostT: d.ci.boost.t(), score1: window.ride.coins().total, s0, s0p: p0.s, v: d.state.speed }};
     }}""")
     check("CI6 加速带踩上置位+零分",
           ci6["n"] >= 3 and ci6["got1"] == ci6["got0"] + 1 and ci6["boostT"] > 2.0 and ci6["score1"] == ci6["s0"],
           f"踩带 got {ci6['got0']}→{ci6['got1']} boostT={ci6['boostT']:.2f}(≈2.2 置位) 分数恒等（零分纯爽）")
     page.evaluate(f"{dbg}.state.paused = false")
     page.wait_for_timeout(500)   # boostK 低通渐升（dt*5≈0.2s 到 0.63）
-    ci6b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ k: d.ci.boost.k(), t: d.ci.boost.t() }}; }}""")
+    ci6b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ k: d.ci.boost.k(), t: d.ci.boost.t(), v: d.state.speed }}; }}""")
     check("CI6b 超频包络渐升",
-          ci6b["k"] > 0.3 and ci6b["t"] > 0,
-          f"解冻 0.5s boostK={ci6b['k']}(渐升中) boostT={ci6b['t']:.1f}(衰减中)=收敛目标 +12m/s 生效")
+          ci6b["k"] > 0.3 and ci6b["t"] > 0 and ci6b["v"] > ci6["v"] + 1.5,
+          f"解冻 0.5s boostK={ci6b['k']}(渐升中) boostT={ci6b['t']:.1f}(衰减中) speed {ci6['v']:.1f}→{ci6b['v']:.1f}(+{ci6b['v']-ci6['v']:.1f})=收敛目标 +12m/s 生效")
     page.wait_for_timeout(2400)   # 等超频自然回落清尾
 
     # ---- CI7: 点赞路牌（edge 触发翻转+零分+窗内不重触）----
