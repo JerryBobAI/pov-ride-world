@@ -438,7 +438,7 @@ const BIOMES = [
     blurMul: 0.85, fogFar: 950, expo: 1.12, roadW: 6.0, roadTint: '#e8e2d4', rail: 1,   // rail=桥面护栏+灯柱（高桥语义刚需）
     road: { x1: [0.0005, 100], x2: [0.0025, 20], y1: [0.008, 30], y2: [0.014, 3] },    // 全场最大长坡=高架爬升感+开阔缓直（云上俯瞰）
     props: { island: 0.5, tower: 0.15, crystal: 0, tree: 0, arch: 0.4, pillar: 0, hill: 0, monolith: 0, hive: 0 },   // 浮空山远景+桥拱；hill 禁用（锯齿山尖是地上意象，云上世界山=雾海承担，首验实锤抢戏）
-    events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3, rider: 0.25, beacon: 0.35 },   // 迁徙群掠云海+云中游鲸
+    events: { eruption: 0, whale: 0.5, aurora: 0.2, fireflies: 0.1, migration: 0.8, meteor: 0, ring: 0.05, tunnel: 0.3, rider: 0.25, beacon: 0.35, rainbowRoad: 0.3 },   // 迁徙群掠云海+云中游鲸+彩虹配 6 明快场景（拨 3）：云上高桥
     weather: [0.5, 0.15, 0, 0, 0.3, 0.05, 0, 0, 0, 0, 0],   // 晴/晨雾
     atmo: { color: '#ffe8b8', size: 0.5, opacity: 0.4, vy: 1.5, vx: 1.2 } },           // 金白光尘缓升
   { name: '齿轮巨构', top: '#1a2430', bot: '#3a4a48', fog: '#2a3634', hemiSky: '#8aa890', hemiGnd: '#1a221e',
@@ -561,7 +561,7 @@ BIOMES.push({ name: '环雨圣域', top: '#2e4656', bot: '#b8a888', fog: '#7a8a8
     blurMul: 0.95, fogFar: 820, expo: 1.04, roadW: 5.2, roadTint: '#b8ccc4',
     road: { x1: [0.0009, 140], x2: [0.0038, 26], y1: [0.004, 16], y2: [0.014, 2.6] },   // 圣域平顺缓弯：安宁感
     props: { lake: 0.7, island: 0.3, arch: 0.4, pillar: 0.2, hill: 0.4, tree: 0, crystal: 0, tower: 0, monolith: 0, hive: 0 },   // 镜湖主导（湖面映光雨=圣光落于镜上）+环拱点缀
-    events: { ring: 1.0, aurora: 0.3, whale: 0.2, fireflies: 0.2, beacon: 0.3, meteor: 0, eruption: 0, tunnel: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 莫比乌斯环主导（ring 巨环群在光雨中缓慢翻转=圣域巡游）——环雨圣域点题
+    events: { ring: 1.0, aurora: 0.3, whale: 0.2, fireflies: 0.2, beacon: 0.3, meteor: 0, eruption: 0, tunnel: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0, rainbowRoad: 0.25 },   // 莫比乌斯环主导（ring 巨环群在光雨中缓慢翻转=圣域巡游）——环雨圣域点题+彩虹（拨 3）
     weather: [0.1, 0.25, 0, 0.2, 0, 0, 0, 0, 0.1, 0.7, 0.15],   // 光雨主打（0.7，该档首次有场景主打：发光雨丝）+薄雾/星尘缝光
     atmo: { color: '#b8e8dc', size: 0.45, opacity: 0.5, vy: 1.4, vx: 0.9 } });          // 圣光尘埃缓升
 BIOMES.push({ name: '洞廊遗迹', top: '#3a3a44', bot: '#8a7a68', fog: '#5a544c', hemiSky: '#8a8078', hemiGnd: '#2a2822',
@@ -618,7 +618,7 @@ BIOMES.push({ name: '天空书库', top: '#e8dfc8', bot: '#d4c4a0', fog: '#cbbfa
     ambIdx: 0,   // 环境音锚=浮岛之海空灵通透轨（index 32 越界锚池=默认静音，预设新场景必须显式指锚）
     road: { x1: [0.0006, 100], x2: [0.0025, 16], y1: [0.003, 18], y2: [0.012, 2.6] },   // 开阔缓弯缓坡：书库旷远路要平顺，旷深感靠纸白大气
     props: { island: 0.45, tower: 0.15, crystal: 0, tree: 0.12, arch: 0.2, pillar: 0.2, hill: 0.45, monolith: 0.35, hive: 0, boneArch: 0.1 },   // arch 0.5→0.2：二验金拱环连排抢镜压过巨书主体   // 浮空书山（浮岛）+书架拱廊（arch）+碑石=巨书脊点缀；零发光晶簇/荧光（纸世界不发光）
-    events: { meteor: 0.1, aurora: 0, fireflies: 0, migration: 0.5, whale: 0, eruption: 0, ring: 0.06, tunnel: 0, rider: 0.15, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0 },   // 迁徙巨群掠书山+信标指路（飞鸟=飞书意象）
+    events: { meteor: 0.1, aurora: 0, fireflies: 0, migration: 0.5, whale: 0, eruption: 0, ring: 0.06, tunnel: 0, rider: 0.15, beacon: 0.2, tornado: 0, fissure: 0, herd: 0, fishSchool: 0, rainbowRoad: 0.25 },   // 迁徙巨群掠书山+信标指路（飞鸟=飞书意象）+彩虹（拨 3）
     weather: [0.45, 0, 0, 0, 0.2, 0.35, 0, 0, 0, 0, 0],   // 晴+雾+花瓣（花瓣粒子当飘飞纸页读——绯樱夜原同槽复用；槽序 晴/雨/雪/灰烬/雾/花瓣：首轮错位一格把 0.2 填进灰烬槽，截图「灰烬」实锤）
     atmo: { color: '#fff0d0', size: 0.5, opacity: 0.45, vy: 0.8, vx: 1.2 } });   // 暖光尘缓浮=光尘里的字纸感
 BIOMES[32].evRate = 0.3;   // 天空书库：书山静谧（翻页声即环境）
@@ -629,7 +629,7 @@ BIOMES.push({ name: '无垠草海', top: '#9fd8e8', bot: '#e8f0c0', fog: '#e4ecb
     giant: 'windFarm', ambIdx: 0,
     road: { x1: [0.0004, 120], x2: [0.002, 20], y1: [0.002, 14], y2: [0.01, 2.2] },   // 开阔缓弯浅坡：草原无险
     props: { island: 0, tower: 0, crystal: 0, tree: 0, arch: 0.1, pillar: 0.1, hill: 0.06, monolith: 0.05, hive: 0, boneArch: 0 },   // 纯净草原：三角山压到 0.06（首验读「山谷」非草原，地平线要平）；绿塔清零（违和）
-    events: { meteor: 0.1, aurora: 0, fireflies: 0.15, migration: 0.1, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0.25, fissure: 0, herd: 0.5, fishSchool: 0 },   // 兽群奔涌主导+草原龙卷辅
+    events: { meteor: 0.1, aurora: 0, fireflies: 0.15, migration: 0.1, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0.25, fissure: 0, herd: 0.5, fishSchool: 0, rainbowRoad: 0.3 },   // 兽群奔涌主导+草原龙卷辅+彩虹（拨 3）
     weather: [0.55, 0.15, 0, 0, 0.2, 0, 0, 0, 0, 0, 0],   // 晴/阵雨/雾（槽序 晴/雨/雪/灰烬/雾/花瓣，书库错位教训已校准）
     atmo: { color: '#f0f4d0', size: 0.45, opacity: 0.4, vy: 0.5, vx: 1.6 } });   // 横飘草屑光尘（vx>vy=风感）
 BIOMES[33].evRate = 0.35;
@@ -664,7 +664,7 @@ BIOMES.push({ name: '方块村落', top: '#8ec4f4', bot: '#d8ecfa', fog: '#c4e2f
     giant: 'villageGolem', ambIdx: 30,   // 环境音锚=村落夜原轨（E1-c 专属）
     road: { x1: [0.0005, 100], x2: [0.0022, 18], y1: [0.003, 3], y2: [0.01, 2.2] },   // 平缓乡路：穿村要顺（y1 振幅 12→3：板每帧贴骑手位 laneY-6 平面、kenney 件贴各自 s 起伏面，±12 坡差=坡顶件悬空穿帮实锤；压平后件板落差<3m 被件自身高度+雾吃掉）
     props: { island: 0, tower: 0, crystal: 0, tree: 0.2, arch: 0, pillar: 0, hill: 0.18, monolith: 0, hive: 0, boneArch: 0 },   // 纯净田园：低树+低丘（锥形丘当 MC 远山剪影）
-    events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.15, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0, fissure: 0, herd: 0.4, fishSchool: 0 },   // 兽群牧歌+流萤点缀
+    events: { meteor: 0, aurora: 0, fireflies: 0.1, migration: 0.15, whale: 0, eruption: 0, ring: 0, tunnel: 0, rider: 0.2, beacon: 0.1, tornado: 0, fissure: 0, herd: 0.4, fishSchool: 0, rainbowRoad: 0.3 },   // 兽群牧歌+流萤点缀+彩虹（拨 3）
     weather: [0.6, 0.1, 0, 0, 0.2, 0, 0, 0, 0, 0, 0],   // 晴为主+阵雨+薄雾（槽序 晴/雨/雪/灰烬/雾/花瓣/雷暴/沙尘暴/水雾/光雨/星尘）
     atmo: { color: '#f4f8e0', size: 0.4, opacity: 0.35, vy: 0.5, vx: 1.2 } });   // 田野光尘横飘
 BIOMES[36].evRate = 0.3;   // 方块村落：田园牧歌静谥
@@ -834,7 +834,7 @@ BIOMES.push({ name: '银杏林道', top: '#ffd9a8', bot: '#fff3d0', fog: '#f0d8a
     blurMul: 1.0, fogFar: 720, expo: 1.15, roadW: 5.6,
     road: { x1: [0.0006, 140], x2: [0.004, 22], y1: [0.005, 6], y2: [0.02, 2] },   // 波浪缓弯（浮岛之海同款开阔浅坡碎颠簸）
     props: { island: 0, tower: 0, crystal: 0, cluster: 0, tree: 0.9, willow: 0, arch: 0, pillar: 0, hill: 0.3, monolith: 0, hive: 0, spire: 0, waterfall: 0, mushroom: 0, lamp: 0.2, post: 0.2, glitter: 0, sea: 0, mountain: 0, shore: 0, surf: 0, palm: 0, reef: 0 },   // tree 主导=银杏林道本体+远山轮廓
-    events: { meteor: 0, aurora: 0, fireflies: 0.15, migration: 0.1, whale: 0, eruption: 0, ring: 0.04, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0, leaves: 1 },   // 金叶飘落主打+秋日光斑（fireflies 换金萤）+候鸟
+    events: { meteor: 0, aurora: 0, fireflies: 0.15, migration: 0.1, whale: 0, eruption: 0, ring: 0.04, tunnel: 0, rider: 0, beacon: 0, tornado: 0, fissure: 0, herd: 0, fishSchool: 0, leaves: 1, rainbowRoad: 0.2 },   // 金叶飘落主打+秋日光斑（fireflies 换金萤）+候鸟+彩虹（拨 3）
     weather: [0.85, 0, 0, 0, 0.1, 0, 0, 0, 0.05, 0, 0],   // 晴主导+薄雾（秋高气爽）
     atmo: { color: '#ffd898', size: 0.36, opacity: 0.32, vy: 0.2, vx: 1.4 } });   // 金尘缓浮
 BIOMES[47].evRate = 0.4;   // 秋林：中频（落叶是常驻事件不占 evRate）
@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 417;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 418;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5293,8 +5293,8 @@ function applyLight(b) {   // 光照修正：环境面色（sky/fog/ground）偏
 
 /* ---------- 稀有事件：熔岩喷发柱 / 深海巨鲸 / 云海极光 —— 里程窗伪随机触发，事件=里程的纯函数（零状态机） ---------- */
 const EV_LEN = 3000, EV_SPAN = 800;
-const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves', 'coinRain'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落/15 金币雨）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
-const EV_ZH = { eruption: '熔岩喷发柱', whale: '巨鲸掠空', aurora: '极光幕布', fireflies: '萤火群', migration: '浮岛迁徙', meteor: '流星雨', ring: '星环异象', tunnel: '时空甬道', tornado: '余烬龙卷', fissure: '地缝裂隙', rider: '光魂骑手', beacon: '信标列', herd: '巨兽群', fishSchool: '鱼群洄游', leaves: '金叶飘落', coinRain: '金币雨' };   // C9 首见提示用中文名（键序=EVENT_KEYS 序）
+const EVENT_KEYS = ['eruption', 'whale', 'aurora', 'fireflies', 'migration', 'meteor', 'ring', 'tunnel', 'tornado', 'fissure', 'rider', 'beacon', 'herd', 'fishSchool', 'leaves', 'coinRain', 'rainbowRoad'];   // type 顺序=数组序（8 龙卷/9 裂隙/10 光魂骑手/11 信标列/12 兽群/13 鱼群/14 金叶飘落/15 金币雨/16 彩虹路段=拨 3 区间 buff 型）；新事件键旧场景表未补也安全（||0 兜底）——旧场景不配 leaves 权重则永不随机出现，新场景按需配
+const EV_ZH = { eruption: '熔岩喷发柱', whale: '巨鲸掠空', aurora: '极光幕布', fireflies: '萤火群', migration: '浮岛迁徙', meteor: '流星雨', ring: '星环异象', tunnel: '时空甬道', tornado: '余烬龙卷', fissure: '地缝裂隙', rider: '光魂骑手', beacon: '信标列', herd: '巨兽群', fishSchool: '鱼群洄游', leaves: '金叶飘落', coinRain: '金币雨', rainbowRoad: '彩虹路段' };   // C9 首见提示用中文名（键序=EVENT_KEYS 序）
 /* C10 事件条件表：稀有度=条件交叉（Wild Willows 借鉴裁决 2026-11-12）——数据驱动层间联动，键=事件 key，字段全可选缺省无条件。
    boostLight=光照索引数组（命中 ×boostMul，不命中 ×1 向后等价）；needWeather=天气索引数组（WEATHERS 序，不命中权重归零——跳过而非降权：
    降权=哪里都偶见，归零=「特定天气去特定场景蹲」）。weather/light 一律按 evS 求值=eventRoll 保持里程纯函数（weatherForce/lightForce 强制时跟随强制档，
@@ -5337,7 +5337,8 @@ const eventRoll = s => {   // 无事件率按场景 evRate 性格化（默认 65
 let eventForce = -1, eventAnchor = 0;   // 调试口：eventForce>=0 强制事件类型，eventAnchor=触发里程锚点（setEvent 时钉在当前里程+600，防每帧漂移永远追不上）
 let prevEvEnv = 0;   // E2-b 事件音边沿账本：上一帧演出包络值（>0.01=窗内，进窗边沿一次性触发瞬态音）
 window.__evProbe = () => ({ force: eventForce, anchor: eventAnchor, camS: state.camS, evLen: EV_LEN, evSpan: EV_SPAN,
-  vis: { eruption: eruption.visible, whale: whale.visible },   // C10 验收口：演出物 visible（roll→env→visible 全链路断言）
+  mul: rainbowMul, rb: rbPrev, rate: (audio && audio.bgmSrc) ? +audio.bgmSrc.playbackRate.value.toFixed(3) : 0,   // CI15 彩虹 buff 链验收口：×2 倍率/边沿账本/BGM 半音升速
+  vis: { eruption: eruption.visible, whale: whale.visible, rbDeck: rainbowRoad.visible },   // C10 验收口：演出物 visible（roll→env→visible 全链路断言）
   weights: s => {   // C10 条件表调试：evS 处双端混合事件权重 + 该处天气/光照档（headless 纯净窗过滤=无扰动等价比对）
     const bio = biomeAt(s, evBio), wA = BIOMES[bio.a].events, wB = BIOMES[bio.b].events;
     const out = {};
@@ -5517,6 +5518,65 @@ const mring = new THREE.Group();
 }
 mring.visible = false; mring.frustumCulled = false;
 scene.add(mring);
+
+/* 彩虹路段（拨 3 type16）：160m 叠层彩虹板浮在路面上方 0.07m（全局路面单 mesh 单纹理=换装不可行，叠板=区间型大件范式）+ 进/出口竖拱门。
+   板面=canvas 七色横条沿行进方向排布（骑过去逐色带掠过=穿越感），两端 12m alpha 渐隐防硬切。
+   混合模式=NormalBlending（additive 实拍翻车：高 opacity 彩虹叠亮路面泛白糊成一片无色带可读——二分实验 iso3~iso8 定位）；
+   buff：踩板区间收集 ×2（coinCollect val 乘 rainbowMul）+ BGM 升半音（bgmSrc.playbackRate 1↔1.06）；单位宽 Plane 每帧 scale.x 跟 roadHW。 */
+const rainbowRoad = new THREE.Group();
+{
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 1024;
+  const x = cv.getContext('2d');
+  const RB_COLS = ['#e85a4a', '#e88a3a', '#e8c93a', '#3aa85a', '#2a9ad8', '#6a4ad8', '#b84ad0'];
+  {   // 跨路横向七色渐变（canvas x=路宽方向左→右铺满彩虹，沿路长恒定）：低视角可读性裁决——
+    //   沿路长 23m/色带 实拍=大色块整片单色无彩虹感（far 三轮实锤），横铺=「一道彩虹摊在路面上」
+    const g = x.createLinearGradient(0, 0, 128, 0);
+    RB_COLS.forEach((c, i) => g.addColorStop(i / 6, c));
+    x.fillStyle = g; x.fillRect(0, 0, 128, 1024);
+  }
+  for (let i = 0; i < 160; i++) {   // 白尘噪点轻点缀（900 颗高 alpha 是泛白元凶之二）
+    x.fillStyle = 'rgba(255,255,255,' + (0.05 + Math.random() * 0.1).toFixed(2) + ')';
+    x.fillRect(Math.random() * 128, Math.random() * 1024, 1.6, 1.6);
+  }
+  const rbTex = new THREE.CanvasTexture(cv);
+  rbTex.colorSpace = THREE.SRGBColorSpace;   // 显示用贴图必须 sRGB（项目先例 3071/3192）：缺省线性会把色带拉白成米白（far 实拍泛白根因之二）
+  rbTex.wrapS = THREE.ClampToEdgeWrapping; rbTex.wrapT = THREE.ClampToEdgeWrapping; rbTex.anisotropy = 8;
+  const deckMat = new THREE.MeshBasicMaterial({ map: rbTex, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  deckMat.toneMapped = false;   // 亮调场景 ACES 曝光会把彩虹去饱和成米白（far 实拍实锤）——演出物跳过 tone mapping 原色直出
+  const deckGeo = new THREE.PlaneGeometry(1, 160, 1, 24);
+  {   // 两端 12m alpha 渐隐：顶点色 alpha 通道（PlaneGeometry 无 uv2，直接加 color attribute，材质 vertexColors）
+    const n = deckGeo.attributes.position.count, col = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const ly = deckGeo.attributes.position.getY(i);   // 局部 y=路长 ±80
+      const a = Math.min(1, (80 - Math.abs(ly)) / 12);
+      col[i * 4] = 1; col[i * 4 + 1] = 1; col[i * 4 + 2] = 1; col[i * 4 + 3] = a;
+    }
+    deckGeo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  }
+  deckMat.vertexColors = true;
+  deckMat.side = THREE.DoubleSide;   // 低角度贴地视角相机与板近共面，双面保险（背面剔除曾致抬高实验全隐）
+  const deck = new THREE.Mesh(deckGeo, deckMat);
+  deck.rotation.x = -Math.PI / 2;
+  deck.renderOrder = 2;   // 透明板晚于路面（renderOrder 0）画，防排序抖动闪帧
+  rainbowRoad.add(deck);
+  const mkGate = hue => {   // 进/出口竖拱：单位环 scale 到路半宽，色相区分入口青/出口金
+    const gm = new THREE.MeshBasicMaterial({ color: hue, transparent: true, opacity: 0, depthWrite: false, fog: false });   // normal blending（细环 additive 在亮天空淡出）
+    gm.toneMapped = false;   // 同板：跳过 ACES 保拱色
+    const gate = new THREE.Group();
+    gate.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 6, 40), gm));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: hue, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    halo.scale.set(3.4, 3.4, 1); halo.position.y = 0.9;   // 拱顶光晕（sprite additive 保留=柔和光斑）
+    gate.add(halo);
+    gate.userData.mat = gm; gate.userData.halo = halo;
+    return gate;
+  };
+  const gateA = mkGate('#3ad2b8');   // 入口青（normal blending 下降饱和防荧光）
+  const gateB = mkGate('#d8a83a');   // 出口金
+  rainbowRoad.add(gateA, gateB);
+  rainbowRoad.userData = { deck, gateA, gateB };
+}
+rainbowRoad.visible = false; rainbowRoad.frustumCulled = false;
+scene.add(rainbowRoad);
 
 /* 光魂骑手：前方同向骑行的发光旅伴——玩家逐渐追上并超越（超越叙事）。形体=光构成（俯躯+臂线+轮光+尾迹），色每帧跟 biomeNow.glow；夜/昏场景专属（additive 在亮天零对比的教训） */
 const rider = new THREE.Group();
@@ -5951,6 +6011,7 @@ function initAudio() {
     .then(r => r.arrayBuffer()).then(ab => ctx.decodeAudioData(ab)).then(buf => {
       const src = ctx.createBufferSource();
       src.buffer = buf; src.loop = true; src.connect(bgmFilter); src.start();
+      audio.bgmSrc = src;   // 句柄留存（拨 3 彩虹路段）：playbackRate 1↔1.06=升/回半音，loop 循环点随 rate 拉伸无碍
       audio.bgmReady = true;
     }).catch(() => {});
   const ambGains = AUDIO_AMB_B64.map(() => { const g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination); return g; });   // 每场景一路环境音各自 gain（index=BIOME index），起始全 0
@@ -6763,6 +6824,18 @@ const coinChime = () => {   // 超级币三音琶音 C6→E6→G6（2026-11-13 �
   };
   mk(1046, 0, 0.09, 0.10, 'square'); mk(1319, 0.07, 0.09, 0.11, 'square'); mk(1568, 0.14, 0.42, 0.14, 'triangle');   // 收尾 triangle 长音=亮堂余韵
 };
+let rainbowMul = 1, rbPrev = false;   // 彩虹路段区间 buff（拨 3 type16）：踩板 ×2、出板复位；rbPrev=进/出边沿账本（一次性浮字+琶音+BGM 升调）
+const rbArp = () => {   // 进彩虹板上行五声琶音 C5→E5→G5→C6（零资产程序合成，coinChime 通道范式；音阶更宽=「展开」的惊喜语感）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  [[523.25, 0], [659.25, 0.07], [783.99, 0.14], [1046.5, 0.21]].forEach(([f, d0], i) => {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = i === 3 ? 'triangle' : 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t + d0); g.gain.linearRampToValueAtTime(i === 3 ? 0.13 : 0.09, t + d0 + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + d0 + (i === 3 ? 0.5 : 0.12));
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t + d0); o.stop(t + d0 + 0.55);
+  });
+};
 const COIN_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];   // C 大调五声音阶 2 个八度（C D E G A，无半音摩擦——2026-11-13 用户需求「随机但悦耳」：怎么随机都不刺耳，连收自然成随机小旋律）
 const coinPiano = (dur, hi) => {   // 钢琴质感单音（三角波基音+八度/十二度正弦泛音堆=简易谐波模型，不引入采样资产；dur=时值 hi=音区——2026-11-14 真机「时值好像一样」实锤：纯尾音衰减差在指数曲线下集中弱音区+串内 0.26s 连收互相盖住=听不出；改三重差异=音高分区（八分高五音/四分低五音=旋律起伏）+音头（八分 3ms 快攻=脆 / 四分 30ms 软起=绵）+尾音衰减（0.26/0.5s））
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
@@ -6854,7 +6927,8 @@ const coinCollect = c => {
   const comboSuffixSp = coinComboN >= 2 ? ' <b>' + coinComboN + ' 连中</b>' : '';   // v374 空格连接版：描述自带「！」时「 · 」多余（用户「+3 · 好快！ · 3连中——第二个·多余」=「好快！ 3 连中」）
   const spd = state.speed >= 75 ? 5 : state.speed >= 45 ? 3 : state.speed >= 20 ? 2 : 1;   // 速度档（2026-11-13 四轮「速度不一样得分不同，越来越高」）
   const edge = Math.abs(c.off) > roadHW(c.s) * 0.7 ? 2 : 1;   // 路缘倍率（2026-11-13 五轮「越靠道路两边也得有区分」：|横向偏移|>70% 半幅=骑偏去拿的风险溢价 ×2）
-  const val = (c.sup ? 10 : 1) * spd * edge;   // 超级币基数 10 同乘倍（2026-11-13 五轮用户裁决「乘倍的算法一样」：极速贴边超级币=10×5×2=+100）；普通币=速度档×路缘
+  const rbTag = rainbowMul > 1 ? ' · 🌈×2' : '';   // 彩虹路段区间 buff（拨 3）：踩板收集 ×2，浮字标记可感知
+  const val = (c.sup ? 10 : 1) * spd * edge * rainbowMul;   // 超级币基数 10 同乘倍（2026-11-13 五轮用户裁决「乘倍的算法一样」：极速贴边超级币=10×5×2=+100）；普通币=速度档×路缘×彩虹 buff
   coinLastVal = val;
   coinSession++;
   coinTotal += val;
@@ -6867,22 +6941,22 @@ const coinCollect = c => {
     buzz([12, 24, 30]);
     elCoinS.textContent = coinSupTotal;
     elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
-    coinSay('✦ <b>+' + val + ' 分</b> · SUPER！' + comboSuffixSp, false, 'gold');   // v381 ✦ 移入 txt（::before 退役=icon 归调用方）   // v367 分数前置；v374 ！后空格接连击
+    coinSay('✦ <b>+' + val + ' 分</b> · SUPER！' + rbTag + comboSuffixSp, false, 'gold');   // v381 ✦ 移入 txt（::before 退役=icon 归调用方）   // v367 分数前置；v374 ！后空格接连击
   } else {
     if (c.tone) coinPiano(c.tone === 2 ? 0.5 : 0.26, c.tone === 1); else coinBlip(coinComboN);   // 音画绑币：币所在段音色类别决定形状与币声=跨边界零错位；四分/八分=低音区绵长 vs 高音区短促三重差异（2026-11-14 双时值+真机听感趋同返工）；连收升调只属街机 blip
     coinFx(c.x, c.y, c.z, false);
     buzz(10);
-    if (edge > 1 && spd >= 3) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 贴边高手！' + comboSuffixSp, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置；v374 ！后空格接连击
-    else if (spd === 5) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 极速收集！' + comboSuffixSp, false, 'gold');   // v374 ！后空格接连击
-    else if (spd === 3) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 好快！' + comboSuffixSp);   // v374 ！后空格接连击
-    else coinSay(coinIco + ' <b>+' + val + ' 分</b>' + comboSuffix);   // v381 普通收币浮字前置币种 svg icon（用户「金币就是金币的svg，音符就是🎵的svg」）
+    if (edge > 1 && spd >= 3) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 贴边高手！' + rbTag + comboSuffixSp, false, 'gold');   // 提示阶梯（≥3 分才带文案）：双风险叠加最稀缺；v367 分数前置；v374 ！后空格接连击
+    else if (spd === 5) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 极速收集！' + rbTag + comboSuffixSp, false, 'gold');   // v374 ！后空格接连击
+    else if (spd === 3) coinSay(coinIco + ' <b>+' + val + ' 分</b> · 好快！' + rbTag + comboSuffixSp);   // v374 ！后空格接连击
+    else coinSay(coinIco + ' <b>+' + val + ' 分</b>' + rbTag + comboSuffix);   // v381 普通收币浮字前置币种 svg icon（用户「金币就是金币的svg，音符就是🎵的svg」）
     elCoinHud.classList.remove('pop'); void elCoinHud.offsetWidth; elCoinHud.classList.add('pop');
   }
   if (coinComboN > 0 && coinComboN % 5 === 0) {   // 连中里程碑（v356 每 10 连；v367 用户「连中每 5 个就提示」=5/10/15/20/25…；分值 5/10/15 连=+5/+10/+15 线性、20 连起每 5 枚 +15 封顶；v363 距离窗；v366 叫法统一「连中」；浮字覆盖普通文案=里程碑信息优先；吃缺口/炸弹会断连归零=避坑双重动机）
     const bonus = coinComboN >= 20 ? 15 : coinComboN;
     coinTotal += bonus; coinLastVal = bonus;
     try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
-    coinSay('✦ <b>+' + bonus + ' 分</b> · ' + coinComboN + ' 连中！', false, 'gold');   // v381 ✦ 移入 txt   // v367 用户「分数都在前面」：语序统一「分数 · 描述」
+    coinSay('✦ <b>+' + bonus + ' 分</b> · ' + coinComboN + ' 连中！' + rbTag, false, 'gold');   // v381 ✦ 移入 txt   // v367 用户「分数都在前面」：语序统一「分数 · 描述」
     buzz([10, 20, 10]);
   }
   elCoinN.textContent = coinTotal;
@@ -8427,7 +8501,11 @@ function animate() {
     const roll = eventRoll(s);
     const u = roll ? (s - (roll.evS - 400)) / EV_SPAN : -1;
     const env = u > 0 && u < 1 ? (smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u))) : 0;   // 淡入-保持-淡出包络
-    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = tornado.visible = fissure.visible = rider.visible = beacon.visible = herd.visible = fishSchool.visible = false;
+    eruption.visible = whale.visible = aurora.visible = fireflies.visible = migration.visible = meteor.visible = mring.visible = tunnel.visible = tornado.visible = fissure.visible = rider.visible = beacon.visible = herd.visible = fishSchool.visible = rainbowRoad.visible = false;   // 彩虹板入名单（CI15d 实锤：缺席则事件滚档后板带旧 opacity 悬空残留）
+    if (!(roll && roll.type === 16) && rbPrev) {   // 彩虹 buff 出窗保险复位（正常骑行必经出板边沿；强制 setS 跳走/事件切换时在此兜底，防 rainbowMul 卡 2+BGM 卡升调）
+      rbPrev = false; rainbowMul = 1;
+      if (audio && audio.bgmSrc) audio.bgmSrc.playbackRate.setTargetAtTime(1, audio.ctx.currentTime, 0.7);
+    }
     if (roll && env > 0.01) {
       const pos = _pos.set(laneX(roll.evS), 0, 0);   // 事件里程处路中心 x
       const ek = EVENT_KEYS[roll.type];   // C9 首见收集感：每事件仅提示一次（写入即静默），与 pov.seen 同款范式
@@ -8603,6 +8681,39 @@ function animate() {
         }
       } else if (roll.type === 15) {   // 金币雨：无场景演出物=雨币本身是演出（rainTick 独立系统）；进窗 u∈(0,0.6) 边沿 rainArm（每窗一次 3s 落币窗）
         if (u > 0 && u < 0.6) rainArm(roll.evS);
+      } else if (roll.type === 16) {   // 彩虹路段（拨 3）：160m 叠层彩虹板+进/出口拱门；区间 buff=踩板收集 ×2（coinCollect val 乘 rainbowMul）+BGM 升半音，进/出板边沿一次性提示（rbPrev 账本）
+        rainbowRoad.visible = true;
+        const rs0 = roll.evS, rm = rs0 + 80;
+        rainbowRoad.position.set(laneX(rm), laneY(rm) + 0.07, rm);
+        rainbowRoad.rotation.y = Math.atan(steerAt(rm));
+        const deck = rainbowRoad.userData.deck;
+        deck.scale.x = roadHW(rm) * 2 * 0.98;   // 单位宽板跟路半宽（路板同宽微收=不压路缘线）
+        deck.material.opacity = env * 0.82;   // normal blending：色带直接可见（additive 泛白教训）
+        {   // 25 行顶点逐行贴路形：板=刚体平面，锚定中心 laneY(rm) 在起伏路段两端会插进路面（depthTest 吞近段，gate 近拍实锤）——行高差补偿
+          const dpos = deck.geometry.attributes.position;
+          const baseY = laneY(rm);
+          for (let r = 0; r <= 24; r++) {
+            const dz = laneY(rs0 + 160 * r / 24) - baseY;   // 行 0=板起点（局部 y=+80 旋转后映射 s=rm-80）
+            dpos.setZ(r * 2, dz); dpos.setZ(r * 2 + 1, dz);
+          }
+          dpos.needsUpdate = true;
+        }
+        for (const [gate, gs] of [[rainbowRoad.userData.gateA, rs0], [rainbowRoad.userData.gateB, rs0 + 160]]) {   // 拱门=Group 子物，用局部坐标（世界坐标会叠加 Group 位置飞到 2 倍远——gate 探针 wpos z=rs0+rm 实锤）
+          gate.visible = true;
+          gate.position.set(laneX(gs) - laneX(rm), laneY(gs) - laneY(rm), gs - rm);
+          gate.rotation.y = Math.atan(steerAt(gs)) - Math.atan(steerAt(rm));   // 相对板中心的转角差
+          const gw = roadHW(gs) * 0.94;
+          gate.scale.set(gw, gw, 1);   // 单位拱（半径 1 竖环）缩放到路半宽
+          gate.userData.mat.opacity = env * (0.6 + Math.sin(state.time * 2.4) * 0.22);   // 呼吸光拱
+          gate.userData.halo.material.opacity = env * 0.5;
+        }
+        const rbOn = s >= rs0 && s <= rs0 + 160;
+        if (rbOn !== rbPrev) {
+          rbPrev = rbOn; rainbowMul = rbOn ? 2 : 1;
+          if (audio && audio.bgmSrc) audio.bgmSrc.playbackRate.setTargetAtTime(rbOn ? 1.06 : 1, audio.ctx.currentTime, 0.7);   // 升/回半音（2^(1/12)≈1.0595 取 1.06）
+          if (rbOn) { coinSay('🌈 <b>收集 ×2！</b> 彩虹加持', false, 'gold', 'rbow'); rbArp(); buzz([10, 20, 14]); }
+          else coinSay('🌈 彩虹加持结束', false, 'gold', 'rbow');
+        }
       } else {   // 莫比乌斯巨环（epic）：横跨天空的巨大双环缓慢自旋
         mring.visible = true;
         mring.position.set(pos.x + roll.side * 60, laneY(roll.evS) + 150, roll.evS + 420);
