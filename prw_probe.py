@@ -272,18 +272,18 @@ with sync_playwright() as p:
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
-    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1560, "12a")
-    check("12a 强坠→水世界转场出水落点=下一场景段中央+安全位扰动", 1500 <= r["camS"] < 1560 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.8 and abs(r["yaw"]) > 0.05,
-          f"camS={r['camS']}(应≈1536 nx 段中央+水下0.6s前冲,N 键同款;水下浓雾内换世界=遮罩) lat={r['lat']}(偏侧半程 roadHW×0.45≈1.6~2.2=安全区,压线版退役) yaw={r['yaw']}(>0.05 空中满值,车头斜保留) fx={r['fx']}(应 0)")
+    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
+    check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.8 and abs(r["yaw"]) > 0.05,
+          f"camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s) lat={r['lat']}(偏侧半程 roadHW×0.45≈1.6~2.2=安全区,压线版退役) yaw={r['yaw']}(>0.05 空中满值,车头斜保留) fx={r['fx']}(应 0)")
     check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
           f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
-    t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409):首坠已被 12a/12b 消费(fallT<0),本段监听 30s「出水安全位落地后零新坠」=连锁坠退役实锤(压线外滑版 30s 内必再坠)
-    while time.time() - t0 < 30 and newFalls < 1:
+    t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
+    while time.time() - t0 < 10 and newFalls < 1:
         r = f_snap(pg2)
         if r["fallT"] >= 0: newFalls += 1
         time.sleep(0.12)
     check("12c 转场落地安全位→无连锁坠继续骑", newFalls == 0 and r["fallT"] < 0 and r["camS"] > 1700,
-          f"30s 新坠×{newFalls}(应=0,压线外滑连锁坠退役) camS={r['camS']}(>1700=落地安全位直接继续骑前进 200m+)")
+          f"10s 新坠×{newFalls}(应=0,连锁坠退役;自然骑出边缘仍坠=解耦语义) camS={r['camS']}(>1700=落地安全位直接继续骑前进 200m+)")
     pg2.close()
 
     pg3 = browser.new_page(viewport={"width": 860, "height": 480})
