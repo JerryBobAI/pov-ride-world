@@ -298,6 +298,21 @@ with sync_playwright() as p:
           f"出水 camS={r['camS']} → +3s camS={r2['camS']}(前进>100m 且 fallT<0=压线落地被走线跟随拉回,自动档免操救活)")
     pg3.close()
 
+    # 14 录屏冒烟(v416):K 开录→2.5s→K 停→onstop 链出 blob>30KB(合成帧+音轨整链通)
+    pg4 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg4.goto("http://127.0.0.1:3120/index.html?tf=1", wait_until="domcontentloaded", timeout=60000)
+    pg4.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg4.wait_for_timeout(600)
+    pg4.keyboard.press("KeyK")
+    pg4.wait_for_timeout(2500)
+    mid = pg4.evaluate("() => ride._dbg.rec")
+    pg4.keyboard.press("KeyK")
+    pg4.wait_for_timeout(900)   # onstop→blob 组装
+    r14 = pg4.evaluate("() => ride._dbg.rec")
+    check("14 录屏冒烟(合成录制 blob>30KB)", mid["on"] and mid["dur"] > 1.5 and (not r14["on"]) and r14["size"] > 30000,
+          f"录制中 on={mid['on']} dur={mid['dur']:.1f}s mime={mid['mime']} → 停止后 on={r14['on']} size={r14['size']}B(>30KB=drawImage 合成帧+MediaRecorder 编码链通;headless 无 share=走 download 兜底)")
+    pg4.close()
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
