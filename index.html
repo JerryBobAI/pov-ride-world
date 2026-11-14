@@ -173,7 +173,7 @@
   <div><b>WASD/方向键</b> 驾驶（W 加速 · S 减速 · A 左 · D 右） · <b>SPACE</b> 跳跃 · <b>G</b> 自动↔手动 · <b>V</b> 手感档（默认物理）</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（上限 404）</div>
   <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
-  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
+  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>Shift+P</b> 截图（自动暂停 · 纯画面不含 UI）</div>
   <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
   <div>鼠标拖拽 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 390;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P（原截图挪 O）+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 391;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；391=截图 Shift+P（自动暂停+纯画面，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6511,13 +6511,12 @@ addEventListener('keydown', e => {
   if (!tdp.hidden) { tdp.hidden = true; return; }   // 面板开着=任意键先关面板，不触发键位动作
   unlockAudio();
   if (grabSwitch && e.code !== 'KeyG' && ['KeyA','KeyW','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) { grabSwitch = false; if (state.auto) toggleDrive(); }   // v390 操控联动：WASD 驾驶键+SPACE 跳跃 首次按下=开始玩→自动拉回手动；G 排除=切换键本身防双切；UI/配置键 P/M/V/C/O/H/R/I 不触发
-  if (e.code === 'KeyP') { state.paused = !state.paused; buzz(8); }   // v390 暂停 P=PAUSE 语义（原 SPACE 让位跳跃）
+  if (e.code === 'KeyP') { if (e.shiftKey) { state.paused = true; shotPending = true; } else state.paused = !state.paused; buzz(8); }   // v391 P=暂停 / Shift+P=截图（用户裁决「Shift+P 不易按错+截图时需要暂停」：自动先暂停再截=画面定格；doShot 只抓 canvas→暂停遮罩/DOM icon 天然不入图，纯画面）
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
   else if (e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（v389 用户裁决 D=右拐→切换键挪 G；箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
   else if (e.code === 'KeyV') toggleFeel();   // 手感档切换（v389 G 让位驾驶切换→挪 V 空闲键；触屏走 feelBtn 按钮）
   else if (e.code === 'KeyC') toggleCapsule();   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验；触屏走 capBtn 按钮）
-  else if (e.code === 'KeyO') shotPending = true;   // O=截当前帧（v390 P 让位暂停；渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
   else if (e.code === 'Space') { e.preventDefault(); jumpKick(); }   // SPACE=跳跃（v390 用户裁决「跳跃更自然的是 SPACE，F 有点麻烦」；E/Tab 退役=键位表收窄「操控就是 WASD 和方向键」；preventDefault 防页面滚动/按钮激活）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
@@ -7286,7 +7285,7 @@ let giantYaw = Math.PI;   // 巨物组偏航低通状态（月亮方向近似固
 const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elSpeed = document.querySelector('#speed'), elPausefx = document.querySelector('#pausefx');
 let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1, gaugeModeDrawn = null;   // gaugeModeDrawn=上次绘制的驾驶模式（v370：变化才重绘模式字，防静止切换不刷新）
-let shotPending = false;   // 截图待消费位：P 键/相机按钮置位，animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧）
+let shotPending = false;   // 截图待消费位：Shift+P 键/相机按钮置位（v391 Shift+P 自动暂停），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
 
 function animate() {
   const now = performance.now();
@@ -8141,7 +8140,7 @@ const rebuildDbgList = () => {   // 场景列表按播放序渲染：顺序模�
     const IC = 'width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1.5px;margin-right:6px"';
     const ops = [
       [`<svg ${IC}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>分享（L）`, () => shareLink()],   // L=link：三节点连线 share 图标
-      [`<svg ${IC}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>截图（P）`, () => { shotPending = true; }],
+      [`<svg ${IC}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>截图（Shift+P）`, () => { shotPending = true; }],   // v391 键位文案同步
     ];
     for (const [label, fn] of ops) {
       const op = document.createElement('div');
