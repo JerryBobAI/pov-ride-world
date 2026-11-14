@@ -6462,7 +6462,7 @@ canvas.addEventListener('pointermove', e => {
         state.yawTarget = clamp(state.yawTarget - dxEv * 0.010 * stepGain(dxEv) * (1 - 0.4 * gk), -0.75, 0.75);   // 增量扭头（拖右看右），停手保持视角；0.017→0.010（2026-11-12 真机反馈「力度大了约 0.9 倍」=回调到原 0.009 附近，stepGain 快慢差异保留；2026-11-13 五报撤 dragScale=拖动链路恢复无缝原样，超程保持走 applyKeys 持续扭头）
       } else {
         const vs = steerVSpd();
-        const gain = -dxEv * 0.15 * stepGain(dxEv) * vs * (1 - 0.4 * gk);   // 本次事件等效冲量（带符号）
+        const gain = -dxEv * 0.15 * stepGain(dxEv) * vs * (1 - 0.4 * gk) * (1 - 0.62 * slipK);   // 本次事件等效冲量（带符号）；打滑期同键盘 ×0.38（触屏=真机主转向路径，不衰减则打滑可无代价抵消=模型缺一半）
         state.latVel = clamp(state.latVel + gain, -11.5 * vs, 11.5 * vs);   // 右滑→latVel−（画面右，同键盘 → 键向）；0.26→0.15（2026-11-12 真机反馈「力度大了约 0.9 倍」实锚 0.26/0.14−1≈0.86：回调到原 0.14 附近+6%，量程由拖动中衰减 1.2/s 保住——慢拖满舵 ~130px、快甩 ~38px）；压弯/轮胎声/朝向全挂 latVel 自动生效；2026-11-13 五报撤 dragScale=拖动注入永远原样（削峰即断层）
         steerHoldRate = gain / Math.min(0.1, Math.max(0.004, (performance.now() - steerHoldT) / 1000)); steerHoldT = performance.now();   // 停手前注入率记账（latVel/s，dtEv 钳 4~100ms 防首事件/长间隔爆值）
         if (holdK > 0 && gain * (steerLastX - steerBaseX) > 0) holdK = 0;   // 反向拖动=主动接管：延续立即退出（2026-11-13 七报「拐不动」：来回蹭时反向 1-2 步停顿、延续仍按旧超程方向渐起注入与新操作对抗；gain 与超程方向同号=往回拖=让位，停止注入无跳变）
@@ -6553,7 +6553,7 @@ function applyKeys(dt) {
     const vSpd = steerVSpd();   // 速度因子：60km/h≈0.58 → 360km/h≈1.2（横移率随车速放大=高速微打方向也大偏大倾、低速稳，用户裁决「倾斜程度跟速度挂钩」；触屏冲量同源复用 steerVSpd）
     const holdOn = capsule && steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44 && Math.abs(steerLastX - steerDownX) > 12;   // 超程+停手 40ms+净位移确认=激发态（2026-11-13 七报力谷 52% 修复的门槛/渐起；净位移 12px=2026-11-13 九报右缘内让配套：贴边按下即超程 63px，若无数值确认则按下停手就满舵激发=意外拐弯，真实拖过 12px 才认激发意图；正常按下场景 base=downX 时该条件与超程 44px 重叠无影响）
     if (holdOn) { holdK = Math.min(1, holdK + dt * 10); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：激发态→0.1s 快渐起（0.33s 渐起拖长力谷=主因）；动了/回胶囊内→0.12s 渐灭（连续无跳变）
-    if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络
+    if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt * (1 - 0.62 * slipK), -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络；打滑期 ×0.38 同键盘同触屏拖动（三转向路径增益衰减全覆盖）
     if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk) * (1 - 0.62 * slipK), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）；打滑期增益 ×0.38（slipK 低通渐入=转向变「黏」）
     state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : holdOn ? 1.2 : 8 - 6.8 * Math.min(1, holdK * 2)));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）；激发态=1.2 与 holdK 满档一致（停手 40ms 后力度立即稳住不塌，底薪渐起只上不下=曲线连续）；界内停手 holdOn=false 恢复原 8/s=胶囊内停手不拐语义原样
     state.lat += state.latVel * dt;
@@ -6567,6 +6567,7 @@ function reset() {
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
   state.slipT = 0; state.slipDir = 0; slipK = 0;   // 打滑状态归位（批次六香蕉）
+  sayQ.length = 0; sayBusy = false; sayCur = null; elCoinSay.classList.remove('go');   // 浮字队列归位（M7-0：重开局不播旧浮字）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
@@ -6761,10 +6762,32 @@ const coinIcoCoin = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc93c" strok
 const coinIcoNote = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc93c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';   // v381 音符币 icon（🎵 双符杆=用户「音符就是🎵的svg」；细线语言同 HUD ◎☆）
 const coinIcoBomb = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><path d="M22 12L16.62 13.91L19.07 19.07L13.91 16.62L12 22L10.09 16.62L4.93 19.07L7.38 13.91L2 12L7.38 10.09L4.93 4.93L10.09 7.38L12 2L13.91 7.38L19.07 4.93L16.62 10.09Z"/></svg>';   // v384 炸弹 icon 改爆炸星芒（用户「炸弹好像也不够直观」：💥 八尖爆裂形=砰！语义直给，圆角 join=爆裂火花感）
 const coinIcoTrip = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v5.8M12 14.2V20M4 12h5.8M14.2 12H20"/></svg>';   // v383 绊落 icon 改翻倒车轮（用户「绊倒不够直观」：圆+轮毂+四辐条=摩托轮朝天，贴骑车绊倒语境）
-const coinSay = (txt, bad, kind) => {   // 计分浮字语义四档（v356 用户 /reprompt「不同等级加减分要有颜色和 icon 区分度，背景也配合」）：默认=收币深板米金 / gold=大额金板✦ / bad2=轻罚橙板⚠ / bad=重罚红板（色板=液态玻璃同配方换底色，icon 用项目细线符号语言）；v355 全通道挪中下 63% toast 档位；v362 innerHTML=数值 <b> 加粗
-  elCoinSay.innerHTML = txt;
-  elCoinSay.className = 'ui' + (bad ? ' bad' : '') + (kind ? ' ' + kind : '');
+const sayQ = []; let sayBusy = false, sayCur = null;   // M7-0 浮字队列（批次七近半条目带浮字：单元素「后到顶先到」放大 3 倍=同帧多演出打架；队列轮播+priority 治理）
+const sayPri = k => k === 'bad' ? 3 : k === 'gold' ? 2 : k === 'bad2' ? 1.5 : 1;
+const coinSayPump = () => {   // 出队上屏：取 pri 最高（平手 FIFO=先到先播）
+  if (sayBusy || !sayQ.length) return;
+  let bi = 0;
+  for (let i = 1; i < sayQ.length; i++) if (sayQ[i].pri > sayQ[bi].pri) bi = i;
+  const it = sayQ.splice(bi, 1)[0];
+  sayCur = it; sayBusy = true;
+  elCoinSay.innerHTML = it.txt;
+  elCoinSay.className = 'ui' + (it.bad ? ' bad' : '') + (it.kind ? ' ' + it.kind : '');
   elCoinSay.classList.remove('go'); void elCoinSay.offsetWidth; elCoinSay.classList.add('go');
+};
+elCoinSay.addEventListener('animationend', () => { sayCur = null; sayBusy = false; coinSayPump(); });
+const coinSay = (txt, bad, kind, id) => {   // 计分浮字语义四档（v356 用户 /reprompt「不同等级加减分要有颜色和 icon 区分度，背景也配合」）：默认=收币深板米金 / gold=大额金板✦ / bad2=轻罚橙板⚠ / bad=重罚红板（色板=液态玻璃同配方换底色，icon 用项目细线符号语言）；v355 全通道挪中下 63% toast 档位；v362 innerHTML=数值 <b> 加粗；M7-0 队列轮播：异 id 排队轮播（后到不再顶先到）、同 id 排队条目内容刷新（连续收币不刷屏）、priority 重要先播、第 4 参 id=消息身份（缺省=档位名；新事件传专属 id 如 'boost'/'near'）
+  const id2 = id || kind || (bad ? 'bad' : 'n');
+  const pri = sayPri(bad ? 'bad' : kind);
+  if (sayBusy && pri >= 3 && sayCur && sayCur.pri < 3) sayBusy = false;   // 重罚打断：撞炸弹/绊落「马上撞上不受拖延」（v365 语义保留）——显示中低档条直接放弃，bad 入队后 pump 立即接管
+  const ex = sayQ.find(q => q.id === id2);
+  if (ex) { ex.txt = txt; return; }   // 同源刷新：保位不重播（连续收币=一条浮字内容滚动更新到最新）
+  sayQ.push({ txt, bad, kind, id: id2, pri });
+  if (sayQ.length > 3) {   // 超容丢 pri 最低（平手丢最旧）——浮字位不被低价值积压占死
+    let wi = 0;
+    for (let i = 1; i < sayQ.length; i++) if (sayQ[i].pri < sayQ[wi].pri) wi = i;
+    sayQ.splice(wi, 1);
+  }
+  coinSayPump();
 };
 const coinSettle = cell => {   // 串级结算循环（v369 收币时引入；v379 抽出复用+骑过串尾即时结算；v380 删 rode 弹字）——结算 [coinComboCell, cell) 区间被完全越过的串，收 <整串（v376 门限 COIN_STRN：用户裁决「漏 1 枚就应该不算连中」=连击升格「完美收串」勋章）→ 连击从头计（**静默**：用户裁决「得有惩罚才有提示」——断连提示只随惩罚事件（炸弹 −10 · 砰！N 连断了 / 绊落 −5），避开=玩家选择无惩罚不弹，stats「连0」+下次浮字无连中后缀自然回落）；空档 cell（62% 掷中无串）跳过=串间空档不断连（v362）；v371 下界含 coinComboCell 自身（收过但半漏的串不豁免）
   for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
@@ -7084,7 +7107,7 @@ const trapNear = s => {   // s±CI_AVOID 内是否有陷阱锚（缺口含洞宽
   for (let i = Math.floor((s - CI_AVOID) / BOMB_STEP); i <= Math.floor((s + CI_AVOID) / BOMB_STEP); i++) { const b = bombOf(i); if (b && Math.abs(b.s - s) < CI_AVOID) return 'bomb'; }
   return null;
 };
-const ciAffinityOK = (aff, s) => !aff || ((BIOMES[((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length].props || {})[aff] > 0);   // 演出类场景白名单（物理段主导判定，150m 混段边界误差对 3~5% 低频道具无感）；aff 空=全场景
+const ciAffinityOK = (aff, s) => !aff || ((BIOMES[mapSeg(Math.floor(s / BIOME_LEN))].props || {})[aff] > 0);   // 演出类场景白名单（走播放序 mapSeg=洗牌模式下玩家看到的场景才是亲和判定对象——物理序在随机局会查错场景串戏/误杀，biomeAt 内容层同纪律）；aff 空=全场景
 const ciRegistry = [];
 let slipK = 0;   // 打滑包络 0..1（低通 dt*6：渐入渐出防瞬变）
 const _civ = new THREE.Vector3();
@@ -7127,6 +7150,7 @@ function ciCreate(cfg) {
     for (const p of it.slots) it.winBook.set(p.i, Math.abs(state.camS - p.s) < T.ds && Math.abs(state.lat - p.off) <= T.dl);
   };
   it.tick = dt => {   // 窗滑移→wander→判定（consume/edge 分流）→道具个性演出→矩阵
+    if (!it.mesh) return;   // COINS_OFF 调试模式 mesh=null 早退（coinTick/bombTick/gapBumpTick 老四类同惯例——不早退 setMatrixAt undefined 首帧崩整帧）
     const s = state.camS;
     if (it.anchor < -1e8 || Math.abs(s - it.anchor) > L.step) it.rebuild(s);
     if (cfg.motion === 'wander') for (const p of it.slots) {
@@ -8089,10 +8113,16 @@ function animate() {
       if (!sb.hidden) {
         const worst = perfRing.length ? perfRing.reduce((m, e) => e.avgFps < m.avgFps ? e : m) : null;
         const mem = performance.memory, ri = renderer.info.render, tri = ri.triangles;
+        { var dens = 0; const ds0 = state.camS - 50, ds1 = ds0 + 200;   // M7-0 密度对账行（SPEC 6.3 全局布点预算 ≤2.5 件/100m）：前方 200m 窗锚实测（币不入账=奖励流非道具，币串行已是专账）
+          for (const c of ciRegistry) for (let i = Math.ceil(ds0 / c.cfg.layout.step); i <= Math.floor(ds1 / c.cfg.layout.step); i++) { const p = c.of(i); if (p && !c.got.has(i)) dens++; }   // ciRegistry 道具（got 不计=对账布点非收集）
+          for (const [of, st] of [[gapOf, GAP_STEP], [bumpOf, BUMP_STEP], [bombOf, BOMB_STEP]]) for (let i = Math.ceil(ds0 / st); i <= Math.floor(ds1 / st); i++) if (of(i)) dens++;   // 现有三陷阱锚（gapOf 场景配额口径同 trapNear）
+          dens = dens / 2;   // 200m 窗 → /100m
+        }
         sb.textContent = 'pr ' + state.quality.toFixed(2) + ' / ' + Math.round(governor.fps) + 'fps / ' + (renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
           + '\ndpr ' + devicePixelRatio + ' → ' + canvas.width + '×' + canvas.height
           + '\n' + String(biomeNow.a).padStart(2, '0') + ' ' + biomeNow.name + ' · s=' + Math.round(state.camS) + ' · ' + (state.time | 0) + 's'
           + '\n币串 ' + Math.floor(state.camS / COIN_STEP / COIN_STRN) + ' · ' + (coinCellGot.get(Math.floor(state.camS / COIN_STEP / COIN_STRN)) || 0) + '/' + COIN_STRN + ' · 连' + coinComboN   // v378 币串对账行：骑到的串实时已收/收满+当前连击——「避开还连中」一秒分尸（n 涨=磁吸收到侧翼币；n 不涨还连=真 bug 拿读数找我）
+          + '\n密度 ' + dens.toFixed(1) + ' 件/100m · 预算 2.5（香蕉/陷阱锚实测，币不计）'   // M7-0 密度对账行（SPEC 6.3）：超预算=再添布点物须先减既有频率
           + (mem ? '\nheap ' + (mem.usedJSHeapSize / 1048576 | 0) + 'MB' : '')
           + '\n' + ri.calls + ' calls' + (tri > 0 ? ' / ' + (tri >= 1000 ? (tri / 1000 | 0) + 'k' : tri) + ' tri' : '') + ' · v' + (window.__PRW_FACTORY_VER || '?')   // 版本指纹（makeAssetGroup 处自增）：iOS Safari 软刷新拿不到新 HTML（无 ?v= 时 heuristic 缓存）——31556 calls 旧版缓存疑云靠这行一票判定
           + (perfRing.length ? '\nperf ' + perfRing.length + ' 段 · 最差 ' + Math.round(worst.avgFps) + 'fps（' + worst.name + '）' : '')
@@ -8294,6 +8324,7 @@ window.ride = {
     bombs: bombSlots.map(b => ({ s: b.s, off: b.off })),
     air: bombAirT >= 0,   // 被炸飞行演出中（六轮：落地才置 shake，探针断言按 air→shake 时序）
     comboReset: () => { coinComboN = 0; coinComboCell = -1; coinCellGot.clear(); },   // v368 连击归零（速度档对账口）；v369 随串级结算清三样
+    comboFeed: n => { coinComboN = n; coinComboCell = -1; },   // 连击置数测试口（批次六 CI2「香蕉不断连」断言：先喂非零再撞、撞后恒等=区分「不断连」与「主动断连」——预归零两实现同绿是断言空洞）
     comboN: coinComboN,   // v369 连击读数（串级结算断言口）
     hasStr: k => !!coinOf(k * COIN_STRN),   // v369：cell k 是否有币串（探针选测试布点用，纯函数随时可查）
     coinsNear: (s0, s1) => { const out = []; for (let i = Math.floor(s0 / COIN_STEP); i <= Math.floor(s1 / COIN_STEP); i++) { if (coinGot.has(i)) continue; const c = coinOf(i); if (c) out.push({ s: c.s, off: c.off }); } return out; },   // v369：区间未收币纯函数枚举（探针弹点/选点用——win=slots 快照会因「resync 后小瞬移不触发 rebuild」陈旧，判定域检查必须解耦）
@@ -8321,7 +8352,8 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       banana: { of: i => CI_BANANA.of(i), got: CI_BANANA.got, slots: CI_BANANA.slots, reg: ciRegistry, rebuild: s => CI_BANANA.rebuild(s), tick: dt => CI_BANANA.tick(dt) },   // rebuild/tick 暴露=探针手动驱动判定（冻结主循环零背景干扰断言口径）
       slip: () => ({ t: state.slipT, dir: state.slipDir, k: +slipK.toFixed(3) }),
       trapNear: s => trapNear(s),
-      scoreDelta: d => scoreDelta(d) } },   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+      scoreDelta: d => scoreDelta(d),
+      say: { q: sayQ, busy: () => sayBusy, cur: () => sayCur, say: coinSay, el: elCoinSay, flush: () => { sayCur = null; sayBusy = false; coinSayPump(); } } } },   // M7-0 浮字队列调试口（CI5 断言：排队轮播/同 id 刷新/重罚打断；flush=跳过当前动画推进轮播——真实骑行攒的浮字显示中会卡断言前置态）
 };
 
 /* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
