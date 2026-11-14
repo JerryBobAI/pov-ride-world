@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 410;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 411;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6560,7 +6560,7 @@ function applyKeys(dt) {
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
-  if (state.slipT > 0) state.lat += state.slipDir * 1.5 * dt * slipK;   // 打滑侧向漂移（香蕉 onHit）：自动档走线跟随对抗=弱感不失控、手动档叠转向=强感；注入乘 slipK 低通=不瞬变不反向（批次六打滑定性基准）
+  if (state.slipT > 0) state.lat += state.slipDir * Math.sin((1.2 - state.slipT) * 7 + 0.9) * 2.2 * dt * slipK;   // 打滑蛇形漂移（2026-11-14 真机「只有文字没有蛇形的感觉」：恒向 1.5m/s 被自动档走线跟随对抗成无感——改正弦换向 sin 摆 ~1.3 周期×2.2m/s=左右甩尾蛇形，走线跟随也跟着换向=放大体感；slipK 低通包络保留=渐入渐出不瞬变；水洼 0.25s 微打滑共用=半次轻摆「微蛇」）
 }
 function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
@@ -6647,7 +6647,7 @@ if (COINS_OFF) elCoinHud.style.display = 'none';
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.55, roughness: 0.32, emissive: 0xffb830, emissiveIntensity: 0.4, side: THREE.DoubleSide });   // 币金材质单例（2026-11-13 三轮提升共享：圆币/音符币换形不换色，省一份 uniform；自发光 0.55→0.4=PBR 明暗主导防贴纸感；metalness 0.55=无 envMap 场景不死黑）
 const coinMesh = (() => {
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.03), new THREE.Vector2(0.145, 0.03), new THREE.Vector2(0.145, 0.04), new THREE.Vector2(0.17, 0.04), new THREE.Vector2(0.17, -0.04), new THREE.Vector2(0.145, -0.04), new THREE.Vector2(0.145, -0.03), new THREE.Vector2(0, -0.03)];   // 车削币轮廓（2026-11-14 真机二调「金币有点太大太厚，对着音符币大小设计」：半径 0.22→0.17 厚 0.15→0.08=音符币挤出 0.066+倒角同档量级；外缘凸轮圈+内凹盘面=马里奥浮雕剪影保留）
+  const pts = [new THREE.Vector2(0, 0.028), new THREE.Vector2(0.137, 0.028), new THREE.Vector2(0.137, 0.035), new THREE.Vector2(0.16, 0.035), new THREE.Vector2(0.16, -0.035), new THREE.Vector2(0.137, -0.035), new THREE.Vector2(0.137, -0.028), new THREE.Vector2(0, -0.028)];   // 车削币轮廓（2026-11-14 真机三调「还是有点厚，再小一点点」：0.17/0.08→0.16/0.07=压过音符币挤出 0.066 一档；外缘凸轮圈+内凹盘面=马里奥浮雕剪影保留）
   const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);   // 立币朝骑手（自转轴=Y，转起来轮缘闪光=马里奥语系）；Lathe 单面→材质 DoubleSide
   const mesh = new THREE.InstancedMesh(g, coinMat, COIN_MAX);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;   // 窗外不可见由窗管理保证；不进阴影管线=省 fill（T1 填充率批次同纪律）
@@ -6657,7 +6657,7 @@ const coinMesh = (() => {
 })();
 const coinSupMesh = (() => {   // 超级金币独立 InstancedMesh（2026-11-13 用户需求「时不时有个超级金币，颜色配合主题色，动效独特」）：材质 color/emissive 每帧跟随 biomeNow.glow=与轮盘 --padTint 同源主题色管线；普通币金材质共享无法逐实例换 emissive，故分 mesh
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.041), new THREE.Vector2(0.197, 0.041), new THREE.Vector2(0.197, 0.054), new THREE.Vector2(0.23, 0.054), new THREE.Vector2(0.23, -0.054), new THREE.Vector2(0.197, -0.054), new THREE.Vector2(0.197, -0.041), new THREE.Vector2(0, -0.041)];   // 同款车削轮廓 ×1.36（普通币 0.17→超级 0.23=「比普通的大一点」一眼可辨；厚同比=新回调比例）
+  const pts = [new THREE.Vector2(0, 0.038), new THREE.Vector2(0.186, 0.038), new THREE.Vector2(0.186, 0.048), new THREE.Vector2(0.22, 0.048), new THREE.Vector2(0.22, -0.048), new THREE.Vector2(0.186, -0.048), new THREE.Vector2(0.186, -0.038), new THREE.Vector2(0, -0.038)];   // 同款车削轮廓 ×1.36（普通币 0.16→超级 0.22=「比普通的大一点」一眼可辨；厚同比=新回调比例）
   const g = new THREE.LatheGeometry(pts, 28); g.rotateX(Math.PI / 2);   // 28 段=大币轮缘更圆
   const m = new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.5, roughness: 0.26, emissive: 0xffd890, emissiveIntensity: 0.55, side: THREE.DoubleSide });   // 初始暖白金兜底（glow=null 的场景）；实际色 coinTick 每帧覆写
   const mesh = new THREE.InstancedMesh(g, m, COIN_SUP_MAX);
@@ -6768,7 +6768,7 @@ const coinIcoNote = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc93c" strok
 const coinIcoBomb = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><path d="M22 12L16.62 13.91L19.07 19.07L13.91 16.62L12 22L10.09 16.62L4.93 19.07L7.38 13.91L2 12L7.38 10.09L4.93 4.93L10.09 7.38L12 2L13.91 7.38L19.07 4.93L16.62 10.09Z"/></svg>';   // v384 炸弹 icon 改爆炸星芒（用户「炸弹好像也不够直观」：💥 八尖爆裂形=砰！语义直给，圆角 join=爆裂火花感）
 const coinIcoTrip = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6a50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v5.8M12 14.2V20M4 12h5.8M14.2 12H20"/></svg>';   // v383 绊落 icon 改翻倒车轮（用户「绊倒不够直观」：圆+轮毂+四辐条=摩托轮朝天，贴骑车绊倒语境）
 const sayQ = []; let sayBusy = false, sayCur = null;   // M7-0 浮字队列（批次七近半条目带浮字：单元素「后到顶先到」放大 3 倍=同帧多演出打架；队列轮播+priority 治理）
-const sayPri = k => k === 'bad' ? 3 : k === 'gold' ? 2 : k === 'bad2' ? 1.5 : 1;
+const sayPri = k => k === 'bad' ? 3 : k === 'wow' ? 2.5 : k === 'gold' ? 2 : k === 'bad2' ? 1.5 : 1;   // wow=稀有演出档（2026-11-14 真机优先级裁决：蝴蝶群/全穿连环比常规收币少见=提示该先播不被币浮字淹没；仅控播出序与打断豁免，色板不设=回落默认深板）
 const coinSayPump = () => {   // 出队上屏：取 pri 最高（平手 FIFO=先到先播）
   if (sayBusy || !sayQ.length) return;
   let bi = 0;
@@ -6868,7 +6868,7 @@ const coinFxTick = dt => {
    事件触发边沿=rainDoneEv 记 evS（每窗一次，倒骑重进不重触发=防刷）；收集音随 25 枚自然密集=金币雨听感涌现（零新音效） */
 const rainMesh = (() => {   // 雨币 InstancedMesh（币同款轮廓 ×1.15+coinMat 共享）
   if (COINS_OFF) return null;
-  const pts = [new THREE.Vector2(0, 0.035), new THREE.Vector2(0.167, 0.035), new THREE.Vector2(0.167, 0.046), new THREE.Vector2(0.195, 0.046), new THREE.Vector2(0.195, -0.046), new THREE.Vector2(0.167, -0.046), new THREE.Vector2(0.167, -0.035), new THREE.Vector2(0, -0.035)];   // 币同款轮廓 ×1.15（厚同比=新回调比例）
+  const pts = [new THREE.Vector2(0, 0.032), new THREE.Vector2(0.158, 0.032), new THREE.Vector2(0.158, 0.04), new THREE.Vector2(0.184, 0.04), new THREE.Vector2(0.184, -0.04), new THREE.Vector2(0.158, -0.04), new THREE.Vector2(0.158, -0.032), new THREE.Vector2(0, -0.032)];   // 币同款轮廓 ×1.15（厚同比=新回调比例）
   const g = new THREE.LatheGeometry(pts, 24); g.rotateX(Math.PI / 2);
   const mesh = new THREE.InstancedMesh(g, coinMat, 28);
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
@@ -6966,9 +6966,9 @@ const rgTick = dt => {
       if (!rgGot.has(i * 10 + j) && state.jumpY < 2.2 && rgPrevS < r.s && r.s <= s) {   // 跨圈平面帧判定（正向骑行）；jumpY<2.2 门（审查 M3：环顶缘=r.y+1.1+1.6≈2.7m，跳台腾空峰值 7.4m 飞越=「全穿」被白拿；门式目标语义=从圈里穿才算穿）
         rgGot.add(i * 10 + j);
         const d = Math.abs(state.lat - r.off);
-        if (d < RG_R) {   // 穿中：连锁音升调（里程碑不浮字=音效即反馈）
+        if (d < RG_R) {   // 穿中：专属穿圈音升调连锁（里程碑不浮字=音效即反馈；2026-11-14 真机优先级裁决：coinBlip 复用退役=稀有声专属可辨）
           rgStreak++;
-          coinBlip(rgStreak);
+          rgHitSfx(rgStreak);
         } else rgStreak = 0;   // 漏穿（含圈侧/远离）重计静默
       }
       if (j === RG_N - 1 && rgGot.has(i * 10 + j) && !rgGot.has(i * 10 + 99) && r.s <= s) {   // 阵尾结算：末圈已判+未结
@@ -6976,7 +6976,7 @@ const rgTick = dt => {
         if (rgStreak === RG_N) {   // 全穿奖励
           scoreDelta(10);
           rgDoneSfx();
-          coinSay('⭕ <b>全穿！</b> ' + RG_N + ' 连环 +10 分', false, 'gold', 'rg' + i);
+          coinSay('⭕ <b>全穿！</b> ' + RG_N + ' 连环 +10 分', false, 'wow', 'rg' + i);   // wow 档=连环穿圈稀有事件提示先播（2026-11-14 真机优先级裁决同蝶群）
         }
         rgStreak = 0;   // 下一阵从零计
       }
@@ -7423,6 +7423,17 @@ const whooshSfx = () => {   // 近失呼啸：带通噪声 300→2400→400Hz �
   ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
   ns.start(t);
 };
+const rgHitSfx = st => {   // 穿圈单圈专属音（2026-11-14 真机「拱门路过没有音效」实锤：原复用 coinBlip 与收币同款听感=听不出穿圈发生了；稀有事件专属音=优先级体感——五度双音厚于币声单音+音量 0.30>币 0.22+每圈升调连锁）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, f = 523 * Math.pow(1.12, Math.min(st, 6));
+  for (const mul of [1, 1.5]) {
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f * mul;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.30, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g); g.connect(audio.accentGain);
+    o.start(t); o.stop(t + 0.32);
+  }
+};
 const rgDoneSfx = () => {   // 穿圈全穿小琶音：E5→G5→C6 三角波三连升调（完成感吹奏语系，coinBlip 马里奥同族）
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime;
@@ -7509,12 +7520,12 @@ const elPuddle = (() => {   // 水花糊镜头层：canvas 水珠纹理平铺（
   document.body.appendChild(el);
   return el;
 })();
-const splashFx = () => {   // 压水洼=镜头挂水珠速落（POV 独有拟真，SPEC 拨 2）
+const splashFx = () => {   // 压水洼=镜头挂水珠缓落（POV 独有拟真，SPEC 拨 2；2026-11-14 真机「水花很快就化掉，应该留两三秒」：0.38s 速落改 2.5s 挂珠=水珠糊镜头渐沥干，拟真停留感）
   elPuddle.style.transition = 'none';
   elPuddle.style.opacity = '0.92';
   elPuddle.style.backgroundPosition = ((Math.random() * 340) | 0) + 'px ' + ((Math.random() * 340) | 0) + 'px';
   void elPuddle.offsetWidth;   // 强制重排=无过渡瞬上
-  elPuddle.style.transition = 'opacity .38s ease-out';
+  elPuddle.style.transition = 'opacity 2.5s ease-in';
   elPuddle.style.opacity = '0';
 };
 const CI_PUDDLE = (() => {   // 雨天水洼：47m/50% grid 但 when 雨档才出（雨窗 1800m≈每 94m 一洼；非雨窗全 null=纯函数交叉）；edge 压过=溅屏+微打滑（不消耗可反复压）
@@ -7722,7 +7733,7 @@ const flockTick = dt => {
   else {
     flockA = best;
     const d = Math.abs(s - flockA.s);
-    if (d < 15 && flockA.i !== flockToastI) { flockToastI = flockA.i; coinSay('🦋 <b>蝴蝶群！</b> 惊起一片', false, null, 'flock' + flockA.i); }   // 进散开圈边沿 toast（2026-11-14 真机反馈「没有任何提示，也没加分」：纯演出件无分数钩子=得有自己的存在宣告；同锚一次防重触=路牌 edge 惯例）
+    if (d < 15 && flockA.i !== flockToastI) { flockToastI = flockA.i; coinSay('🦋 <b>蝴蝶群！</b> 惊起一片', false, 'wow', 'flock' + flockA.i); }   // 进散开圈边沿 toast（2026-11-14 真机反馈「没有任何提示，也没加分」：纯演出件无分数钩子=得有自己的存在宣告；同锚一次防重触=路牌 edge 惯例；wow 档=蝶群稀有提示压过收币浮字先播）
     flockK += ((d < 15 ? 1 : 0) - flockK) * Math.min(1, dt * 2.2);   // 散开混合低通（~0.45s 渐变=群不瞬移）
     flockOn += ((d < 80 ? 1 : 0) - flockOn) * Math.min(1, dt * 3);
   }
