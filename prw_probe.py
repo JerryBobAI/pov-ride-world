@@ -736,7 +736,7 @@ with sync_playwright() as p:
       if (!dropB || !dropB2 || !keepB) return {{ skip: 2, n1 }};
       d.state.camS = dropB.s - 2; d.state.lat = dropB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨必掉弹（n=1 时）→ 掉唯一的 = drop 态
-      const stDrop = d.pet.st, dropT0 = d.pet.drop, mulDrop = d.pet.mul;
+      const stDrop = d.pet.st, dropT0 = d.pet.drop, mulDrop = d.pet.mul, dashDrop = d.pet.dash;   // v441 深度审查补：drop 态把上可见性=只左把坠（右把漏挡 bug 断言）
       for (let k = 0; k < 90; k++) pt.tick(1/60);   // 1.5s 快进：坠地演出走完
       const stAfterFall = d.pet.st, mulAfter = d.pet.mul;
       let a2 = null;
@@ -756,13 +756,14 @@ with sync_playwright() as p:
       d.state.camS = keepB.s - 2; d.state.lat = keepB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨不掉弹：恒 1
       const afterKeep = d.pet.n;
-      return {{ skip: 0, n1, stDrop, dropT0, mulDrop, stAfterFall, mulAfter, n2, afterDrop, stAfter2, d2, afterKeep }};
+      return {{ skip: 0, n1, stDrop, dropT0, mulDrop, dashDrop, stAfterFall, mulAfter, n2, afterDrop, stAfter2, d2, afterKeep }};
     }}""")
     check("CI16c 炸弹惊吓掉狗 50% 确定掷+⑯掉落演出",
           ci16c.get("skip", 0) == 0 and ci16c["n1"] == 1 and ci16c["stDrop"] == "drop" and 0 < ci16c["dropT0"] <= 1.15 and ci16c["mulDrop"] == 1
+          and ci16c["dashDrop"] == [True, False]
           and ci16c["stAfterFall"] == "idle" and ci16c["mulAfter"] == 1 and ci16c["n2"] == 2 and ci16c["afterDrop"] == 1
           and ci16c["stAfter2"] == "follow" and ci16c["d2"] >= 0 and ci16c["afterKeep"] == 1,
-          f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
+          f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 把上坠={ci16c.get('dashDrop')}(只左把=右把漏挡修) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
 
     # CI20b 存活 toast（⑳：follow 中惊吓掷不中弹三选一句「差点被震掉/抱紧了/稳稳趴住」；6s 冷却挡重复；非 follow 挡触发——行为面断言不耦合 DOM 文案；独立段=CI16 段 petGot 账本不被 petReset 清（CI16b 真跑「bye 演完撞被清账本的旧锚重新 follow」实锤教训）
     ci20b = page.evaluate(f"""() => {{
