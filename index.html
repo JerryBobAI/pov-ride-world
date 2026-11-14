@@ -4551,7 +4551,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 409;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；409=转场落地安全位（七轮真机裁决「转场落地就该是好的」：压线外滑必坠链退役,连锁坠落挫败；落点=偏侧半程 roadHW×0.45+latVel 清零+车头斜保留=纯视觉扰动,自然骑出边缘仍坠=操作后果与转场解耦）；408=camLift 归零钳+操控冻结阈值 0.5（真机实锤「出水落地左右/加减速全失控+G 切档无反应」：applyKeys 守卫 >0 配指数衰减浮点尾巴永不为 0=永久冻结；<0.01 归零+近路面 0.5 即恢复,1.2s）；407=救车偏移仅手动档+必坠链锁死（自动巡航=辅助驾驶稳稳落地解耦,走线对冲 margin 险胜不稳；手动 latVel 7~9+压线固定0.35→过线量 0.53~0.78>hwMargin 0.3~0.55 全覆盖=不反打必坠）；406=偏移注入挪出水时+空中操控冻结（applyKeys camLift>0 早退：水下0.6s摩擦衰光 latVel e^-4.8≈0.008 实锤=落地停驻；出水注入→17m掉落期满值存活→落地才开滑）；405=水世界三段转场（坠入0.55s低头→入水蓝绿罩+浓雾far46水下世界→雾内换世界→1.65s出水白闪+从下一场景天上17m掉落到路上；挂账水花音/气泡/BGM低通）；404=坠落俯冲视野（fallPitch 渐低头~23°+落地抬头0.5s=真朝向切换的镜头感,「整个镜头都没变」退役）；403=坠落镜头改「一路下落不停+砸地压弹快回位」（vDrop tanh 软钳无平台期+camLift dt*11 快收敛,消除「贴地滑+浮起」观感）；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 410;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；410=水下段清澈化重做（八轮裁决「海水自然过渡/不暗/清澈/鱼海草」：雾 near1/far13 随侵染渐变插值（入水 fog 瞬跳=视野奇怪实锤）+罩色亮青绿 #1e8a92+10% 主题色关联（25% 实锤被紫 glow 带偏灰紫=「水本色不在」）+underwaterFx 挂相机系组（鱼群 9+海草 4+光柱 2,材质惰性;鱼 0.22×0.85+z 压远 -4.6±1.2——0.42×1.9/z-1.1 实锤贴脸占屏 50%=「白色大块」穿帮）+水下屏蔽层 fields/giant/天气/鱼群全隐=水世界自成一体换世界零跳变+入水白溅一帧=浪花拍镜）；409=转场落地安全位（七轮真机裁决「转场落地就该是好的」：压线外滑必坠链退役,连锁坠落挫败；落点=偏侧半程 roadHW×0.45+latVel 清零+车头斜保留=纯视觉扰动,自然骑出边缘仍坠=操作后果与转场解耦）；408=camLift 归零钳+操控冻结阈值 0.5（真机实锤「出水落地左右/加减速全失控+G 切档无反应」：applyKeys 守卫 >0 配指数衰减浮点尾巴永不为 0=永久冻结；<0.01 归零+近路面 0.5 即恢复,1.2s）；407=救车偏移仅手动档+必坠链锁死（自动巡航=辅助驾驶稳稳落地解耦,走线对冲 margin 险胜不稳；手动 latVel 7~9+压线固定0.35→过线量 0.53~0.78>hwMargin 0.3~0.55 全覆盖=不反打必坠）；406=偏移注入挪出水时+空中操控冻结（applyKeys camLift>0 早退：水下0.6s摩擦衰光 latVel e^-4.8≈0.008 实锤=落地停驻；出水注入→17m掉落期满值存活→落地才开滑）；405=水世界三段转场（坠入0.55s低头→入水蓝绿罩+浓雾far46水下世界→雾内换世界→1.65s出水白闪+从下一场景天上17m掉落到路上；挂账水花音/气泡/BGM低通）；404=坠落俯冲视野（fallPitch 渐低头~23°+落地抬头0.5s=真朝向切换的镜头感,「整个镜头都没变」退役）；403=坠落镜头改「一路下落不停+砸地压弹快回位」（vDrop tanh 软钳无平台期+camLift dt*11 快收敛,消除「贴地滑+浮起」观感）；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5631,6 +5631,25 @@ scene.add(fishSchool);
 
 /* ---------- 第一人称载具 HUD：车把 + 仪表盘（挂相机，随转向侧倾、随速微震） ---------- */
 scene.add(camera);                       // 相机有子对象时必须入场景
+/* ---------- 水下专属组（v410）：鱼群+海草+光柱全挂相机系=水世界自成一体——换世界（雾 15m 压死）零跳变、上下场景不可辨；随镜头俯仰转动=「陷入海水」视角自然。材质惰性创建（WebGPU 构建期材质陷阱同 fishSchool），首次入水 build ---------- */
+const underwaterFx = new THREE.Group();
+let underwaterBuilt = false;
+const buildUnderwater = () => {
+  if (underwaterBuilt) return;
+  underwaterBuilt = true;
+  const fGeo = new THREE.ConeGeometry(0.22, 0.85, 5); fGeo.rotateX(Math.PI / 2); fGeo.scale(1, 0.45, 1);   // 侧扁纺锤小鱼（鱼群跃迁同款形态语言；0.42×1.9 实锤近距占屏 50%=「白色大块」穿帮）
+  const fMat = new THREE.MeshBasicMaterial({ color: 0x3ac8ff });
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(fGeo, fMat); f.userData = { kind: 'f', ph: (i / 9) * 6.283, r: 2.0 + (i % 3) * 1.0, y: -0.6 + (i % 4) * 0.7 }; underwaterFx.add(f); }
+  underwaterFx.userData.fishMat = fMat;
+  const wGeo = new THREE.ConeGeometry(0.14, 3.2, 4); wGeo.translate(0, 1.6, 0);   // 锚点在根部=摇摆绕根不漂
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x1a6e66 });
+  for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(wGeo, wMat); w.position.set(-3.6 + i * 2.4, -4.2, -8 + (i % 2) * 5); w.userData = { kind: 'w', ph: i * 1.7 }; underwaterFx.add(w); }
+  for (let i = 0; i < 2; i++) {   // 水下光柱：加色斜面片=「清澈海水」的经典语言（焦散 caustic 的近场版）
+    const bMat = new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 26), bMat); b.position.set(i ? 2.6 : -2.2, 6, -9); b.rotation.z = i ? -0.28 : 0.22; b.userData = { kind: 'b' }; underwaterFx.add(b);
+  }
+};
+camera.add(underwaterFx);
 /* ---------- HUD 覆层场景：独立 scene+camera，composer 之后叠画——速度模糊永不波及 HUD ---------- */
 const hudScene = new THREE.Scene();
 window.__hud = hudScene;   // 调试口：HUD 件投影测量/visible 实验用（hudScene 原先不可达=控制台摸不到车头构造）
@@ -7390,7 +7409,14 @@ function animate() {
   scene.fog.color.copy(biomeNow.fog);
   scene.fog.near = 60;
   scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
-  if (waterStage === 1) { scene.fog.color.set(0x17535f); scene.fog.near = 4; scene.fog.far = 46; }   // 水世界：蓝绿浓雾短视距=水下感；换世界（setS）藏雾内=天然转场遮罩（黑幕替代）
+  if (waterStage === 1) {   // 水下侵染渐变（v410：入水 fog 瞬跳=「视野奇怪」实锤——near/far/色随罩渐入同步插值；13m 压死=换世界跳变零感知；亮青绿水色不暗，10% 场景主题色关联=水本色在）
+    const wp = Math.min(1, waterFx / 0.42);
+    scene.fog.near += (1 - scene.fog.near) * wp;
+    scene.fog.far += (13 - scene.fog.far) * wp;   // 13m 压死（15m 实锤近距物件穿帮边缘）
+    _wc.set(0x1e8a92).lerp(_wg.set(biomeNow.glow), 0.10);   // 主题色关联只做 10% 微偏（25% 实锤被紫 glow 带偏成灰紫=「水本色不在」,退役）
+    scene.fog.color.lerp(_wc, wp);
+    waterTint.copy(_wc);
+  }
   const flashA = (biomeNow.a === 7 ? 1 : 0), flashB = (biomeNow.b === 7 ? 1 : 0);
   const flashOn = (flashA + flashB * biomeNow.t - flashA * biomeNow.t) > 0 || weatherNow.i === 6;   // 风暴云海场景 或 雷暴天气：雷光
   const flashWin = weatherNow.i === 6 ? 27 : 37;   // 雷暴闪电窗更短=更密
@@ -7865,8 +7891,8 @@ function animate() {
     const vDrop = 4.2 * Math.tanh(state.fallVy * state.fallT / 4.2);   // 视觉落差软钳（相机与 _look 共用同源=视线不脱节）：初期自由下坠保「完了」直觉,渐近 4.2 但**永不到平台**=「一直在往下落」直到换世界（硬钳 min 版实测=贴地滑行平台期+浮起感,退役）
     state.fallPitch = Math.min(1, state.fallT / 0.65);   // 渐低头（俯冲视野）：0.65s 内俯角渐满至 ~23°（AMP13×lookAhead≈30m）=「顺着镜头往下落」的朝向感（v403 只降高度不转朝向,实测「整个镜头都没变」,退役）
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - vDrop, _pos.z);
-    if (waterStage === 1) waterFx = Math.min(0.55, waterFx + dt * 2.5);   // 水色滤镜渐入至稳态半透明（水下蓝绿罩,叠 fog 浓雾=水世界氛围）
-    if (!state.paused && waterStage === 0 && state.fallT > 0.55) waterStage = 1;   // 入水：水色滤镜渐显+雾压短=水世界开始（「掉到水里」）
+    if (waterStage === 1) { waterFx = Math.min(0.42, waterFx + dt * 2.5); waterWhite = false; }   // 水色渐升至稳态（0.42=清澈透感,暗罩 0.55 退役）+白溅仅入水首帧
+    if (!state.paused && waterStage === 0 && state.fallT > 0.55) { waterStage = 1; waterFx = 0.3; waterWhite = true; }   // 入水：白溅一帧（浪花拍镜=「陷入海水」破水包裹感）→下帧罩色接管+雾随侵染进度渐变
     if (!state.paused && !fallJumped && state.fallT > 1.05) {   // 水下深处换世界（浓雾 far46 内不可见=转场遮罩；黑幕/窗起点零色跳方案均退役）——只换世界不带状态：救车偏移改在出水时注入（水下 0.6s 摩擦衰光 latVel 实锤 e^-4.8≈0.008）
       if (!state.reverse) {
         const vp = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
@@ -7901,7 +7927,25 @@ function animate() {
     if (state.fx > 0) state.fx = Math.max(0, state.fx - dt * 1.6);   // 重置后黑幕淡出渐显
   }
   if (fallFx) fallFx.style.opacity = state.fx.toFixed(3);
-  if (waterFxEl) { waterFxEl.style.opacity = waterFx.toFixed(3); waterFxEl.style.background = waterWhite ? '#dff3f5' : '#17535f'; }   // 水下蓝绿罩 / 出水波光白（水世界转场 2026-11-14）
+  if (waterFxEl) { waterFxEl.style.opacity = waterFx.toFixed(3); waterFxEl.style.background = waterWhite ? '#dff3f5' : waterTint.getStyle(); }   // 水下亮青绿罩（10% 主题色关联）/ 出水波光白（水世界转场 2026-11-14）
+  underwaterFx.visible = waterStage === 1;   // 水下专属组（鱼/海草/光柱）随水世界显隐
+  if (waterStage === 1) {   // 水下屏蔽世界物件层（v410 连拍穿帮实锤：近距雾内浮岛白块/大粒雪=「上下场景的东西」——fields/giant/天气粒子/事件鱼群全隐；animate 早段重设 true 也被本段后置覆盖=渲染时必隐；路保留=海床位移参照）
+    weather.visible = false;
+    giantGroup.visible = false;
+    for (const k of GIANT_KEYS) GIANTS[k].visible = false;
+    for (const f of fields) f.mesh.visible = false;
+    fishSchool.visible = false;
+  }
+  if (waterStage === 1 && !state.paused) {   // 水下组驱动：绕相机游动/摇摆（相机系=随镜头俯仰转动,视角自然）
+    buildUnderwater();
+    const t = state.time;
+    for (const f of underwaterFx.children) {
+      const u = f.userData;
+      if (u.kind === 'f') { f.position.set(Math.cos(t * 0.8 + u.ph) * u.r, u.y + Math.sin(t * 1.3 + u.ph) * 0.4, -4.6 + Math.sin(t * 0.7 + u.ph) * 1.2); f.rotation.y = -(t * 0.8 + u.ph); }   // z 通道压远固定小幅前后（旧 -4±r·0.6 实锤最近 -1.1=贴脸穿帮）
+      else if (u.kind === 'w') f.rotation.z = Math.sin(t * 1.1 + u.ph) * 0.25;
+    }
+    underwaterFx.userData.fishMat.color.copy(waterTint).lerp(_wfWhite, 0.4);   // 鱼体=水色提亮 40%=雾中可见的发光剪影
+  }
   if (styleVig) styleVig.style.opacity = biomeNow.vignette.toFixed(3);   // 风格化渲染档：暗角/颗粒随场景 blend 插值渐显（39 试点）
   if (styleGrain) {
     styleGrain.style.opacity = biomeNow.grain.toFixed(3);
@@ -8245,6 +8289,7 @@ const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染�
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
 const waterFxEl = document.querySelector('#waterfx');   // 水世界滤镜/出水白闪
 let waterFx = 0, waterStage = 0, waterWhite = false, fallJumped = false;   // 水罩强度/0=未入水 1=水下/出水白闪态/水下换世界已发生（坠落演出继续不终止）
+const waterTint = new THREE.Color(0x1e8a92), _wc = new THREE.Color(), _wg = new THREE.Color(), _wfWhite = new THREE.Color(0xf2fbfd);   // 水世界色通道（v410）：罩/雾当前色=亮青绿底+25% 场景主题色关联；_wc/_wg=每帧插值工作色；_wfWhite=鱼体提亮目标
 const warnFx = document.querySelector('#warnfx');   // 路缘接近警告红光（手动驾驶每帧直写 opacity）
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
 const dbgJumpPos = (v, at = 500) => { ride.setS(v * BIOME_LEN + at); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 按播放位跳：默认段中央=避开 150m 过渡窗（N 键）；at 可指定落点（坠落翻页传 BIOME_LEN−bw=当前段尾窗起点）；force 清 -1 防止上次调试的强制档残留
