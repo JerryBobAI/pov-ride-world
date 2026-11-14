@@ -272,28 +272,31 @@ with sync_playwright() as p:
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
-    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 680 <= s["camS"] < 910, "12a")
-    check("12a 强坠→翻页落点=当前段尾窗起点+救车偏移", 680 <= r["camS"] < 910 and r["fallT"] < 0 and 3.0 <= abs(r["lat"]) <= 6.1 and r["yaw"] > 0.1,
-          f"camS={r['camS']}(应=BIOME_LEN−bw=850,即当前段 f=0.85 尾窗起点,t=0 零色跳;bw 昼夜交接 300 否则 150 动态) lat={r['lat']}(路缘内侧 0.375~0.675) yaw={r['yaw']}(>0.1) fx={r['fx']}(去黑幕=应 0)")
-    check("12b 速度保坠前值+外滑在场", r["speed"] >= 55 and abs(r["latVel"]) > 1,
-          f"speed={r['speed']}(应≈60 保坠前值,高速微衰) latVel={r['latVel']}(应>1=落地外滑,手动档摩擦下 ~0.5s 滑完)")
-    t0 = time.time(); prev = 1; falls = 0   # 「骑行→坠落」翻转计数:不救车应看到 ?tf 首坠 + 漂出缘再坠(≥2)=翻页链活着（落点=窗起点→坠点恒在窗内→原地循环=「不救=重演同一过渡」,进度推进靠救回,由 12d 验证）
-    while time.time() - t0 < 25 and falls < 3:
+    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1560, "12a")
+    check("12a 强坠→水世界转场出水落点=下一场景段中央+手动档救车偏移", 1500 <= r["camS"] < 1560 and r["fallT"] < 0 and 3.0 <= abs(r["lat"]) <= 6.1 and abs(r["yaw"]) > 0.05,
+          f"camS={r['camS']}(应≈1536 nx 段中央+水下0.6s前冲,N 键同款;水下浓雾内换世界=遮罩) lat={r['lat']}(压线内侧固定0.35) yaw={r['yaw']}(>0.05,空中满值~0.16+ 因 applyKeys camLift>0 冻结) fx={r['fx']}(应 0)")
+    check("12b 速度保坠前值+外滑满值在场", r["speed"] >= 55 and abs(r["latVel"]) > 6.5,
+          f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应>6.5=出水注入满值 7~9,applyKeys 空中冻结不衰减→落地才开滑)")
+    t0 = time.time(); prev = 1; falls = 0; maxS = 0   # 「骑行→坠落」翻转计数+进度峰值:不救车=出水压线落地外滑出缘再坠,每次坠落翻进下一层段中央=「再坠再翻页」无限循环且进度真前进（水世界落点=段中央,窗起点「原地循环」时代已退役）
+    while time.time() - t0 < 30 and falls < 3:
         r = f_snap(pg2)
         cur = 1 if r["fallT"] < 0 else 0
         if prev == 1 and cur == 0: falls += 1
-        prev = cur; time.sleep(0.12)
-    check("12c 不救再坠→再翻页(原地循环链)", falls >= 2,
-          f"25s 内坠落×{falls}(首坠+外滑出缘再坠=窗起点重演,不救不前进=合法)")
+        prev = cur; maxS = max(maxS, r["camS"]); time.sleep(0.12)
+    check("12c 不救再坠→再翻页推进(坠→翻页循环链)", falls >= 2 and maxS > 1600,
+          f"30s 内坠落×{falls} 进度峰值={maxS}(≥2 坠+每次翻页落点=下层段中央,不救=循环但真前进)")
     pg2.close()
 
     pg3 = browser.new_page(viewport={"width": 860, "height": 480})
     pg3.goto("http://127.0.0.1:3120/index.html?tf=1", wait_until="domcontentloaded", timeout=60000)
     pg3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
-    pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随救回)→骑过渐变窗跨段界=「救回=进度前跳进下一层」
-    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1010, "12d", timeout=30)
-    check("12d 自动档救回→骑过窗跨段界(进度前跳进下一层)", r["camS"] > 1010 and r["fallT"] < 0,
-          f"camS={r['camS']}(落点 850 窗起点→跨 1000 段界=进入下一层,走线跟随自动救车)")
+    pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随)→首坠→出水压线落地→走线跟随拉回=「自动档=免操救回骑稳不坠」
+    r = f_wait(pg3, lambda s: s["fallT"] >= 0 and s["camS"] > 500, "12d-fall", timeout=30)   # 首坠必现(?tf 800ms 贴边起坠)
+    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1500, "12d-out", timeout=30)    # 出水落地(落点≈1536)
+    pg3.wait_for_timeout(3000)   # 落地后 3s:自动档走线跟随应已把车拉回线内骑稳
+    r2 = f_snap(pg3)
+    check("12d 自动档免操救回→落地骑稳不再坠", r2["fallT"] < 0 and r2["camS"] > r["camS"] + 100,
+          f"出水 camS={r['camS']} → +3s camS={r2['camS']}(前进>100m 且 fallT<0=压线落地被走线跟随拉回,自动档免操救活)")
     pg3.close()
 
     browser.close()
