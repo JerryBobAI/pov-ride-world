@@ -1072,6 +1072,13 @@ T6 的「自动巡航常驻双轮盘」真机实测暴露两问题（用户图�
 - 实现：coinSettle 的 rode 参数随弹字退役（`coinSettle(cell)` 单参），骑过串尾即时结算本身保留（v379 核心不动：避开后零延迟断连）；弹字只在惩罚路径（炸弹/绊落）保留
 - 23/23 全绿（comboN 数值路径未动，四场景期望不变）；node --check PASS；版本指纹 380；挂账：①「避开还连中」取证——用户在 v380 上避开一串后读 stats「币串 n/7」：n<7 且连击归零=机制正常（避开成功、连击已从新串重计）；n 涨到 7=磁吸侧翼假避开（判定域 1.4 罩住避开路径）→ 收窄磁吸域（等读数定案）
 
+### 十三轮补丁 26（真机第二十七轮反馈，v381）：收币浮字币种 svg icon——只有正常收币才加
+- 用户裁决 icon 分工：「警告有！SUPER 有星星，正常的没有，只有正常的才加」——icon 语义矩阵定稿：警告板 ⚠ / SUPER·里程碑 ✦ / **正常收币=币种 svg**（街机段金币=金圆双圈 / 钢琴段音符币=🎵 双符杆，用户「金币就是金币的svg，音符就是🎵的svg」）
+- 实现：coinIcoCoin/coinIcoNote 常量（svg 色绑币金 0xffc93c 同 coinMat=icon 与 3D 本体认知对齐；1em 随四档字号 22/24/26/28 缩放+#coinSay svg 基线对齐）；coinCollect 内 `const coinIco = c.tone ? coinIcoNote : coinIcoCoin`（音画绑币同源判定）；收币四档调用点拼 coinIco 前缀
+- **gold ::before ✦ 退役**：SUPER/里程碑改 txt 内拼 '✦ '（视觉不变）——icon 统一归调用方拼接（::before 无法按调用源区分币种），coinSay 纯渲染
+- 23/23 全绿；node --check PASS；版本指纹 381
+
+
 ---
 
 ## 附：ai-portals 参照索引
