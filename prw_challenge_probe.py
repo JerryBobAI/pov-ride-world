@@ -14,11 +14,11 @@
  13. daily 确定性：?m=time&t=120&daily=1 两次加载 ride.order（场景串）逐项一致+challenge.daily 同值
  14. 普通模式零影响：无参加载 challenge.on=false / resultMask 隐藏
 """
-import json, sys, time
+import json, re, sys, time
 from playwright.sync_api import sync_playwright
 
 TS = int(time.time())
-BASE = "http://localhost:3122/index.html"
+BASE = "http://localhost:8123/index.html"
 results = []
 errors = []
 
@@ -59,6 +59,16 @@ new MutationObserver(() => {
           f"tLimit={c0['tLimit']} tLeft={c0['tLeft']:.2f} startS={c0['startS']:.0f}")
     tips_seen = page.evaluate("window.__tipLog")
     check("2 开局提示", any("秒挑战" in t for t in tips_seen), (tips_seen[-1] if tips_seen else "(tipLog 空)")[:40])
+    # splash 1.8s 窗口比 load 流程短——独立轻加载抢窗（goto 后立即查，不等 ride 就绪）
+    page2 = ctx.new_page()
+    page2.goto(f"{BASE}?m=time&t=120&v={TS}x", wait_until="domcontentloaded", timeout=60000)
+    try:
+        page2.wait_for_function("document.getElementById('chSplash') && document.getElementById('chSplash').hidden === false", timeout=8000)
+        splash_txt = page2.evaluate("document.getElementById('chSplash').textContent")
+    except Exception:
+        splash_txt = "(splash 未显示)"
+    page2.close()
+    check("2b 开局大字演出", "挑战" in splash_txt and "跑" in splash_txt, splash_txt[:40])
     page.wait_for_timeout(1500)
     c1 = ch()
     check("3 倒数走表", c1["tLeft"] < c0["tLeft"] - 0.8, f"{c0['tLeft']:.2f} → {c1['tLeft']:.2f}")
@@ -132,14 +142,33 @@ new MutationObserver(() => {
           and ("新纪录" in r2["best"] or "本机最佳" in r2["best"]),
           f"rBest={r2['best']} ls={r2['ls']} newRec={r2['newRec']}")
 
+    # ---- 13.5 v404 挑战横幅+大字演出 ----
+    load(page, f"{BASE}?m=time&t=120")
+    b0 = page.evaluate("(() => { const b = document.getElementById('chBanner'); return { hidden: b.hidden, time: document.getElementById('chTime').textContent, warn: b.classList.contains('warn') }; })()")
+    check("15 横幅直入显示", (not b0["hidden"]) and re.match(r"^[12]:\d{2}$", b0["time"]) and b0["time"] <= "2:00" and not b0["warn"],
+          f"hidden={b0['hidden']} time={b0['time']} warn={b0['warn']}")
+    page.wait_for_timeout(2500)
+    b1 = page.evaluate("document.getElementById('chTime').textContent")
+    check("16 横幅倒数走表", b1 != "2:00" and b1.endswith(str(int(b1.split(':')[1]))), f"2:00 → {b1}")
+    page.evaluate("window.ride._dbg.challenge.tLeft = 9.2")
+    page.wait_for_timeout(600)
+    b2 = page.evaluate("document.getElementById('chBanner').classList.contains('warn')")
+    check("17 最后10s warn 红闪", b2, f"warn={b2}")
+    page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
+    page.wait_for_timeout(900)
+    b3 = page.evaluate("document.getElementById('chBanner').hidden")
+    check("18 结算横幅让位", b3, f"hidden={b3}")
+
     # ---- 13 daily 确定性：两次加载同串 ----
     daily_url = f"{BASE}?m=time&t=120&daily=1"
     load(page, daily_url)
-    d1 = page.evaluate("(() => ({ daily: window.ride._dbg.challenge.daily, order: JSON.stringify(window.ride.order), on: window.ride._dbg.challenge.on }))()")
+    d1 = page.evaluate("(() => ({ daily: window.ride._dbg.challenge.daily, order: JSON.stringify(window.ride.order), on: window.ride._dbg.challenge.on, tag: document.getElementById('chTag').textContent, dailyCls: document.getElementById('chBanner').classList.contains('daily') }))()")
     load(page, daily_url)
     d2 = page.evaluate("(() => ({ daily: window.ride._dbg.challenge.daily, order: JSON.stringify(window.ride.order), on: window.ride._dbg.challenge.on }))()")
     check("13 daily 同串同标", d1["on"] and d1["daily"] == d2["daily"] and d1["order"] == d2["order"] and d1["daily"],
           f"daily={d1['daily']} order 一致={d1['order'] == d2['order']} len={len(d1['order'])}")
+    check("13b daily 横幅金标", "每日挑战" in d1["tag"] and d1["dailyCls"],
+          f"tag={d1['tag']} daily 类={d1['dailyCls']}")
 
     # ---- 14 普通模式零影响 ----
     load(page, BASE)

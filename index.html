@@ -15,6 +15,19 @@
   #rotateMask .rmPhone::after { content: ''; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 10px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.5); }   /* home 条=手机轮廓隐喻 */
   @keyframes rmSpin { 0%, 15% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }   /* 转屏引导动画 */
   #rotateMask button { margin-top: 4px; padding: 10px 24px; font: 12px/1 "SF Pro SC", "PingFang SC", sans-serif; letter-spacing: .25em; text-indent: .25em; color: #ffd9a0; background: rgba(255,184,96,.07); border: 1px solid rgba(255,184,96,.4); border-radius: 3px; cursor: pointer; }   /* 全屏+方向锁（仅 Android Chrome 生效；iOS 不支持=按钮无效，靠遮罩引导转屏） */
+  /* v404 挑战横幅（顶部恒显倒数=仪式感+紧迫感）：主题色描边体系；<10s warn 红闪脉动；每日挑战金色 tag */
+  #chBanner { top: 64px; left: 50%; transform: translateX(-50%); height: 34px; padding: 0 16px; border-radius: 17px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(var(--padTint), .45); background: rgba(8,10,16,.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 30; font-size: 15px; }
+  #chTag { font-weight: 600; opacity: .78; font-size: 12px; letter-spacing: .2em; }
+  #chTime { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--padTint)); }
+  #chBanner.daily #chTag { color: #ffd75e; opacity: 1; }
+  #chBanner.warn { border-color: rgba(255,96,72,.85); animation: chPulse 1s ease-in-out infinite; }
+  #chBanner.warn #chTime { color: #ff6048; }
+  @keyframes chPulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.07); } }   /* translateX 必须随帧带写=覆盖基础 transform */
+  /* v404 开局大字演出（仪式感）：弹入→定格→上飘淡出，一次性 */
+  #chSplash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 54; pointer-events: none; }
+  #chSplash b { font-size: clamp(34px, 9vw, 64px); font-weight: 800; color: #fff; letter-spacing: .06em; text-align: center; text-shadow: 0 4px 28px rgba(0,0,0,.55), 0 0 42px rgba(var(--padTint), .55); animation: chSplashIn 1.7s cubic-bezier(.2,.9,.3,1) forwards; }
+  #chSplash small { display: block; font-size: .4em; font-weight: 600; opacity: .85; letter-spacing: .3em; margin-top: 10px; }
+  @keyframes chSplashIn { 0% { transform: scale(.6); opacity: 0; } 16% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 76% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) translateY(-16px); } }
   #resultMask { position: fixed; inset: 0; z-index: 53; background: rgba(4,6,12,.45); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .35s; }   /* 挑战结算屏（批次十一期）：同 pausefx 语系但 z-53>tipsDetail 52=面板开着也压住；hidden 属性+opacity 双控（transition 淡入） */
   #resultMask.on { opacity: 1; pointer-events: auto; }
   #resultMask .rCard { width: min(340px, 88vw); text-align: center; background: rgba(10,16,24,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(var(--padTint), .4); border-radius: 14px; padding: 18px 22px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 1px 6px rgba(255,255,255,.08); }   /* 液态玻璃卡（capBtn 底色配方+主题描边=coinHud v398 同通道） */
@@ -182,6 +195,8 @@
 <div class="ui fold" id="dbg"><div id="dbgTitle"><span id="shufBtn"></span><span id="infBtn">∞</span>场景<span id="foldChev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div id="dbgList"></div><div id="dbgThumbBar"><div id="dbgThumb"></div></div></div>
 <div class="ui" id="tips"></div>
 <div id="toast"></div>
+<div class="ui" id="chBanner" hidden><span id="chTag">⏱ 限时挑战</span><b id="chTime">--:--</b></div>
+<div id="chSplash" hidden></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
   <div><b>WASD</b>/<b>方向键</b> 驾驶（W/↑/滚轮上 加速 · S/↓/滚轮下 减速，上限 404 · A 左 · D 右 · 鼠标拖拽 上下=调速）</div>
@@ -2423,8 +2438,27 @@ const _isinkOut = biomeShell();  // poseIsland 沉雾权重查询专用（第三
 let sceneOrder = null;   // 场景播放序：null=顺序循环；数组=洗牌表（索引=虚拟序，值=物理段号）。BIOMES 数组绝不能洗牌——BGM_TONE/AMB_ACCENT/evRate 等表按物理 index 硬对齐，洗数组=全错位；内容层全走 mapSeg 查询=只有顺序变
 let infMode = false;   // ♾️ 纯生成模式：不含手写集（用户裁决），开局生成 10 个、骑到末尾/列表到底再续 10 个，上限 100；退出/↺ 回手写集
 let gseed = null;   // ♾️ 生成序列种子（setInf 进模式时定；分批续段传 gseed+k*7919 递推=两窗口同链接必同串）
-const supNow = () => { try { return Number(localStorage.getItem('pov.coinsSuper') || 0); } catch (e) { return 0; } };   // 超级币累计读数（localStorage 禁用态兜 0，审查备注项）
-const challenge = { on: false, tLimit: 0, tLeft: 0, done: false, daily: '', startS: 0, maxSpd: 0, coins0: 0, supers0: 0 };   // 批次十一期限时挑战：URL ?m=time&t=秒[&daily=1][&inf=1&gseed=N] 直入（加载即开局=分享/再来一局全部走 reload，状态机零胶水）；成绩=距离 camS−startS/极速/收集增量；结束冻结出结算屏
+const supNow = () => { try { return Number(localStorage.getItem('pov.coinsSuper') || 0); } catch (e) { return 0; } };
+const chTickSfx = sec => {   // v404 倒数滴答（最后 10s 每整秒一声，≤3s 升调加响=紧迫感声学层）
+  if (!audio || audioMuted || !audio.ctx || audio.ctx.state !== 'running') return;
+  const c = audio.ctx, t0 = c.currentTime, u = sec <= 3;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(u ? 1320 : 880, t0);
+  g.gain.setValueAtTime(u ? .22 : .11, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .09);
+  o.connect(g); g.connect(audio.accentGain); o.start(t0); o.stop(t0 + .1);
+};
+const chGoSfx = () => {   // v404 开局仪式音（两音上行「叮-叮↑」；URL 直入 audio 未解锁时静默跳过=首次交互后才有声，可接受）
+  if (!audio || audioMuted || !audio.ctx || audio.ctx.state !== 'running') return;
+  const c = audio.ctx;
+  [[660, 0, .12], [990, .13, .2]].forEach(([f, d, dur]) => {
+    const t0 = c.currentTime + d, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(.16, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    o.connect(g); g.connect(audio.accentGain); o.start(t0); o.stop(t0 + dur + .02);
+  });
+};   // 超级币累计读数（localStorage 禁用态兜 0，审查备注项）
+const challenge = { on: false, tLimit: 0, tLeft: 0, done: false, daily: '', startS: 0, maxSpd: 0, coins0: 0, supers0: 0 };
+let chLastTxt = '', chWarnOn = false, chLastTickSec = -1;   // v404 横幅帧缓存（文本值变才写 DOM；warn 单次置位；tick 每整秒一声）   // 批次十一期限时挑战：URL ?m=time&t=秒[&daily=1][&inf=1&gseed=N] 直入（加载即开局=分享/再来一局全部走 reload，状态机零胶水）；成绩=距离 camS−startS/极速/收集增量；结束冻结出结算屏
 const SNAPSHOT = {};   // 进 ♾️ 前完整表快照（含普通态 ➕ 生成场景，用户裁决：退出 inf 恢复它们，刷新才清）：首次进 ♾️ 时存（slice 浅拷贝——appendBiome 只 push/pop 不改元素对象，安全），退出整表恢复；前 48 项恒为手写集（↺ 清除仍 pop 到 48）
 const swapTables = (b, r, g) => { BIOMES.length = 0; ROAD_PH.length = 0; BGM_TONE.length = 0; BIOMES.push(...b); ROAD_PH.push(...r); BGM_TONE.push(...g); };   // 三表整体换装（清空+倒回，保持各表引用不变——渲染管线持有外部引用；inf 按钮进出两态共用）
 const mapSeg = n => { const nb = BIOMES.length, m = ((n % nb) + nb) % nb; return sceneOrder ? sceneOrder[m] : m; };   // 虚拟段号→物理段号；路形 roadBlend 保持顺序相位不映射=路连续场景跳变（150m 过渡窗消化色变）
@@ -4565,7 +4599,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 403;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；403=批次十一期限时挑战（?m=time&t=秒直入+daily 日期哈希种子+仪表倒数红区+结算屏三数字+本地最佳+分享同串挑战+reset 弃局重开+审查修复五件+funnySfx boing 必炸 v399 遗留顺手修）；402=双击窗口 1s→200ms（用户裁决「单击 i 不用等那么久」：200ms 顿挫≈无感）；401=双击 I 调试观测开关（两击=statsBox+⏱ 档案 toggle，免 ?stats=1 URL；单击=说明弹窗维持）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 404;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；404=挑战横幅+开局大字演出（顶部恒显 mm:ss 倒数+主题色描边+每日金色 tag+<10s 红闪脉动+每整秒滴答≤3s 升调+开场两音上行）；403=批次十一期限时挑战（?m=time&t=秒直入+daily 日期哈希种子+仪表倒数红区+结算屏三数字+本地最佳+分享同串挑战+reset 弃局重开+审查修复五件+funnySfx boing 必炸 v399 遗留顺手修）；402=双击窗口 1s→200ms（用户裁决「单击 i 不用等那么久」：200ms 顿挫≈无感）；401=双击 I 调试观测开关（两击=statsBox+⏱ 档案 toggle，免 ?stats=1 URL；单击=说明弹窗维持）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6592,7 +6626,8 @@ function applyKeys(dt) {
 function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
-  if (challenge.on) { challenge.tLeft = challenge.tLimit; challenge.done = false; challenge.maxSpd = 0; challenge.coins0 = coinTotal; challenge.supers0 = supNow(); challenge.startS = state.camS; const rm = document.getElementById('resultMask'); rm.classList.remove('on'); rm.hidden = true; state.paused = false; }   // 批次十：挑战内 Shift+R=弃局重开（计时复位成绩作废，不弹结算）
+  if (challenge.on) { challenge.tLeft = challenge.tLimit; challenge.done = false; challenge.maxSpd = 0; challenge.coins0 = coinTotal; challenge.supers0 = supNow(); challenge.startS = state.camS; const rm = document.getElementById('resultMask'); rm.classList.remove('on'); rm.hidden = true; state.paused = false;   // v404 横幅复位（warn 退场+重新显示，倒数文本 animate 首帧接管）
+    const cb = document.getElementById('chBanner'); cb.classList.remove('warn'); cb.hidden = false; chWarnOn = false; chLastTickSec = -1; }   // 批次十：挑战内 Shift+R=弃局重开（计时复位成绩作废，不弹结算）
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
   slRand = mulberry32(SEED ^ 0x5eed);
@@ -7387,6 +7422,11 @@ function animate() {
       challenge.tLeft -= dt;
       challenge.maxSpd = Math.max(challenge.maxSpd, state.speed);
       if (challenge.tLeft <= 0) { challenge.tLeft = 0; challenge.finish(); }   // 归零=冻结+结算屏（finishChallenge 内 paused=true）
+      // v404 顶部横幅：倒数文本（值变才写）+<10s warn 脉动+每整秒滴答（≤3s 升调）
+      const sec = Math.ceil(challenge.tLeft), txt = (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0');
+      if (txt !== chLastTxt) { document.getElementById('chTime').textContent = txt; chLastTxt = txt; }
+      if (sec <= 10 && !chWarnOn) { chWarnOn = true; document.getElementById('chBanner').classList.add('warn'); }
+      if (sec <= 10 && sec !== chLastTickSec) { chLastTickSec = sec; chTickSfx(sec); }
     }
     if (infMode && !sceneOrder && state.camS > (BIOMES.length - 2) * 1000) genBiomes(10, gseed + BIOMES.length * 7919);   // ♾️：骑到倒数第 2 段自动续 10 个（提前量 2 段=生成藏在视野外，到界无缝）；gseed 递推=全局等差 7919（分批≡单命令，两窗口同链接必同串）；cap 100 由 genBiomes 拦；sceneOrder 校验=shuffle 与 inf 互斥时旧钩子不误触发
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本；v363 连击距离窗=判定懒发生在下次收集，无需每帧清零）
@@ -8417,6 +8457,18 @@ document.querySelector('#dbgTitle').onclick = () => {
       challenge.startS = 0;
     }
     tipsFlash(`⏱ <b>${challenge.tLimit} 秒挑战</b>：跑最远！`, 3000);
+    // v404 顶部横幅+开局大字演出（仪式感：横幅全程恒显倒数，splash 一次性弹入）
+    const cb = document.getElementById('chBanner');
+    if (challenge.daily) { cb.classList.add('daily'); document.getElementById('chTag').textContent = '📅 每日挑战'; }
+    const mm = challenge.tLimit / 60 | 0, ss = challenge.tLimit % 60;
+    document.getElementById('chTime').textContent = mm + ':' + String(ss).padStart(2, '0');
+    chLastTxt = document.getElementById('chTime').textContent;
+    cb.hidden = false;
+    const sp = document.getElementById('chSplash');
+    sp.innerHTML = `<b>${challenge.daily ? '每日挑战' : challenge.tLimit + ' 秒挑战'}<small>跑 最 远 ！</small></b>`;
+    sp.hidden = false;
+    setTimeout(() => { sp.hidden = true; sp.innerHTML = ''; }, 1800);
+    chGoSfx();
   }
 }
 {   // 挑战结算：结束冻结+结算屏+本地最佳+按钮三连（再来一局/复制挑战/继续骑 全走 URL=reload 语义零状态胶水）
@@ -8426,6 +8478,7 @@ document.querySelector('#dbgTitle').onclick = () => {
     challenge.done = true;
     state.paused = true;
     buzz(20);
+    document.getElementById('chBanner').hidden = true;   // v404 横幅让位结算屏（结算数字接棒）
     const distKm = ((state.camS - challenge.startS) / 1000).toFixed(2);
     const row = `极速 ${Math.round(challenge.maxSpd * 3.6)} km/h · 收集 +${coinTotal - challenge.coins0} 分 · 超级币 +${supNow() - challenge.supers0}`;
     let bestTxt = '', isRec = false;
