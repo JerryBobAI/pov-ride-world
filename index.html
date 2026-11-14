@@ -170,7 +170,7 @@
   <h4>键 盘</h4>
   <div><b>M</b> 静音 / 恢复声音</div>
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
-  <div><b>D</b> 自动巡航 ↔ 手动驾驶 · <b>G</b> 手感档（物理 ⇄ 街机）</div>
+  <div><b>G</b> 自动巡航 ↔ 手动驾驶 · <b>V</b> 手感档（物理 ⇄ 街机） · <b>WASD</b> 驾驶（W 加速/S 减速/A 左/D 右） · <b>E/F</b> 跳跃</div>
   <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>F</b> / <b>W</b> / <b>↑</b> / 滚轮上 加速（上限 404）</div>
   <div><b>SPACE</b> 暂停 / 继续 · <b>B</b> 平稳模式（晕动软削，开加速档亮起）</div>
   <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>P</b> 截图</div>
@@ -178,7 +178,7 @@
   <div>鼠标拖拽 上下=调速</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
   <h4>触 屏</h4>
-  <div>左上摩托 icon 亮=手动驾驶 / 熄灭=自动巡航（触屏设备才显示；桌面按 <b>D</b> 键）</div>
+  <div>左上摩托 icon 亮=手动驾驶 / 熄灭=自动巡航（触屏设备才显示；桌面按 <b>G</b> 键）</div>
   <div>左半屏 上下滑=调速 · 右半屏 左右拖=拐弯（手动驾驶）／扭头（自动）</div>
   <div>单击 = 暂停 / 继续</div>
   <div>贴缘红光 = 坠落预警</div>
@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 388;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；388=操控键集合补跳跃(E/Tab)+加速(F)（用户实锤 S 行 E/F 不行）；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 389;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；389=键位重排（用户裁决：W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6503,23 +6503,23 @@ addEventListener('wheel', e => {
   state.targetSpeed = clampSpeed(state.targetSpeed + clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -25, 25) * 0.16);
 }, { passive: true });
 const keys = {};
-const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyF: 'ArrowUp' };   // WASD↔箭头键同义归一（用户:左右手分工——左手 W/F 加速 S 刹车，右手方向键拐弯;下游全部只认箭头键名=零分支扩散）。KeyD 已让位给驾驶切换（用户裁决 D 驾驶；右拐仍有 → 键）
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' };   // WASD↔箭头键同义归一（v389 用户裁决终版键位「W加速 S减速 A左拐 D右拐」=完整左手驾驶手型；下游全部只认箭头键名=零分支扩散）。KeyF 已让位给跳跃（原 F=加速由 W 承担）
 addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
   const tdp = document.getElementById('tipsDetail');
   if (e.code === 'KeyI') { tdp.hidden = !tdp.hidden; return; }   // i=详细操作说明开关
   if (!tdp.hidden) { tdp.hidden = true; return; }   // 面板开着=任意键先关面板，不触发键位动作
   unlockAudio();
-  if (grabSwitch && e.code !== 'KeyD' && ['KeyA','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyE','Tab','KeyF'].includes(e.code)) { grabSwitch = false; if (state.auto) toggleDrive(); }   // v388 操控联动：驾驶键+跳跃(E/Tab)+加速(F) 首次按下=开始玩→自动拉回手动（用户实锤「S 可以但 E/F 不行」=操控键集合漏了功能操控键；D 排除=切换键本身防双切；UI/配置键 Space/M/G/C/P/H/R/I 不触发）
+  if (grabSwitch && e.code !== 'KeyG' && ['KeyA','KeyW','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyE','Tab','KeyF'].includes(e.code)) { grabSwitch = false; if (state.auto) toggleDrive(); }   // v389 操控联动：WASD 全驾驶键（D=右拐入列）+跳跃(E/Tab/F) 首次按下=开始玩→自动拉回手动；G 排除=切换键本身防双切；UI/配置键 Space/M/V/C/P/H/R/I 不触发
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; buzz(8); }
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
-  else if (e.code === 'KeyD') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
-  else if (e.code === 'KeyG') toggleFeel();   // 手感档切换（物理⇄街机，触屏走 feelBtn 按钮；桌面等价键——F 是加速键被占用，审查实锤后换 G）
+  else if (e.code === 'KeyG') toggleDrive();   // 自动巡航 ↔ 手动驾驶切换（v389 用户裁决 D=右拐→切换键挪 G；箭头键语义随模式变：自动=扭头/手动=拐弯；唯一入口在 toggleDrive）
+  else if (e.code === 'KeyV') toggleFeel();   // 手感档切换（v389 G 让位驾驶切换→挪 V 空闲键；触屏走 feelBtn 按钮）
   else if (e.code === 'KeyC') toggleCapsule();   // 胶囊反馈开关（2026-11-13 用户 A/B 对照实验；触屏走 capBtn 按钮）
   else if (e.code === 'KeyP') shotPending = true;   // P=截当前帧（渲染循环末尾同帧取 buffer，WebGL/WebGPU 通用）
   else if (e.code === 'KeyH') heartToggle();   // H=收藏/取消当前段（生成段存 seed 可随时重进同一世界）
-  else if (e.code === 'Tab' || e.code === 'KeyE') { e.preventDefault(); jumpKick(); }   // TAB/E=跳跃（八轮陷阱玩法：键盘入口；十三轮加 E 冗余绑定=Mac Tab 焦点敏感用户反馈；preventDefault 防焦点跳转夺走游戏键）
+  else if (e.code === 'Tab' || e.code === 'KeyE' || e.code === 'KeyF') { e.preventDefault(); jumpKick(); }   // TAB/E/F=跳跃（v389 用户裁决「F变成跳跃」；E=十三轮 Mac Tab 焦点敏感冗余绑定；preventDefault 防焦点跳转夺走游戏键）
   else if (e.code === 'KeyB') toggleGentle();   // B=平稳模式（唯一桌面入口：速查条亮档联动 syncHints；用户裁决 2026-11-11 收敛）
   else if (e.code === 'KeyL') shareLink();   // L=link：分享链接复制到剪贴板（面板「分享（L）」同入口）
   else if (e.code === 'KeyN') { const vp = ((Math.floor(state.camS / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length; dbgJumpPos((vp + 1) % BIOMES.length); }   // N=下一场景：播放位+1（洗牌序=播放器「下一首」语义，尾段回卷段 0）
