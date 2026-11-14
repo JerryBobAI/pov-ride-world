@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 396;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 397;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7972,28 +7972,33 @@ function paintTree(g, el, dpr, alpha) {   // 递归画元素：底板圆角矩�
     if (hasBg) { g.fillStyle = bg; g.fill(); }
     if (bw > 0 && !/rgba\(0, 0, 0, 0\)/.test(cs.borderTopColor)) { g.lineWidth = bw * dpr; g.strokeStyle = cs.borderTopColor; g.stroke(); }
   }
-  let txt = '';
-  for (const n of el.childNodes) if (n.nodeType === 3) txt += n.textContent;
-  if (txt.trim()) drawText(g, txt, r, cs, dpr);
+  for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) {
+    const rng = document.createRange();   // v397 行盒定位（用户实锤「截图文字很小很乱」之乱：span 间分隔符 '/'·'·' 是父直接文本节点，旧版累计后画在父 rect 起点=全部堆到行首错位）；Range.getClientRects 取文本实际行盒逐段画
+    rng.selectNodeContents(n);
+    const rs = rng.getClientRects();
+    for (const rr of rs) drawText(g, n.textContent, rr, cs, dpr);   // 多行盒=每盒重画整段（当前 UI 无折行场景降级）
+  }
   for (const ch of el.children) {
     if (ch instanceof SVGSVGElement) paintSvg(g, ch, dpr);
     else if (!(ch instanceof SVGElement)) paintTree(g, ch, dpr, alpha * (+cs.opacity || 1));
   }
   g.restore();
 }
-function drawText(g, txt, r, cs, dpr) {   // 文本：字号/字族/字重/颜色/对齐/阴影忠实；color=transparent（渐变裁切字）回退白
+function drawText(g, txt, r, cs, dpr) {   // 文本：字号/字族/字重/颜色/对齐/阴影忠实（r=Range 行盒或元素盒）；color=transparent（渐变裁切字）回退白
   let col = cs.color;
   if (col === 'transparent' || /rgba\(0, 0, 0, 0\)/.test(col)) col = '#fff';
   g.fillStyle = col;
-  g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const fs = parseFloat(cs.fontSize) * dpr;   // v397 字号×DPR（用户实锤「截图出来的文字很小」：retina DPR=2 下 CSS px 直接画进物理像素画布=小一半）
+  g.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+  if ('letterSpacing' in g) g.letterSpacing = `calc(${cs.letterSpacing} * ${dpr})`;   // 速查条 letter-spacing 同步缩放（Chromium 99+/Safari 17.4+；老浏览器静默跳过）
   g.textBaseline = 'top';
   g.textAlign = cs.textAlign === 'center' ? 'center' : cs.textAlign === 'right' ? 'right' : 'left';
   const ts = cs.textShadow;
   const m = ts && ts !== 'none' ? ts.match(/(rgba?\([^)]+\)|#[0-9a-fA-F]+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?/) : null;
   if (m) { g.shadowColor = m[1]; g.shadowOffsetX = +m[2] * dpr; g.shadowOffsetY = +m[3] * dpr; g.shadowBlur = +(m[4] || 0) * dpr; }
   else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
-  const x = g.textAlign === 'center' ? (r.left + r.width / 2) * dpr : g.textAlign === 'right' ? (r.right - parseFloat(cs.paddingRight)) * dpr : (r.left + parseFloat(cs.paddingLeft)) * dpr;
-  g.fillText(txt, x, (r.top + parseFloat(cs.paddingTop)) * dpr);
+  const x = g.textAlign === 'center' ? (r.left + r.width / 2) * dpr : g.textAlign === 'right' ? r.right * dpr : r.left * dpr;   // 行盒已含 padding 效果=直接用盒边
+  g.fillText(txt, x, r.top * dpr + (r.height * dpr - fs) / 2 + fs * 0.08);   // 行盒内垂直居中（盒高=行高>字高；+0.08fs 补 baseline 视差）
 }
 function paintSvg(g, sv, dpr) {   // svg icon 复刻（feather 风格 path/circle/line）：Path2D 直接吃 path d 语法；stroke=currentColor 时取 computed color
   const r = sv.getBoundingClientRect();
