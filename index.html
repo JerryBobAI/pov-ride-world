@@ -105,7 +105,7 @@
   body.touch .dbgItem .hm.hed { opacity: 1; }   /* 触屏已收藏实红不淡 */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
-  #toast { position: fixed; top: 64%; left: 50%; transform: translate(-50%,-50%) translateY(10px); z-index: 46; padding: 11px 26px; border-radius: 24px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 13px; letter-spacing: .3em; margin-right: -.3em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; transition: opacity .24s, transform .24s; white-space: nowrap; }   /* 模式切换 toast（安卓 toast 语义=居中浮层短暂确认）：top 64%=自底起 36%（2026-11-12 用户裁决 33%-40% 区间=比仪表台顶边 ~74% 高一点，「骑车最自然角度可见、太高影响安全驾驶」）；液态玻璃同语言（半透深底+白描边+blur+内高光=轮盘 pTrack 同款配方），字距/负 margin 同 #biome 惯例；上浮 10px 淡入=入场方向感；z-46 在暂停遮罩(48)/暗角(47)之下不抢镜；金色亮档词走 b 子元素 */
+  #toast { position: fixed; top: 52%; left: 50%; transform: translate(-50%,-50%) translateY(10px); z-index: 46; padding: 11px 26px; border-radius: 24px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 13px; letter-spacing: .3em; margin-right: -.3em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; transition: opacity .24s, transform .24s; white-space: nowrap; }   /* 模式切换 toast（安卓 toast 语义=居中浮层短暂确认）：top 52%=v386 用户裁决「与金币浮字（63%）打架→驾驶模式类 toast 单独抬高」：52% 与 coinSay 63%+上浮动画区间分离 ~30px；原 64%（2026-11-12 裁决「骑车最自然角度可见」）与 coinSay 同位=收币连击时两板叠罗汉；液态玻璃同语言（半透深底+白描边+blur+内高光=轮盘 pTrack 同款配方），字距/负 margin 同 #biome 惯例；上浮 10px 淡入=入场方向感；z-46 在暂停遮罩(48)/暗角(47)之下不抢镜；金色亮档词走 b 子元素 */
   #toast.on { opacity: 1; transform: translate(-50%,-50%) translateY(0); }
   #toast b { color: #ffd9a0; font-weight: 500; }   /* 模式名亮档=padLit 箭头同金 */
   #tips .hint b { font-weight: 600; color: rgba(255,255,255,.72); }   /* 键帽略亮于文字 */
@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 385;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 386;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；386=焦点联动切手动（页内首次点击拉回手动）+模式 toast 抬高 52%（与金币浮字不打架）；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6098,6 +6098,8 @@ const zoneGuideHide = () => zoneGuide.classList.remove('on');   // 淡出（CSS 
 setTimeout(() => { if (IS_TOUCH) zoneGuide.classList.add('on'); }, 1200);   // 开局 1.2s 呼吸引导（等首帧场景渲染完；触屏 only=桌面有键位不占屏幕）
 setTimeout(zoneGuideHide, 7500);   // 最长 6s 可见后淡出
 canvas.addEventListener('pointerdown', () => { if (zoneGuide.classList.contains('on')) zoneGuideHide(); });   // 首次触摸即淡出（玩家已上手）
+let grabSwitch = true;
+canvas.addEventListener('pointerdown', () => { if (!grabSwitch) return; grabSwitch = false; if (state.auto) toggleDrive(); });   // v386 焦点联动（用户裁决「进页面且有焦点时切手动」）：页内首次点击=开始玩→自动档拉回手动（走 toggleDrive 唯一入口=落盘+toast+仪表全联动）；一次性=此后玩家主动按 D 切自动观赏不被打扰；持久化已保证刷新恢复手动档，这层兜底「上次确实切了自动」的场景
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
 if (IS_TOUCH) capBtn.style.display = 'flex';   // 胶囊开关同口径（2026-11-13 实机「没看到胶囊设置按钮」：CSS display:none 无激活行=触屏也隐藏，feelBtn 对照实锤）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
