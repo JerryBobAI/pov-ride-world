@@ -145,8 +145,8 @@ with sync_playwright() as p:
     check("17 dist 重开复位", not c2["done"] and "km" in c2["banner"] and abs(c2["lat"]) < 21,
           f"banner={c2['banner']} done={c2['done']} lat={c2['lat']:.1f}")
 
-    # ---- 19~20 普通模式（先清历史=空态干净） ----
-    load(page, BASE)
+    # ---- 19~20 普通模式（v414 模式门豁免：nogate=1 直入自由骑；先清历史=空态干净） ----
+    load(page, BASE + "?nogate=1")
     page.evaluate("localStorage.removeItem('pov.chHistory')")
     n0 = page.evaluate("(() => { const c = window.ride._dbg.challenge; return { on: c.on }; })()")
     page.evaluate("document.getElementById('gearBtn').click()")
