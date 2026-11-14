@@ -4550,7 +4550,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 421;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；421=真机晃动黑区修复（canvas#view 出血 5%：width/height 110% 显式拉伸+裁剪收归 html——两层根因 canvas=replaced element 单写 inset 被内在尺寸废掉 over-constrained 忽略 right/bottom=退化平移，body overflow:hidden 把出血裁回 body 矩形=红背景注入实验实锤三帧零露红收案，晃动 keyframes 一字不动观感保留）；420=真机三反馈（穿圈漏穿边沿提示一次「漏穿一环连穿重计」=全穿机制可感知/蝶群灰阶纹理×逐只 HSL 糖果色 tint+normal blending 替代 additive 泛白/蝶群先锋蝶 ~3 只车前盘旋逗留车过归队；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 422;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；422=车把玩偶×2（用户裁决「车把上挂 2 个🐶小玩偶代表下好了」：跟随状态视线内载体=画面下缘把上双柴犬一眼可辨，真机「看不到🐶跟随」收案；mkPet 复用缩 0.13 头朝前微外偏/hud 自动继承侧倾微震+自叠随速摇摆点头错相位/触发帧 dashPop 清零 0.45s 单弹弧过冲入场/bye 同步渐缩=取下玩偶/CI16 扩 dash 可见性断言）；421=真机晃动黑区修复（canvas#view 出血 5%：width/height 110% 显式拉伸+裁剪收归 html——两层根因 canvas=replaced element 单写 inset 被内在尺寸废掉 over-constrained 忽略 right/bottom=退化平移，body overflow:hidden 把出血裁回 body 矩形=红背景注入实验实锤三帧零露红收案，晃动 keyframes 一字不动观感保留）；420=真机三反馈（穿圈漏穿边沿提示一次「漏穿一环连穿重计」=全穿机制可感知/蝶群灰阶纹理×逐只 HSL 糖果色 tint+normal blending 替代 additive 泛白/蝶群先锋蝶 ~3 只车前盘旋逗留车过归队；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7994,6 +7994,15 @@ const mkPet = () => {   // 程序化柴犬低模（零资产：Box/锥组合暖�
 };
 const petG = mkPet(), petWildG = mkPet();   // 跟随实体+路侧展示实体（跟随中撞新锚=续期同款可见）
 if (petG) { scene.add(petG); scene.add(petWildG); }
+const petDash = petG ? [-1, 1].map(side => {   // 车把玩偶×2（用户裁决「车把上挂 2 个🐶的小玩偶代表下好了」）：跟随状态的视线内载体——POV 朝前，车后狗只有后视镜小点可辨（真机实锤「看不到🐶跟随啊」），把上玩偶直接立画面下缘=buff 一眼可辨；hud 场景自动继承转向侧倾/随速微震，自己再叠小幅摇摆=双重活感
+  const d = mkPet();
+  d.rotation.y = Math.PI + side * 0.18;          // 头朝前（HUD 系前方=-z，mkPet 头朝 +z 翻半圈）+微外偏 10°（两只并排全正面太呆板）
+  d.position.set(side * 0.272, -0.262, -0.632);  // 握把中段上沿（grip 中心 ±0.24/-0.295/-0.655，上沿 +0.033；外移 0.032 避开手部模型）
+  d.scale.setScalar(0.0001);
+  hud.add(d);
+  return d;
+}) : [];
+let dashPop = 0;   // 入场弹跳计时（follow 触发帧清零；0.45s 单弹弧后归位）
 let petState = 'idle', petT = 0, byeT = 0, petInit = false;
 const petPos = petG ? new THREE.Vector3() : null;
 const _petV = petG ? new THREE.Vector3() : null;   // lerp 目标暂存（_tmpA 是共享 Color 不能当 Vector3 用——undefined 差值=NaN 全程实锤）
@@ -8017,7 +8026,7 @@ const petTick = dt => {
         petWildG.visible = false;
         if (petState === 'follow') { petT = 30; coinSay('🐶 <b>又一只小狗续上了！</b>', false, 'wow', 'petx' + near.i); petBark(); }
         else {
-          petState = 'follow'; petT = 30; petMul = 2; petInit = true;
+          petState = 'follow'; petT = 30; petMul = 2; petInit = true; dashPop = 0;   // 入场弹跳重置（bye 后重新跟上也重新弹）
           coinSay('🐶 <b>小狗跟上来了！</b> 收集 ×2', false, 'wow', 'pet' + near.i);
           petBark(); buzz([10, 18, 12]);
         }
@@ -8053,6 +8062,22 @@ const petTick = dt => {
     petG.userData.tail.rotation.z = Math.sin(t * 14) * 0.5;
     if (byeT <= 0) { petState = 'idle'; petG.visible = false; petG.scale.setScalar(1); }
   } else petG.visible = false;
+  for (const [di, d] of petDash.entries()) {   // 车把玩偶与主体状态机同帧同步（下好了=把上有狗，到点=渐缩取下）
+    if (petState === 'follow') {
+      dashPop = Math.min(0.45, dashPop + dt);
+      const pu = dashPop / 0.45, hz = 3 + state.speed * 0.055;   // 摇摆频率随速=颠簸感载体
+      d.visible = true;
+      d.position.y = -0.262 + Math.abs(Math.sin(Math.PI * pu)) * 0.1;   // 入场单弹弧（0.45s 后归位基准）
+      d.scale.setScalar(0.13 * Math.min(1, pu * 3) * (1 + 0.18 * Math.sin(Math.PI * pu)));   // 快展开+过冲回落（0.13 倍=握把上立高 ~0.11m 不挡仪表）
+      d.rotation.z = Math.sin(t * hz + di * 1.4) * 0.1;                // 左右摇摆错相位
+      d.rotation.x = Math.sin(t * hz * 0.5 + di) * 0.06;               // 前后点头慢半拍
+      d.userData.tail.rotation.z = Math.sin(t * 8 + di) * 0.3;         // 尾小摇
+    } else if (petState === 'bye') {
+      d.visible = true;
+      d.scale.setScalar(0.13 * Math.max(0.001, byeT / 2.2));           // 与主体同步渐缩=「取下玩偶」
+      d.rotation.z = Math.sin(t * 14 + di) * 0.15;
+    } else d.visible = false;
+  }
 };
 
 /* ---------- 陷阱+跳跃（2026-11-13 八轮用户需求「随机缺口/断裂+坑洼方向变化+TAB 跳跃」，裁决：跳跃钮触屏入口/绊落轻惩罚/缺口稀坑洼密）----------
@@ -9218,7 +9243,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; }, get pet() { return { st: petState, t: +petT.toFixed(1), mul: petMul, x: petPos ? +petPos.x.toFixed(2) : 0, y: petPos ? +petPos.y.toFixed(2) : 0, z: petPos ? +petPos.z.toFixed(2) : 0, of: petOf }; },   // CI16 跟屁宠物验收口：状态机/计时/倍率/跟随位（of=布点纯函数探针预知）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; }, get pet() { return { st: petState, t: +petT.toFixed(1), mul: petMul, x: petPos ? +petPos.x.toFixed(2) : 0, y: petPos ? +petPos.y.toFixed(2) : 0, z: petPos ? +petPos.z.toFixed(2) : 0, of: petOf, dash: petDash.map(d => d.visible), dashS: petDash.map(d => +d.scale.x.toFixed(3)) }; },   // CI16 跟屁宠物验收口：状态机/计时/倍率/跟随位（of=布点纯函数探针预知；dash=车把玩偶×2 可见性/缩放=状态指示器同步实锤）
     ci: {   // CollideItem 壳调试口（批次六纪律②：每道具 of(i) 纯函数+_dbg 注册=teleport 断言协议）
       banana: { of: i => CI_BANANA.of(i), got: CI_BANANA.got, slots: CI_BANANA.slots, reg: ciRegistry, rebuild: s => CI_BANANA.rebuild(s), tick: dt => CI_BANANA.tick(dt) },   // rebuild/tick 暴露=探针手动驱动判定（冻结主循环零背景干扰断言口径）
       slip: () => ({ t: state.slipT, dir: state.slipDir, k: +slipK.toFixed(3) }),
