@@ -7465,8 +7465,13 @@ function animate() {
     if (lm !== laneCur) switchLane(lm);
   }
   applyLight(biomeNow);   // 光照时段修正：偏色+压暗+曝光，叠在场景配色之上（默认变体零修正直通）
-  scene.fog.color.copy(biomeNow.fog);
-  scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
+  if (state.transit) {   // 批次九并行空间雾罩：暗紫浓雾没掉原世界（原路/金币/巨物远景全糊），并行路独占视野防「岔路歧义」（实测实锤：原路+金币视觉更正，玩家沿原路骑离目标）
+    scene.fog.color.setHex(0x1a1530); scene.fog.near = 20; scene.fog.far = 110;
+  } else {
+    scene.fog.color.copy(biomeNow.fog);
+    scene.fog.near = 60;
+    scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
+  }
   const flashA = (biomeNow.a === 7 ? 1 : 0), flashB = (biomeNow.b === 7 ? 1 : 0);
   const flashOn = (flashA + flashB * biomeNow.t - flashA * biomeNow.t) > 0 || weatherNow.i === 6;   // 风暴云海场景 或 雷暴天气：雷光
   const flashWin = weatherNow.i === 6 ? 27 : 37;   // 雷暴闪电窗更短=更密
