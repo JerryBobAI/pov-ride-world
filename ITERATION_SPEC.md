@@ -1739,3 +1739,7 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **ESC 回首页**：主键盘链加 `Escape → location.href=origin+pathname`（i 面板开着=链首「任意键先关面板」先行=先关面板不回首页；**待发门 armKey 豁免 ESC**=不 arm 直接漏给主链，用户待发门按 ESC 想换模式而非开局）。Escape 全文无占用冲突。
 
 验证：v416 探针 11/11（icon×4/kbd 桌面可见触屏隐藏/数字 1~4 四路跳转/骑行 ESC 回门/待发门 ESC 不 arm/hidden 视觉）+v415 13/13+挑战 20/20+v406 22/22+F5 6/6=72 项全绿；桌面+横屏触屏截图目验（紧凑档四卡全见）。**探针用例顺序坑：前一用例 ESC 已把页面切到无参，下一用例断言「挑战直入门不显示」前必须重新 load 挑战 URL**（case8 首跑假阴性实录）。
+
+## 10.12 v417 结算屏 ESC 返回上一层（2026-11-14，主仓直改）
+
+用户：「结束页面按 ESC 直接回到最开始首页不对，应该先返回上一层，回到该模式重新开始」。v416 ESC 分支加 done 判断：`challenge.on && challenge.done → location.reload()`（当前挑战 URL 重载=回该模式待发门「点按开始」，同 rAgain/Shift+R 语义）；非 done 态维持回首页模式门。v416 探针补 case10（结算 ESC → url 带 m=time+hold=True+gate 不显示）=12/12，五探针 73 项全绿。
