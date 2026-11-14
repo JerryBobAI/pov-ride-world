@@ -477,6 +477,33 @@ with sync_playwright() as p:
           ci10b["vy"] > 14,
           f"腾空落地落速 {ci10b['vy']:.1f}(>14=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
 
+    # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
+    ci11 = page.evaluate(f"""() => {{
+      const d = {dbg}, ci = d.ci.puddle;
+      window.__wx.force(1);   // 强制雨档
+      const hits = [];
+      for (let i = 900; i < 1100; i++) {{ const p = ci.of(i); if (p) hits.push(p); }}
+      const dry = [];
+      window.__wx.force(0);   // 强制晴档
+      for (let i = 900; i < 1100; i++) {{ const p = ci.of(i); if (p) dry.push(p); }}
+      window.__wx.force(1);
+      if (!hits.length) {{ window.__wx.force(-1); return {{ n: 0, dry: dry.length }}; }}
+      const p0 = hits[0];
+      d.state.paused = true; d.state.auto = true;
+      d.state.camS = p0.s - 4; d.state.lat = p0.off;
+      d.state.slipT = 0; d.state.slipDir = 0;
+      ci.rebuild(d.state.camS);
+      for (let k = 0; k < 30; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}   // 15m 推进跨洼
+      const slip1 = d.state.slipT;
+      let mono = true;
+      for (let k = 0; k < 10; k++) {{ ci.tick(1/60); if (d.state.slipT > slip1) mono = false; }}   // 窗内不重触=slipT 单调衰减不重置
+      window.__wx.force(-1);   // 恢复伪随机
+      return {{ n: hits.length, dry: dry.length, slip1, mono }};
+    }}""")
+    check("CI11 水洼雨档门+压洼微打滑+不重触",
+          ci11["n"] > 0 and ci11["dry"] == 0 and ci11["slip1"] > 0.15 and ci11["mono"],
+          f"雨档 {ci11['n']} 个/晴档 {ci11['dry']} 个（when 门纯函数交叉）压洼 slipT={ci11['slip1']:.2f}(>0.15 残余=微打滑置位) 窗内 10 帧 slipT 不重置（edge 不重触）")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
