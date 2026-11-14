@@ -7481,6 +7481,70 @@ const sparkTick = dt => {   // 满压弯擦地火星（|lean| 超阈+速度>24 �
   }
 };
 
+/* ---------- 蝶群（批次七拨 2：萤火虫/蝶群=群体涌现环境件）----------
+   20 sprite 共享池+单激活锚：布点 67m/50% grid 纯函数（探针可预知），trapNear 让位陷阱锚；
+   「骑过散开绕车+离开合拢」：混合系数 flockK 低通跟随玩家距锚距离——|d|<15 散开绕车，15~80 合拢回锚盘旋（SPEC「离开合拢」），>80 淡出切下一锚；
+   位置=纯函数利萨如两套目标插值（锚心盘旋⇄车后绕飞），零状态机零残留 */
+const FLOCK_STEP = 67, FLOCK_RATE = 0.5, FLOCK_SALT = 0x37d;
+const flockOf = i => {   // 蝶群锚布点纯函数（环境件不走 ciCreate：连续演出非触发件；同一时刻只演最近一群）
+  if (ihash(i, FLOCK_SALT) >= FLOCK_RATE) return null;
+  if (trapNear(i * FLOCK_STEP)) return null;
+  const s = i * FLOCK_STEP;
+  roadCenter(s, _civ);
+  return { i, s, x: _civ.x, y: _civ.y + 1.2, z: s };
+};
+const FLOCK_N = 20;
+const flockSpr = (() => {   // 20 光点 sprite 池（暖黄白 additive 呼吸闪烁=萤火虫；COINS_OFF 同火花池惯例停用）
+  if (COINS_OFF) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15);
+  gr.addColorStop(0, 'rgba(255,244,200,1)'); gr.addColorStop(0.4, 'rgba(255,210,120,.85)'); gr.addColorStop(1, 'rgba(255,180,80,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(cv), arr = [];
+  for (let k = 0; k < FLOCK_N; k++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sp.visible = false;
+    scene.add(sp);
+    arr.push(sp);
+  }
+  return arr;
+})();
+let flockA = null, flockK = 0, flockOn = 0;
+const flockTick = dt => {
+  if (!flockSpr) return;
+  const s = state.camS, t = performance.now() / 1000;
+  let best = null;
+  for (let i = Math.floor((s - 60) / FLOCK_STEP); i <= Math.floor((s + 60) / FLOCK_STEP); i++) {   // 最近锚选择（|d|<80 激活窗）
+    const p = flockOf(i);
+    if (p && Math.abs(p.s - s) < 80 && (!best || Math.abs(p.s - s) < Math.abs(best.s - s))) best = p;
+  }
+  if (!best) { flockA = null; flockOn += (0 - flockOn) * Math.min(1, dt * 3); }
+  else {
+    flockA = best;
+    const d = Math.abs(s - flockA.s);
+    flockK += ((d < 15 ? 1 : 0) - flockK) * Math.min(1, dt * 2.2);   // 散开混合低通（~0.45s 渐变=群不瞬移）
+    flockOn += ((d < 80 ? 1 : 0) - flockOn) * Math.min(1, dt * 3);
+  }
+  roadCenter(s, _civ);
+  const cx = _civ.x + state.lat;
+  for (let j = 0; j < FLOCK_N; j++) {
+    const f = flockSpr[j], ph = ihash(j, 0x37e) * 6.283, ph2 = ihash(j, 0x37f) * 6.283, spd = 0.5 + ihash(j, 0x380) * 0.6;
+    const vis = flockOn > 0.02;
+    f.visible = vis;
+    if (!vis) continue;
+    const ix = flockA ? flockA.x + Math.sin(t * spd * 1.1 + ph) * 2.6 : 0;
+    const iy = flockA ? flockA.y + Math.sin(t * spd * 0.7 + ph2) * 0.9 : 0;
+    const iz = flockA ? flockA.s + Math.cos(t * spd * 0.55 + ph) * 3.5 : 0;
+    const sx = cx + Math.sin(t * 1.4 + ph) * 2.8;   // 车后绕飞（横向 ±2.8m 高 0.6~2m 纵向车后 1.5~4.5m）
+    const sy = _civ.y + 0.6 + Math.abs(Math.sin(t * 2.0 + ph2)) * 1.4;
+    const sz = s - 1.5 - ihash(j, 0x381) * 3;
+    f.position.set(ix + (sx - ix) * flockK, iy + (sy - iy) * flockK, iz + (sz - iz) * flockK);
+    f.material.opacity = flockOn * (0.45 + 0.45 * Math.sin(t * 3 + ph2));   // 呼吸闪烁
+    const s2 = 0.22 + 0.08 * Math.sin(t * 2 + ph);
+    f.scale.set(s2, s2, 1);
+  }
+};
+
 /* ---------- 陷阱+跳跃（2026-11-13 八轮用户需求「随机缺口/断裂+坑洼方向变化+TAB 跳跃」，裁决：跳跃钮触屏入口/绊落轻惩罚/缺口稀坑洼密）----------
    缺口=整路横断 2.6m（黑黄警示斜纹边框，必须跳：跳跃滞空 vy7.5/g22≈0.68s、安全飞越窗≈17m=起跳时机宽裕小孩友好）；没跳过=绊落轻惩罚（入洞顿挫弹回+减速一半+扣 5 分，不打断骑行流）
    坑洼=横向随机暗斑（压过=车头猛偏+颠簸单冲，可绕开）；跳跃=键盘 TAB / 触屏 jumpBtn 双入口（tapHitsUI 已登记防误暂停）
@@ -7780,6 +7844,7 @@ function animate() {
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     ciTickAll(dt);   // CollideItem 壳：窗滑移+判定+矩阵（批次六 M6-a；老四类道具独立管线照旧）
     sparkTick(dt);   // 满压弯擦地火星（批次七拨 1：零奖惩纯演出）
+    flockTick(dt);   // 蝶群群集环境件（批次七拨 2：骑过散开绕车+离开合拢）
     state.slipT = Math.max(0, state.slipT - dt);
     slipK += ((state.slipT > 0 ? 1 : 0) - slipK) * Math.min(1, dt * 6);   // 打滑包络低通（~0.4s 渐入渐出=不瞬变）
     state.boostT = Math.max(0, state.boostT - dt);
@@ -8611,6 +8676,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       sign: { of: i => CI_SIGN.of(i), got: CI_SIGN.got, slots: CI_SIGN.slots, rebuild: s => CI_SIGN.rebuild(s), tick: dt => CI_SIGN.tick(dt) },   // slots 暴露=CI7 读 _flip 翻转时间戳
       near: { got: nearGot, check: nearCheck },
       sparks: { pool: () => sparkPool, tick: dt => sparkTick(dt) },   // 批次七拨 1 调试口（CI6-CI9 断言）
+      flock: { of: i => flockOf(i), k: () => +flockK.toFixed(3), a: () => flockA, tick: dt => flockTick(dt) },   // 拨 2 蝶群调试口（CI12）
       trapNear: s => trapNear(s),
       scoreDelta: d => scoreDelta(d),
       bombTick: dt => bombTick(dt),   // 老体系炸弹手动驱动口（CI8 近失断言：冻结主循环零背景干扰）

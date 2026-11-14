@@ -504,6 +504,27 @@ with sync_playwright() as p:
           ci11["n"] > 0 and ci11["dry"] == 0 and ci11["slip1"] > 0.15 and ci11["mono"],
           f"雨档 {ci11['n']} 个/晴档 {ci11['dry']} 个（when 门纯函数交叉）压洼 slipT={ci11['slip1']:.2f}(>0.15 残余=微打滑置位) 窗内 10 帧 slipT 不重置（edge 不重触）")
 
+    # ---- CI12: 蝶群（锚布点+近距散开 k→1+离开合拢 k→0）----
+    ci12 = page.evaluate(f"""() => {{
+      const d = {dbg}, fl = d.ci.flock;
+      const hits = [];
+      for (let i = 900; i < 1100; i++) {{ const p = fl.of(i); if (p) hits.push(p); }}
+      if (!hits.length) return {{ n: 0 }};
+      const p0 = hits[0];
+      d.state.paused = true; d.state.auto = true;
+      d.state.camS = p0.s - 10;   // 锚前 10m（<15 散开带）
+      fl.tick(1/60);
+      for (let k = 0; k < 120; k++) fl.tick(1/60);   // 2s 低通收敛
+      const kNear = fl.k();
+      d.state.camS = p0.s + 30;   // 锚后 30m（15~80 合拢带）
+      for (let k = 0; k < 120; k++) fl.tick(1/60);
+      const kFar = fl.k();
+      return {{ n: hits.length, kNear, kFar }};
+    }}""")
+    check("CI12 蝶群散开/合拢混合",
+          ci12["n"] > 0 and ci12["kNear"] > 0.5 and ci12["kFar"] < 0.3,
+          f"锚 {ci12['n']} 个 锚前 10m k={ci12['kNear']}(>0.5 散开绕车) 锚后 30m k={ci12['kFar']}(<0.3 合拢回锚=「离开合拢」)")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
