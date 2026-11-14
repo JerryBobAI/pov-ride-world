@@ -764,6 +764,28 @@ with sync_playwright() as p:
           and ci16c["stAfter2"] == "follow" and ci16c["d2"] >= 0 and ci16c["afterKeep"] == 1,
           f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
 
+    # CI20b 存活 toast（⑳：follow 中惊吓掷不中弹三选一句「差点被震掉/抱紧了/稳稳趴住」；6s 冷却挡重复；非 follow 挡触发——行为面断言不耦合 DOM 文案；独立段=CI16 段 petGot 账本不被 petReset 清（CI16b 真跑「bye 演完撞被清账本的旧锚重新 follow」实锤教训）
+    ci20b = page.evaluate(f"""() => {{
+      const d = {dbg}, pt = d.ci.pet;
+      d.ci.petReset();   // 断言环境自净（上游 CI16c 残留态清零；petReset 同步复位 petSurvLast）
+      d.state.paused = true; d.state.auto = true; d.state.speed = 0;
+      let a = null;
+      for (let i = 5; i < 40; i++) {{ const q = pt.of(i); if (q) {{ a = q; break; }} }}
+      if (!a) return {{ skip: 1 }};
+      d.state.camS = a.s + 0.5; d.state.lat = a.off;
+      for (let k = 0; k < 4; k++) pt.tick(1/60);   // 触发 follow
+      const sB = d.pet.n, stB = d.pet.st;
+      d.ci.petSurvive(7); const l1 = d.ci.petSurvLastRd();   // follow 中调用：不掉只+时间戳写入
+      d.ci.petSurvive(8); const l2 = d.ci.petSurvLastRd();   // 6s 冷却内：时间戳不动=第二次被挡
+      const nB = d.pet.n;
+      d.ci.petReset(); d.ci.petSurvive(9); const l3 = d.ci.petSurvLastRd();   // 非 follow 态：挡触发
+      return {{ skip: 0, stB, sB, nB, l1, l2, l3, cooled: l2 === l1, offGuard: l3 === -9 }};
+    }}""")
+    sv = ci20b
+    check("CI20 存活 toast 三选一+冷却",
+          sv.get("skip", 1) == 0 and sv["stB"] == "follow" and sv["nB"] == sv["sB"] and sv["l1"] > 0 and sv["cooled"] and sv["offGuard"],
+          f"follow 中存活调用不掉只(petN {sv['sB']}→{sv['nB']} st={sv['stB']}) 时间戳写入(l1={sv['l1']:.2f}) 6s 冷却挡重复(cooled={sv['cooled']}) 非 follow 挡触发(offGuard={sv['offGuard']})")
+
     # CI17 蜂群变体+蜇包演出（⑦：flockOf bee 确定掷恒同 / 蝶群骑过不蜇负例 / 蜂群进圈触发蜇 n∈[1,4] / 演出走完归零）
     ci17 = page.evaluate(f"""() => {{
       const d = {dbg}, fl = d.ci.flock;
