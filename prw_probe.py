@@ -13,10 +13,13 @@
  10a.松手释放窗口（回中+淡出→静默保持隐藏）
  10b.scale 平滑无闪变
 """
-import json, sys, time
+import json, os, sys, time
 from playwright.sync_api import sync_playwright
 
-URL = "http://localhost:3120/index.html?s=1&v=%d" % int(time.time())
+# 探针服务端口可环境变量覆盖（默认 3120 向后兼容；多 worktree 并行会话各起各的服务，
+# 如批次七 worktree 用 PRW_PORT=3121 指向自己的服务，避免测到别的 worktree 的代码）
+PORT = os.environ.get("PRW_PORT", "3120")
+URL = "http://localhost:%s/index.html?s=1&v=%d" % (PORT, int(time.time()))
 results = []
 
 def check(name, ok, detail):
@@ -111,8 +114,8 @@ with sync_playwright() as p:
       const t2 = {dbg}.knobX.tgt;
       {dbg}.keys['ArrowRight'] = false;
       return {{t1, t2}}; }}""")
-    check("10d 转向按住爬升(点按轻转/长按满舵)", 4 < abs(ramp["t1"]) < 14 and abs(ramp["t2"]) > 35,
-          f"点按 0.1s tgt={ramp['t1']:.1f}(≈25% 满偏) → 按住 0.6s tgt={ramp['t2']:.1f}(应满偏 ±37)")
+    check("10d 转向按住爬升(点按轻转/长按满舵)", 4 < abs(ramp["t1"]) < 14 and abs(ramp["t2"]) > 27,
+          f"点按 0.1s tgt={ramp['t1']:.1f}(≈25% 满偏) → 按住 0.6s tgt={ramp['t2']:.1f}(应满偏 ±30=KNOB_MAX，2026-11-13 pad 缩 15% 后 37→30，断言同步)")
 
     # ---- 3: 手动档上限 404（wheel 事件路径，不依赖 rAF；实测 deltaY 正=加速）----
     max_ts = page.evaluate(f"""() => {{
@@ -219,16 +222,16 @@ with sync_playwright() as p:
     # ---- 6: toast 三处 ----
     t1 = page.evaluate(f"""() => {{
       const before = {dbg}.state.auto;
-      dispatchEvent(new KeyboardEvent('keydown', {{code: 'KeyD'}}));
+      dispatchEvent(new KeyboardEvent('keydown', {{code: 'KeyG'}}));
       const el = document.getElementById('toast');
       return {{on: el.classList.contains('on'), text: el.textContent, after: {dbg}.state.auto, before}}; }}""")
     expect = "自动巡航" if t1["after"] else "手动驾驶"   # 断言联动翻转（前置测试留下的 auto 态不定）
     t1b = page.evaluate("""() => new Promise(res => setTimeout(() =>
       res(document.getElementById('toast').classList.contains('on')), 1700))""")
-    check("6a D 切换 toast 出现并自灭", t1["on"] and expect in t1["text"] and t1["after"] != t1["before"] and not t1b,
+    check("6a G 切换 toast 出现并自灭", t1["on"] and expect in t1["text"] and t1["after"] != t1["before"] and not t1b,
           f"on={t1['on']} text={t1['text']!r} 翻转 {t1['before']}→{t1['after']} 1.7s后熄灭={not t1b}")
     t2 = page.evaluate("""() => {
-      dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyD'}));
+      dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyG'}));
       dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyB'}));
       return document.getElementById('toast').textContent; }""")
     check("6b B 平稳 toast", "平稳模式" in t2, f"text={t2!r}")
