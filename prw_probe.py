@@ -635,23 +635,20 @@ with sync_playwright() as p:
     # ---- CI16: 跟屁宠物（拨 3：布点纯函数 / 骑过触发开跟 ×2 / 跟随位贴车后 / 撞新锚续期 / 到时挥手告辞复位 / 消耗不复活）----
     # petTick 读 state.camS+performance.now → 冻结+手动 tick 驱动（banana/rain 同款零背景干扰口径）
     ci16 = page.evaluate(f"""() => {{
-      const d = {dbg}, pt = d.ci.pet, rn = d.ci.rain;
+      const d = {dbg}, pt = d.ci.pet;
+      d.ci.petReset();   // 断言环境自净：上游 CI15 真跑骑过 pet 锚会残留 follow（petN=2/pop2 满/trace 乱跳四 FAIL 同根源）
       d.state.paused = true; d.state.auto = true; d.state.lat = 0; d.state.speed = 0;   // speed 清零防上游 CI15 真跑窗残留=spd 档位恒 1（基线 +1 对账前提）
-      // 基线收币（idle petMul=1）：臂雨币→落地→贴身收（挑 |off| 最小路中币=edge 恒 1；落点横向随机轮轮不同，最小 |off|≥0.6=本轮全偏路肩→换 seed 重臂防倍率对账 flaky）
-      const pick = ls => {{ const m = ls.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a); return Math.abs(m.off) < 0.6 ? m : null; }};
-      const s0 = window.ride.coins().total;
-      let dS0 = 0, tgt0 = null;
-      for (const sd of [888001, 888011, 888021]) {{
-        rn.arm(sd);
-        for (let k = 0; k < 120; k++) rn.tick(1/60);
-        tgt0 = pick(rn.list().filter(c => c.landed));
-        if (tgt0) break;
-      }}
-      if (tgt0) {{
-        d.state.camS = tgt0.s; d.state.lat = tgt0.off;
-        for (let k = 0; k < 10; k++) rn.tick(1/60);
-        dS0 = window.ride.coins().total - s0;
-      }}
+      const rc = () => window.ride.coins();
+      const grabPlain = () => {{   // nextPlain 路中币收集（edge=1 恒定、off 贴路中=lat 0 磁吸可达；coinStep 手动推进跨币）：spd×1×mul 逐项可断言（雨币 off 横向随机=edge 档轮轮不同 flaky 根因，弃）
+        const p = rc().nextPlain;
+        if (!p) return null;
+        d.state.camS = p.s - 1; d.state.lat = p.off;
+        for (let k = 0; k < 8; k++) {{ d.state.camS += 0.5; d.ci.coinStep(1/60); }}
+        return p;
+      }};
+      const s0 = rc().total;
+      const p0 = grabPlain();
+      const dS0 = p0 ? rc().total - s0 : 0;
       // 找窗内宠物锚：低里程区（i=5..40≈1.6~13km 初始 BIOMES 生成区内；i 过大 laneY 越界返 NaN）→ 对准 off 骑过
       let anchor = null;
       for (let i = 5; i < 40; i++) {{ const p = pt.of(i); if (p) {{ anchor = p; break; }} }}
@@ -666,21 +663,11 @@ with sync_playwright() as p:
       for (let k = 0; k < 30; k++) {{ pt.tick(1/60); if (k % 10 === 9) trace.push([k, d.pet.z, Math.round(d.state.camS), d.pet.st]); }}
       const st2 = d.pet;
       const dz = st2.z - d.state.camS;   // 负=车后
-      // ×2 对账：follow 中同流程收币（同款路中门槛+换 seed 重臂）
-      const s1 = window.ride.coins().total;
-      let dS1 = 0, dbg1 = null;
-      for (const sd of [888002, 888012, 888022]) {{
-        rn.arm(sd);
-        for (let k = 0; k < 120; k++) rn.tick(1/60);
-        const t1 = pick(rn.list().filter(c => c.landed));
-        if (!t1) continue;
-        const nB = rn.list().length;
-        d.state.camS = t1.s; d.state.lat = t1.off;
-        for (let k = 0; k < 10; k++) rn.tick(1/60);
-        dS1 = window.ride.coins().total - s1;
-        dbg1 = {{ mul: d.pet.mul, speed: Math.round(d.state.speed), nB, nA: rn.list().length }};
-        break;
-      }}
+      // ×2 对账：follow 中同流程收路中币（speed 恒 0=spd 档 1；val=1×1×mul）
+      const s1 = rc().total;
+      const p1 = grabPlain();
+      const dS1 = p1 ? rc().total - s1 : 0;
+      const dbg1 = {{ mul: d.pet.mul, speed: Math.round(d.state.speed) }};
       // 续期：下一锚（i+1 起找）follow 中骑过 → petT 刷回 ~30
       let anchor2 = null;
       for (let i = anchor.i + 1; i < anchor.i + 6; i++) {{ const p = pt.of(i); if (p) {{ anchor2 = p; break; }} }}
@@ -691,7 +678,8 @@ with sync_playwright() as p:
         renewed = d.pet.t;
       }}
       const n2 = d.pet.n;   // 十一轮数量真实化：follow 中撞新锚=第二只真的加入（1→2）
-      return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2,
+      const pop = d.pet.pop, pop2 = d.pet.pop2;   // ⑭per 只弹跳：撞锚帧只清 dashPop2=左把不重蹦
+      return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2, pop, pop2,
                 gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
                 dash: st2.dash, dashS: st2.dashS }};
     }}""")
@@ -705,8 +693,8 @@ with sync_playwright() as p:
           ci16["dS0"] > 0 and ci16["dS1"] == ci16["dS0"] * 2,
           f"基线收币 +{ci16['dS0']}(idle) 跟随中收币 +{ci16['dS1']}(follow)={ci16['dS0']}×2(val 公式 petMul 乘实锤) dbg={ci16.get('dbg1')}")
     check("CI16 撞新锚第二只加入+计时刷新",
-          ci16["renewed"] > 28 and ci16["n2"] == 2,
-          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30) petN={ci16['n2']}(第二只真的加入=数量真实化)")
+          ci16["renewed"] > 28 and ci16["n2"] == 2 and ci16["pop"] >= 0.44 and 0 < ci16["pop2"] < 0.45,
+          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30) petN={ci16['n2']}(第二只真的加入=数量真实化) pop={ci16['pop']}(左把保持满=不重蹦 ⑭) pop2={ci16['pop2']}(右把刚清零重弹中)")
 
     # 告辞：force 计时→真跑 tick 2.4s（144 帧）→ idle+mul=1
     ci16e = page.evaluate(f"""() => {{
@@ -720,39 +708,55 @@ with sync_playwright() as p:
           ci16e["st"] == "idle" and ci16e["mul"] == 1 and ci16e["dash"] == [False, False] and ci16e["n"] == 0,
           f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收) petN={ci16e['n']}(清零) 把上玩偶={ci16e['dash']}(取下)")
 
-    # CI16c 炸弹惊吓掉狗（真链：follow 中跨弹 boom→ihash 50% 掷→petLose；确定性=挑必掉/不掉弹各一）
+    # CI16c 炸弹惊吓掉狗（真链：follow 中跨弹 boom→ihash 50% 掷→petLose；确定性=挑必掉/不掉弹各一；⑯掉落演出链）
     ci16c = page.evaluate(f"""() => {{
       const d = {dbg}, pt = d.ci.pet;
+      d.ci.petReset();   // 断言环境自净（CI16b 残留 petGot/petPos 清零=本链找锚建态独立）
+      d.state.paused = true; d.state.auto = true;
       let a = null;
       for (let i = 5; i < 40; i++) {{ const q = pt.of(i); if (q) {{ a = q; break; }} }}
       if (!a) return {{ skip: 1 }};
       d.state.camS = a.s + 0.5; d.state.lat = a.off;
       for (let k = 0; k < 4; k++) pt.tick(1/60);   // 触发 follow petN=1
       const n1 = d.pet.n;
-      let a2 = null;
-      for (let i = a.i + 1; i < a.i + 8; i++) {{ const q = pt.of(i); if (q) {{ a2 = q; break; }} }}
-      if (a2) {{ d.state.camS = a2.s + 0.5; d.state.lat = a2.off; for (let k = 0; k < 4; k++) pt.tick(1/60); }}   // 撞新锚第二只加入 petN=2
-      const n2 = d.pet.n;
-      let dropB = null, keepB = null;
-      for (let i = 10; i < 600; i++) {{
+      let dropB = null, dropB2 = null, keepB = null;
+      for (let i = 10; i < 900; i++) {{
         const b = d.ci.bombOf(i);
         if (!b) continue;
-        if (d.ci.ihash(i, 0x900d) < 0.5) {{ if (!dropB) dropB = b; }}
+        if (d.ci.ihash(i, 0x900d) < 0.5) {{ if (!dropB) dropB = b; else if (!dropB2) dropB2 = b; }}
         else if (!keepB) keepB = b;
-        if (dropB && keepB) break;
+        if (dropB2 && keepB) break;
       }}
-      if (!dropB || !keepB) return {{ skip: 2, n1, n2 }};
+      if (!dropB || !dropB2 || !keepB) return {{ skip: 2, n1 }};
       d.state.camS = dropB.s - 2; d.state.lat = dropB.off;
-      for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨必掉弹：2→1
-      const afterDrop = d.pet.n, stAfter = d.pet.st;
+      for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨必掉弹（n=1 时）→ 掉唯一的 = drop 态
+      const stDrop = d.pet.st, dropT0 = d.pet.drop, mulDrop = d.pet.mul;
+      for (let k = 0; k < 90; k++) pt.tick(1/60);   // 1.5s 快进：坠地演出走完
+      const stAfterFall = d.pet.st, mulAfter = d.pet.mul;
+      let a2 = null;
+      for (let i = a.i + 1; i < a.i + 8; i++) {{ const q = pt.of(i); if (q) {{ a2 = q; break; }} }}
+      if (!a2) return {{ skip: 3, n1, stDrop, stAfterFall }};
+      d.state.camS = a2.s + 0.5; d.state.lat = a2.off;
+      for (let k = 0; k < 4; k++) pt.tick(1/60);   // 重建 follow petN=1
+      let a3 = null;
+      for (let i = a2.i + 1; i < a2.i + 8; i++) {{ const q = pt.of(i); if (q) {{ a3 = q; break; }} }}
+      if (!a3) return {{ skip: 4, stAfterFall }};
+      d.state.camS = a3.s + 0.5; d.state.lat = a3.off;
+      for (let k = 0; k < 4; k++) pt.tick(1/60);   // 撞新锚第二只加入 petN=2
+      const n2 = d.pet.n;
+      d.state.camS = dropB2.s - 2; d.state.lat = dropB2.off;
+      for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨第二颗必掉弹：2→1（坠地演出中；同颗 got 账本防重触=必须换弹）
+      const afterDrop = d.pet.n, stAfter2 = d.pet.st, d2 = d.pet.d2;
       d.state.camS = keepB.s - 2; d.state.lat = keepB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨不掉弹：恒 1
       const afterKeep = d.pet.n;
-      return {{ skip: 0, n1, n2, afterDrop, afterKeep, stAfter }};
+      return {{ skip: 0, n1, stDrop, dropT0, mulDrop, stAfterFall, mulAfter, n2, afterDrop, stAfter2, d2, afterKeep }};
     }}""")
-    check("CI16c 炸弹惊吓掉狗 50% 确定掷",
-          ci16c.get("skip", 0) == 0 and ci16c["n1"] == 1 and ci16c["n2"] == 2 and ci16c["afterDrop"] == 1 and ci16c["afterKeep"] == 1 and ci16c["stAfter"] == "follow",
-          f"follow 建态 n={ci16c.get('n1')}→撞锚 n={ci16c.get('n2')}(两只) 跨必掉弹 n={ci16c.get('afterDrop')}(2→1=吓跑一只 保留 ×2) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1) st={ci16c.get('stAfter')}(buff 未断)")
+    check("CI16c 炸弹惊吓掉狗 50% 确定掷+⑯掉落演出",
+          ci16c.get("skip", 0) == 0 and ci16c["n1"] == 1 and ci16c["stDrop"] == "drop" and 0 < ci16c["dropT0"] <= 1.15 and ci16c["mulDrop"] == 1
+          and ci16c["stAfterFall"] == "idle" and ci16c["mulAfter"] == 1 and ci16c["n2"] == 2 and ci16c["afterDrop"] == 1
+          and ci16c["stAfter2"] == "follow" and ci16c["d2"] >= 0 and ci16c["afterKeep"] == 1,
+          f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
 
     browser.close()
 
