@@ -96,7 +96,7 @@ new MutationObserver(() => {
 
     # ---- 7~9 伪造归零 → 结算屏 ----
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(1500)   # v405 countUp 800ms 完成后再读（900 太贴边）
     r = page.evaluate("""(() => ({
       maskHidden: document.getElementById('resultMask').hidden,
       maskOn: document.getElementById('resultMask').classList.contains('on'),
@@ -131,7 +131,7 @@ new MutationObserver(() => {
     check("11 再来一局 reload", c3["on"] and c3["tLeft"] > 115 and c3["done"] is False and mask_hidden,
           f"tLeft={c3['tLeft']:.1f} mask.hidden={mask_hidden}")
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(1500)   # v405 countUp 800ms 完成后再读（900 太贴边）
     r2 = page.evaluate("""(() => ({
       best: document.getElementById('rBest').textContent,
       newRec: document.getElementById('rBest').classList.contains('newRec'),
@@ -155,9 +155,10 @@ new MutationObserver(() => {
     b2 = page.evaluate("document.getElementById('chBanner').classList.contains('warn')")
     check("17 最后10s warn 红闪", b2, f"warn={b2}")
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
-    page.wait_for_timeout(900)
-    b3 = page.evaluate("document.getElementById('chBanner').hidden")
-    check("18 结算横幅让位", b3, f"hidden={b3}")
+    page.wait_for_timeout(1500)   # v405 countUp 800ms 完成后再读（900 太贴边）
+    b3 = page.evaluate("(() => { const b = document.getElementById('chBanner'); return { hidden: b.hidden, display: getComputedStyle(b).display }; })()")
+    check("18 结算横幅让位", b3["hidden"] and b3["display"] == 'none',
+          f"hidden={b3['hidden']} display={b3['display']}（视觉断言）")
 
     # ---- 13 daily 确定性：两次加载同串 ----
     daily_url = f"{BASE}?m=time&t=120&daily=1"

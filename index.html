@@ -16,6 +16,7 @@
   @keyframes rmSpin { 0%, 15% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }   /* 转屏引导动画 */
   #rotateMask button { margin-top: 4px; padding: 10px 24px; font: 12px/1 "SF Pro SC", "PingFang SC", sans-serif; letter-spacing: .25em; text-indent: .25em; color: #ffd9a0; background: rgba(255,184,96,.07); border: 1px solid rgba(255,184,96,.4); border-radius: 3px; cursor: pointer; }   /* 全屏+方向锁（仅 Android Chrome 生效；iOS 不支持=按钮无效，靠遮罩引导转屏） */
   /* v404 挑战横幅（顶部恒显倒数=仪式感+紧迫感）：主题色描边体系；<10s warn 红闪脉动；每日挑战金色 tag */
+  #chBanner[hidden], #chSplash[hidden] { display: none; }   /* v405 修：hidden 属性被下方 display:flex 作者样式覆盖（specificity 输给 [hidden] UA 规则）——v404 起结算后横幅视觉不消失（探针读属性假阴性，截图实锤） */
   #chBanner { top: 64px; left: 50%; transform: translateX(-50%); height: 34px; padding: 0 16px; border-radius: 17px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(var(--padTint), .45); background: rgba(8,10,16,.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 30; font-size: 15px; }
   #chTag { font-weight: 600; opacity: .78; font-size: 12px; letter-spacing: .2em; }
   #chTime { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--padTint)); }
@@ -28,18 +29,36 @@
   #chSplash b { font-size: clamp(34px, 9vw, 64px); font-weight: 800; color: #fff; letter-spacing: .06em; text-align: center; text-shadow: 0 4px 28px rgba(0,0,0,.55), 0 0 42px rgba(var(--padTint), .55); animation: chSplashIn 1.7s cubic-bezier(.2,.9,.3,1) forwards; }
   #chSplash small { display: block; font-size: .4em; font-weight: 600; opacity: .85; letter-spacing: .3em; margin-top: 10px; }
   @keyframes chSplashIn { 0% { transform: scale(.6); opacity: 0; } 16% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 76% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) translateY(-16px); } }
-  #resultMask { position: fixed; inset: 0; z-index: 53; background: rgba(4,6,12,.45); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .35s; }   /* 挑战结算屏（批次十一期）：同 pausefx 语系但 z-53>tipsDetail 52=面板开着也压住；hidden 属性+opacity 双控（transition 淡入） */
+  #resultMask { position: fixed; inset: 0; z-index: 53; background: rgba(4,6,12,.62); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .35s; }   /* 挑战结算屏（批次十一期；v405 游戏语系重设计=仪表 DNA 大数字阵列）：z-53>tipsDetail 52=面板开着也压住；hidden 属性+opacity 双控（transition 淡入） */
   #resultMask.on { opacity: 1; pointer-events: auto; }
-  #resultMask .rCard { width: min(340px, 88vw); text-align: center; background: rgba(10,16,24,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(var(--padTint), .4); border-radius: 14px; padding: 18px 22px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 1px 6px rgba(255,255,255,.08); }   /* 液态玻璃卡（capBtn 底色配方+主题描边=coinHud v398 同通道） */
-  #resultMask h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .4em; text-indent: .4em; color: #ffd9a0; font-weight: 500; }
-  #resultMask .rDist { font-size: 44px; font-weight: 600; color: #eef3f9; font-variant-numeric: tabular-nums; line-height: 1.2; }
-  #resultMask .rDist span { font-size: 17px; font-weight: 300; color: rgba(148,162,180,.9); margin-left: 4px; }
-  #resultMask .rRow { margin-top: 6px; font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.68); }
-  #resultMask .rBest { margin-top: 8px; font-size: 12px; letter-spacing: .1em; color: rgba(255,217,160,.9); }
-  #resultMask .rBest.newRec { color: #ffd75e; text-shadow: 0 0 12px rgba(255,215,94,.45); }
-  #resultMask .rBtns { margin-top: 14px; display: flex; gap: 8px; justify-content: center; }
-  #resultMask .rBtns button { padding: 9px 13px; font: 12px/1 "SF Pro SC", "PingFang SC", sans-serif; letter-spacing: .12em; color: #ffd9a0; background: rgba(255,184,96,.07); border: 1px solid rgba(255,184,96,.4); border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #resultMask .rBtns button:active { background: rgba(255,184,96,.18); }
+  #resultMask .rCard { width: min(680px, 92vw); text-align: center; background: rgba(8,12,20,.74); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(var(--padTint), .5); border-radius: 20px; padding: 42px 48px 34px; box-shadow: 0 24px 80px rgba(0,0,0,.5), inset 0 1px 8px rgba(255,255,255,.08); }
+  #resultMask.on .rCard { animation: rCardIn .45s cubic-bezier(.2,.9,.3,1); }   /* v405 卡片弹入+内容 stagger 上浮（数字滚出由 countUp 承担） */
+  @keyframes rCardIn { from { transform: scale(.95) translateY(14px); } }
+  #resultMask h4 { margin: 0 0 4px; font-size: 15px; letter-spacing: .55em; text-indent: .55em; color: #ffd9a0; font-weight: 500; }
+  #resultMask .rDist { font-size: clamp(56px, 13vw, 104px); font-weight: 700; color: #f4f8fc; font-variant-numeric: tabular-nums; line-height: 1.12; text-shadow: 0 6px 32px rgba(0,0,0,.4); }
+  #resultMask .rDist span { font-size: clamp(18px, 3.4vw, 26px); font-weight: 300; color: rgba(148,162,180,.9); margin-left: 6px; }
+  #resultMask .rStats { margin-top: 20px; display: flex; justify-content: center; }
+  #resultMask .rStat { padding: 2px 38px; border-left: 1px solid rgba(var(--padTint), .2); }
+  #resultMask .rStat:first-child { border-left: none; }
+  #resultMask .rStat small { display: block; font-size: 11px; letter-spacing: .35em; text-indent: .35em; color: rgba(255,255,255,.5); margin-bottom: 7px; }
+  #resultMask .rStat b { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; color: rgb(var(--padTint)); }
+  #resultMask .rBest { margin-top: 18px; font-size: 14px; letter-spacing: .12em; color: rgba(255,217,160,.9); }
+  #resultMask .rBest.newRec { color: #ffd75e; text-shadow: 0 0 14px rgba(255,215,94,.45); }
+  #resultMask .rBtns { margin-top: 26px; display: flex; gap: 12px; justify-content: center; }
+  #resultMask .rBtns button { padding: 13px 26px; font: 15px/1 "SF Pro SC", "PingFang SC", sans-serif; letter-spacing: .16em; text-indent: .16em; color: #ffd9a0; background: rgba(255,184,96,.06); border: 1px solid rgba(255,184,96,.38); border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #resultMask .rBtns button:active { background: rgba(255,184,96,.16); }
+  #resultMask #rAgain { background: rgba(255,184,96,.16); border-color: rgba(255,184,96,.62); font-weight: 600; }   /* 主 CTA 实底强调（小孩视角=再来一局是核心动作） */
+  @media (max-height: 520px) {   /* 手机横屏紧凑档（844×390 一屏放下） */
+    #resultMask .rCard { padding: 22px 30px 20px; border-radius: 16px; }
+    #resultMask .rDist { font-size: clamp(44px, 9vh, 64px); }
+    #resultMask .rStats { margin-top: 10px; }
+    #resultMask .rStat { padding: 0 26px; }
+    #resultMask .rStat b { font-size: 20px; }
+    #resultMask .rStat small { margin-bottom: 4px; }
+    #resultMask .rBest { margin-top: 10px; font-size: 12px; }
+    #resultMask .rBtns { margin-top: 14px; gap: 9px; }
+    #resultMask .rBtns button { padding: 10px 18px; font-size: 13px; }
+  }
   #pausefx { position: fixed; inset: 0; z-index: 48; background: rgba(4,6,12,.35); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .3s; }   /* 暂停态播放器化（用户裁决 2026-11-12）：压暗+中央播放 icon；z 在红光预警(49)/坠落黑幕(50)之下=预警仍可辨识；pointer-events:none=点击穿透 canvas 走同一单击恢复路径 */
   #pausefx .ppBtn { width: 88px; height: 88px; border-radius: 50%; background: rgba(8,10,16,.52); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 6px 28px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); transform: scale(.92); transition: transform .3s cubic-bezier(.2,.8,.3,1); }
   #pausefx.on { opacity: 1; }
@@ -218,7 +237,7 @@
 <div id="speedPad"><span class="pArr up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr dn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div id="steerPad"><span class="pArr lf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr rt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></div>
 <div id="zoneGuide"><div class="zZone zSpdZone"></div><div class="zZone zStrZone"></div><div class="zLine"></div><div class="zHint zSpd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/></svg>上下滑 · 调速区 1/3</div><div class="zHint zStr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg>左右滑 · 转向区 2/3</div></div>
-<div id="resultMask" hidden><div class="rCard"><h4>时 间 到</h4><div class="rDist"><b id="rDist">0.0</b><span>km</span></div><div class="rRow" id="rRow"></div><div class="rBest" id="rBest"></div><div class="rBtns"><button id="rAgain">🔄 再来一局</button><button id="rShare">🔗 复制挑战</button><button id="rExit">继续骑 →</button></div></div></div> <div id="pausefx"><div class="ppBtn"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
+<div id="resultMask" hidden><div class="rCard"><h4 id="rTag">时 间 到</h4><div class="rDist"><b id="rDist">0.0</b><span>km</span></div><div class="rStats"><div class="rStat"><small>极 速</small><b id="rSpd">—</b></div><div class="rStat"><small>收 集</small><b id="rCoin">—</b></div><div class="rStat"><small>超级币</small><b id="rSup">—</b></div></div><div class="rBest" id="rBest"></div><div class="rBtns"><button id="rAgain">再来一局</button><button id="rShare">复制挑战</button><button id="rExit">继续骑 →</button></div></div></div> <div id="pausefx"><div class="ppBtn"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 6.5 L18 12 L9 17.5 Z"/></svg></div></div>
 <div id="warnfx"></div>
 <div id="stylevig"></div>
 <div id="stylegrain"></div>
@@ -4599,7 +4618,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 404;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；404=挑战横幅+开局大字演出（顶部恒显 mm:ss 倒数+主题色描边+每日金色 tag+<10s 红闪脉动+每整秒滴答≤3s 升调+开场两音上行）；403=批次十一期限时挑战（?m=time&t=秒直入+daily 日期哈希种子+仪表倒数红区+结算屏三数字+本地最佳+分享同串挑战+reset 弃局重开+审查修复五件+funnySfx boing 必炸 v399 遗留顺手修）；402=双击窗口 1s→200ms（用户裁决「单击 i 不用等那么久」：200ms 顿挫≈无感）；401=双击 I 调试观测开关（两击=statsBox+⏱ 档案 toggle，免 ?stats=1 URL；单击=说明弹窗维持）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 405;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；405=结算屏游戏语系重设计（大卡 clamp 104px 主数字+三列分列数据（细线分隔非描边盒）+countUp 800ms 数字滚出+纯文字大按钮（去 emoji icon）+主 CTA 实底+横屏紧凑档 media）；404=挑战横幅+开局大字演出（顶部恒显 mm:ss 倒数+主题色描边+每日金色 tag+<10s 红闪脉动+每整秒滴答≤3s 升调+开场两音上行）；403=批次十一期限时挑战（?m=time&t=秒直入+daily 日期哈希种子+仪表倒数红区+结算屏三数字+本地最佳+分享同串挑战+reset 弃局重开+审查修复五件+funnySfx boing 必炸 v399 遗留顺手修）；402=双击窗口 1s→200ms（用户裁决「单击 i 不用等那么久」：200ms 顿挫≈无感）；401=双击 I 调试观测开关（两击=statsBox+⏱ 档案 toggle，免 ?stats=1 URL；单击=说明弹窗维持）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -8008,7 +8027,7 @@ function animate() {
       const hm = it.firstChild;
       if (i === vp && hm && hm.className === 'hm') { const s = heartNow ? HM_ON : HM_OFF; if (hm.innerHTML !== s) hm.innerHTML = s; }   // 当前行心形双态（实红=已收藏/空心=未收藏，字符串比较避免重复 innerHTML）；非当前行已收藏标识由 rebuildDbgList 构建时定，节流不碰
     }
-    elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused ? '已暂停' : ''].filter(Boolean).join(' · ');
+    elBiomeSub.textContent = [weatherNow.name, lightNow.name, state.reverse ? '倒骑' : '', state.paused && !(challenge.on && challenge.done) ? '已暂停' : ''].filter(Boolean).join(' · ');   // v405 结算态不加暂停字样（与结算屏同屏语义矛盾）
     elPausefx.classList.toggle('on', state.paused);   // 暂停态遮罩+播放 icon 每帧收敛（免穷举翻转接线点；同值 toggle 零写入）
     {   // ?stats=1 排查面板（一次做全，用户裁决 2026-11-12「别一次次加」）：画质档+fps+渲染后端 / dpr+实际渲染分辨率（封顶问题一眼看出）/ 场景号+名+骑行位置（?s= 直接复现）+时长 / JS 堆（Chrome）+ draw/tri 负载 / 性能档案+档位轨迹（120ms 节流=肉眼流畅；hidden 直接短路）
       const sb = document.getElementById('statsBox');
@@ -8480,7 +8499,16 @@ document.querySelector('#dbgTitle').onclick = () => {
     buzz(20);
     document.getElementById('chBanner').hidden = true;   // v404 横幅让位结算屏（结算数字接棒）
     const distKm = ((state.camS - challenge.startS) / 1000).toFixed(2);
-    const row = `极速 ${Math.round(challenge.maxSpd * 3.6)} km/h · 收集 +${coinTotal - challenge.coins0} 分 · 超级币 +${supNow() - challenge.supers0}`;
+    const countUp = (id, target, dec, pre) => {   // v405 数字滚出 800ms easeOutCubic（结算高级感主杠杆；rAF 独立于游戏 paused）
+      const el = document.getElementById(id), t0 = performance.now();
+      const tick = now => {
+        const p = Math.min(1, (now - t0) / 800), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = (pre || '') + (target * e).toFixed(dec);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    document.getElementById('rTag').textContent = challenge.daily ? `时 间 到 · 每日挑战` : `时 间 到 · 限时挑战`;
     let bestTxt = '', isRec = false;
     try {
       const prev = parseFloat(localStorage.getItem(bestKey()));
@@ -8488,11 +8516,13 @@ document.querySelector('#dbgTitle').onclick = () => {
       if (!Number.isFinite(prev) || parseFloat(distKm) > prev) {
         localStorage.setItem(bestKey(), distKm);
         isRec = Number.isFinite(prev);
-        bestTxt = isRec ? `🏆 新纪录！（原 ${prev.toFixed(2)} km）` : `首次成绩，继续冲！`;
+        bestTxt = isRec ? `新纪录！（原 ${prev.toFixed(2)} km）` : `首次成绩，继续冲！`;
       }
     } catch (e) {}
-    document.getElementById('rDist').textContent = distKm;
-    document.getElementById('rRow').textContent = row;
+    countUp('rDist', parseFloat(distKm), 2);
+    countUp('rSpd', Math.round(challenge.maxSpd * 3.6), 0);
+    countUp('rCoin', coinTotal - challenge.coins0, 0, '+');
+    countUp('rSup', supNow() - challenge.supers0, 0, '+');
     const rb = document.getElementById('rBest');
     rb.textContent = bestTxt || '本机最佳 —';
     rb.classList.toggle('newRec', isRec);
