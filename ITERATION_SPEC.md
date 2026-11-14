@@ -1114,20 +1114,36 @@ T6 的「自动巡航常驻双轮盘」真机实测暴露两问题（用户图�
 
 ```
 CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效果→消耗）
-├─ layout   : { mode: 'string'|'grid'|'anchored', step, rate, lateral, salt }
+├─ layout   : { mode: 'string'|'grid'|'anchored', step, rate, lateral, salt, affinity }
 │             三范式声明式；salt 自动分配防 ihash 相关（现状 0xc01d/0xb00b 等手工命名空间）
+│             affinity=场景亲和（props 表加 key + DEF_PROP_W 默认 0 白名单制，装饰道具同机制：
+│             新 key 旧场景表零改动；雪堆首个使用，空=全场景）
 ├─ motion   : 'static' | 'wander'
 │             wander=home 锚点附近随机徘徊+路缘钳制+朝向翻转；猫狗/卢皮用
+│             约束：s 轴幅度 ≤±5m（远小于窗边界余量，防游走出窗→重建→闪烁）、横向 ±路缘
 │             游走用 Math.random 不做 ihash 确定性（裁决：演出彩蛋位置无公平性影响，
 │             币串确定性为 ?s= 重放对齐服务，两者语义不同不硬统一）
+│             游走道具不参与 avoid 避让（零惩罚演出，贴着缺口反而生动）
 ├─ trigger  : { ds, dl, jumpGate, mode }
-│             ds/dl=纵向窗+横向半宽；jumpGate=高度门（缺口/炸弹 0.55、减速带 0.25 先例）
-│             mode 三种消耗语义：
-│               'consume'  — 撞后消失进 got Set（币/炸弹/香蕉/卢皮）
-│               'cooldown' — 驻留可重触发，冷却窗防连触（猫狗 3s）
-│               'edge'     — 驻留+骑过瞬间触发一次演出（雪堆/土堆，进窗边沿触发）
+│             ds/dl=纵向窗+横向半宽（红绿灯 dl=全宽=必经判定，缺口同款）
+│             jumpGate=高度门，统一「空中安全」语义（十三轮确立）：地面道具一律 0.55
+│             （跳起来安全一个规则管全部：香蕉/猫狗/卢皮/雪堆/土堆）；气球/红绿灯=null（与高度无关）
+│             mode 两种消耗语义（2026-11-14 审查修订：cooldown 删——3s 冷却×34m/s=102m
+│             永远走不完，前进骑行下是死设计）：
+│               'consume' — 撞后消失进 got Set（币/炸弹/香蕉/卢皮/气球）
+│               'edge'    — 驻留+每次进入判定窗边沿触发一次（窗内不重触，出窗重置，
+│                           倒骑回来再过=再触发；猫狗/雪堆/土堆/红绿灯）
+├─ render   : { cap }   InstancedMesh 容量显式声明（币 72/炸弹 8 纪律延续），
+│             窗重建超 cap 按距玩家远近丢弃；七个新道具低频窗内期望 0.5~1，cap 4~8
+├─ avoid    : 跨道具避让表（十三轮 2m 挤碰血泪的框架化）——演出类（香蕉/气球/雪堆/
+│             土堆/红绿灯）与陷阱类（缺口/炸弹/减速带）最小间距 20m，近者让位重掷 salt
 ├─ variants : 种类内差异纯配置（造型 geometry/音效/演出参数）——猫/狗互为变体首用
 └─ onHit(item, state)：种类专属效果函数，自由实现不设效果配置表
+│             纪律①：一切分数变动走统一 scoreDelta 路径（币/罚/气球同路，连击四轮返工
+│             教训=对账复杂；probe lastVal 依赖单一路径）
+│             纪律②：每道具暴露 of(i) 纯函数 + ride._dbg 注册（探针 teleport 断言协议）
+│             纪律③：轻减速类效果（雪堆/土堆/打滑）施加减速「率」而非直接钳 speed
+│             （物理档 speed 有惯性模型，瞬改=顿挫）
 ```
 
 **新道具成本 = 一份 layout 声明 + 一个造型 geometry + 一个 onHit 函数，全部局部新增，框架代码零改动。**
@@ -1203,6 +1219,12 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 - 集合补 KeyE/Tab/KeyF；UI/配置键（Space 暂停/M 静音/G 手感/C 胶囊/P 截图/H 收藏/R 倒放/I 说明）不触发首切；D 排除=切换键本身防双切
 - headless 六键验证：E/F/S/Tab 全切（True→False）、G/M 不切（True→True）——按键级行为矩阵实锤
 - 23/23 全绿；node --check PASS；版本指纹 388
+
+\n### 十三轮补丁 33（真机第三十四轮反馈，v389）：键位重排——WASD 完整驾驶手型
+- 用户裁决终版键位：「W加速，S减速，A左拐，D右拐。F变成跳跃。然后驾驶模式切换变成G。这样这些都可以自动触发切换」——点破 v388 首切集合「默认了 WASD 的逻辑」但 D 未入列（让位驾驶切换）
+- 变更：WASD 归一表 `KeyD: 'ArrowRight'` 入列（D=右拐，下游零分支扩散）、`KeyF` 移除（F 改绑跳跃，加速由 W 承担）、jumpKick 分支 `Tab||KeyE||KeyF`、G=toggleDrive（原 D 位）、手感档 toggleFeel 挪空闲键 **V**、首切排除改 KeyG（切档键本身防双切）+集合加 KeyD
+- tips 键位文案同步（G 驾驶/V 手感/WASD 驾驶/E·F 跳跃）
+- headless 六键验证：D/G/F/W/A 全部 True→False（首切+功能双触发）、V True→True（配置键不切）；23/23 全绿（探针断言 KeyD 排除→KeyG+归一表锚定）；版本指纹 389
 
 
 ---
