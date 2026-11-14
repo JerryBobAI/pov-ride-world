@@ -758,6 +758,37 @@ with sync_playwright() as p:
           and ci16c["stAfter2"] == "follow" and ci16c["d2"] >= 0 and ci16c["afterKeep"] == 1,
           f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
 
+    # CI17 蜂群变体+蜇包演出（⑦：flockOf bee 确定掷恒同 / 蝶群骑过不蜇负例 / 蜂群进圈触发蜇 n∈[1,4] / 演出走完归零）
+    ci17 = page.evaluate(f"""() => {{
+      const d = {dbg}, fl = d.ci.flock;
+      d.state.paused = true; d.state.auto = true; d.state.speed = 0;
+      fl.stingReset();   // 断言环境自净（上游 CI12 真跑 flockTick 若遇 bee 锚已置 stingA 哨兵=同锚不重触误 FAIL）
+      const p7 = fl.of(7), p7b = fl.of(7);   // 纯函数恒同：同 i 两次 bee 一致
+      const same = p7 === null ? p7b === null : !!(p7b && p7.bee === p7b.bee);
+      let beeA = null, bflyA = null;
+      for (let i = 0; i < 200; i++) {{
+        const p = fl.of(i);
+        if (!p) continue;
+        if (p.bee) {{ if (!beeA) beeA = p; }} else {{ if (!bflyA) bflyA = p; }}
+        if (beeA && bflyA) break;
+      }}
+      if (!beeA || !bflyA) return {{ skip: 1, same }};
+      d.state.camS = bflyA.s; d.state.lat = 0;
+      for (let k = 0; k < 8; k++) fl.tick(1/60);   // 蝶群负例：进散开圈不蜇
+      const stingBfly = fl.sting();
+      d.state.camS = beeA.s; d.state.lat = 0;
+      for (let k = 0; k < 8; k++) fl.tick(1/60);   // 蜂群正例：进圈确定掷触发
+      const st1 = fl.sting();
+      const ok1 = !!(st1 && st1.i === beeA.i && st1.n >= 1 && st1.n <= 4 && st1.dur >= 2.5 && st1.dur <= 4.5);
+      for (let k = 0; k < Math.ceil((st1 ? st1.dur + 1 : 5) * 60); k++) fl.tick(1/60);   // 演出快进走完
+      const stingEnd = fl.sting();
+      return {{ skip: 0, same, beeI: beeA.i, bflyI: bflyA.i, stingBfly, st1, stingEnd, ok1 }};
+    }}""")
+    check("CI17 蜂群变体确定掷+蜇包演出链",
+          ci17.get("skip", 0) == 0 and ci17["same"]
+          and not ci17["stingBfly"] and ci17["ok1"] and ci17["stingEnd"] is None,
+          f"bee 锚 i={ci17.get('beeI')}/蝶锚 i={ci17.get('bflyI')} 恒同={ci17.get('same')} 蝶群过圈 sting={ci17.get('stingBfly')}(负例=null) 蜂群进圈 sting={ci17.get('st1')}(n∈[1,4]/dur∈[2.5,4.5]) 走完 sting={ci17.get('stingEnd')}(归零)")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
