@@ -1729,3 +1729,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **连带实锤 v414 隐藏 bug**：`#modeGate { display:flex }` 作者样式覆盖 UA `[hidden]{display:none}`——hidden 属性形同虚设，**挑战直入时模式门视觉常驻盖住待发门**（触屏截图链实锤；探针断言 hidden 属性=假阴性，与 v405 chBanner 同款坑第二犯）。修=`#modeGate:not([hidden])`。**教训：作者样式写 display 的元素必须同时写 `[hidden]` 兜底或用 `:not([hidden])`；显隐断言要读 getComputedStyle('display') 而非属性。**
 
 验证：v415 探针 13/13（模式门显示/定格/跳转、zoneGuide 待发门不弹+arm 后登场、KM/H 9px、iPhone 横屏双态截图）+挑战 20/20+v406 22/22+F5 6/6。**page.evaluate 返回对象走 JSON 序列化：function 属性被丢弃，断言挂链要用 typeof 读**（case10 假阴性实录）。
+
+## 10.11 v416 模式门升格+ESC 回首页（2026-11-14，主仓直改）
+
+用户两条：①「模式门不够高级，配描边 SVG 搞大一点，还有快捷键」②（追加）「正在玩的时候按 ESC 要能返回首页模式选择」。
+
+**门升格**：mgBtn 四按钮加 42px 细线描边 icon（日历/秒表/旗帜/指南针，stroke 1.6=icon 家族同语系；日历/旗帜复用 v406 chTag 现成 path，秒表/指南针自绘 lucide 风）+竖排加大（标题 16→20px/padding 20px/hover 上浮 translateY(-2px)）+kbd 数字徽标 1~4 右上角徽章位（同结算屏 kbd 语系，hover:none|pointer:coarse 隐藏）+mgKey capture 快捷跳转（**门 hidden 兜底**防骑行中按数字误跳；stopImmediatePropagation 防主链 Digit 场景速切同键泄漏）。横屏紧凑档 max-height:520px（icon 30px/标题 16px——手机 390px 高四卡全见不滚动）。
+
+**ESC 回首页**：主键盘链加 `Escape → location.href=origin+pathname`（i 面板开着=链首「任意键先关面板」先行=先关面板不回首页；**待发门 armKey 豁免 ESC**=不 arm 直接漏给主链，用户待发门按 ESC 想换模式而非开局）。Escape 全文无占用冲突。
+
+验证：v416 探针 11/11（icon×4/kbd 桌面可见触屏隐藏/数字 1~4 四路跳转/骑行 ESC 回门/待发门 ESC 不 arm/hidden 视觉）+v415 13/13+挑战 20/20+v406 22/22+F5 6/6=72 项全绿；桌面+横屏触屏截图目验（紧凑档四卡全见）。**探针用例顺序坑：前一用例 ESC 已把页面切到无参，下一用例断言「挑战直入门不显示」前必须重新 load 挑战 URL**（case8 首跑假阴性实录）。
