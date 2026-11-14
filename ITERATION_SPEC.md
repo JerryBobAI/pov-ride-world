@@ -1240,6 +1240,24 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 ---
 
+### 十三轮补丁 35（真机第三十六轮反馈，v391）：截图 Shift+P——自动暂停+不易按错
+
+- 用户裁决：「那截图就Shift+P?也不容易按错（且截图的时候需要暂停，希望可以截图到不包含暂停图层和icon的页面内容）」
+- 变更：KeyP 分支合并 `e.shiftKey` → `state.paused = true; shotPending = true`（先暂停再同帧取 buffer=画面定格可对准）；KeyO 截图键退役；doShot 只抓 canvas=暂停遮罩/DOM 图标天然不入图（本版理解，v392 被 UI 入图需求反转）；暂停菜单相机按钮文案「截图（P）」→「（Shift+P）」；tips 176 行同步
+- headless：Shift+P→paused ✓、P 往返 ✓；「下载 0」后查明为事件派发延迟假阴性（v392 才定案）
+- 23/23 全绿；指纹 391
+
+### 十三轮补丁 36（真机第三十六轮反馈，v392）：截图 UI 合成+失焦自动暂停+移动端锁最优档
+
+- **截图 UI 入图（用户裁决反转 v391「纯画面」理解）**：「截图左下角和右下角单独加的文字不要，保留游戏界面原来的文字和按钮内容，包括顶部的得分和正在显示的toast」→删 captioned 水印（渐变遮带+左下场景名+右下站址）；UI 白名单手绘入图 `SHOT_UI_IDS=['title','biomeWrap','biomeSub','speed','coinHud','jumpBtn','coinSay','bombFlash','tips','toast']`
+- **foreignObject 首版被规范否决（实锤新知）**：SVG image 含 foreignObject 绘入 canvas 一律 taint（序列化内容零外链也污染，v392 实测 toBlob 抛 Tainted）——html2canvas 类库存在的根本原因。改 canvas 2D 逐元素手绘：`drawUiOverlay`（白名单过滤 display:none/opacity:0）+`paintTree`（递归：圆角底板→直接文本→svg 子元素）+`drawText`（字号/字族/颜色/对齐/textShadow 忠实，渐变裁切字 transparent 回退白）+`paintSvg`（Path2D 直接吃 SVG path d 语法+circle/line；viewBox 映射 rect）；全部同步零 taint
+- **截图目验达标**：得分/速度/场景标签/tips 入图、水印干净、无 dbg/暂停层；headless 下载 886KB（「下载 0」定案=headless download 事件派发延迟 900ms+，wait 2s 后正常，v391 同为假阴性）
+- **「截图不会包含stats吧，如果刚好在debug」**：不含——白名单外一概不入（dbg 场景面板/statsBox 性能观测/tipsDetail/pausefx 即使正开着也不入）
+- **失焦自动暂停**：「页面失焦的时候自动暂停」→`window.addEventListener('blur', ...)` paused=true（页内点击不触发；pausefx 遮罩由 animate 每帧 toggle 自动亮；后台旧页顺手满足自愈刷新 paused 条件=送达更快）
+- **移动端锁最优档（用户裁决「手感和平稳都选最好的给移动端不让调」）**：feel=物理（离心∝v²+二次转向供给=真实驾驶张力）vs 街机（离心∝v+线性=旧版从容）；gentle=平稳（lean/shake/yaw/FOV 软削防晕动）。触屏 feel 读档后强制 phys（历史 localStorage 街机档归位）+feelBtn 触屏隐藏+触屏平稳面板项退役（gentle 会话级默认恒开=触屏天然恒平稳）；桌面 V/B 键保留可调
+- **速查条首位恢复「WASD/方向键 驾驶」**（用户裁决「底部的说明没有包含最基础的 WASD 和方向键 操控？」）——v390 曾以「常识化」删列，纠正；tipsDetail v390 漏改区顺手修正（SPACE 暂停→P、F 加速残留删）
+- 验证：headless 15 项（P 往返/截图链 886KB/blur/触屏五项含 localStorage 街机档归位/速查条 WASD 上屏需点击解锁声音后 4s——headless AudioContext 禁用进场序列卡声音提示为环境特性）+探针 23/23；_dbg 补 drawUiOverlay/doShot/feel 调试口；指纹 392
+
 # 批次七 · wow 元素包（2026-11-14 SPEC 立项，未开工）
 
 > 主题：11 个 wow 元素按实现难度分三拨 + 钢琴键路压轴专项。**用户裁决「都包含进来」（2026-11-14），按实现难易归类排序分拨实现，等开工指令。** wow 心理机制类型学立项：掌控爽感（大人技巧欲+小孩直感）/ 环境响应（场景活起来）/ 情感陪伴（小孩尖叫点）/ 稀有奇观（与 14 种稀有事件协同）——每件点子标注它踩哪条机制、复用哪个现成系统（wow/成本比立项原则）。
