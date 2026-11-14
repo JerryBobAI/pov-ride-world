@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 401;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 402;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7330,8 +7330,8 @@ let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispR
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，v398 不暂停=画面继续跑；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
 
 /* ---------- 坠落翻页转场（批次九 spike 实测裁决 2026-11-14）----------
-   掉落=N 键「下一场景」同款翻页：坠落黑幕全黑（1.25s）时 dbgJumpPos 切下一场景段中央，渐显落地=淡入淡出转场。
-   落地带救车偏移 δ∈±[10°,30°]（横位偏外+向外漂速+车头视觉斜）：路缘=自然判定，救回继续骑（速度保坠前值），救不回再坠再翻页（无限循环）。
+   掉落=「掉进下一层」：无黑幕（视觉落差钳 4.2m 贴地掠行），0.9s 时切到下一场景渐变窗起点（t=0 纯上一层=换世界瞬间零色跳），骑过渐变窗（150m/昼夜窗 300m）世界全程渐变成纯下一层——落地镜头就在街上（用户「从上一层掉落→世界自然过渡→镜头刚好在街上」裁决；窗中心 t≈0.5 版实测仍亮→暗一帧跳，退役）。
+   落地带救车偏移 δ∈±[10°,30°]（横位压线+向外滑速+车头视觉斜）：路缘=自然判定，救回继续骑（速度保坠前值），救不回再坠再翻页（无限循环）。
    原并行空间方案（平行路 mesh+ψ 航向窗+锁定判定+OVER+资格门）实测退役——「岔路歧义/按住锁不上/heal 跳变」三实锤，git 0e0ca2b~00a5646 留档。
    ?tf=1 测试口=0.8s 后强制坠落（probe 断言用）。 */
 
@@ -7863,7 +7863,9 @@ function animate() {
     if (state.fallT > 0.9 && !state.paused) {   // 批次九（实测裁决 2026-11-14）：掉落=翻页转场——N 键「下一场景」同款换世界（进度前跳不回退）；倒骑坠落仍段首重开；0.9s=贴地掠行中换世界（黑幕已退役）
       if (!state.reverse) {
         const vp = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
-        dbgJumpPos((vp + 1) % BIOMES.length);   // 下一场景段中央+500（避开 150m 过渡窗，与 N 键完全同款=「掉落即翻页」语义一致）
+        const nx = (vp + 1) % BIOMES.length;
+        const bw = BIOMES[vp].night !== BIOMES[nx].night ? BIOME_BLEND * 2 : BIOME_BLEND;   // 渐变窗宽与 biomeAt L2499 同源（昼夜交接加倍）
+        dbgJumpPos(vp, BIOME_LEN - bw);   // 落点=当前段尾窗起点（f=0.85,t=0 纯上一层）——换世界瞬间零色跳（落点色=坠前色）,骑 bw 米世界全程渐变进下一层=「掉进下一层,过程中自然过渡」;窗在每段自己尾巴渐变到下一段（biomeAt a→b）,故落 vp 段不是 nx 段（nx 版实测=纯下一层色跳依旧）;N 键不传 at 仍段中央
         // 救车偏移（用户裁决 2026-11-14）：落地车头带随机偏 δ∈±[10°,30°]——横向抛在偏侧+向外滑+车头视觉斜，路缘=自然判定（救回继续骑，救不回再坠再翻页，无限循环）
         const d1 = ihash(Math.round(s), 0xf11a), d2 = ihash(Math.round(s), 0xf11a + 1);   // δ 确定性采样（同落点同偏移=可重放可断言）
         const sgn = d1 < 0.5 ? -1 : 1, deg = 10 + d2 * 20;   // 角度 ±[10°,30°]
@@ -8230,7 +8232,7 @@ const styleGrain = document.querySelector('#stylegrain');   // 风格化渲染�
 const fallFx = document.querySelector('#fallfx');   // 坠落重置黑幕（animate 每帧直写 opacity；模块顶层执行完才有绑定，animate 回调运行时已初始化）
 const warnFx = document.querySelector('#warnfx');   // 路缘接近警告红光（手动驾驶每帧直写 opacity）
 let dbgBuf = -1, dbgBufTm = 0;   // 两位数字缓冲：-1=空；keydown Digit 分支与 dbgBufEcho 共用
-const dbgJumpPos = v => { ride.setS(v * BIOME_LEN + 500); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 按播放位跳：段中央=避开 150m 过渡窗；force 清 -1 防止上次调试的强制档残留
+const dbgJumpPos = (v, at = 500) => { ride.setS(v * BIOME_LEN + at); ride.setWeather(-1); ride.setLight(-1); ride.setEvent(-1); };   // 按播放位跳：默认段中央=避开 150m 过渡窗（N 键）；at 可指定落点（坠落翻页传 BIOME_LEN−bw=当前段尾窗起点）；force 清 -1 防止上次调试的强制档残留
 const dbgJump = n => dbgJumpPos(sceneOrder ? sceneOrder.indexOf(n) : n);   // 按场景号跳（键盘数字/调试习惯）：随机模式反查该场景所在播放位
 const dbgBufEcho = () => dbgTitle.textContent = dbgBuf < 0 ? '场景' : '场景 > ' + dbgBuf + '_';   // 第一位入缓冲时回显「> N_」提示等第二位
 let statsOn = false;   // ?stats=1 观测模式（URL 块置位；控制 ⏱ 性能档案面板项显隐）
