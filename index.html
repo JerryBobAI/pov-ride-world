@@ -7944,7 +7944,7 @@ function animate() {
   } else if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲，黑幕起=重置当前场景段首
     if (!state.paused) { state.fallT += dt; state.fallVy += 26 * dt; }   // 暂停时坠落也冻结（空格暂停在坠落中=一切定格）
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - state.fallVy * state.fallT, _pos.z);
-    state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑
+    if (!tfXray) state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑（tfx 透视态坠落也裸看）
     if (state.fallT > 1.25 && !state.paused) {
       if ((!TRANSIT_GATE || transitArmed) && !state.reverse) {   // 批次九：资格门开+前进态坠落→黑幕下切入并行空间（不再必然重开）；倒骑坠落不转场（SPEC 9.3 边角简化）；TRANSIT_GATE=false 调试期放行无限掉落
         startTransit(s);
