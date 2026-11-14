@@ -1230,6 +1230,12 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 - tips 键位文案同步（G 驾驶/V 手感/WASD 驾驶/E·F 跳跃）
 - headless 六键验证：D/G/F/W/A 全部 True→False（首切+功能双触发）、V True→True（配置键不切）；23/23 全绿（探针断言 KeyD 排除→KeyG+归一表锚定）；版本指纹 389
 
+\n### 十三轮补丁 34（真机第三十五轮反馈，v390）：跳跃 SPACE+暂停 P——键位表终版收窄
+- 用户裁决：「跳跃更自然的应该是 SPACE 吧，F 还是有点麻烦，暂停变成 P 吧（PAUSE）这样整体修改后底部的说明也简单了，操控就是 WASD 和方向键」+终版速查顺序「SPACE 跳跃，M 静音，R 倒放，P 暂停，N 下一段，V 手感，G 手动自动」+移动端确认「M R N V G 都没有；V 默认物理不可调；G 有按钮；SPACE 也有按钮」
+- 现状核对零改动项：N 下一段/feel 默认物理/jumpBtn 触屏跳跃钮 全部已存在 ✓；移动端无键盘自然无 M/R/N/V
+- 变更：跳跃 SPACE（E/Tab/F 退役；preventDefault 防滚动）；暂停 SPACE→P；截图 P→O 腾位（相机按钮照旧）；首切集合 Space 入列+E/Tab/F 出列；速查条重写（用户终版顺序，hint id 不动=亮档联动零改动）；i 面板主键位行同步
+- headless 行为验证：Space 首切（auto true→false）+跳起（jumpY=0.96m）+P 暂停往返 ✓；23/23 全绿（探针锚 jumpKick Space 分支）；版本指纹 390
+
 
 ---
 
