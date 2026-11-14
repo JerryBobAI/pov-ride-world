@@ -7344,6 +7344,7 @@ let transitArmed = true;      // 转场资格门：heal 时置 false+记 pending
 let transitArmPend = null;    // 资格恢复锚段号：heal 时=floor(healS/1000)——须再骑过一个完整段界（跨段界字面语义，用户裁决「成功开完至少一个场景」）
 let tfParam = null;           // ?tfd= 固定 δ（rad，probe 断言确定性用）；null=正常 ihash 采样
 let tfXray = false;           // ?tfx=1 透视调试：转场不拉黑幕（裸看并行路+对齐过程+heal 跳变；正式体验仍是黑幕/虫洞）
+const TRANSIT_GATE = false;   // 资格门开关：调试期恒放行=允许无限掉落转场（用户裁决 2026-11-14「等调试好了才加，避免无限掉落」）；M9-b 收尾时改 true 恢复 heal 后须骑过段界才可再转场
 const TRANSIT = { LEN: 260, HEAL_EXTRA: 42, WIN: 4, LOCK: 0.8, TOL: 10 * Math.PI / 180, SALTD: 0xf11a };   // LEN=并行段长（150~250 上限取整+起点余量）；HEAL_EXTRA=坠落前冲里程（1.25s×34）；WIN=判定窗 4s（决策 4）；LOCK=锁定持续 0.8s；TOL=航向容差 10°；SALTD=δ 采样盐（新命名空间防与币/炸弹/道具 ihash 相关）
 const transitRoad = (() => {   // 并行直路单例：暗色路面（紫灰=「异层」占位色）+发光路缘两条（可见性=方向引导，SPEC 视觉引导条目）；visible 按需挂
   const grp = new THREE.Group();
@@ -7945,7 +7946,7 @@ function animate() {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - state.fallVy * state.fallT, _pos.z);
     state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑
     if (state.fallT > 1.25 && !state.paused) {
-      if (transitArmed && !state.reverse) {   // 批次九：资格门开+前进态坠落→黑幕下切入并行空间（不再必然重开）；倒骑坠落不转场（SPEC 9.3 边角简化）
+      if ((!TRANSIT_GATE || transitArmed) && !state.reverse) {   // 批次九：资格门开+前进态坠落→黑幕下切入并行空间（不再必然重开）；倒骑坠落不转场（SPEC 9.3 边角简化）；TRANSIT_GATE=false 调试期放行无限掉落
         startTransit(s);
       } else {
         ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 当前虚拟段段首+30（避开段界过渡窗）——随机模式下段基点即该场景完整重开（资格门关/倒骑=现行路径）
@@ -8411,7 +8412,7 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const tfd = parseFloat(q.get('tfd'));   // ?tfd=<弧度>：固定转场 δ（配合 ?tf=1；probe 断言确定性/方向免采样运气）
   if (Number.isFinite(tfd)) tfParam = tfd;
   if (q.has('tfx')) tfXray = true;   // ?tfx=1：转场透视（不拉黑幕，裸看并行路+对齐+heal 跳变；预览/调试口）
-  if (q.get('tf') === '1') setTimeout(() => { if (!state.transit && state.fallT < 0) { state.lat = 99; state.fallT = 0; state.fallVy = 0; } }, 800);   // ?tf=1：加载 0.8s 后强制冲出路缘触发坠落→转场（headless 验收口；守卫防 heal 后 setTimeout 迟到误触）
+  if (q.get('tf') === '1') { toast('<b>?tf 测试口</b> · 0.8s 后冲出路缘触发坠落转场'); setTimeout(() => { if (!state.transit && state.fallT < 0) { state.lat = 99; state.fallT = 0; state.fallVy = 0; } }, 800); }   // ?tf=1：加载 0.8s 后强制坠落→转场（headless 验收口；守卫防 heal 后 setTimeout 迟到误触；toast 预告防「莫名其妙掉落」）
   if (q.has('stats')) {   // ?stats=1：左下角观测自适应画质（当前档+fps+档位轨迹）+ 调试面板 ⏱ 性能档案项
     document.getElementById('statsBox').hidden = false;
     statsOn = true;
