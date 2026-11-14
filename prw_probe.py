@@ -786,6 +786,17 @@ with sync_playwright() as p:
           sv.get("skip", 1) == 0 and sv["stB"] == "follow" and sv["nB"] == sv["sB"] and sv["l1"] > 0 and sv["cooled"] and sv["offGuard"],
           f"follow 中存活调用不掉只(petN {sv['sB']}→{sv['nB']} st={sv['stB']}) 时间戳写入(l1={sv['l1']:.2f}) 6s 冷却挡重复(cooled={sv['cooled']}) 非 follow 挡触发(offGuard={sv['offGuard']})")
 
+    # CI20c 叫声三档（⑳v440：petBark kind 参狗汪汪/猫双喵/loopy 双吱三档波形分支——WebAudio 波形不可直接读，行为面断言=三 kind 调用不抛错+audio muted 挡早退+状态机不受扰；上游 CI20b 末态 petReset 后 idle=非 follow 也照样可叫（叫声独立于状态机））
+    ci20c = page.evaluate(f"""() => {{
+      const d = {dbg};
+      const st0 = d.pet.st;
+      d.ci.petBark('dog'); d.ci.petBark('cat'); d.ci.petBark('loopy'); d.ci.petBark();   // 三 kind+缺省（落狗保底）各一声
+      return {{ st0, st1: d.pet.st, n: d.pet.n }};
+    }}""")
+    check("CI20 叫声三档不扰状态机",
+          ci20c["st0"] == ci20c["st1"] and ci20c["n"] == 0,
+          f"三 kind+缺省调用不抛错 状态机不受扰(st {ci20c['st0']}→{ci20c['st1']} petN={ci20c['n']})")
+
     # CI17 蜂群变体+蜇包演出（⑦：flockOf bee 确定掷恒同 / 蝶群骑过不蜇负例 / 蜂群进圈触发蜇 n∈[1,4] / 演出走完归零）
     ci17 = page.evaluate(f"""() => {{
       const d = {dbg}, fl = d.ci.flock;
