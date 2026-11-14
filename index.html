@@ -168,19 +168,20 @@
 <div id="toast"></div>
 <div class="ui" id="tipsDetail" hidden>
   <h4>键 盘</h4>
+  <div><b>WASD</b>/方向键 驾驶（W/↑/滚轮上 加速 · S/↓/滚轮下 减速，上限 404 · A 左 · D 右 · 鼠标拖拽 上下=调速）</div>
+  <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
+  <div><b>SPACE</b> 跳跃</div>
   <div><b>M</b> 静音 / 恢复声音</div>
   <div><b>R</b> 倒放（倒放中 R 亮起）· <b>Shift</b>+<b>R</b> 重置回起点</div>
-  <div><b>WASD/方向键</b> 驾驶（W 加速 · S 减速 · A 左 · D 右） · <b>SPACE</b> 跳跃 · <b>G</b> 自动↔手动 · <b>V</b> 手感档（默认物理）</div>
-  <div><b>S</b> / <b>↓</b> / 滚轮下 减速 · <b>W</b> / <b>↑</b> / 滚轮上 加速（上限 404）</div>
-  <div><b>P</b> 暂停 / 继续 · <b>SPACE</b> 跳跃 · <b>B</b> 平稳模式（晕动软削）</div>
-  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>Shift+P</b> 截图（自动暂停 · 含得分与浮字，调试面板不入图）</div>
-  <div><b>←</b> <b>→</b> 自动巡航=扭头观赏 · 手动驾驶=拐弯（弯道会甩车 · 贴缘红光=坠落预警 · 冲出路缘从本场景重开）</div>
-  <div>鼠标拖拽 上下=调速</div>
+  <div><b>P</b> 暂停 / 继续</div>
   <div>两位编号 跳场景（如按 0 再按 7 = 07） · <b>N</b> 下一段</div>
+  <div><b>V</b> 手感档（物理 / 街机 · 默认物理） · <b>G</b> 自动↔手动 · <b>B</b> 平稳模式（晕动软削）</div>
+  <div><b>H</b> 收藏当前场景（列表当前行左侧 ♥ 可点击）· <b>L</b> 分享链接 · <b>Shift+P</b> 截图（自动暂停 · 含得分与浮字，调试面板不入图）</div>
   <h4>触 屏</h4>
-  <div>左上摩托 icon 亮=手动驾驶 / 熄灭=自动巡航（触屏设备才显示；桌面按 <b>G</b> 键）</div>
   <div>左半屏 上下滑=调速 · 右半屏 左右拖=拐弯（手动驾驶）／扭头（自动）</div>
   <div>单击 = 暂停 / 继续</div>
+  <div>左上摩托 icon 亮=手动驾驶 / 熄灭=自动巡航（触屏设备才显示；桌面按 <b>G</b> 键）</div>
+  <div>右下按钮 = 跳跃（桌面 <b>SPACE</b>）</div>
   <div>贴缘红光 = 坠落预警</div>
 </div>
 <div id="speedPad"><span class="pArr up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span><div class="pTrack"><div class="pKnob"></div></div><span class="pArr dn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
@@ -4546,7 +4547,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 393;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 394;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6019,7 +6020,7 @@ const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查�
 };
 const TIPS_INFO = '<span id="tipsInfo" title="详细操作说明"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';   // 详细入口 icon（feather info 与折叠 chevron 同款 stroke 语言；键盘 i 键同效）
 const tipsQuick = () =>   // 桌面键位速查条（用户裁决精简版，按优先级排序；状态联动=静音中 M 亮/倒放 R 亮/手动 D 亮/暂停 SPACE 亮，详见 syncHints）
-  '<span class="hint"><b>WASD</b>/方向键 驾驶</span> · <span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint" id="hintV"><b>V</b> 手感</span> · <span class="hint" id="hintG"><b>G</b> 驾驶档</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 终版顺序+v392 首位恢复驾驶列（用户裁决「底部的说明没包含最基础的 WASD 和方向键操控？」=最基础操控必须列）；hint id 不动=亮档联动零改动
+  '<span class="hint"><b>WASD</b>/方向键 驾驶</span> · <span class="hint"><b>SPACE</b> 跳跃</span> · <span class="hint" id="hintM"><b>M</b> 静音</span> · <span class="hint" id="hintR"><b>R</b> 倒放</span> · <span class="hint" id="hintP"><b>P</b> 暂停</span> · <span class="hint"><b>N</b> 下一段</span> · <span class="hint" id="hintV"><b>V</b> 物理</span> · <span class="hint" id="hintG"><b>G</b> 自动</span> · <span class="hint" id="hintB"><b>B</b> 平稳</span>';   // v390 终版顺序+v392 首位恢复驾驶列+v394 档位文字态（用户裁决「手感高亮看不懂是物理还是街机，直接显示实际的物理或街机？G 驾驶档也直接显示手动/自动」——初始文字=默认档，后续 syncHints 每帧收敛；瞬时状态灯 M/P/R/B 亮灭语义不动）；hint id 不动=联动零改动
 let tipsBooted = false;   // 进场序列标记：初始速查条不由模块顺序直画（用户裁决进场序列=「♪ 声音已开启」先亮相→再操作指南），由声音分支或 2.5s 兜底落定
 const tipsRestore = () => {   // 常显文案恢复唯一入口（临时消息「♪ …」结束后回这里；桌面=速查条、触屏=tipsText）
   tipsEl.innerHTML = (IS_TOUCH ? tipsText() : tipsQuick()) + TIPS_INFO;
@@ -6054,11 +6055,11 @@ const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮�
 function syncHints() {   // 速查条状态亮档每帧收敛（与 syncAudio 同哲学=不用穷举接线点；getElementById 现取：tipsSet innerHTML 重建 span 后旧引用失效，现取免疫）
   const m = document.getElementById('hintM'), g = document.getElementById('hintG'), p = document.getElementById('hintP'), rr = document.getElementById('hintR'), hb = document.getElementById('hintB'), v = document.getElementById('hintV');
   if (m) m.classList.toggle('lit', audioMuted);
-  if (g) g.classList.toggle('lit', !state.auto);
+  if (g) { const t = state.auto ? '自动' : '手动'; if (g._t !== t) { g._t = t; g.innerHTML = '<b>G</b> ' + t; } g.classList.toggle('lit', !state.auto); }   // v394 手动琥珀亮+文字直给（原亮档行升级）
   if (p) p.classList.toggle('lit', state.paused);
   if (rr) rr.classList.toggle('lit', state.reverse);   // 倒放态亮 R（用户补：倒放无提示）——重置/倒放共用一项，倒放生效中=亮
   if (hb) hb.classList.toggle('lit', state.gentle);   // 平稳态亮 B
-  if (v) v.classList.toggle('lit', feel === 'phys');   // v393 手感态亮 V（亮=物理 灭=街机；用户实锤「按 V 没有高亮」：feelBtn 桌面/触屏均隐藏+速查条 V 无 id=切换零视觉反馈）
+  if (v) { const t = feel === 'phys' ? '物理' : '街机'; if (v._t !== t) { v._t = t; v.innerHTML = '<b>V</b> ' + t; } v.classList.toggle('lit', feel === 'phys'); }   // v394 档位文字态直给（用户裁决「高亮看不懂物理还是街机」；_t 缓存=只在变化帧重写 innerHTML）
 }
 {   // i 详细说明面板：icon 点击/键盘 i 键开关，点面板外/任意键关闭（模态语义=先关面板不触发键位动作）
   const d = document.getElementById('tipsDetail');
