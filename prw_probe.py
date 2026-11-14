@@ -632,6 +632,87 @@ with sync_playwright() as p:
           mid15 == 2 and ci15d["mul"] == 1 and ci15d["vis"]["rbDeck"] == False and ci15d["rb"] == False,
           f"切前 mul={mid15}(板上 ×2) 切后 mul={ci15d['mul']}(保险归 1) deck={ci15d['vis']['rbDeck']}(统一关已收) rbPrev={ci15d['rb']}")
 
+    # ---- CI16: 跟屁宠物（拨 3：布点纯函数 / 骑过触发开跟 ×2 / 跟随位贴车后 / 撞新锚续期 / 到时挥手告辞复位 / 消耗不复活）----
+    # petTick 读 state.camS+performance.now → 冻结+手动 tick 驱动（banana/rain 同款零背景干扰口径）
+    ci16 = page.evaluate(f"""() => {{
+      const d = {dbg}, pt = d.ci.pet, rn = d.ci.rain;
+      d.state.paused = true; d.state.auto = true; d.state.lat = 0;
+      // 基线收币（idle petMul=1）：臂雨币→落地→贴身收（挑 |off| 最小路中币=edge 恒 1，防落点横向随机污染倍率对账）
+      const pick = ls => ls.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a);
+      const s0 = window.ride.coins().total;
+      rn.arm(888001);
+      for (let k = 0; k < 120; k++) rn.tick(1/60);
+      const ls0 = rn.list().filter(c => c.landed);
+      let dS0 = 0, tgt0 = null;
+      if (ls0.length) {{
+        tgt0 = pick(ls0);
+        d.state.camS = tgt0.s; d.state.lat = tgt0.off;
+        for (let k = 0; k < 10; k++) rn.tick(1/60);
+        dS0 = window.ride.coins().total - s0;
+      }}
+      // 找窗内宠物锚：低里程区（i=5..40≈1.6~13km 初始 BIOMES 生成区内；i 过大 laneY 越界返 NaN）→ 对准 off 骑过
+      let anchor = null;
+      for (let i = 5; i < 40; i++) {{ const p = pt.of(i); if (p) {{ anchor = p; break; }} }}
+      if (!anchor) return {{ dS0, noAnchor: true }};
+      d.state.camS = anchor.s - 8; d.state.lat = anchor.off;
+      for (let k = 0; k < 4; k++) pt.tick(1/60);
+      d.state.camS = anchor.s + 0.5; d.state.lat = anchor.off;   // 骑过判定窗（纵 3m 横 2.2m）
+      const trace = [];
+      for (let k = 0; k < 4; k++) pt.tick(1/60);
+      const st1 = d.pet;
+      // 跟随位：手动 tick 0.5s（30 帧）→ 车后 4~9m 侧偏 <3m
+      for (let k = 0; k < 30; k++) {{ pt.tick(1/60); if (k % 10 === 9) trace.push([k, d.pet.z, Math.round(d.state.camS), d.pet.st]); }}
+      const st2 = d.pet;
+      const dz = st2.z - d.state.camS;   // 负=车后
+      // ×2 对账：follow 中同流程收币
+      const s1 = window.ride.coins().total;
+      rn.arm(888002);
+      for (let k = 0; k < 120; k++) rn.tick(1/60);
+      const ls1 = rn.list().filter(c => c.landed);
+      let dS1 = 0;
+      if (ls1.length) {{
+        const t1 = pick(ls1);
+        d.state.camS = t1.s; d.state.lat = t1.off;
+        for (let k = 0; k < 10; k++) rn.tick(1/60);
+        dS1 = window.ride.coins().total - s1;
+      }}
+      // 续期：下一锚（i+1 起找）follow 中骑过 → petT 刷回 ~30
+      let anchor2 = null;
+      for (let i = anchor.i + 1; i < anchor.i + 6; i++) {{ const p = pt.of(i); if (p) {{ anchor2 = p; break; }} }}
+      let renewed = -1;
+      if (anchor2) {{
+        d.state.camS = anchor2.s + 0.5; d.state.lat = anchor2.off;
+        for (let k = 0; k < 6; k++) pt.tick(1/60);
+        renewed = d.pet.t;
+      }}
+      return {{ dS0, dS1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace,
+                gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1 }};
+    }}""")
+    check("CI16 布点纯函数+触发开跟",
+          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2,
+          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+    check("CI16 跟随位贴车后+wander 界内",
+          -6 < ci16["dz"] < -2 and ci16["dx"] < 4.5,
+          f"跟随位纵距 {ci16['dz']:+.1f}m(车后 2.5~5.5=后视镜可辨) 横偏 {ci16['dx']:.1f}m(<4.5 wander 界内) trace={ci16['trace']}")
+    check("CI16 陪伴 ×2 收集对账",
+          ci16["dS0"] > 0 and ci16["dS1"] == ci16["dS0"] * 2,
+          f"基线收币 +{ci16['dS0']}(idle) 跟随中收币 +{ci16['dS1']}(follow)={ci16['dS0']}×2(val 公式 petMul 乘实锤)")
+    check("CI16 撞新锚续期+告辞复位",
+          ci16["renewed"] > 28,
+          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30)")
+
+    # 告辞：force 计时→真跑 tick 2.4s（144 帧）→ idle+mul=1
+    ci16e = page.evaluate(f"""() => {{
+      const d = {dbg}, pt = d.ci.pet;
+      pt.force(0.05);
+      for (let k = 0; k < 160; k++) pt.tick(1/60);   // 0.05s 倒计时到 0 → bye 2.2s 演出(132 帧)→idle
+      const st = d.pet;
+      return {{ st: st.st, mul: st.mul }};
+    }}""")
+    check("CI16b 到时挥手告辞复位",
+          ci16e["st"] == "idle" and ci16e["mul"] == 1,
+          f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收)")
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
