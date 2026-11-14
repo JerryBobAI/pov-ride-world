@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 386;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；386=焦点联动切手动（页内首次点击拉回手动）+模式 toast 抬高 52%（与金币浮字不打架）；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 387;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -5868,7 +5868,7 @@ const state = {
   lat: 0, latVel: 0,         // 手动驾驶：相对路中心的横向偏移(m)+横向速度（离心漂移/按键横移共用）
   steerHold: 0,              // （已退役 2026-11-12：键盘转向平移为触屏冲量注入模型，按住时长不再驱动灵敏度——属性保留供 reset 归位）
   lean: 0,                   // 当前压弯倾角(rad)：平滑跟踪 leanTarget（输入/弯道驱动，防倾角跳变）
-  auto: (() => { try { return localStorage.getItem('pov.auto') === '1'; } catch (e) { return false; } })(),   // true=自动巡航 / false=手动驾驶（v385 用户裁决「默认手动+持久化」：首次进页面=手动=「我在开车」感知直接（「首进一直自动驾驶还以为自己开的好」）；已存储则恢复上次模式=自愈刷新（verCheck 60s 轮询 paused reload）不再重置驾驶档）；←→ 语义随档切换：自动=扭头观赏/手动=移动·油门（冲出路缘=坠落重置）
+  auto: true,                // v387 用户裁决「显示自动，点击或者操控后变手动」：初始恒=自动巡航（表显与车行为一致——v385 读档恢复手动档实锤错位「显示了手动，但实际上还是自动」：手动档不操作=匀速直行与自动巡航观感难分）；玩家点击/驾驶键（grabSwitch 联动）或按 D 切手动；持久化退役（恢复上次模式=错位源头）。←→ 语义随档：自动=扭头观赏/手动=移动·油门（冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   jumpY: 0, jumpVy: 0, jumpAir: false,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）
   gentle: true,              // 平稳模式默认开（2026-11-12 用户指令：进游戏即平稳态，B 键/按钮可关；原 false+移动端特判双轨废除）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
@@ -6044,8 +6044,7 @@ const modeBtn = document.querySelector('#modeBtn');
 const syncMode = () => { modeBtn.classList.toggle('lit', !state.auto); modeBtn.title = state.auto ? '点亮=切换手动驾驶' : '手动驾驶中 · 点击回自动巡航'; };   // 摩托钮亮档=当前态（亮=手动驾驶，用户裁决 2026-11-12）；桌面 hover 有 title，触屏无碍
 const toggleDrive = () => {   // 模式切换唯一入口（G 键/触屏按钮共用）；坠落中切换不中断坠落流程
   state.auto = !state.auto;
-  try { localStorage.setItem('pov.auto', state.auto ? '1' : '0'); } catch (e) {}   // v385 模式持久化（切换唯一入口=键鼠触屏全走这）
-  buzz(15);   // 切换驾驶模式轻确认（触觉四点位 2026-11-12）
+  buzz(15);   // v387 模式持久化退役（读档恢复=「显示与实际错位」源头，见 state.auto 注释）   // 切换驾驶模式轻确认（触觉四点位 2026-11-12）
   if (state.auto) state.targetSpeed = Math.max(state.targetSpeed, MIN_SPEED);   // 手动刹停切回自动=立刻恢复巡航（不然车停着像自动模式坏了）
   toast('已切换 · <b>' + (state.auto ? '自动巡航' : '手动驾驶') + '</b>');   // 居中浮层确认（2026-11-12 用户需求；触屏按钮同享）
   if (IS_TOUCH) tipsSet(tipsText());   // 触屏换模式文案（桌面速查条内容不随模式变，亮档由 syncHints 管）；tipsSet 自身追加 TIPS_INFO，调用方再拼一次=双 i 图标（用户实锤 2026-11-12）
@@ -6099,7 +6098,7 @@ setTimeout(() => { if (IS_TOUCH) zoneGuide.classList.add('on'); }, 1200);   // �
 setTimeout(zoneGuideHide, 7500);   // 最长 6s 可见后淡出
 canvas.addEventListener('pointerdown', () => { if (zoneGuide.classList.contains('on')) zoneGuideHide(); });   // 首次触摸即淡出（玩家已上手）
 let grabSwitch = true;
-canvas.addEventListener('pointerdown', () => { if (!grabSwitch) return; grabSwitch = false; if (state.auto) toggleDrive(); });   // v386 焦点联动（用户裁决「进页面且有焦点时切手动」）：页内首次点击=开始玩→自动档拉回手动（走 toggleDrive 唯一入口=落盘+toast+仪表全联动）；一次性=此后玩家主动按 D 切自动观赏不被打扰；持久化已保证刷新恢复手动档，这层兜底「上次确实切了自动」的场景
+canvas.addEventListener('pointerdown', () => { if (!grabSwitch) return; grabSwitch = false; if (state.auto) toggleDrive(); });   // v387 点击/操控联动（用户裁决「显示自动，点击或者操控后变手动」）：页内首次点击或驾驶键=开始玩→自动档拉回手动（走 toggleDrive 唯一入口=toast+仪表+syncMode 全联动）；一次性=此后主动按 D 切自动观赏不被打扰
 if (IS_TOUCH) feelBtn.style.display = 'flex';   // 桌面有 F 键不显示（同 modeBtn 口径）
 if (IS_TOUCH) capBtn.style.display = 'flex';   // 胶囊开关同口径（2026-11-13 实机「没看到胶囊设置按钮」：CSS display:none 无激活行=触屏也隐藏，feelBtn 对照实锤）
 function notifySoundOn() {        // 解锁成功给可见反馈，否则用户不知道点击是否生效
@@ -6511,6 +6510,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') { tdp.hidden = !tdp.hidden; return; }   // i=详细操作说明开关
   if (!tdp.hidden) { tdp.hidden = true; return; }   // 面板开着=任意键先关面板，不触发键位动作
   unlockAudio();
+  if (grabSwitch && e.code !== 'KeyD' && ['KeyA','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) { grabSwitch = false; if (state.auto) toggleDrive(); }   // v387 操控联动：驾驶键首次按下=开始玩→自动拉回手动（D 排除=切换键本身，防按下即双切）
   if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; buzz(8); }
   else if (e.code === 'KeyR') e.shiftKey ? reset() : (state.reverse = !state.reverse);   // R=倒放（高频，用户裁决换位）/ Shift+R=重置（低频破坏性）
   else if (e.code === 'KeyM') { if (!audio) { unlockAudio(); setMuted(false); } else setMuted(!audioMuted); }
@@ -6925,15 +6925,15 @@ const bombBlast = () => {   // 爆音三层（六轮加强：sub thump 胸口闷
     o.connect(g); g.connect(audio.accentGain);
     o.start(t); o.stop(t + dur + 0.05);
   };
-  osc('sine', 90, 30, 0.5, 0.34);        // sub thump=低频砸胸口
-  osc('sawtooth', 130, 36, 0.3, 0.26);   // 爆裂滑音
+  osc('sine', 90, 30, 0.72, 0.34);        // sub thump=低频砸胸口（v387 用户「有点小声」0.5→0.72）
+  osc('sawtooth', 130, 36, 0.42, 0.26);   // 爆裂滑音（v387 0.3→0.42）
   const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * 0.18 | 0, audio.ctx.sampleRate);   // 白噪 burst=爆炸碎屑沙感
   const ch = nb.getChannelData(0);
   for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / ch.length);
   const ns = audio.ctx.createBufferSource(), nf = audio.ctx.createBiquadFilter(), ng = audio.ctx.createGain();
   ns.buffer = nb; nf.type = 'lowpass';
   nf.frequency.setValueAtTime(900, t); nf.frequency.exponentialRampToValueAtTime(120, t + 0.16);
-  ng.gain.setValueAtTime(0.32, t);
+  ng.gain.setValueAtTime(0.48, t);   // v387 白噪 0.32→0.48
   ns.connect(nf); nf.connect(ng); ng.connect(audio.accentGain);
   ns.start(t);
 };
@@ -7987,7 +7987,7 @@ window.ride = {
   get order() { return sceneOrder ? [...sceneOrder] : null; },   // 调试口：读当前洗牌表（副本防外部改写）
   get lat() { return state.lat; },
   setLat(v) { state.lat = clamp(v, -20, 20); },   // 调试：横向偏移（出界即可复验坠落）
-  setAuto(v) { state.auto = !!v; try { localStorage.setItem('pov.auto', state.auto ? '1' : '0'); } catch (e) {} },   // 调试：手动/自动切换（v385 同走持久化）
+  setAuto(v) { state.auto = !!v; },   // 调试：手动/自动切换（v387 持久化退役）
   get auto() { return state.auto; },
   get yaw() { return state.yaw; },   // 调试：转向朝向（手动拐弯 latVel 驱动/自动扭头）
   setS(v) { state.camS = v; roadHead = -100; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬
