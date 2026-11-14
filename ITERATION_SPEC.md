@@ -1314,6 +1314,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 - i 面板键盘区同序重排：M 挪「编号/N」行、辅助行 Shift+P→P；相机按钮文案同步
 - headless 14 项全 PASS（含断言坑两起：slice(0,8) 截断致行中部关键词漏读=读整行复验；探针 23/23；指纹 396
 
+### 十三轮补丁 41（真机第四十一轮反馈，v397）：截图文字修复——字号×DPR+行盒定位
+
+- 用户实锤截图（retina DPR=2）：「截图出来的文字很小很乱」——UI 文字全部约为应有一半大小、速查条排版挤乱
+- 根因一（小）：`drawText` 的 `g.font` 直接拼 `cs.fontSize`（CSS px）画进物理像素画布——坐标全部 ×dpr 而字号漏乘，retina 下小一半；修复=parseFloat×dpr，letterSpacing 同步缩放（`g.letterSpacing`，老浏览器静默跳过）
+- 根因二（乱）：速查条 span 间分隔符（`/`·`·`）是父容器直接文本节点，旧版累计后画在父 rect 起点=全部堆到行首错位；修复=Range.selectNodeContents→getClientRects 取文本实际行盒逐段画（多行盒=每盒重画整段降级，当前 UI 无折行）
+- drawText 改行盒内垂直居中（r.top×dpr+(盒高×dpr−fs)/2+0.08fs 视差补偿），x 用盒边（行盒已含 padding 效果，删 paddingLeft/Top 修正）
+- 验证：playwright device_scale_factor=2 复现 retina（dpr=1 会掩护此 bug）；注入 20px 测试 span 量化 cap 高=30px（bug 版≈14）；'/' 行盒 left 380.9==WASD right 380.9（不再堆行首）；P 截图 3.0MB 落盘目验=速查条/标题/得分/速度全部与 DOM 一致；探针 23/23；指纹 397
+- 样张 artifacts-v397-shot.png（浮岛之海场景）
+
 # 批次七 · wow 元素包（2026-11-14 SPEC 立项，未开工）
 
 > 主题：11 个 wow 元素按实现难度分三拨 + 钢琴键路压轴专项。**用户裁决「都包含进来」（2026-11-14），按实现难易归类排序分拨实现，等开工指令。** wow 心理机制类型学立项：掌控爽感（大人技巧欲+小孩直感）/ 环境响应（场景活起来）/ 情感陪伴（小孩尖叫点）/ 稀有奇观（与 14 种稀有事件协同）——每件点子标注它踩哪条机制、复用哪个现成系统（wow/成本比立项原则）。
