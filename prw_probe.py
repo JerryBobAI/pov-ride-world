@@ -272,10 +272,10 @@ with sync_playwright() as p:
     r = t_wait(pg2, lambda s: s["phase"] is None and s["fallT"] < 0 and 300 < s["camS"] < 420, "12b")
     check("12b 自动档锁定→heal接上+资格门关闭", r["phase"] is None and r["armed"] is False,
           f"camS={r['camS']}(≈anchorS+302) armed={r['armed']}")
-    pg2.evaluate("() => { ride._dbg.state.fallT = 0; ride._dbg.state.fallVy = 0; }")   # heal 后立即再坠:armed 门应拦转场
-    r = t_wait(pg2, lambda s: s["phase"] is None and s["camS"] <= 60, "12c")
-    check("12c 资格门:未骑完一场景再坠直接段首重开", 30 <= r["camS"] <= 60 and r["phase"] is None and r["armed"] is False,
-          f"camS={r['camS']}(段首30+重开骑行量) armed={r['armed']}")
+    pg2.evaluate("() => { ride._dbg.state.fallT = 0; ride._dbg.state.fallVy = 0; }")   # heal 后立即再坠:调试期资格门放行=应再次进入转场
+    r = t_wait(pg2, lambda s: s["phase"] is not None, "12c")
+    check("12c 调试期无限掉落(资格门临时放行)", r["phase"] is not None,
+          f"heal 后再坠 phase={r['phase']}(TRANSIT_GATE=false 用户裁决 2026-11-14;正式启用门后此断言应翻回 armed 拦截=段首重开)")
     pg2.close()
 
     pg3 = browser.new_page(viewport={"width": 860, "height": 480})
