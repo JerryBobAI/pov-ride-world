@@ -636,7 +636,7 @@ with sync_playwright() as p:
     # petTick 读 state.camS+performance.now → 冻结+手动 tick 驱动（banana/rain 同款零背景干扰口径）
     ci16 = page.evaluate(f"""() => {{
       const d = {dbg}, pt = d.ci.pet, rn = d.ci.rain;
-      d.state.paused = true; d.state.auto = true; d.state.lat = 0;
+      d.state.paused = true; d.state.auto = true; d.state.lat = 0; d.state.speed = 0;   // speed 清零防上游 CI15 真跑窗残留=spd 档位恒 1（基线 +1 对账前提）
       // 基线收币（idle petMul=1）：臂雨币→落地→贴身收（挑 |off| 最小路中币=edge 恒 1，防落点横向随机污染倍率对账）
       const pick = ls => ls.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a);
       const s0 = window.ride.coins().total;
