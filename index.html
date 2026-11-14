@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 402;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 403;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；403=坠落镜头改「一路下落不停+砸地压弹快回位」（vDrop tanh 软钳无平台期+camLift dt*11 快收敛,消除「贴地滑+浮起」观感）；402=坠落翻页落点改当前段尾窗起点（t=0 纯上一层,换世界零色跳,骑 150/300m 全程渐变进下一层=「掉进下一层」无缝衔接）；401=坠落转场去黑幕（视觉落差钳4.2m贴地掠行+0.9s翻页+camLift落地弹回，全程可见零跳变）；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7330,7 +7330,7 @@ let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispR
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，v398 不暂停=画面继续跑；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
 
 /* ---------- 坠落翻页转场（批次九 spike 实测裁决 2026-11-14）----------
-   掉落=「掉进下一层」：无黑幕（视觉落差钳 4.2m 贴地掠行），0.9s 时切到下一场景渐变窗起点（t=0 纯上一层=换世界瞬间零色跳），骑过渐变窗（150m/昼夜窗 300m）世界全程渐变成纯下一层——落地镜头就在街上（用户「从上一层掉落→世界自然过渡→镜头刚好在街上」裁决；窗中心 t≈0.5 版实测仍亮→暗一帧跳，退役）。
+   掉落=「掉进下一层」：无黑幕,视觉落差软钳 4.2m(tanh 渐近)=镜头一路往下落不停（硬钳/缓弹版实测读作「贴地滑+自动浮起来」,退役）,0.9s 下坠途中切到当前段渐变窗起点（t=0 纯上一层=换世界瞬间零色跳）,砸到街上快速回位（0.2s 压弹）,骑过渐变窗（150m/昼夜窗 300m）世界全程渐变成纯下一层（用户「顺着镜头往下落,落到另外一个过渡的场景上」裁决）。
    落地带救车偏移 δ∈±[10°,30°]（横位压线+向外滑速+车头视觉斜）：路缘=自然判定，救回继续骑（速度保坠前值），救不回再坠再翻页（无限循环）。
    原并行空间方案（平行路 mesh+ψ 航向窗+锁定判定+OVER+资格门）实测退役——「岔路歧义/按住锁不上/heal 跳变」三实锤，git 0e0ca2b~00a5646 留档。
    ?tf=1 测试口=0.8s 后强制坠落（probe 断言用）。 */
@@ -7856,11 +7856,11 @@ function animate() {
   }
   roadCenter(s, _pos);
   const bankRoll = steerAt(s) * 0.42;   // 骑手所在里程的路面侧倾：骑手贴坡（lat 偏移处路高=cy−lat×roll）
-  if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲——视觉落差钳 4.2m=先坠后贴地掠行（无黑幕转场 2026-11-14 用户裁决：中间过渡自然显现）
+  if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲——软钳渐近贴地=一路往下落不停（无黑幕转场 2026-11-14 用户裁决：「顺着镜头往下落,落到另外一个过渡的场景上」）
     if (!state.paused) { state.fallT += dt; state.fallVy += 26 * dt; }   // 暂停时坠落也冻结（空格暂停在坠落中=一切定格）
-    const vDrop = Math.min(state.fallVy * state.fallT, 4.2);   // 视觉落差钳制（相机与 _look L7906 共用同一值=视线不脱节）：~0.45s 自由下坠保「完了」直觉，之后贴地掠行至翻页
+    const vDrop = 4.2 * Math.tanh(state.fallVy * state.fallT / 4.2);   // 视觉落差软钳（相机与 _look L7907 共用同一值=视线不脱节）：初期自由下坠保「完了」直觉,渐近 4.2 但**永不到平台**=「一直在往下落」直到换世界（硬钳 min 版实测=贴地滑行平台期+浮起感,退役）
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - vDrop, _pos.z);
-    if (state.fallT > 0.9 && !state.paused) {   // 批次九（实测裁决 2026-11-14）：掉落=翻页转场——N 键「下一场景」同款换世界（进度前跳不回退）；倒骑坠落仍段首重开；0.9s=贴地掠行中换世界（黑幕已退役）
+    if (state.fallT > 0.9 && !state.paused) {   // 批次九（实测裁决 2026-11-14）：掉落=翻页转场——N 键「下一场景」同款换世界（进度前跳不回退）；倒骑坠落仍段首重开；0.9s=下坠途中换世界（黑幕已退役）
       if (!state.reverse) {
         const vp = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
         const nx = (vp + 1) % BIOMES.length;
@@ -7879,11 +7879,11 @@ function animate() {
         state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.steerHold = 0;
       }
       state.fallT = -1; state.fallVy = 0;
-      state.camLift = -4.2;   // 落地弹回：从贴地掠行高度平滑升回正常视线（与坠落钳制同值=高度曲线连续零跳变，弹回 ~0.5s=悬挂压弹落地感）
+      state.camLift = -4.1;   // 落地压弹：与换世界瞬间 vDrop(≈4.19)连续——快速回位（dt*11≈0.2s 升完）=「砸到下一层街上」的悬挂回弹,不是浮升（缓升 dt*5 版实测读作「自动浮起来」,用户裁决 2026-11-14）
     }
   } else {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 + state.camLift, _pos.z);
-    if (state.camLift !== 0) state.camLift += -state.camLift * Math.min(1, dt * 5);   // 弹回指数收敛（~0.5s 贴地拉起），归零后零开销
+    if (state.camLift !== 0) state.camLift += -state.camLift * Math.min(1, dt * 11);   // 压弹快收敛（~0.2s 砸地回位=悬挂感）,归零后零开销
     if (bombAirT >= 0) camera.position.y += bombAirY(bombAirT);   // 被炸起飞（六轮：整机升空→顶点微浮→重力砸地→落地强震；fallT 坠落分支不叠加）
     if (state.jumpAir) camera.position.y += state.jumpY;   // 玩家跳跃：整机离地（八轮）
     if (bumpT > 0) { const bt = Math.max(bumpT / 0.34, 0); camera.position.y -= Math.sin((1 - bumpT / (bumpHitMaxT || 0.18)) * Math.PI) * (0.14 + bt * 0.3); }   // 压带颠簸单冲（九轮：深度随强度档 0.14~0.44）
@@ -7906,7 +7906,7 @@ function animate() {
   _look.x += Math.sin(state.yaw) * lookAhead * 0.8;
   _look.x += state.lat * 0.6;   // 视线随走线/横移方向微偏：自动切弯在内侧时不盯着中线看，手动朝移动方向看（60m 前偏 lat×0.6=3° 量级）
   _look.y += 1.1;
-  if (state.fallT >= 0) _look.y -= Math.min(state.fallVy * state.fallT, 4.2);   // 坠落视线同步下坠（与相机共用同一钳制值=贴地掠行时视线不脱节）
+  if (state.fallT >= 0) _look.y -= 4.2 * Math.tanh(state.fallVy * state.fallT / 4.2);   // 坠落视线同步下坠（与相机共用同一软钳=视线不脱节,持续微降无平台）
   if (bombAirT >= 0) _look.y += bombAirY(bombAirT) * 0.85;   // 飞行时视线同步升但少 15%=轻微低头看地面远离=离地感
   if (state.jumpAir) _look.y += state.jumpY * 0.85;   // 跳跃视线同步（同被炸飞行口径）
   camera.lookAt(_look);
