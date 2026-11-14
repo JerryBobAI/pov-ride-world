@@ -277,15 +277,24 @@ with sync_playwright() as p:
           f"camS={r['camS']}(应=BIOME_LEN−bw=850,即当前段 f=0.85 尾窗起点,t=0 零色跳;bw 昼夜交接 300 否则 150 动态) lat={r['lat']}(路缘内侧 0.375~0.675) yaw={r['yaw']}(>0.1) fx={r['fx']}(去黑幕=应 0)")
     check("12b 速度保坠前值+外滑在场", r["speed"] >= 55 and abs(r["latVel"]) > 1,
           f"speed={r['speed']}(应≈60 保坠前值,高速微衰) latVel={r['latVel']}(应>1=落地外滑,手动档摩擦下 ~0.5s 滑完)")
-    t0 = time.time(); prev = 1; falls = 0; maxS = 0   # 「骑行→坠落」翻转计数:不救车应看到 ?tf 首坠 + 漂出缘再坠(≥2)=翻页链活着
+    t0 = time.time(); prev = 1; falls = 0   # 「骑行→坠落」翻转计数:不救车应看到 ?tf 首坠 + 漂出缘再坠(≥2)=翻页链活着（落点=窗起点→坠点恒在窗内→原地循环=「不救=重演同一过渡」,进度推进靠救回,由 12d 验证）
     while time.time() - t0 < 25 and falls < 3:
         r = f_snap(pg2)
         cur = 1 if r["fallT"] < 0 else 0
         if prev == 1 and cur == 0: falls += 1
-        prev = cur; maxS = max(maxS, r["camS"]); time.sleep(0.12)
-    check("12c 不救再坠→再翻页(无限掉落链)", falls >= 2 and maxS >= 2500,
-          f"25s 内坠落×{falls}(首坠+外滑出缘再坠) camS 最远={maxS}(首落点窗起点→再坠应翻过 2500)")
+        prev = cur; time.sleep(0.12)
+    check("12c 不救再坠→再翻页(原地循环链)", falls >= 2,
+          f"25s 内坠落×{falls}(首坠+外滑出缘再坠=窗起点重演,不救不前进=合法)")
     pg2.close()
+
+    pg3 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg3.goto("http://127.0.0.1:3120/index.html?tf=1", wait_until="domcontentloaded", timeout=60000)
+    pg3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随救回)→骑过渐变窗跨段界=「救回=进度前跳进下一层」
+    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1010, "12d", timeout=30)
+    check("12d 自动档救回→骑过窗跨段界(进度前跳进下一层)", r["camS"] > 1010 and r["fallT"] < 0,
+          f"camS={r['camS']}(落点 850 窗起点→跨 1000 段界=进入下一层,走线跟随自动救车)")
+    pg3.close()
 
     browser.close()
 
