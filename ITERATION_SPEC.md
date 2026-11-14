@@ -1669,3 +1669,18 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 **验证**：v406 探针 22/22（prw_v406_probe.py：随机串两次加载场景序列不同 __biomes 桥实锤/横幅固定色 computed/历史落盘字段/面板开停/详情返回链路/dist 直入顺序串 order=null/翻车终局+用时列/dist best/重开复位/iPhone 模拟 kbd none+齿轮可见/普通模式空态+wasPaused 恢复）+挑战回归 20/20（分享链接恒拼 gseed ✓ daily 纯形态 ✓）+findings 6/6（F5 新语义）。**探针坑两枚**：inf 随机性验证不走 ride.order（inf=genBiomes 扩表 sceneOrder 恒 null，走 window.__biomes 名称序列）；position:fixed 元素 offsetParent 恒 null（可见性用 getBoundingClientRect().width）。截图六张目验（桌面结算屏奖杯+kbd/面板列表/详情/横幅贴顶固定色/全屏大数字 9/iPhone 横屏 kbd 隐藏）；详情视图抓到 openDetail 漏适配 dist（显示「限时挑战 · 0 秒」）+dur 未落盘=当轮修复。
 
+## 10.6 v407 横幅比例二调+结算屏固定暖金（2026-11-14，主仓直改）
+
+用户两条截图反馈一轮修完（无并行会话，未走 worktree）：
+
+1. **横幅比例**（「icon 很小/文字大一点/数字最大/对齐不对」）：
+   - 三处 chTag svg（静态秒表/JS 日历/JS 旗帜）12px→15px；#chTag 12.5→14px；#chTime 26px 保持最大 → 层级 icon<文字<数字
+   - 新增 `#chTag svg { vertical-align: -2.5px; margin-right: 5px }` 基线协调；banner 40→42px（radius 21），coinHud.ch 让位 58→60px
+   - 坑：`width="12"` 全文 5 处，仅 3 处属横幅（另 2 处=面板列表 IC/SVG_SEQ·SHUF splash icon）——replace 前必须逐处定位，不能全局替换（首轮 assert count==3 实拦）
+2. **结算屏固定暖金**（「像奖杯金色更高级，每次不要跟主题色走」）：
+   - rCard 描边/rStat 分隔线/三列数字三处 --padTint→#ffd9a0 固定通道；与横幅同色系=奖杯金语系闭环
+   - 设置面板 spCard 描边/触控轮盘 padTint 保持主题色（用户只点名结束页；轮盘主题色是 2026-11-13 明确需求）
+
+**验证**：挑战回归 20/20+四截图目验（横幅三态排版+浮岛母舰青绿场景结算屏全暖金）。
+
+**教训**：`rgba(var(--padTint), .5)` 全文多处（rCard/spCard/pTrack）——改「某一块的描边」必须带选择器前缀锚定，首轮 count==2 断言拦住误改 spCard。
