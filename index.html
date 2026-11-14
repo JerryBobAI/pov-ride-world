@@ -4549,7 +4549,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 419;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 420;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；420=真机三反馈（穿圈漏穿边沿提示一次「漏穿一环连穿重计」=全穿机制可感知/蝶群灰阶纹理×逐只 HSL 糖果色 tint+normal blending 替代 additive 泛白/蝶群先锋蝶 ~3 只车前盘旋逗留车过归队；419=拨 3 第二件跟屁宠物（PET_STEP 331 掷 0.55 纯函数布点/程序化柴犬低模 mkPet 双实例/骑过触发 petGot 账本/跟随 30s 车后 6m wander 侧偏+腿摆对角步态+petMul ×2 与彩虹相乘/撞新锚续期/挥手告辞渐缩 2.2s+汪汪+下滑音；418=拨 3 第一件彩虹路段（type16 稀有进窗 6 明快场景/160m 叠层彩虹板+进出拱门/区间 buff 收集 ×2 rainbowMul/BGM 升半音 bgmSrc.playbackRate/进板上行琶音 rbArp/CI15d 实锤事件滚档统一关收板防悬空残留）；417=真机七反馈（腾空跳台 2×2 亮橙 chevron 贴坡面 mesh2 双件=腾空预告）；416=真机六反馈（音符头杆字体级单轮廓零接缝/超频氮气点火瞬发+尾速保留 boostCarry/超频路障化三调 垂直路向+黑基座拱+黄箭阵+宽度钳不超路面/香蕉 S 拐两趟封顶 10.5+衰减包络）；415=真机五反馈（香蕉 S 拐两趟封顶 相位 12→10.5+衰减包络 第一趟猛第二趟半幅）；414=真机四反馈（琴音三重差异 高低五音区+音头+时值/音符杆底深插消毛边/香蕉 S 拐相位 7→12 提速 1.7 倍/超频推背重做 chevron 箭头阵列 4×3 占路 30%~70%）；413=真机三反馈（四分音符顶圆弧收口/蝶群降频 157×0.4/路牌提频 0.09）；412=真机三反馈（香蕉 S 拐甩头 yawTarget/音符转速 2.6 回快/四分音符币 tone2+琴音时值 0.5/0.26）；411=真机五反馈（币三调 0.16×0.07/香蕉蛇形滑/穿圈专属音 rgHitSfx/wow 提示档/水花挂珠 2.5s）；410=真机四反馈（香蕉皮平铺躺地×1.35/币回调对齐音符 0.17×0.08/蝶群进圈 toast/跳台 4%→7%）；409=批次七 M7-b 拨2（跳台/水洼/蝶群/金币雨/穿圈+四音效）+真机牙签根因修复（_cs 共享缩放污染链三层+币厚 0.15+转速 1.9）+暗金穿圈+蝴蝶双翼；400=快门声加响重构（宽带撞击瞬态 0.5/0.34+共振峰脆芯+低频 body knock）；399=截图快门声（双 tick+噪声擦痕）+压带随机搞笑音（boing/honk/quack/squeak 四选一音高抖动）；398=P 截图不暂停（画面继续跑）+coinHud 描边跟场景主题色（--padTint 通道）+i 面板触屏滚动适配（max-height 100dvh−130px+translateZ 合成层+触屏排版二轮收紧）；397=截图文字修复（字号×DPR+Range 行盒定位——retina 实锤「文字很小很乱」：CSS px 画物理画布小一半+分隔符堆行首）；396=键位终版二调（暂停 ENTER/P=截图；速查条 WASD/方向键全加粗+删 M/N 挪 i 面板+G 挪 V 前）；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -7103,7 +7103,10 @@ const rgTick = dt => {
         if (d < RG_R) {   // 穿中：专属穿圈音升调连锁（里程碑不浮字=音效即反馈；2026-11-14 真机优先级裁决：coinBlip 复用退役=稀有声专属可辨）
           rgStreak++;
           rgHitSfx(rgStreak);
-        } else rgStreak = 0;   // 漏穿（含圈侧/远离）重计静默
+        } else {   // 漏穿重计（2026-11-14 真机反馈「全穿 toast 没见过」：静默重计=玩家不知道全穿机制存在，漏穿边沿提一次让机制可感知）
+          if (!rgGot.has(i * 10 + 98)) { rgGot.add(i * 10 + 98); coinSay('⭕ 漏穿一环，连穿重计', false, '', 'rgm' + i); }
+          rgStreak = 0;
+        }
       }
       if (j === RG_N - 1 && rgGot.has(i * 10 + j) && !rgGot.has(i * 10 + 99) && r.s <= s) {   // 阵尾结算：末圈已判+未结
         rgGot.add(i * 10 + 99);
@@ -7884,23 +7887,24 @@ const flockOf = i => {   // 蝶群锚布点纯函数（环境件不走 ciCreate�
   return { i, s, x: _civ.x, y: _civ.y + 1.2, z: s };
 };
 const FLOCK_N = 20;
-const flockSpr = (() => {   // 20 蝴蝶 sprite 池（双翼剪影纹理+scale.x 扑翼振荡=蝶形可辨；additive 保萤光感；COINS_OFF 同火花池惯例停用）
+const flockSpr = (() => {   // 20 蝴蝶 sprite 池（灰阶双翼纹理×逐只 HSL tint=多彩蝶群；normal blending 直出真彩——additive 泛白教训同彩虹板，2026-11-14 真机「别都是淡白色」；COINS_OFF 同火花池惯例停用）
   if (COINS_OFF) return null;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const x = cv.getContext('2d');
   x.translate(32, 32);
-  const wing = (fx) => {   // 半边翼（fx=+1 右/-1 左镜像）：上翼大圆+下翼小圆+翼缘微光=萤火虫蝶剪影
-    x.fillStyle = 'rgba(255,214,120,0.95)';
+  const wing = (fx) => {   // 半边翼（fx=+1 右/-1 左镜像）：上翼大圆+下翼小圆（灰阶白底=material.color tint 的画布，色相全交给逐只 setHsl）
+    x.fillStyle = 'rgba(255,255,255,0.96)';
     x.beginPath(); x.ellipse(fx * 11, -6, 10, 7.5, fx * 0.5, 0, 6.29); x.fill();
-    x.fillStyle = 'rgba(255,190,90,0.8)';
+    x.fillStyle = 'rgba(255,255,255,0.72)';
     x.beginPath(); x.ellipse(fx * 8, 6, 7, 5.5, fx * -0.4, 0, 6.29); x.fill();
   };
   wing(1); wing(-1);
-  x.fillStyle = 'rgba(255,240,200,0.95)';
-  x.beginPath(); x.ellipse(0, 0, 1.8, 9, 0, 0, 6.29); x.fill();   // 身体细梭线
+  x.fillStyle = 'rgba(40,32,26,0.95)';
+  x.beginPath(); x.ellipse(0, 0, 1.8, 9, 0, 0, 6.29); x.fill();   // 身体细梭线（深棕不 tint=轮廓锚点）
   const tex = new THREE.CanvasTexture(cv), arr = [];
   for (let k = 0; k < FLOCK_N; k++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, opacity: 0 }));
+    sp.material.color.setHSL(ihash(k, 0x382), 0.62, 0.58);   // 逐只糖果色（确定性 ihash=同只恒色不闪变；S0.62 L0.58=饱和不荧光）
     sp.visible = false;
     scene.add(sp);
     arr.push(sp);
@@ -7934,9 +7938,12 @@ const flockTick = dt => {
     const ix = flockA ? flockA.x + Math.sin(t * spd * 1.1 + ph) * 2.6 : 0;
     const iy = flockA ? flockA.y + Math.sin(t * spd * 0.7 + ph2) * 0.9 : 0;
     const iz = flockA ? flockA.s + Math.cos(t * spd * 0.55 + ph) * 3.5 : 0;
-    const sx = cx + Math.sin(t * 1.4 + ph) * 2.8;   // 车后绕飞（横向 ±2.8m 高 0.6~2m 纵向车后 1.5~4.5m）
-    const sy = _civ.y + 0.6 + Math.abs(Math.sin(t * 2.0 + ph2)) * 1.4;
-    const sz = s - 1.5 - ihash(j, 0x381) * 3;
+    const lead = flockA && ihash(flockA.i * 31 + j, 0x383) < 0.15;   // 先锋蝶（每群确定性挑 ~3 只=同群恒定不闪变）
+    const sx = lead
+      ? cx + Math.sin(t * 1.6 + ph) * 1.3   // 先锋=车前盘旋逗留（横向 ±1.3m 主视野正前方，「拦路看看你」）
+      : cx + Math.sin(t * 1.4 + ph) * 2.8;  // 其余=车后绕飞（横向 ±2.8m）
+    const sy = _civ.y + (lead ? 1.5 + Math.sin(t * 1.1 + ph2) * 0.5 : 0.6 + Math.abs(Math.sin(t * 2.0 + ph2)) * 1.4);   // 先锋高 1.5~2m=视线高度不挡路
+    const sz = lead ? s + 2.5 + Math.sin(t * 0.7 + ph) * 1.2 : s - 1.5 - ihash(j, 0x381) * 3;   // 先锋纵位=车前 2.5m±1.2（逗留几秒，车过锚 flockK 回落=自然归队「再走」）
     f.position.set(ix + (sx - ix) * flockK, iy + (sy - iy) * flockK, iz + (sz - iz) * flockK);
     f.material.opacity = flockOn * (0.45 + 0.45 * Math.sin(t * 3 + ph2));   // 呼吸闪烁
     const s2 = 0.3 + 0.06 * Math.sin(t * 2 + ph);
