@@ -5874,6 +5874,7 @@ const state = {
   auto: true,                // v387 用户裁决「显示自动，点击或者操控后变手动」：初始恒=自动巡航（表显与车行为一致——v385 读档恢复手动档实锤错位「显示了手动，但实际上还是自动」：手动档不操作=匀速直行与自动巡航观感难分）；玩家点击/驾驶键（grabSwitch 联动）或按 D 切手动；持久化退役（恢复上次模式=错位源头）。←→ 语义随档：自动=扭头观赏/手动=移动·油门（冲出路缘=坠落重置）
   fallT: -1, fallVy: 0, fx: 0,   // 坠落计时(<0=未坠)/下坠速度/黑幕强度（重置淡出复用）
   jumpY: 0, jumpVy: 0, jumpAir: false,   // 跳跃（八轮 TAB/jumpBtn）：离地高度/垂直速度/空中（绊落缺口=jumpY 负起步弹回=入洞顿挫一套物理复用）
+  slipT: 0, slipDir: 0,   // 打滑（批次六香蕉 CI）：剩余失控时长/漂移方向（±1，ihash 确定性）
   gentle: true,              // 平稳模式默认开（2026-11-12 用户指令：进游戏即平稳态，B 键/按钮可关；原 false+移动端特判双轨废除）：lean/shake/yaw 灵敏度/FOV 软削，gk 插值 0.5s 过渡；手动/自动均可开（原互斥被实测推翻 2026-11-11：手动也晕且需平稳，ITERATION_SPEC 6.3），会话级不保留
   time: 0, quality: basePR,   // quality=动态 pixelRatio（原死字段复活）：Governor 在 [0.75, basePR] 内自动步进
 };
@@ -6553,17 +6554,19 @@ function applyKeys(dt) {
     const holdOn = capsule && steerPid >= 0 && performance.now() - steerHoldT > 40 && Math.abs(steerLastX - steerBaseX) > 44 && Math.abs(steerLastX - steerDownX) > 12;   // 超程+停手 40ms+净位移确认=激发态（2026-11-13 七报力谷 52% 修复的门槛/渐起；净位移 12px=2026-11-13 九报右缘内让配套：贴边按下即超程 63px，若无数值确认则按下停手就满舵激发=意外拐弯，真实拖过 12px 才认激发意图；正常按下场景 base=downX 时该条件与超程 44px 重叠无影响）
     if (holdOn) { holdK = Math.min(1, holdK + dt * 10); } else { holdK = Math.max(0, holdK - dt * 8); }   // 虚拟延续强度：激发态→0.1s 快渐起（0.33s 渐起拖长力谷=主因）；动了/回胶囊内→0.12s 渐灭（连续无跳变）
     if (holdK > 0) { steerHoldRate *= Math.exp(-dt * 1.5); const t = Math.min(1, (Math.abs(steerLastX - steerBaseX) - 44) / 40); const base = (t * t * (3 - 2 * t)) * 40 * vSpd * (1 - 0.4 * gk) * Math.sign(steerLastX - steerBaseX); state.latVel = clamp(state.latVel + (steerHoldRate - base) * holdK * dt, -11.5 * vSpd, 11.5 * vSpd); }   // 虚拟延续=停手前注入率（力源与拖动同构=无缝衔接，1.5/s 慢衰减让位）+超程底薪 smoothstep 渐起接力（保持满舵防急弯滑出）；base 带 sign（右超=+）故用减号=右超→latVel−（2026-11-13 长停探针实锤：+号会把右超推成正满舵反向）；总注入×holdK 连续包络
-    if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）
+    if (steer !== 0) state.latVel = clamp(state.latVel + steer * KEY_DRAG * dt * 0.15 * KEY_GAIN * vSpd * (1 - 0.4 * gk) * (1 - 0.62 * slipK), -11.5 * vSpd, 11.5 * vSpd);   // 触屏冲量模型的键盘平移（2026-11-12 用户需求：网页版 300 大弯按键过不去，旧 2s 爬满+追随模型反应窗口内舵量不够）：按住=匀速拖动 KEY_DRAG px/s 的连续注入（时长累积=触屏滑动 diff 累积，增益/钳位与触屏同源），点按=小 diff 微调；符号注意：steer=+1 是 ←（要往画面左=lat+），与触屏 dxEv 的「右拖为正」语义相反，注入取 +（首版照抄触屏负号=方向反了，真机实锤已修）；打滑期增益 ×0.38（slipK 低通渐入=转向变「黏」）
     state.latVel += -state.latVel * Math.min(1, dt * (steer !== 0 ? 1.2 : holdOn ? 1.2 : 8 - 6.8 * Math.min(1, holdK * 2)));   // 按住=拖动中低衰减 1.2/s（注入主导，同触屏拖动档）、松手=8/s 快回直（点按滑行即停）；激发态=1.2 与 holdK 满档一致（停手 40ms 后力度立即稳住不塌，底薪渐起只上不下=曲线连续）；界内停手 holdOn=false 恢复原 8/s=胶囊内停手不拐语义原样
     state.lat += state.latVel * dt;
     state.yawTarget = clamp(state.latVel * 0.06 * (1 - 0.4 * gk), -0.5, 0.5);   // 转向朝向：latVel 驱动 yawTarget（峰值≈29°，yaw+=视线左与自动扭头同参照系）——车头偏转而非纯平移=真拐弯；latVel 归零即回正（拖拽左右扭头在手动模式让位给转向）；平稳模式×0.6——lean 被削 65% 后若此平摇不削，视觉主导权落在摇晃镜头上=「开了平稳反而更晃」（用户实测 2026-11-11）
   }
+  if (state.slipT > 0) state.lat += state.slipDir * 1.5 * dt * slipK;   // 打滑侧向漂移（香蕉 onHit）：自动档走线跟随对抗=弱感不失控、手动档叠转向=强感；注入乘 slipK 低通=不瞬变不反向（批次六打滑定性基准）
 }
 function reset() {
   edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
+  state.slipT = 0; state.slipDir = 0; slipK = 0;   // 打滑状态归位（批次六香蕉）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
@@ -7065,6 +7068,151 @@ const bombTick = dt => {   // 每帧（与币同门 !paused 才被调用）：�
   }
 };
 
+/* ---------- CollideItem 壳（批次六 M6-a：新道具统一骨架）----------
+   币串/炸弹/缺口/减速带四类各自实现过一遍「布点纯函数→滑动窗→判定→效果→消耗」，新道具一律落壳（老四类迁移归批次八等价重构）。
+   道具成本=一份声明（layout/trigger/render）+一个 onHit；壳供六能力：
+   ① layout 布点：'grid'=质数步距×rate 掷（炸弹范式）/ 'string'=cell 掷×串内弧（币串范式）；affinity=场景白名单 key（BIOMES.props 加键+默认 0，雪堆首用；空=全场景）
+   ② 滑动窗 rebuild（独立 anchor 防复用别家锚被先更新的血泪——bombAnchor 注释先例）+render cap（窗重建超 cap 按距玩家远近丢弃=近保留）
+   ③ trigger 判定：ds 纵窗/dl 横半宽/jumpGate 高度门（统一「跳起来安全」十三轮语义）/mode 'consume'=撞后消失进 got（窗滑回不复活）| 'edge'=进窗边沿触发一次、窗内不重触、出窗重置（倒骑回再过=再触发）
+   ④ motion：'static' | 'wander'=home 锚附近徘徊（横向随机游走路缘钳制+s 轴正弦徘徊 ±3m 界内=防游走出窗重建闪烁；演出彩蛋 Math.random 无公平性=批次六裁决）
+   ⑤ avoid 避让：布点与缺口/减速带/炸弹锚 ±20m 内让位（丢弃式=of() 仍纯函数可预知，trapNear 全陷阱扫描）
+   ⑥ 纪律：分数变动一律走 scoreDelta 单路径（probe lastVal 对账链）/ of(i) 纯函数+_dbg.ci 注册（teleport 断言协议）/ 轻减速施加减「率」不瞬改 speed（惯性模型顿挫防） */
+const CI_AVOID = 20;
+const trapNear = s => {   // s±CI_AVOID 内是否有陷阱锚（缺口含洞宽/减速带/炸弹）
+  for (let i = Math.floor((s - CI_AVOID - 4) / GAP_STEP); i <= Math.floor((s + CI_AVOID + 4) / GAP_STEP); i++) { const g = gapOf(i); if (g && Math.abs(g.s - s) < CI_AVOID + g.gw / 2) return 'gap'; }
+  for (let i = Math.floor((s - CI_AVOID) / BUMP_STEP); i <= Math.floor((s + CI_AVOID) / BUMP_STEP); i++) { const b = bumpOf(i); if (b && Math.abs(b.s - s) < CI_AVOID) return 'bump'; }
+  for (let i = Math.floor((s - CI_AVOID) / BOMB_STEP); i <= Math.floor((s + CI_AVOID) / BOMB_STEP); i++) { const b = bombOf(i); if (b && Math.abs(b.s - s) < CI_AVOID) return 'bomb'; }
+  return null;
+};
+const ciAffinityOK = (aff, s) => !aff || ((BIOMES[((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length].props || {})[aff] > 0);   // 演出类场景白名单（物理段主导判定，150m 混段边界误差对 3~5% 低频道具无感）；aff 空=全场景
+const ciRegistry = [];
+let slipK = 0;   // 打滑包络 0..1（低通 dt*6：渐入渐出防瞬变）
+const _civ = new THREE.Vector3();
+function ciCreate(cfg) {
+  const L = cfg.layout, T = cfg.trigger;
+  const it = { name: cfg.name, cfg, got: new Set(), slots: [], anchor: -1e9, winBook: new Map(), cap: cfg.render.cap };
+  it.of = i => {   // 布点纯函数（探针可预知=teleport 断言协议纪律②）
+    const s0 = i * L.step;
+    if (L.mode === 'grid') {
+      if (ihash(i, L.salt) >= L.rate) return null;
+    } else {   // string：cell 掷（cell=串枚数），i 为全局串枚
+      if (ihash(Math.floor(i / (L.cell || 7)), L.salt) >= L.rate) return null;
+    }
+    if (!ciAffinityOK(L.affinity, s0)) return null;
+    if (trapNear(s0)) return null;   // avoid：陷阱锚 ±20m 内让位（丢弃式）
+    const j = L.mode === 'string' ? i - Math.floor(i / (L.cell || 7)) * (L.cell || 7) : 0;
+    const cellMid = L.mode === 'string' ? (Math.floor(i / (L.cell || 7)) * (L.cell || 7) + ((L.cell || 7) >> 1)) * L.step : s0;
+    const base = L.mode === 'string' ? (ihash(Math.floor(i / (L.cell || 7)), L.salt + 1) * 2 - 1) * roadHW(cellMid) * 0.42 : 0;
+    const s = s0;   // string 范式串内弧走横向（swing），s 恒=格点
+    const hw = roadHW(s);
+    let o;
+    if (L.mode === 'string') o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, base + Math.sin(j / ((L.cell || 7) - 1) * Math.PI) * (ihash(Math.floor(i / (L.cell || 7)), L.salt + 2) * 2 - 1) * (L.swing ?? 1.5)));
+    else o = Math.max(-(hw - 0.9), Math.min(hw - 0.9, (ihash(i, L.salt + 1) * 2 - 1) * hw * (L.lateral ?? 0.55)));
+    roadCenter(s, _civ);
+    const p = { i, s, off: o, s0: s, rot: ihash(i, L.salt + 3) * Math.PI * 2 };
+    p.x = _civ.x + o; p.y = _civ.y - o * steerAt(s) * 0.42 + (cfg.hoverY ?? 0.45); p.z = s;
+    return p;
+  };
+  it.rebuild = s => {   // 窗重建（已消耗格跳过=窗滑回不复活）；edge 账本按新窗现状重铺（窗内在窗条目保留 true=滑移重建不重触）
+    it.anchor = s;
+    it.slots.length = 0;
+    const back = cfg.back ?? 30, fwd = cfg.fwd ?? 420;
+    for (let i = Math.floor((s - back) / L.step); i <= Math.floor((s + fwd) / L.step); i++) {
+      if (it.got.has(i)) continue;
+      const p = it.of(i);
+      if (p) it.slots.push(p);
+    }
+    if (it.slots.length > it.cap) { it.slots.sort((a, b) => Math.abs(a.s - s) - Math.abs(b.s - s)); it.slots.length = it.cap; }   // render cap：超容按距玩家远近丢弃=近保留
+    it.winBook.clear();
+    for (const p of it.slots) it.winBook.set(p.i, Math.abs(state.camS - p.s) < T.ds && Math.abs(state.lat - p.off) <= T.dl);
+  };
+  it.tick = dt => {   // 窗滑移→wander→判定（consume/edge 分流）→道具个性演出→矩阵
+    const s = state.camS;
+    if (it.anchor < -1e8 || Math.abs(s - it.anchor) > L.step) it.rebuild(s);
+    if (cfg.motion === 'wander') for (const p of it.slots) {
+      if (!p._w) p._w = { dir: Math.random() < 0.5 ? -1 : 1, t: 0 };
+      p._w.t -= dt;
+      if (p._w.t <= 0) { p._w.t = 0.8 + Math.random() * 1.2; p._w.dir = Math.random() < 0.5 ? -1 : 1; }   // 变向节律 0.8~2s
+      const hw2 = roadHW(p.s);
+      p.off = Math.max(-(hw2 - 0.9), Math.min(hw2 - 0.9, p.off + p._w.dir * 0.7 * dt));   // 横向游走 0.7m/s 路缘钳制（±5m s 轴约束远小于窗余量=防重建闪烁）
+      p.s = p.s0 + Math.sin(performance.now() / 1000 * 0.4 + p.i * 1.3) * 3;   // s 轴正弦徘徊 ±3m（确定性界内）
+      roadCenter(p.s, _civ);
+      p.x = _civ.x + p.off; p.y = _civ.y - p.off * steerAt(p.s) * 0.42 + (cfg.hoverY ?? 0.45); p.z = p.s;
+    }
+    for (let k = it.slots.length - 1; k >= 0; k--) {
+      const p = it.slots[k];
+      const inWin = Math.abs(s - p.s) < T.ds && Math.abs(state.lat - p.off) <= T.dl && (!T.jumpGate || state.jumpY < T.jumpGate);
+      if (T.mode === 'consume') {
+        if (inWin) { it.got.add(p.i); it.slots.splice(k, 1); it.winBook.delete(p.i); cfg.onHit(p); }
+      } else {   // edge：进窗边沿一次、窗内不重触、出窗重置（倒骑回再过=再触发）
+        const was = it.winBook.get(p.i) || false;
+        if (inWin && !was) cfg.onHit(p);
+        it.winBook.set(p.i, inWin);
+      }
+    }
+    if (cfg.fxTick) cfg.fxTick(dt);
+    let n = 0;
+    for (const p of it.slots) { cfg.writeMatrix(p); it.mesh.setMatrixAt(n++, _cm); }
+    _cm.makeScale(0, 0, 0);
+    for (let k2 = n; k2 < it.cap; k2++) it.mesh.setMatrixAt(k2, _cm);
+    it.mesh.instanceMatrix.needsUpdate = true;
+  };
+  ciRegistry.push(it);
+  return it;
+}
+const ciTickAll = dt => { for (const c of ciRegistry) c.tick(dt); };
+const scoreDelta = d => {   // 统一计分口（批次六纪律①：新道具一切分数变动走此单路径；币/陷阱批次八迁壳后同路——probe lastVal 对账链不断；钳 0=小孩向总分不为负惯例）
+  coinTotal = Math.max(0, coinTotal + d);
+  try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
+  elCoinN.textContent = coinTotal;
+  if (d < 0) { elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss'); }
+};
+
+/* ---------- CI·香蕉（批次六首个壳验证道具：踩上打滑失控 1.2s，不扣分不断连）----------
+   布点 41m/8% grid（与 9/29/37/53 互质错频）；consume+jumpGate 0.55（跳过不踩=空中安全统一门）；
+   打滑定性基准（SPEC 6.2）：转向输入增益衰减 + 持续侧向漂移（方向 ihash 确定性），不瞬变不反向防晕动 */
+const CI_BANANA = (() => {
+  const it = ciCreate({
+    name: 'banana',
+    layout: { mode: 'grid', step: 41, rate: 0.08, salt: 0xba11, lateral: 0.55 },
+    trigger: { ds: 1.6, dl: 1.2, jumpGate: 0.55, mode: 'consume' },
+    render: { cap: 6 },
+    hoverY: 0.32,
+    onHit(p) {
+      state.slipT = 1.2;
+      state.slipDir = ihash(p.i, 0xba13) < 0.5 ? -1 : 1;   // 漂移方向确定性（同格恒同向）
+      slipSfx(); buzz(10);
+      coinSay('<b>打滑！</b> 车把发飘', true, 'bad2');   // 轻警示色板（零奖惩=不占 gold/bad 重档）
+    },
+    writeMatrix(p) {
+      _ce.set(0, p.rot, 0); _cq.setFromEuler(_ce);
+      _cv.set(p.x, p.y + Math.sin(performance.now() / 1000 * 2.2 + p.i * 1.7) * 0.03, p.z);   // 微呼吸浮动（低频道具生动感，幅度 3cm=贴地不飘）
+      _cm.compose(_cv, _cq, _cs);
+    }
+  });
+  if (!COINS_OFF) {
+    const g = new THREE.TorusGeometry(0.26, 0.055, 8, 16, 2.1); g.rotateZ(Math.PI - 1.05);   // 弯月弧顶朝上=香蕉剪影（弧径/管径比 4.7=开口可读不团化）
+    it.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffd44a, roughness: 0.55, metalness: 0.05, emissive: 0x8a6412, emissiveIntensity: 0.55 }), it.cap);
+    it.mesh.frustumCulled = false; it.mesh.castShadow = false; it.mesh.receiveShadow = false;
+    it.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(it.mesh);
+  }
+  return it;
+})();
+const slipSfx = () => {   // 打滑滑哨（轮胎擦地）：带通噪声扫频 900→300Hz 0.55s（程序合成零资产=edgeBeep/bombBlast 同族惯例）
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime, dur = 0.55;
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * dur | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / ch.length);
+  const ns = audio.ctx.createBufferSource(), bp = audio.ctx.createBiquadFilter(), g = audio.ctx.createGain();
+  ns.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 6;
+  bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(300, t + dur);
+  g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
+  ns.start(t);
+};
+
 /* ---------- 陷阱+跳跃（2026-11-13 八轮用户需求「随机缺口/断裂+坑洼方向变化+TAB 跳跃」，裁决：跳跃钮触屏入口/绊落轻惩罚/缺口稀坑洼密）----------
    缺口=整路横断 2.6m（黑黄警示斜纹边框，必须跳：跳跃滞空 vy7.5/g22≈0.68s、安全飞越窗≈17m=起跳时机宽裕小孩友好）；没跳过=绊落轻惩罚（入洞顿挫弹回+减速一半+扣 5 分，不打断骑行流）
    坑洼=横向随机暗斑（压过=车头猛偏+颠簸单冲，可绕开）；跳跃=键盘 TAB / 触屏 jumpBtn 双入口（tapHitsUI 已登记防误暂停）
@@ -7355,6 +7503,9 @@ function animate() {
     coinTick(dt);   // 金币：窗滑移+收集+自转+泼花（暂停=世界冻结币也冻结；COINS_OFF 时 mesh=null 早退零成本；v363 连击距离窗=判定懒发生在下次收集，无需每帧清零）
     bombTick(dt);   // 炸弹：窗滑移+碰撞+红光脉动+黑烟（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
     gapBumpTick(dt);   // 陷阱+跳跃：跳跃物理+缺口/坑洼判定+矩阵（与币同门 !paused；COINS_OFF 时 mesh=null 早退）
+    ciTickAll(dt);   // CollideItem 壳：窗滑移+判定+矩阵（批次六 M6-a；老四类道具独立管线照旧）
+    state.slipT = Math.max(0, state.slipT - dt);
+    slipK += ((state.slipT > 0 ? 1 : 0) - slipK) * Math.min(1, dt * 6);   // 打滑包络低通（~0.4s 渐入渐出=不瞬变）
   }
   const s = state.camS;
   {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
@@ -8165,7 +8316,12 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; } },   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; },
+    ci: {   // CollideItem 壳调试口（批次六纪律②：每道具 of(i) 纯函数+_dbg 注册=teleport 断言协议）
+      banana: { of: i => CI_BANANA.of(i), got: CI_BANANA.got, slots: CI_BANANA.slots, reg: ciRegistry, rebuild: s => CI_BANANA.rebuild(s), tick: dt => CI_BANANA.tick(dt) },   // rebuild/tick 暴露=探针手动驱动判定（冻结主循环零背景干扰断言口径）
+      slip: () => ({ t: state.slipT, dir: state.slipDir, k: +slipK.toFixed(3) }),
+      trapNear: s => trapNear(s),
+      scoreDelta: d => scoreDelta(d) } },   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
