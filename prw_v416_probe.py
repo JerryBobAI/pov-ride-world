@@ -79,6 +79,18 @@ with sync_playwright() as p:
     h1 = page.evaluate("getComputedStyle(document.getElementById('modeGate')).display")
     check("8 挑战直入门不显示", h1 == "none", f"display={h1}")
 
+    # ---- 10 v417 结算屏 ESC=返回上一层（回该模式待发门） ----
+    page.mouse.click(640, 400)   # arm（case8 load 后处于待发门）
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=8000)
+    page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
+    page.wait_for_timeout(1600)
+    done0 = page.evaluate("window.ride._dbg.challenge.done")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(1500)
+    e3 = page.evaluate("(() => ({ url: location.search, hold: window.ride._dbg.challenge.hold, on: window.ride._dbg.challenge.on, gateHidden: document.getElementById('modeGate').hidden }))()")
+    check("10 结算 ESC 回待发门不回首页", done0 is True and "m=time" in e3["url"] and e3["hold"] is True and e3["gateHidden"],
+          f"done={done0} url={e3['url']} hold={e3['hold']} gateHidden={e3['gateHidden']}")
+
     ctx.close()
 
     # ---- 9 触屏 kbd 隐藏 ----
