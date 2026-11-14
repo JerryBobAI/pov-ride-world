@@ -219,16 +219,16 @@ with sync_playwright() as p:
     # ---- 6: toast 三处 ----
     t1 = page.evaluate(f"""() => {{
       const before = {dbg}.state.auto;
-      dispatchEvent(new KeyboardEvent('keydown', {{code: 'KeyD'}}));
+      dispatchEvent(new KeyboardEvent('keydown', {{code: 'KeyG'}}));
       const el = document.getElementById('toast');
       return {{on: el.classList.contains('on'), text: el.textContent, after: {dbg}.state.auto, before}}; }}""")
     expect = "自动巡航" if t1["after"] else "手动驾驶"   # 断言联动翻转（前置测试留下的 auto 态不定）
     t1b = page.evaluate("""() => new Promise(res => setTimeout(() =>
       res(document.getElementById('toast').classList.contains('on')), 1700))""")
-    check("6a D 切换 toast 出现并自灭", t1["on"] and expect in t1["text"] and t1["after"] != t1["before"] and not t1b,
+    check("6a G 切换 toast 出现并自灭", t1["on"] and expect in t1["text"] and t1["after"] != t1["before"] and not t1b,
           f"on={t1['on']} text={t1['text']!r} 翻转 {t1['before']}→{t1['after']} 1.7s后熄灭={not t1b}")
     t2 = page.evaluate("""() => {
-      dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyD'}));
+      dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyG'}));
       dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyB'}));
       return document.getElementById('toast').textContent; }""")
     check("6b B 平稳 toast", "平稳模式" in t2, f"text={t2!r}")
