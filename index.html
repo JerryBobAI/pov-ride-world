@@ -20,7 +20,7 @@
   #pausefx.on { opacity: 1; }
   #pausefx.on .ppBtn { transform: scale(1); }
   #pausefx .ppBtn svg { margin-left: 5px; }   /* 三角视觉重心补偿（播放器惯例，几何居中会偏左） */
-  #warnfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; background: radial-gradient(ellipse at center, transparent 52%, rgba(255,60,40,0.55) 100%); }   /* 路缘接近警告：边缘红光渐显（手动驾驶专属反馈），JS 每帧直写 opacity */
+  #warnfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; background: radial-gradient(ellipse at center, transparent 30%, rgba(255,50,35,0.5) 62%, rgba(255,40,28,0.92) 100%); }   /* v395 路缘接近警告红光强化（用户裁决「泛红不够明显」：起红 52%→30%+峰值 0.55→0.92+中段过渡；渐进由 JS opacity=综合强度承担） */
   #stylevig { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; background: radial-gradient(ellipse at center, transparent 46%, rgba(8,4,18,0.62) 100%); }   /* 风格化渲染档·暗角：BIOME style.vignette 驱动，JS 每帧直写 opacity（CSS overlay 通道，零 WebGPU 管线风险） */
   #stylegrain { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 47; transition: none; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px 256px; }   /* 风格化渲染档·胶片颗粒：SVG feTurbulence 噪声平铺 overlay 混合，JS 每帧直写 opacity+跳变 background-position（24fps 颗粒感） */
   #title { top: 18px; left: 22px; font-size: 13px; letter-spacing: .35em; opacity: .75; }
@@ -4547,7 +4547,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 394;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 395;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；395=贴边警示连续急促化（音 760→1660Hz+0.2→0.54 音量+节流 500→110ms+震动 15→55ms+热时长 2.5s 记忆；红光起红 30%+峰值 0.92+opacity=综合强度）；394=档位文字态（V=物理/街机 G=手动/自动 直给）+i 面板按速查条顺序重排（键盘 WASD 领衔/触屏补跳跃钮行）；393=手感 V 可视反馈（速查条亮档+切换 toast+持久化退役刷新恒物理）；392=截图 UI 合成（得分/toast 入图+去左下右下水印，captioned 退役）+失焦自动暂停+移动端锁最优档（feel 物理锁死/gentle 恒开无入口）；391=截图 Shift+P（自动暂停，O 退役）；390=跳跃 SPACE（E/Tab/F 退役）+暂停 P+速查条终版顺序；389=键位重排（W加速/S减速/A左拐/D右拐/F跳跃/G切驾驶档/手感档挪V）；388=操控键集合补 E/Tab/F；387=初始恒自动+点击/操控联动切手动（显示与实际一致，持久化退役）+爆音三层上调 1.45×；386=焦点联动切手动+模式 toast 抬高 52%；385=默认手动+驾驶模式持久化+自愈刷新 toast（刷新前 sessionStorage 打标记→新页面弹「源码已更新」）；384=炸弹 icon 改爆炸星芒（💥 八尖爆裂）；383=绊落 icon 改翻倒车轮（用户裁决箭头不直观）；382=炸弹/绊落专属 icon+金币改描边空心（icon 家族统一细线描边语言：金币双圈/音符🎵/炸弹火花/绊落车轮，stroke 2.2）；381=收币浮字币种 svg icon（gold ::before ✦ 退役移交调用方）；380=删骑过断连弹字（无惩罚不配提示）；379=骑过串尾即时结算；378=stats 币串对账行；377=版本自愈定时化；376=连击门限收满整串；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6004,15 +6004,17 @@ if (IS_TOUCH) {
   document.body.classList.add('touch');   // CSS 分支钩子：触屏无 hover，列表心形淡显常驻（body.touch 规则）
 }
 const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };   // 触觉反馈（2026-11-12 用户确认四点位；硬约束：iOS Safari 未开放 vibrate API=静默降级零开销，Android 生效；平稳模式不削震动——削的是视觉晕动）；lastBuzzT 供贴缘预警脉冲节流
-const edgeBeep = danger => {   // 贴缘警示音（2026-11-12 用户需求：iOS 无震动只有红光不够，补声音通道——语义/节流与震动脉冲共享 lastBuzzT 完全同步）：危险度 >75% 升频（830→1245Hz 急促感），triangle 短嘀不刺耳，走 accentGain 点缀层总线；静音=ctx suspend 全栈静默 + audioMuted 短路省节点
+const edgeBeep = s => {   // v395 贴缘警示音连续急促化（用户裁决「越靠边越急促，时间越长越急促，声音同理越来越大，直到合理的最大声和最急促」）：频率 760→1660Hz/峰值 0.20→0.54/嘀长 0.14→0.10s 全随综合强度 s 连续插值（原 830/1245 双档+0.22 定音量=太小声不够急促实锤）；语义/节流与震动脉冲共享 lastBuzzT 完全同步；静音=ctx suspend 全栈静默 + audioMuted 短路省节点
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
-  o.type = 'triangle'; o.frequency.value = danger > 0.75 ? 1245 : 830;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  o.type = 'triangle'; o.frequency.value = 760 + 900 * s;
+  const peak = 0.2 + 0.34 * s, dur = 0.14 - 0.04 * s;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(audio.accentGain);
-  o.start(t); o.stop(t + 0.16);
+  o.start(t); o.stop(t + dur + 0.02);
 };
 let lastBuzzT = 0;
+let edgeHotT = 0;   // v395 贴边热时长（s）：>45% 危险度每秒+1（2.5s 满），脱险每秒-2 退烧=「时间越长越急促」记忆项（坠落/重开时清零）
 const tipsText = () => {   // 触屏常显文案（桌面常显改键位速查条 tipsQuick，状态亮档由每帧 syncHints 管）；分区手势语义（左半屏=调速右半屏=转向）+左上摩托钮亮档语义
   return state.auto
     ? '左半屏滑=调速 · 右半屏拖=扭头 · 单击=暂停 · 左上按钮=手动'
@@ -6555,6 +6557,7 @@ function applyKeys(dt) {
   }
 }
 function reset() {
+  edgeHotT = 0;   // v395 重开清热时长（贴边急促记忆不跨局）
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
@@ -7798,8 +7801,10 @@ function animate() {
     const hwMargin = 0.3 + Math.max(0, 4.8 - roadHW(s)) * 0.25;   // 出界余量随路宽自适应：常规路 +0.3m，窄路（3.6 半宽）放宽到 +0.55m=窄路场景容错更高
     if (!state.auto && state.fallT < 0) {   // 路缘接近警告：距缘 2.2m 内边缘红光渐显（原 1.2m 预警太晚=用户反馈；黑幕 z-50 之下不遮坠落画面）
       const danger = clamp(1 - (roadHW(s) + hwMargin - Math.abs(state.lat)) / 2.2, 0, 1);
-      warnFx.style.opacity = danger.toFixed(3);
-      if (danger > 0.45 && now - lastBuzzT > (danger > 0.75 ? 250 : 500)) { buzz(25); edgeBeep(danger); lastBuzzT = now; }   // 贴缘震动脉冲（Android）+ 警示音（iOS 补声通道，2026-11-12 用户需求）：危险度 >45% 起震/起嘀、>75% 加密一倍+升频——声震同节流器同步
+      edgeHotT = danger > 0.45 ? Math.min(2.5, edgeHotT + dt) : Math.max(0, edgeHotT - dt * 2);   // v395 热时长：贴边每秒+1（2.5s 满）脱险每秒-2 退烧
+      const hot = Math.min(1, Math.pow(danger, 1.4) * 0.7 + (edgeHotT / 2.5) * 0.5);   // v395 综合强度：边缘程度为主（^1.4 压低低危区）+热时长加成 0.5，封顶 1
+      warnFx.style.opacity = hot.toFixed(3);
+      if (danger > 0.45 && now - lastBuzzT > 500 - 390 * hot) { buzz(Math.round(15 + 40 * hot)); edgeBeep(hot); lastBuzzT = now; }   // v395 连续急促化（用户裁决「越靠边越急促+时间越长越急促+声音越来越大」）：节流 500→110ms/震动 15→55ms/音量频率随 hot 插值——声震同节流器同步
     } else warnFx.style.opacity = '0';
     if (Math.abs(state.lat) > roadHW(s) + hwMargin) { buzz([80, 40, 80]); state.fallT = 0; state.fallVy = 0; }   // 车中心过路缘+余量=冲出路面坠落（外层 fallT<0 守卫=仅坠落开始瞬间执行一次；重震 [80,40,80]）
   }
