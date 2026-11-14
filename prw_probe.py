@@ -684,7 +684,7 @@ with sync_playwright() as p:
       const pop = d.pet.pop, pop2 = d.pet.pop2;   // ⑭per 只弹跳：撞锚帧只清 dashPop2=左把不重蹦
       return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2, pop, pop2,
                 gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
-                dash: st2.dash, dashS: st2.dashS, kSame, kinds, k1: st1.kind, kA: anchor.kind, kA2: anchor2 ? anchor2.kind : null, k2: d.pet.kind2, dashK: st2.dashK }};
+                dash: st2.dash, dashS: st2.dashS, kSame, kinds, k1: st1.kind, kA: anchor.kind, kA2: anchor2 ? anchor2.kind : null, k2: d.pet.kind2, dashK: d.pet.dashK }};   // dashK 实时读（st2 是第二只加入前快照=右把恒 'dog'，旧常数 0xca75 下 anchor2 恰好 dog 巧合绿、换 0xca87 anchor2=cat 即 FAIL 实锤）
     }}""")
     check("CI16 布点纯函数+触发开跟",
           ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, False] and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
