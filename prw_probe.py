@@ -628,6 +628,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     ci15d = page.evaluate("() => window.__evProbe()")
     page.evaluate(f"() => {{ {dbg}.state.paused = true; }}")   # 回冻结，别污染后续（探针尾段无其他 CI，防御性）
+    page.evaluate("() => window.ride.setEvent(-1)")   # eventForce 复位（-1=恢复伪随机；CI23 依赖 eventRoll 纯函数枚举，残留强制档=恒返 type0 全 null 实锤）
     check("CI15d 切事件类型保险复位+板收",
           mid15 == 2 and ci15d["mul"] == 1 and ci15d["vis"]["rbDeck"] == False and ci15d["rb"] == False,
           f"切前 mul={mid15}(板上 ×2) 切后 mul={ci15d['mul']}(保险归 1) deck={ci15d['vis']['rbDeck']}(统一关已收) rbPrev={ci15d['rb']}")
@@ -718,6 +719,7 @@ with sync_playwright() as p:
     ci16c = page.evaluate(f"""() => {{
       const d = {dbg}, pt = d.ci.pet;
       d.ci.petReset();   // 断言环境自净（CI16b 残留 petGot/petPos 清零=本链找锚建态独立）
+      window.ride.coins().airReset(); d.state.jumpY = 0; d.state.jumpAir = false; d.state.fallT = -1;   // 空中态门自净（上游真跑撞弹/跳台残留 bombAirT/jumpAir/fallT=跨弹判定被 8817 空中态门吞：v444 只修了段内 65 帧自收没修段首，真跑帧漂移决定残留=3 跑 1 绿 flaky 实锤根修）
       d.state.paused = true; d.state.auto = true;
       let a = null;
       for (let i = 5; i < 40; i++) {{ const q = pt.of(i); if (q) {{ a = q; break; }} }}
@@ -728,7 +730,7 @@ with sync_playwright() as p:
       let dropB = null, dropB2 = null, keepB = null;
       for (let i = 10; i < 900; i++) {{
         const b = d.ci.bombOf(i);
-        if (!b) continue;
+        if (!b || d.ci.bombGot.has(i)) continue;   // 已消耗弹跳过（上游真跑骑过=got 记账跨弹不触发：run2/run3 flaky 共同根因，账本口 v445 新暴露）
         if (d.ci.ihash(i, 0x900d) < 0.5) {{ if (!dropB) dropB = b; else if (!dropB2) dropB2 = b; }}
         else if (!keepB) keepB = b;
         if (dropB2 && keepB) break;
@@ -930,6 +932,77 @@ with sync_playwright() as p:
               ci22["same"] and ci22["kdOk"] and ci22["trapFree"] and ci22["portalFree"] and ci22["dOk"]
               and ci22["veil"] and ci22["brk"] and ci22["coinGain"] and ci22["avoidOk"] and ci22["hitOk"] and ci22["s2ok"],
               f"布点恒同={ci22.get('same')} kind 三档贴线={ci22.get('kdOk')}({ci22.get('kinds')}) 陷阱让位={ci22.get('trapFree')} portal 让位={ci22.get('portalFree')} 反应窗 45~60={ci22.get('dOk')} 幕前遮蔽(vis/lootVis)={ci22.get('veil')} 破幕揭幕={ci22.get('brk')} 币堆撞上+分={ci22.get('coinGain')} 土堆避开零罚={ci22.get('avoidOk')} 撞上吃罚−2={ci22.get('hitOk')} 双选侧恒定对侧={ci22.get('s2ok')}")
+
+    # CI23 钢琴键路（批次七拨 3 压轴：布点恒同/亲和白名单 8 景/键位 s 递增+lane 步进≤1/区间独占 coinOf+bombOf/键音同步 played/压对 good+2/压偏 good 不涨/全对完成 +20——spec 7.2 专项「键音同步=玩法核心」兑现）
+    ci23 = page.evaluate(f"""() => {{
+      const d = {dbg}, pi = d.ci.piano;
+      pi.reset();
+      window.ride.setEvent(-1);   // 断言环境自净（eventForce 残留=CI15d 实锤：强制档恒返 type0=pianoRoadOf 全 null）
+      d.state.paused = true; d.state.auto = true; d.state.speed = 0;
+      const WL = new Set(['天空书库', '方块村落', '钟楼小镇', '黄昏都市', '水墨江南', '黄昏海滨', '潮汐栈桥', '银杏林道']);   // 音乐感白名单（events 表配 pianoRoad: 0.6 的 8 景）
+      const a = pi.of(3), b = pi.of(3);   // 纯函数恒同（同串两调字段全等）
+      const same = a === null ? b === null : !!(b && b.w === a.w && b.s0 === a.s0 && b.songI === a.songI && b.notes.length === a.notes.length && b.notes[0].s === a.notes[0].s && b.notes[b.notes.length - 1].laneX === a.notes[a.notes.length - 1].laneX);
+      const hitBio = {{}}; let wlOk = true, nRoads = 0, orderOk = true, laneOk = true, firstW = -1;
+      for (let w = 0; w < 200; w++) {{
+        const pr = pi.of(w);
+        if (!pr) continue;
+        nRoads++; if (firstW < 0) firstW = w;
+        const bio = pi.bio(pr.s0);
+        if (!WL.has(bio)) wlOk = false;
+        hitBio[bio] = (hitBio[bio] || 0) + 1;
+        for (let k = 1; k < pr.notes.length; k++) {{
+          if (pr.notes[k].s <= pr.notes[k - 1].s) orderOk = false;   // 键位里程严格递增
+          if (Math.abs(pr.notes[k].lane - pr.notes[k - 1].lane) > 1) laneOk = false;   // 相邻键车道步进 ≤1（走线可玩）
+        }}
+      }}
+      const wlN = Object.keys(hitBio).length;
+      if (!nRoads || firstW < 0 || !same) return {{ skip: 1, nRoads, same }};
+      // 区间独占：首条键路窗内 coinOf(9m 网格)/bombOf(37m 网格) 全 null；窗前对照段有真布点（独占是键路让位非全局空窗）
+      const p0 = pi.of(firstW);
+      let inNull = true, outHas = false;
+      for (let i = Math.floor(p0.s0 / 9); i * 9 < p0.s0 + p0.len; i++) if (i * 9 >= p0.s0 && d.ci.coinOf(i) !== null) inNull = false;
+      for (let i = Math.floor(p0.s0 / 37); i * 37 < p0.s0 + p0.len; i++) if (i * 37 >= p0.s0 && d.ci.bombOf(i) !== null) inNull = false;
+      for (let i = Math.floor((p0.s0 - 300) / 9); i * 9 < p0.s0 - 40; i++) if (d.ci.coinOf(i)) outHas = true;
+      // ① 键音同步+压对：首键前 0.5m 进板帧→跨键帧，lat 对 laneX → played=1 good=1 coins+2
+      d.state.jumpY = 0; d.state.jumpAir = false;
+      const c0 = window.ride.coins().total;
+      d.state.camS = p0.notes[0].s - 0.5; d.state.lat = p0.notes[0].laneX;
+      pi.tick(1/60);
+      d.state.camS = p0.notes[0].s + 0.5;
+      pi.tick(1/60);
+      const r1 = pi.rd();
+      const hitOk = r1.played === 1 && r1.good === 1 && window.ride.coins().total === c0 + 2 && r1.act;
+      // ② 压偏：第二键摆反侧 → played=2 good 不涨
+      d.state.camS = p0.notes[1].s - 0.5; d.state.lat = -p0.notes[1].laneX;
+      pi.tick(1/60);
+      d.state.camS = p0.notes[1].s + 0.5;
+      pi.tick(1/60);
+      const r2 = pi.rd();
+      const missOk = r2.played === 2 && r2.good === 1 && window.ride.coins().total === c0 + 2;
+      // ③ 全对完成：reset 后逐键摆 laneX 骑完全程 → good=total +2n +20
+      pi.reset();
+      const c1 = window.ride.coins().total;
+      const n = p0.notes.length;
+      d.state.camS = p0.notes[0].s - 0.5;
+      for (let k = 0; k < n; k++) {{
+        d.state.lat = p0.notes[k].laneX;
+        pi.tick(1/60);   // 摆位帧（键间不跨键）
+        d.state.camS = p0.notes[k].s + 0.5;
+        pi.tick(1/60);   // 跨键帧
+      }}
+      const r3 = pi.rd();
+      const fullOk = r3.good === n && window.ride.coins().total === c1 + 2 * n + 20;
+      return {{ skip: 0, same, nRoads, wlOk, wlN, hitBio, orderOk, laneOk, inNull, outHas,
+        hitOk, missOk, fullOk, goodN: r3.good, totN: n, dCoins: window.ride.coins().total - c1 }};
+    }}""")
+    if ci23.get("skip", 0):
+        check("CI23 钢琴键路全链", False, f"SKIP：布点空 nRoads={ci23.get('nRoads')} 恒同={ci23.get('same')}")
+    else:
+        check("CI23 钢琴键路全链",
+              ci23["same"] and ci23["wlOk"] and ci23["orderOk"] and ci23["laneOk"] and ci23["inNull"] and ci23["outHas"]
+              and ci23["hitOk"] and ci23["missOk"] and ci23["fullOk"],
+              f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
+
 
     browser.close()
 
