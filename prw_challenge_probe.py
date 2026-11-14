@@ -95,6 +95,7 @@ new MutationObserver(() => {
           f"tLeft {t_before:.1f}→{c2['tLeft']:.1f} mask.hidden={mask_hidden}")
 
     # ---- 7~9 伪造归零 → 结算屏 ----
+    page.mouse.click(640, 400); page.wait_for_timeout(600)   # v408 待发门：Shift+R 重开回 hold，click=arm 才放行世界门
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
     page.wait_for_timeout(1500)   # v405 countUp 800ms 完成后再读（900 太贴边）
     r = page.evaluate("""(() => ({
@@ -130,6 +131,7 @@ new MutationObserver(() => {
     mask_hidden = page.evaluate("document.getElementById('resultMask').hidden")
     check("11 再来一局 reload", c3["on"] and c3["tLeft"] > 115 and c3["done"] is False and mask_hidden,
           f"tLeft={c3['tLeft']:.1f} mask.hidden={mask_hidden}")
+    page.mouse.click(640, 400); page.wait_for_timeout(600)   # v408 待发门：reload 直入 hold，click=arm
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
     page.wait_for_timeout(1500)   # v405 countUp 800ms 完成后再读（900 太贴边）
     r2 = page.evaluate("""(() => ({

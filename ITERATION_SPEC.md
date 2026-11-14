@@ -1684,3 +1684,21 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验证**：挑战回归 20/20+四截图目验（横幅三态排版+浮岛母舰青绿场景结算屏全暖金）。
 
 **教训**：`rgba(var(--padTint), .5)` 全文多处（rCard/spCard/pTrack）——改「某一块的描边」必须带选择器前缀锚定，首轮 count==2 断言拦住误改 spCard。
+
+## 10.7 v408 挑战待发门（2026-11-14，主仓直改）
+
+用户反馈：「每日挑战或者 120 秒一开始他会用自动挡自己在后台跑，这个是不允许的，应该是它要在那里停着，然后点开始，它才能继续」。
+
+**实现**（challenge.hold 待发门）：
+- URL 直入（time/dist）设 `hold=true`：animate 世界门 `!paused && !(on&&hold)` 冻结车速/倒计时/币/炸弹 tick，splash 改「点 按 开 始」常驻（不 setTimeout 不响开局音）；基准值（tLeft/coins0/startS/t0）直入时已记，hold 期间世界不动=无需重设
+- 首次 pointerdown/keydown（document capture）拦截消费=arm()：hold=false+正式 splash 演出（换文案+remove hold class）+chGoSfx+paused=false+audio resume+**切手动联动**
+- armAt=performance.now()：pointerup 三路径暂停 toggle 加 `!chArmGate()` 500ms 窗守卫（arm 消费在 down，同序列 up 拦不到）
+- Shift+R 重开（reset 挑战块）同回待发+armListen 重挂
+
+**两坑实锤**：
+1. 默认 `chSplashIn` forwards 终态 opacity 0——待发常驻字 1.7s 后视觉隐形（DOM 全对截图无字，逐层 computed style 诊断抓到）；hold 版专用 keyframes 停可见+chBreath 2.4s 微呼吸
+2. capture 拦截吃掉 canvas pointerdown 的 v387 切手动钩子（`grabSwitch`+`toggleDrive`）——车恒自动挡，出界判定门 `!state.auto` 永不走 → 探针 setLat(30) 翻车终局失效；arm() 补 `grabSwitch=false; if(state.auto) toggleDrive();`
+
+**探针适配**：challenge_probe 用例 7/12 前、v406 探针经 arm 联动自然修复（仅指纹断言 406→408）；「click=arm」与原「click 解锁倒数」语义兼容。
+
+**验证**：挑战回归 20/20+v406 探针 22/22+F5 6/6+三态截图（hold: tLeft=120 满值 camS=0/armed: 倒数走+auto=False/running: 1:57 手动挡骑行）。
