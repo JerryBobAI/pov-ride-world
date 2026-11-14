@@ -686,11 +686,12 @@ with sync_playwright() as p:
         renewed = d.pet.t;
       }}
       return {{ dS0, dS1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace,
-                gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1 }};
+                gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
+                dash: st2.dash, dashS: st2.dashS }};
     }}""")
     check("CI16 布点纯函数+触发开跟",
-          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2,
-          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, True] and all(s > 0.12 for s in ci16["dashS"]),
+          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶×2={ci16['dash']} scale={ci16['dashS']}(状态指示器上把) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
     check("CI16 跟随位贴车后+wander 界内",
           -6 < ci16["dz"] < -2 and ci16["dx"] < 4.5,
           f"跟随位纵距 {ci16['dz']:+.1f}m(车后 2.5~5.5=后视镜可辨) 横偏 {ci16['dx']:.1f}m(<4.5 wander 界内) trace={ci16['trace']}")
@@ -707,11 +708,11 @@ with sync_playwright() as p:
       pt.force(0.05);
       for (let k = 0; k < 160; k++) pt.tick(1/60);   // 0.05s 倒计时到 0 → bye 2.2s 演出(132 帧)→idle
       const st = d.pet;
-      return {{ st: st.st, mul: st.mul }};
+      return {{ st: st.st, mul: st.mul, dash: st.dash }};
     }}""")
     check("CI16b 到时挥手告辞复位",
-          ci16e["st"] == "idle" and ci16e["mul"] == 1,
-          f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收)")
+          ci16e["st"] == "idle" and ci16e["mul"] == 1 and ci16e["dash"] == [False, False],
+          f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收) 把上玩偶={ci16e['dash']}(取下)")
 
     browser.close()
 
