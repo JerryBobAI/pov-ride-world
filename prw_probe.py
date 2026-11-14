@@ -248,6 +248,46 @@ with sync_playwright() as p:
     paused = page.evaluate(f"{dbg}.state.paused")
     check("13 鼠标单击恢复暂停", paused is False, f"点击中央后 paused={paused}（SPACE 之外的第二恢复通道）")
 
+    # ---- 12: 批次九并行空间转场 spike（独立页 ?tf=1 强制坠落+?tfd= 固定 δ；断言与实现同笔交付）----
+    def t_snap(pg):
+        return pg.evaluate("""() => {
+          const t = ride._dbg.transit, s = ride._dbg.state;
+          return { phase: t ? t.phase : null, theta: t ? t.theta : null,
+                   armed: ride._dbg.transitArmed, camS: Math.round(s.camS), fallT: s.fallT };
+        }""")
+    def t_wait(pg, pred, label, timeout=30):
+        t0 = time.time()
+        last = None
+        while time.time() - t0 < timeout:
+            last = t_snap(pg)
+            if pred(last): return last
+            time.sleep(0.15)
+        return last   # 超时返回末态（由断言判 FAIL）
+
+    pg2 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg2.goto("http://127.0.0.1:3120/index.html?tf=1&tfd=0.26", wait_until="domcontentloaded", timeout=60000)
+    r = t_wait(pg2, lambda s: s["phase"] is not None, "12a")
+    check("12a 转场进入+δ固定(tfd覆盖采样)", r["phase"] is not None and abs(r["theta"] - 0.26) < 1e-6,
+          f"theta={r['theta']} phase={r['phase']}（自动档观赏起点即锁定,align 存活 1 帧）")
+    r = t_wait(pg2, lambda s: s["phase"] is None and s["fallT"] < 0 and 300 < s["camS"] < 420, "12b")
+    check("12b 自动档锁定→heal接上+资格门关闭", r["phase"] is None and r["armed"] is False,
+          f"camS={r['camS']}(≈anchorS+302) armed={r['armed']}")
+    pg2.evaluate("() => { ride._dbg.state.fallT = 0; ride._dbg.state.fallVy = 0; }")   # heal 后立即再坠:armed 门应拦转场
+    r = t_wait(pg2, lambda s: s["phase"] is None and s["camS"] <= 60, "12c")
+    check("12c 资格门:未骑完一场景再坠直接段首重开", 30 <= r["camS"] <= 60 and r["phase"] is None and r["armed"] is False,
+          f"camS={r['camS']}(段首30+重开骑行量) armed={r['armed']}")
+    pg2.close()
+
+    pg3 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg3.goto("http://127.0.0.1:3120/index.html?tf=1&tfd=-0.26", wait_until="domcontentloaded", timeout=60000)
+    pg3.wait_for_timeout(400)
+    pg3.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落前切手动:align 相不转=超窗 OVER
+    r = t_wait(pg3, lambda s: s["phase"] == "align", "12d-align")
+    r = t_wait(pg3, lambda s: s["phase"] is None and s["camS"] <= 60, "12d-over", timeout=20)
+    check("12d 手动不转向4s超窗OVER段首重开", 30 <= r["camS"] <= 60 and r["phase"] is None,
+          f"camS={r['camS']}(段首30+重开骑行量) theta曾={r['theta']}")
+    pg3.close()
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
