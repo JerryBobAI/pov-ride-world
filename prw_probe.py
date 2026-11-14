@@ -653,6 +653,9 @@ with sync_playwright() as p:
       let anchor = null;
       for (let i = 5; i < 40; i++) {{ const p = pt.of(i); if (p) {{ anchor = p; break; }} }}
       if (!anchor) return {{ dS0, noAnchor: true }};
+      const kSame = pt.of(anchor.i).kind === anchor.kind;   // ⑳种类确定掷恒同（同锚两次 kind 一致）
+      const kinds = {{}};
+      for (let i = 5; i < 300 && Object.keys(kinds).length < 3; i++) {{ const p = pt.of(i); if (p && !kinds[p.kind]) kinds[p.kind] = i; }}   // 三种类覆盖（loopy/cat/dog 各有锚）
       d.state.camS = anchor.s - 8; d.state.lat = anchor.off;
       for (let k = 0; k < 4; k++) pt.tick(1/60);
       d.state.camS = anchor.s + 0.5; d.state.lat = anchor.off;   // 骑过判定窗（纵 3m 横 2.2m）
@@ -681,11 +684,14 @@ with sync_playwright() as p:
       const pop = d.pet.pop, pop2 = d.pet.pop2;   // ⑭per 只弹跳：撞锚帧只清 dashPop2=左把不重蹦
       return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2, pop, pop2,
                 gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
-                dash: st2.dash, dashS: st2.dashS }};
+                dash: st2.dash, dashS: st2.dashS, kSame, kinds, k1: st1.kind, kA: anchor.kind, kA2: anchor2 ? anchor2.kind : null, k2: d.pet.kind2, dashK: st2.dashK }};
     }}""")
     check("CI16 布点纯函数+触发开跟",
           ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, False] and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
           f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(petN=1=左把 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.12 逐位一致) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+    check("CI20 宠物种类掷恒同+换绑链",
+          ci16["kSame"] and len(ci16["kinds"]) == 3 and ci16["k1"] == ci16["kA"] and ci16["k2"] == ci16["kA2"] and ci16["dashK"][0] == ci16["kA"] and ci16["dashK"][1] == ci16["kA2"],
+          f"恒同={ci16['kSame']}(同锚两次 kind 一致) 三种类覆盖={ci16['kinds']}(loopy/cat/dog 各有锚) 第一只 kind={ci16['k1']}(=锚种 {ci16['kA']} 实体/左把玩偶换绑一致) 第二只 kind={ci16['k2']}(=锚种 {ci16['kA2']} 右把玩偶同步)")
     check("CI16 跟随位贴车后+wander 界内",
           -6 < ci16["dz"] < -2 and ci16["dx"] < 4.5,
           f"跟随位纵距 {ci16['dz']:+.1f}m(车后 2.5~5.5=后视镜可辨) 横偏 {ci16['dx']:.1f}m(<4.5 wander 界内) trace={ci16['trace']}")
