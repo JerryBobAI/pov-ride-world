@@ -668,15 +668,17 @@ with sync_playwright() as p:
       const dz = st2.z - d.state.camS;   // 负=车后
       // ×2 对账：follow 中同流程收币（同款路中门槛+换 seed 重臂）
       const s1 = window.ride.coins().total;
-      let dS1 = 0;
+      let dS1 = 0, dbg1 = null;
       for (const sd of [888002, 888012, 888022]) {{
         rn.arm(sd);
         for (let k = 0; k < 120; k++) rn.tick(1/60);
         const t1 = pick(rn.list().filter(c => c.landed));
         if (!t1) continue;
+        const nB = rn.list().length;
         d.state.camS = t1.s; d.state.lat = t1.off;
         for (let k = 0; k < 10; k++) rn.tick(1/60);
         dS1 = window.ride.coins().total - s1;
+        dbg1 = {{ mul: d.pet.mul, speed: Math.round(d.state.speed), nB, nA: rn.list().length }};
         break;
       }}
       // 续期：下一锚（i+1 起找）follow 中骑过 → petT 刷回 ~30
@@ -688,22 +690,23 @@ with sync_playwright() as p:
         for (let k = 0; k < 6; k++) pt.tick(1/60);
         renewed = d.pet.t;
       }}
-      return {{ dS0, dS1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace,
+      const n2 = d.pet.n;   // 十一轮数量真实化：follow 中撞新锚=第二只真的加入（1→2）
+      return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2,
                 gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
                 dash: st2.dash, dashS: st2.dashS }};
     }}""")
     check("CI16 布点纯函数+触发开跟",
-          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, True] and all(s > 0.12 for s in ci16["dashS"]),
-          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶×2={ci16['dash']} scale={ci16['dashS']}(状态指示器上把) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, False] and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
+          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(petN=1=左把 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.12 逐位一致) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
     check("CI16 跟随位贴车后+wander 界内",
           -6 < ci16["dz"] < -2 and ci16["dx"] < 4.5,
           f"跟随位纵距 {ci16['dz']:+.1f}m(车后 2.5~5.5=后视镜可辨) 横偏 {ci16['dx']:.1f}m(<4.5 wander 界内) trace={ci16['trace']}")
     check("CI16 陪伴 ×2 收集对账",
           ci16["dS0"] > 0 and ci16["dS1"] == ci16["dS0"] * 2,
-          f"基线收币 +{ci16['dS0']}(idle) 跟随中收币 +{ci16['dS1']}(follow)={ci16['dS0']}×2(val 公式 petMul 乘实锤)")
-    check("CI16 撞新锚续期+告辞复位",
-          ci16["renewed"] > 28,
-          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30)")
+          f"基线收币 +{ci16['dS0']}(idle) 跟随中收币 +{ci16['dS1']}(follow)={ci16['dS0']}×2(val 公式 petMul 乘实锤) dbg={ci16.get('dbg1')}")
+    check("CI16 撞新锚第二只加入+计时刷新",
+          ci16["renewed"] > 28 and ci16["n2"] == 2,
+          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30) petN={ci16['n2']}(第二只真的加入=数量真实化)")
 
     # 告辞：force 计时→真跑 tick 2.4s（144 帧）→ idle+mul=1
     ci16e = page.evaluate(f"""() => {{
@@ -711,11 +714,45 @@ with sync_playwright() as p:
       pt.force(0.05);
       for (let k = 0; k < 160; k++) pt.tick(1/60);   // 0.05s 倒计时到 0 → bye 2.2s 演出(132 帧)→idle
       const st = d.pet;
-      return {{ st: st.st, mul: st.mul, dash: st.dash }};
+      return {{ st: st.st, mul: st.mul, dash: st.dash, n: st.n }};
     }}""")
     check("CI16b 到时挥手告辞复位",
-          ci16e["st"] == "idle" and ci16e["mul"] == 1 and ci16e["dash"] == [False, False],
-          f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收) 把上玩偶={ci16e['dash']}(取下)")
+          ci16e["st"] == "idle" and ci16e["mul"] == 1 and ci16e["dash"] == [False, False] and ci16e["n"] == 0,
+          f"force 0.05s→真跑 2.7s → st={ci16e['st']}(演出完回 idle) petMul={ci16e['mul']}(buff 收) petN={ci16e['n']}(清零) 把上玩偶={ci16e['dash']}(取下)")
+
+    # CI16c 炸弹惊吓掉狗（真链：follow 中跨弹 boom→ihash 50% 掷→petLose；确定性=挑必掉/不掉弹各一）
+    ci16c = page.evaluate(f"""() => {{
+      const d = {dbg}, pt = d.ci.pet;
+      let a = null;
+      for (let i = 5; i < 40; i++) {{ const q = pt.of(i); if (q) {{ a = q; break; }} }}
+      if (!a) return {{ skip: 1 }};
+      d.state.camS = a.s + 0.5; d.state.lat = a.off;
+      for (let k = 0; k < 4; k++) pt.tick(1/60);   // 触发 follow petN=1
+      const n1 = d.pet.n;
+      let a2 = null;
+      for (let i = a.i + 1; i < a.i + 8; i++) {{ const q = pt.of(i); if (q) {{ a2 = q; break; }} }}
+      if (a2) {{ d.state.camS = a2.s + 0.5; d.state.lat = a2.off; for (let k = 0; k < 4; k++) pt.tick(1/60); }}   // 撞新锚第二只加入 petN=2
+      const n2 = d.pet.n;
+      let dropB = null, keepB = null;
+      for (let i = 10; i < 600; i++) {{
+        const b = d.ci.bombOf(i);
+        if (!b) continue;
+        if (d.ci.ihash(i, 0x900d) < 0.5) {{ if (!dropB) dropB = b; }}
+        else if (!keepB) keepB = b;
+        if (dropB && keepB) break;
+      }}
+      if (!dropB || !keepB) return {{ skip: 2, n1, n2 }};
+      d.state.camS = dropB.s - 2; d.state.lat = dropB.off;
+      for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨必掉弹：2→1
+      const afterDrop = d.pet.n, stAfter = d.pet.st;
+      d.state.camS = keepB.s - 2; d.state.lat = keepB.off;
+      for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨不掉弹：恒 1
+      const afterKeep = d.pet.n;
+      return {{ skip: 0, n1, n2, afterDrop, afterKeep, stAfter }};
+    }}""")
+    check("CI16c 炸弹惊吓掉狗 50% 确定掷",
+          ci16c.get("skip", 0) == 0 and ci16c["n1"] == 1 and ci16c["n2"] == 2 and ci16c["afterDrop"] == 1 and ci16c["afterKeep"] == 1 and ci16c["stAfter"] == "follow",
+          f"follow 建态 n={ci16c.get('n1')}→撞锚 n={ci16c.get('n2')}(两只) 跨必掉弹 n={ci16c.get('afterDrop')}(2→1=吓跑一只 保留 ×2) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1) st={ci16c.get('stAfter')}(buff 未断)")
 
     browser.close()
 
