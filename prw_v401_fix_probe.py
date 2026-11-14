@@ -7,7 +7,7 @@
 import sys, time
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:3122/index.html"
+BASE = "http://localhost:8123/index.html"
 results = []
 errors = []
 
