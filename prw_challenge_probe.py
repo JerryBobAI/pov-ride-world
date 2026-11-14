@@ -173,8 +173,8 @@ new MutationObserver(() => {
     check("13b daily 横幅金标", "每日挑战" in d1["tag"] and d1["dailyCls"],
           f"tag={d1['tag']} daily 类={d1['dailyCls']}")
 
-    # ---- 14 普通模式零影响 ----
-    load(page, BASE)
+    # ---- 14 普通模式零影响（v414 模式门豁免：nogate=1 直入自由骑） ----
+    load(page, BASE + "?nogate=1")
     c4 = page.evaluate("(() => ({ on: window.ride._dbg.challenge.on, tLeft: window.ride._dbg.challenge.tLeft }))()")
     mask_hidden = page.evaluate("document.getElementById('resultMask').hidden")
     check("14 普通模式零影响", (not c4["on"]) and c4["tLeft"] == 0 and mask_hidden,

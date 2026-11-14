@@ -1710,3 +1710,22 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **面板金白**：spCard 描边/chTagM/chDist/chdStat 分隔线+数字五处 padTint→#ffd9a0（红调场景截图目验全金不透）；至此金白语系闭环=横幅（406）+结算屏（407）+设置面板（409），触控轮盘主题色按 2026-11-13 用户需求保留。
 
 **speed 让位真修**：v406 加齿轮时写的 `#speed { right: 74px }` 让位行位于 CSS L46，而主规则 `#speed { right: 26px }` 在 L125——同 specificity 源顺序后者赢=**让位从未生效**，齿轮与实数重叠 38px（getBoundingClientRect 读数实锤，v407 daily 截图「122 KM/H ⚙」挤在一起即此）。修法=删让位行+直改主规则 right 96px（间隙 32px 读数 overlap=False）。**教训：CSS 同名规则「覆盖行」必须写在主规则之后，或干脆直改主规则——写在前面=静默失效，vcheck/截图都难发现，读数才能实锤。**
+
+## 10.9 v410~v413 打磨四连（2026-11-14，主仓直改）
+
+- **v410** `#speed` right 96→78px（用户截图「时速太靠左跟设置隔太远」——间隙二调 34→16px）。
+- **v411** ①倒计时哒哒哒：chTickSfx sine 0.11/90ms 真机听不见实锤→square 哒芯 0.13/70ms+440Hz body 双层（≤3s 升调加响保留）②联动切手动静默：toggleDrive 加 silent 参数，开局 arm/首次点击/操控键首触三联动不弹「已切换」（用户「自动进入手动不要提示，手动切才提示」；G 键/触屏按钮主动切保留提示）③呼吸缩放：chBanner 恒挂 chBreathS scale 1↔1.045/2.8s（warn 红闪 specificity 接管让位）。
+- **v412** 待发呼吸挪位：用户澄清「点按开始不动，下面的提示语才一呼一吸」——hold 大字弹入停住去呼吸（1s 宽度变化 0.0px 断言），small 提示语单独挂 chBreath 2s opacity .5+scale 1.09（1s 25.9px 可感）。
+- **v413** 倒计时音量+归零结束音：用户「哒哒哒被车声压过+到 0 要有明显 over 感」——chTickSfx 哒芯 0.13→0.2/body 0.09→0.13；新增 chOverSfx=880 两连+660+440/220 长音下行五层 0.26（终场哨）；finish 结束音先响+延迟 900ms 再 paused（syncAudio 每帧 suspend 立即冻结会掐音实锤；归零 400ms paused=False/1300ms paused=True 断言）。
+
+## 10.10 v414 模式选择门+KM/H 缩小 & v415 分区引导显隐时机（2026-11-14，主仓直改）
+
+用户三条：①「进游戏之前要有模式选择（每日/120秒/跑最远），选完再到每模式的页面」②「右上角时速的 KM/H 文字太突出，小一点」③「每个模式开始之前，右下角的左右的UI指示胶囊会提前显示，不对」。
+
+**v414 两段式入口**：无参直入显示 #modeGate 四选一金白大卡（每日挑战金标/120秒随机/跑最远一条命/自由骑白调，z58+blur 背景，≤540px 单列），选完 `location.href` 跳对应 URL 进待发门；`modeGateHold` 世界定格复用 hold 门语义（animate 世界门三条件）；`?s=/?stats=/nogate=1` 豁免。探针无参加载全部补 nogate=1。**`#speed small` 11→9px**。
+
+**v415 分区引导延后**：zoneGuide「上下滑调速区/左右滑转向区」胶囊原加载 1.2s 无条件弹——在待发门/选择门期就出现（用户报的「提前显示」）。修法=zoneGuideShow 打包 show+7500ms 淡出，**触发时再判局**（首版在 L6264 静态判 `challenge.hold` 实锤失效：reset 晚于该块执行=决策时 hold 未置位；改 1.2s 定时器回调里判，hold 期改挂 `challenge.zoneGuideArm`，arm() 消费后 900ms 登场让 GO 演出先行）；modeGateHold 跳过（选完即 reload）。
+
+**连带实锤 v414 隐藏 bug**：`#modeGate { display:flex }` 作者样式覆盖 UA `[hidden]{display:none}`——hidden 属性形同虚设，**挑战直入时模式门视觉常驻盖住待发门**（触屏截图链实锤；探针断言 hidden 属性=假阴性，与 v405 chBanner 同款坑第二犯）。修=`#modeGate:not([hidden])`。**教训：作者样式写 display 的元素必须同时写 `[hidden]` 兜底或用 `:not([hidden])`；显隐断言要读 getComputedStyle('display') 而非属性。**
+
+验证：v415 探针 13/13（模式门显示/定格/跳转、zoneGuide 待发门不弹+arm 后登场、KM/H 9px、iPhone 横屏双态截图）+挑战 20/20+v406 22/22+F5 6/6。**page.evaluate 返回对象走 JSON 序列化：function 属性被丢弃，断言挂链要用 typeof 读**（case10 假阴性实录）。
