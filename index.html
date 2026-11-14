@@ -4546,7 +4546,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-  window.__PRW_FACTORY_VER = 375;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；375=腾空磁吸高度分层（低空 2.8/高空 1.4=炸弹免炸门 0.55 对齐，跳过炸弹不吃脚下币——用户「跳跃可以跳过炸弹，但是金币还是可以吃到」）；374=浮字！后 · 改空格；373=小圈标签 28px+range_server no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
+  window.__PRW_FACTORY_VER = 376;   // 版本指纹：实证页面加载的工厂代码代目（探针读它，防旧页面误导账；376=连击门限收满整串（漏 1 枚断=用户裁决，连击=完美收串勋章；COIN_STRN 语义化）；375=腾空磁吸高度分层；374=浮字！后 · 改空格；373=小圈标签 28px+no-cache；372=版本自愈；371=串级结算下界含自身；370=仪表驾驶模式字）
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   g.userData.seg = segIdx; KENNEY_GROUPS[tag] = g;
   const loader = new GLTFLoader();
@@ -6754,7 +6754,7 @@ const coinCollect = c => {
   const cell = Math.floor(c.i / COIN_STRN);   // v369 连击串级结算（用户真机「跳跃了怎么还是连中/侧拐远离怎么也连中」：距离窗内摸到任何一枚就续=漏串虚标，数字不可信）——币串=63m cell（7 枚×9m，coinOf 同构）：收币时先结算「上一收币 cell（含）与本枚之间被越过的串」，该串收 <3 枚=跳跃飞过或侧拐躲开 → 连击从头计（静默，下次收币浮字自然回落「1 连中」）；无串 cell 不结算=串间空档不断连（v362 裁决保持）
   for (let kk = coinComboCell < 0 ? cell : coinComboCell; kk < cell; kk++) {
     if (!coinOf(kk * COIN_STRN)) continue;   // 空档 cell（62% 掷中无串）跳过
-    if ((coinCellGot.get(kk) || 0) < 3) { coinComboN = 0; break; }   // 漏串断连（门限 3/7≈43%：正常骑收 4+ 不误伤、跳跃磁吸 1-2 枚/躲开 0-1 枚必断；真机手感可调）
+    if ((coinCellGot.get(kk) || 0) < COIN_STRN) { coinComboN = 0; break; }   // 漏串断连（v376 门限 3→收满整串：用户裁决「漏 1 枚就应该不算连中」=连击升格为「完美收串」勋章——蛇形串骑直线只收 3-4 枚必断，须跟串走线全收；跳跃/躲开磁吸收 1-5 枚更不满=断；裸分不受影响=新手照旧得分，连击=高手向；COIN_STRN 语义化=改串长门限自动跟）
   }   // v371 下界 coinComboCell+1→coinComboCell（用户复测「漏了好多还是会连中」：蛇形串 off 摆动 −2.3~+3.5，骑线偏右=每串只擦到尾端 1-2 枚——旧下界把「收过币的串」自身豁免，1<3 门限形同虚设；现在收过但半漏的串在跨串收币时一并自我结算）
   coinComboCell = cell;
   coinCellGot.set(cell, (coinCellGot.get(cell) || 0) + 1);
