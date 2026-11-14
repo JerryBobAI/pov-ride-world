@@ -502,7 +502,7 @@ with sync_playwright() as p:
     }}""")
     check("CI11 水洼雨档门+压洼微打滑+不重触",
           ci11["n"] > 0 and ci11["dry"] == 0 and ci11["slip1"] > 0.15 and ci11["mono"],
-          f"雨档 {ci11['n']} 个/晴档 {ci11['dry']} 个（when 门纯函数交叉）压洼 slipT={ci11['slip1']:.2f}(>0.15 残余=微打滑置位) 窗内 10 帧 slipT 不重置（edge 不重触）")
+          f"雨档 {ci11['n']} 个/晴档 {ci11['dry']} 个（when 门纯函数交叉）压洼 slipT={ci11['slip1']:.2f}(=0.25 置位值：暂停态无衰减恒等=微打滑置位实锤) 窗内 10 帧 slipT 不重置（edge 不重触）")
 
     # ---- CI12: 蝶群（锚布点+近距散开 k→1+离开合拢 k→0）----
     ci12 = page.evaluate(f"""() => {{
