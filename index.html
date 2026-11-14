@@ -6565,7 +6565,6 @@ function reset() {
   state.camS = 0; state.time = 0; state.reverse = false;   // 起点无法倒骑，重置顺手退回正放
   state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 手动驾驶状态一并归位（Shift+R 重置=回到最初）
   state.jumpY = 0; state.jumpVy = 0; state.jumpAir = false;   // 跳跃状态归位（八轮）
-  state.transit = null; transitRoad.visible = false; transitArmed = true; transitArmPend = null;   // 批次九转场态归位（Shift+R 全重开=资格门重置）
   slRand = mulberry32(SEED ^ 0x5eed);
   for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
   rewriteRoad(0);
@@ -7330,90 +7329,12 @@ const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySel
 let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1, gaugeModeDrawn = null;   // gaugeModeDrawn=上次绘制的驾驶模式（v370：变化才重绘模式字，防静止切换不刷新）
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，v398 不暂停=画面继续跑；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
 
-/* ---------- 并行空间坠落转场（批次九 spike=M9-0，SPEC 2026-11-14）----------
-   掉落不再必然重开：资格门开+前进态坠落→坠落黑幕全黑时（1.25s，天然无缝点）切入「并行空间」自包含小世界——
-   一条沿随机方向 θ 的直路（暗色变体占位+发光路缘=方向引导），玩家落地用转向键把航向 ψ 修到 θ：
-   4s 判定窗内 |ψ−θ|<10° 持续 0.8s=锁定接上→贴路骑完 260m→空间愈合回原场景（进度不回退，决策 6）；
-   超窗=OVER：坍缩（spike 用黑幕占位，正式件 M9-a 换虫洞坍缩演出）→现行段首重开（决策 5）。
-   δ=ihash 确定性采样 ±[10°,30°]（决策 3，30° 上限=对齐道路几何语言 steerAt 峰实据；用户质询 90° 超纲推翻原 ±[15°,90°]）；
-   资格门（决策 7，用户裁决）：接上愈合后关，跨过下一个场景段界恢复=「每场景一次的救命机会」连坠防刷；
-   并行段速度锁坠前值不可减速（决策 8）+币/炸弹/陷阱 tick 全跳过=无奖励物计分冻结（决策 6 反制度）；
-   自动档坠落=自动对齐观赏（决策：手动才判 ψ，自动档 ψ 每帧向 θ 低通=演出照播不掉链子，v387 表显=车行为哲学）。
-   演出六拍（虫洞星流/白洞破膜/愈合渐变）=M9-a；spike 全程黑幕过场。?tf=1&tfd=<rad> 测试口强制坠落（probe 断言用）。 */
-let transitArmed = true;      // 转场资格门：heal 时置 false+记 pendingArmSeg，段界钩子里 segVi>pendingArmSeg 时恢复 true
-let transitArmPend = null;    // 资格恢复锚段号：heal 时=floor(healS/1000)——须再骑过一个完整段界（跨段界字面语义，用户裁决「成功开完至少一个场景」）
-let tfParam = null;           // ?tfd= 固定 δ（rad，probe 断言确定性用）；null=正常 ihash 采样
-let tfXray = false;           // ?tfx=1 透视调试：转场不拉黑幕（裸看并行路+对齐过程+heal 跳变；正式体验仍是黑幕/虫洞）
-const TRANSIT_GATE = false;   // 资格门开关：调试期恒放行=允许无限掉落转场（用户裁决 2026-11-14「等调试好了才加，避免无限掉落」）；M9-b 收尾时改 true 恢复 heal 后须骑过段界才可再转场
-const TRANSIT = { LEN: 260, HEAL_EXTRA: 42, WIN: 4, LOCK: 0.8, TOL: 10 * Math.PI / 180, SALTD: 0xf11a };   // LEN=并行段长（150~250 上限取整+起点余量）；HEAL_EXTRA=坠落前冲里程（1.25s×34）；WIN=判定窗 4s（决策 4）；LOCK=锁定持续 0.8s；TOL=航向容差 10°；SALTD=δ 采样盐（新命名空间防与币/炸弹/道具 ihash 相关）
-const transitRoad = (() => {   // 并行直路单例：暗色路面（紫灰=「异层」占位色）+发光路缘两条（可见性=方向引导，SPEC 视觉引导条目）；visible 按需挂
-  const grp = new THREE.Group();
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(11, TRANSIT.LEN + 90), new THREE.MeshLambertMaterial({ color: '#2c2740' }));
-  bed.rotation.x = -Math.PI / 2; grp.add(bed);
-  const rimM = new THREE.MeshBasicMaterial({ color: '#7b68ee' });   // 发光路缘：靛紫=暗色变体家族色（正式件 M9-a 换 theme 联动）
-  for (const sx of [-5.2, 5.2]) {
-    const rim = new THREE.Mesh(new THREE.PlaneGeometry(0.5, TRANSIT.LEN + 90), rimM);
-    rim.rotation.x = -Math.PI / 2; rim.position.x = sx; grp.add(rim);
-  }
-  grp.visible = false; scene.add(grp);
-  return grp;
-})();
-function startTransit(sE) {   // 黑幕下切入并行空间：sE=坠落末里程（转场锚）
-  let theta = tfParam;
-  if (theta === null) { const d1 = ihash(sE | 0, TRANSIT.SALTD), d2 = ihash(sE | 0, TRANSIT.SALTD + 1); theta = (d1 < 0.5 ? -1 : 1) * (10 + d2 * 20) * Math.PI / 180; }   // δ∈±[10°,30°] 确定性（同 seed 同 δ=可重放可断言）
-  const t = state.transit = { phase: 'align', anchorS: sE, theta, psi: 0, px: laneX(sE), pz: sE, py: laneY(sE), ts: 0, tlat: 0, tFall: 0, lockT: 0, v: Math.max(20, state.speed) };   // 路起点=坠落末点地面投影（黑幕下切换视觉无缝）；ψ=0=原航向（+z 轴）；速度锁坠前值下限 20（低速坠=20 摆尾不至于趴窝）
-  transitRoad.position.set(t.px + Math.sin(theta) * TRANSIT.LEN / 2, t.py - 0.02, t.pz + Math.cos(theta) * TRANSIT.LEN / 2);
-  transitRoad.rotation.y = theta; transitRoad.visible = true;
-  if (tfXray) state.fx = 0;   // 透视调试：不进黑幕，裸看对齐与并行路
-  state.fallT = -1; state.fallVy = 0; state.yaw = 0; state.yawTarget = 0; state.lean = 0;   // 退出坠落相机态；朝向清零（转场朝向全含在 look 点，扭头/侧倾不混入）
-  transitArmed = false;   // 资格门即刻关闭（接上愈合后要骑完一个场景才恢复，决策 7）
-  if (state.auto) t.psi = t.theta;   // 自动档坠落=观赏模式：ψ 直接对齐（不判不罚，演出照播）
-}
-function tickTransit(dt) {   // 主循环 !paused 块调用：转场态接管推进（camS 冻结、币/炸弹/陷阱 tick 跳过）
-  const t = state.transit;
-  const steer = (keys['ArrowLeft'] ? 1 : 0) + (keys['ArrowRight'] ? -1 : 0);   // 与手动驾驶同输入源：←=ψ+（+x=画面左，右手系同参照）
-  if (t.phase === 'align') {
-    t.tFall += dt;
-    if (!state.auto) {
-      t.psi = clamp(t.psi + steer * 1.2 * dt * (1 - 0.4 * gk), -0.9, 0.9);   // 转向率与扭头 1.2rad/s 同源，平稳模式 ×0.6 同口径
-      t.px += Math.sin(t.psi) * t.v * dt; t.pz += Math.cos(t.psi) * t.v * dt;   // 自由运动：航向没对上=车真的往旧方向开走（位置漂移可见）
-      const dA = ((t.psi - t.theta) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // wrap 到 [−π,π]
-      t.lockT = Math.abs(dA) < TRANSIT.TOL ? t.lockT + dt : 0;
-    } else { t.psi += (t.theta - t.psi) * Math.min(1, dt * 1.5); }   // 自动观赏：ψ 低通向 θ（~1.5s 内对齐，与锁定节拍同量级）
-    const aligned = Math.abs(((t.psi - t.theta) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) < TRANSIT.TOL;
-    if ((state.auto && aligned) || (!state.auto && t.lockT >= TRANSIT.LOCK)) {   // 锁定：手动=0.8s 持续判（防抖）；自动=到位即锁
-      t.phase = 'ride';
-      const rx = t.px - (transitRoad.position.x - Math.sin(t.theta) * TRANSIT.LEN / 2), rz = t.pz - (transitRoad.position.z - Math.cos(t.theta) * TRANSIT.LEN / 2);
-      t.ts = Math.max(0, rx * Math.sin(t.theta) + rz * Math.cos(t.theta));   // 路系投影：沿路里程/横向偏移（对齐过程的位置漂移在此收编）
-      t.tlat = clamp(rx * Math.cos(t.theta) - rz * Math.sin(t.theta), -6, 6);
-    } else if (t.tFall > TRANSIT.WIN) { endTransitCrash(); return; }   // 超窗=OVER
-  } else {   // ride：贴路推进+横向低吸引归零（对齐瞬时的斜向切入 1s 内收敛为沿线骑行）
-    t.ts += t.v * dt; t.tlat += (0 - t.tlat) * Math.min(1, dt * 3);
-    if (t.ts >= TRANSIT.LEN) { endTransitHeal(); return; }
-  }
-  const dirX = t.phase === 'ride' ? Math.sin(t.theta) : Math.sin(t.psi), dirZ = t.phase === 'ride' ? Math.cos(t.theta) : Math.cos(t.psi);
-  if (t.phase === 'ride') {   // ride 相位置=路系反投影（贴路）；align 相保持自由运动位置
-    const nx = Math.cos(t.theta), nz = -Math.sin(t.theta), bx = transitRoad.position.x - Math.sin(t.theta) * TRANSIT.LEN / 2, bz = transitRoad.position.z - Math.cos(t.theta) * TRANSIT.LEN / 2;
-    t.px = bx + Math.sin(t.theta) * t.ts + nx * t.tlat;
-    t.pz = bz + Math.cos(t.theta) * t.ts + nz * t.tlat;
-  }
-}
-function endTransitHeal() {   // 空间愈合：黑幕下切回原场景，进度=坠落锚+坠落前冲+并行段（不回退，决策 6）；愈合白闪 M9-a
-  const t = state.transit;
-  transitRoad.visible = false;
-  const healS = t.anchorS + TRANSIT.HEAL_EXTRA + TRANSIT.LEN;
-  ride.setS(healS);
-  state.speed = state.targetSpeed = t.v; state.lat = 0; state.latVel = 0; state.fallT = -1; state.fallVy = 0;
-  state.fx = tfXray ? 0 : 1; state.transit = null;   // fx=1 渐出=愈合衔接（现行黑幕口径；tfx 透视态不遮）；transitArmPend 在此定锚：须再骑过一个完整段界才恢复资格
-  transitArmPend = Math.floor(healS / BIOME_LEN);
-}
-function endTransitCrash() {   // 对齐窗超时=OVER：坍缩（spike 黑幕）→现行段首重开（与坠落重开同路径，决策 5）
-  const t = state.transit;
-  transitRoad.visible = false;
-  ride.setS(Math.floor(t.anchorS / BIOME_LEN) * BIOME_LEN + 30);
-  state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.fallT = -1; state.fallVy = 0;
-  state.fx = tfXray ? 0 : 1; state.transit = null;
-}
+/* ---------- 坠落翻页转场（批次九 spike 实测裁决 2026-11-14）----------
+   掉落=N 键「下一场景」同款翻页：坠落黑幕全黑（1.25s）时 dbgJumpPos 切下一场景段中央，渐显落地=淡入淡出转场。
+   落地带救车偏移 δ∈±[10°,30°]（横位偏外+向外漂速+车头视觉斜）：路缘=自然判定，救回继续骑（速度保坠前值），救不回再坠再翻页（无限循环）。
+   原并行空间方案（平行路 mesh+ψ 航向窗+锁定判定+OVER+资格门）实测退役——「岔路歧义/按住锁不上/heal 跳变」三实锤，git 0e0ca2b~00a5646 留档。
+   ?tf=1 测试口=0.8s 后强制坠落（probe 断言用）。 */
+
 
 function animate() {
   const now = performance.now();
@@ -7434,8 +7355,7 @@ function animate() {
   if (!state.paused) applyKeys(dt);   // 暂停=输入冻结（keys[] 状态保留，恢复即续）；否则暂停中按住方向键照常横移出界，恢复瞬间直接坠落
   padSync(dt);   // 滑块弹簧物理渲染（拖动跟手/松手过冲回中，两轮盘全闲时零成本早退）
   if (!state.paused) {
-    if (state.transit) { tickTransit(dt); state.time += dt; }   // 转场态接管推进（批次九）：并行小世界自走，原场景速度/里程/币/弹/陷阱全冻结=并行段无奖励物计分冻结（决策 6/8）
-    else {
+    {
     state.speed += (state.targetSpeed - state.speed) * Math.min(1, dt * 2.2);
     state.camS += state.speed * dt * (state.reverse ? -1 : 1);
     if (state.camS < 0) state.camS = 0;
@@ -7450,7 +7370,6 @@ function animate() {
   {   // 段基点越过钩子：seen 记忆记录（#8 性能档案共用此钩子，段号变化才触发=每段一次）
     const segVi = Math.floor(s / BIOME_LEN);
     if (segVi !== onSegChange.last) { onSegChange.last = segVi; onSegChange(segVi); }
-    if (transitArmPend !== null && segVi > transitArmPend) { transitArmPend = null; transitArmed = true; }   // 批次九资格门恢复（决策 7）：heal 后再跨过下一个完整段界=「成功开完一个场景」
   }
   const speedNorm = state.speed / MAX_SPEED;
   const blurT = state.reverse ? 0 : Math.max(0, (state.speed * 3.6 - 140) / 360);   // 拉丝专用阈值：140km/h 以下=0，140..500 线性爬满；倒骑强制 0（前进向拉丝+速度线盖在倒放画面上=整屏灰膜）
@@ -7465,13 +7384,9 @@ function animate() {
     if (lm !== laneCur) switchLane(lm);
   }
   applyLight(biomeNow);   // 光照时段修正：偏色+压暗+曝光，叠在场景配色之上（默认变体零修正直通）
-  if (state.transit) {   // 批次九并行空间雾罩：暗紫浓雾没掉原世界（原路/金币/巨物远景全糊），并行路独占视野防「岔路歧义」（实测实锤：原路+金币视觉更正，玩家沿原路骑离目标）
-    scene.fog.color.setHex(0x1a1530); scene.fog.near = 20; scene.fog.far = 110;
-  } else {
-    scene.fog.color.copy(biomeNow.fog);
-    scene.fog.near = 60;
-    scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
-  }
+  scene.fog.color.copy(biomeNow.fog);
+  scene.fog.near = 60;
+  scene.fog.far = biomeNow.fogFar * weatherNow.fogMul;   // 雾距：场景基底 × 天气修正（雨雪收雾压视野）
   const flashA = (biomeNow.a === 7 ? 1 : 0), flashB = (biomeNow.b === 7 ? 1 : 0);
   const flashOn = (flashA + flashB * biomeNow.t - flashA * biomeNow.t) > 0 || weatherNow.i === 6;   // 风暴云海场景 或 雷暴天气：雷光
   const flashWin = weatherNow.i === 6 ? 27 : 37;   // 雷暴闪电窗更短=更密
@@ -7941,23 +7856,28 @@ function animate() {
   }
   roadCenter(s, _pos);
   const bankRoll = steerAt(s) * 0.42;   // 骑手所在里程的路面侧倾：骑手贴坡（lat 偏移处路高=cy−lat×roll）
-  if (state.transit) {   // 批次九转场相机：align 相=车头朝 ψ / ride 相=朝路向 θ；位置=并行小世界系（tickTransit 维护 px/pz/py）
-    const t = state.transit, hd = t.phase === 'ride' ? t.theta : t.psi;
-    camera.position.set(t.px, t.py + 1.55, t.pz);
-    const la = 14 + speedNorm * 26;
-    _look.set(t.px + Math.sin(hd) * la, t.py + 1.1, t.pz + Math.cos(hd) * la);
-  } else if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲，黑幕起=重置当前场景段首
+  if (state.fallT >= 0) {   // 坠落中：脱离路面自由落体继续前冲，黑幕起=掉落翻页转场（黑幕下切下一场景）
     if (!state.paused) { state.fallT += dt; state.fallVy += 26 * dt; }   // 暂停时坠落也冻结（空格暂停在坠落中=一切定格）
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55 - state.fallVy * state.fallT, _pos.z);
-    if (!tfXray) state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑（tfx 透视态坠落也裸看）
-    if (state.fallT > 1.25 && !state.paused) {
-      if ((!TRANSIT_GATE || transitArmed) && !state.reverse) {   // 批次九：资格门开+前进态坠落→黑幕下切入并行空间（不再必然重开）；倒骑坠落不转场（SPEC 9.3 边角简化）；TRANSIT_GATE=false 调试期放行无限掉落
-        startTransit(s);
+    state.fx = Math.min(1, Math.max(state.fx, (state.fallT - 0.7) / 0.5));   // 0.7s 后黑幕淡入 0.5s 全黑（黑幕=翻页转场的「淡出」半拍）
+    if (state.fallT > 1.25 && !state.paused) {   // 批次九（实测裁决 2026-11-14）：掉落=翻页转场——N 键「下一场景」同款（黑幕下换世界+渐显落地），进度前跳不回退；倒骑坠落仍段首重开
+      if (!state.reverse) {
+        const vp = ((Math.floor(s / BIOME_LEN) % BIOMES.length) + BIOMES.length) % BIOMES.length;
+        dbgJumpPos((vp + 1) % BIOMES.length);   // 下一场景段中央+500（避开 150m 过渡窗，与 N 键完全同款=「掉落即翻页」语义一致）
+        // 救车偏移（用户裁决 2026-11-14）：落地车头带随机偏 δ∈±[10°,30°]——横向抛在偏侧+向外滑+车头视觉斜，路缘=自然判定（救回继续骑，救不回再坠再翻页，无限循环）
+        const d1 = ihash(Math.round(s), 0xf11a), d2 = ihash(Math.round(s), 0xf11a + 1);   // δ 确定性采样（同落点同偏移=可重放可断言）
+        const sgn = d1 < 0.5 ? -1 : 1, deg = 10 + d2 * 20;   // 角度 ±[10°,30°]
+        const slip = (4 + d1 * 3.2) / 8;   // 外推一次性滑行位移 Δ=v0/8——手动档松手摩擦 8/s（「点按滑行即停」既有机理），总位移被物理锁定=数值可推导
+        state.lat = sgn * (roadHW(state.camS) - slip * 0.75);   // 落点=路缘内侧 0.75Δ（0.375~0.675m，「几乎压线」的救援紧迫感）；roadHW 与出界判定 L7855 同源=所见即所骑
+        state.latVel = sgn * (4 + d1 * 3.2);   // 向外滑 4~7.2m/s——不反打 ~0.5s 内必过线（0.25Δ=0.125~0.225m 余量）=再坠；反打一次点按（注入 ~2-3m/s→位移 0.25~0.4m）即拉回线内=救活
+        state.yaw = sgn * deg * Math.PI / 180 * 0.9;   // 车头视觉斜≈全角=「方向没对准」直觉；yawTarget=0 低通自然回正
+        state.yawTarget = 0; state.steerHold = 0;
       } else {
-        ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 当前虚拟段段首+30（避开段界过渡窗）——随机模式下段基点即该场景完整重开（资格门关/倒骑=现行路径）
-        state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.steerHold = 0; state.fallT = -1; state.fallVy = 0;   // 起步速度重新给（手动档从静止爬太磨人）
+        ride.setS(Math.floor(s / BIOME_LEN) * BIOME_LEN + 30);   // 倒骑坠落：当前虚拟段段首+30 重开（现行路径）
+        state.speed = state.targetSpeed = 34; state.lat = 0; state.latVel = 0; state.steerHold = 0;
       }
-      state.fx = tfXray ? 0 : 1;   // 黑幕保持全黑，下方淡出渐显=重置无感衔接（转场入口同款：黑幕下切换=天然无缝；tfx 透视态不遮）
+      state.fallT = -1; state.fallVy = 0;
+      state.fx = 1;   // 黑幕保持全黑，下方淡出渐显=「翻到下一场景」的淡入（N 键同款衔接）
     }
   } else {
     camera.position.set(_pos.x + state.lat, _pos.y - state.lat * bankRoll + 1.55, _pos.z);
@@ -7979,7 +7899,6 @@ function animate() {
     camera.position.y += (n1(state.time * 17, 666) - 0.5) * shake;
   }
   const lookAhead = 14 + speedNorm * 26;
-  if (!state.transit) {   // 转场态 _look 已在相机分支自填（look 点沿 ψ/θ 方向，不走 roadCenter 系）
   roadCenter(s + lookAhead, _look);
   _look.x += Math.sin(state.yaw) * lookAhead * 0.8;
   _look.x += state.lat * 0.6;   // 视线随走线/横移方向微偏：自动切弯在内侧时不盯着中线看，手动朝移动方向看（60m 前偏 lat×0.6=3° 量级）
@@ -7987,7 +7906,6 @@ function animate() {
   if (state.fallT >= 0) _look.y -= state.fallVy * state.fallT;   // 坠落时视线同步下坠=水平坠落视角（世界整体上移+速度线=坠落感）
   if (bombAirT >= 0) _look.y += bombAirY(bombAirT) * 0.85;   // 飞行时视线同步升但少 15%=轻微低头看地面远离=离地感
   if (state.jumpAir) _look.y += state.jumpY * 0.85;   // 跳跃视线同步（同被炸飞行口径）
-  }
   camera.lookAt(_look);
   state.yaw += (state.yawTarget - state.yaw) * Math.min(1, dt * 6);
   camera.rotateY(state.yaw);                               // 先扭头：纯水平摇头，世界横移而车不动
@@ -8272,7 +8190,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; }, get transit() { return state.transit; }, get transitArmed() { return transitArmed; } },   // transit/transitArmed=批次九转场调试口（headless 断言 align/ride 相与资格门）   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
+  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, get audio() { return audio; }, updateAudio, steerAt, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; } },   // drawUiOverlay/doShot=v392 截图链调试口（feel=getter 供 headless 验证触屏锁物理；module 顶层 let/function 不挂 window，须显式挂 _dbg）（headless 验证合成路径 resolve/reject；module 顶层 function 不挂 window，须显式挂 _dbg）   // padSync/knobX/knobY/keys=轮盘物理调试口（headless rAF 冻结环境下探针手动驱动 padSync(dt) 验证键盘浮现链路，2026-11-12 指示器首版条件恒假事故的验证盲区补口）
 };
 
 /* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
@@ -8414,10 +8332,7 @@ addEventListener('rideorder', rebuildDbgList);   // 切随机/切回=播放序�
   const evN = parseInt(q.get('ev'));   // ?ev=N：强制事件类型+近锚（headless 验收/调试口；近锚=camS+50 首帧即进演出窗，虚拟时间骑不到 setEvent 的 +600 标准锚）
   if (!isNaN(evN) && evN >= -1) { ride.setEvent(evN); eventAnchor = state.camS + 50; }
   if (q.has('forget')) { seenMap = {}; seenIO.write({}); }   // ?forget=1：清 seen 记忆恢复纯随机（调试/演示用）
-  const tfd = parseFloat(q.get('tfd'));   // ?tfd=<弧度>：固定转场 δ（配合 ?tf=1；probe 断言确定性/方向免采样运气）
-  if (Number.isFinite(tfd)) tfParam = tfd;
-  if (q.has('tfx')) tfXray = true;   // ?tfx=1：转场透视（不拉黑幕，裸看并行路+对齐+heal 跳变；预览/调试口）
-  if (q.get('tf') === '1') { toast('<b>?tf 测试口</b> · 0.8s 后冲出路缘触发坠落转场'); setTimeout(() => { if (!state.transit && state.fallT < 0) { state.lat = 99; state.fallT = 0; state.fallVy = 0; } }, 800); }   // ?tf=1：加载 0.8s 后强制坠落→转场（headless 验收口；守卫防 heal 后 setTimeout 迟到误触；toast 预告防「莫名其妙掉落」）
+  if (q.get('tf') === '1') { toast('<b>?tf 测试口</b> · 0.8s 后冲出路缘触发坠落翻页'); setTimeout(() => { if (state.fallT < 0) { state.lat = 99; state.fallT = 0; state.fallVy = 0; } }, 800); }   // ?tf=1：加载 0.8s 后强制坠落→翻页转场（headless 验收口；toast 预告防「莫名其妙掉落」）
   if (q.has('stats')) {   // ?stats=1：左下角观测自适应画质（当前档+fps+档位轨迹）+ 调试面板 ⏱ 性能档案项
     document.getElementById('statsBox').hidden = false;
     statsOn = true;

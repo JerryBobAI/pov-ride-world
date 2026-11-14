@@ -248,45 +248,43 @@ with sync_playwright() as p:
     paused = page.evaluate(f"{dbg}.state.paused")
     check("13 鼠标单击恢复暂停", paused is False, f"点击中央后 paused={paused}（SPACE 之外的第二恢复通道）")
 
-    # ---- 12: 批次九并行空间转场 spike（独立页 ?tf=1 强制坠落+?tfd= 固定 δ；断言与实现同笔交付）----
-    def t_snap(pg):
+    # ---- 12: 批次九坠落翻页转场（?tf=1 强制坠落驱动;断言与实现同笔交付;2026-11-14 翻页+救车方案——掉落=N 键同款下一场景,落地带随机偏移,救不回再坠再翻页）----
+    def f_snap(pg):
         return pg.evaluate("""() => {
-          const t = ride._dbg.transit, s = ride._dbg.state;
-          return { phase: t ? t.phase : null, theta: t ? t.theta : null,
-                   armed: ride._dbg.transitArmed, camS: Math.round(s.camS), fallT: s.fallT };
+          const s = ride._dbg.state;
+          return { camS: Math.round(s.camS), fallT: +s.fallT.toFixed(2), fallVy: s.fallVy,
+                   lat: +s.lat.toFixed(2), latVel: +s.latVel.toFixed(2),
+                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed), fx: +s.fx.toFixed(2) };
         }""")
-    def t_wait(pg, pred, label, timeout=30):
+    def f_wait(pg, pred, label, timeout=30):
         t0 = time.time()
         last = None
         while time.time() - t0 < timeout:
-            last = t_snap(pg)
+            last = f_snap(pg)
             if pred(last): return last
-            time.sleep(0.15)
+            time.sleep(0.12)
         return last   # 超时返回末态（由断言判 FAIL）
 
     pg2 = browser.new_page(viewport={"width": 860, "height": 480})
-    pg2.goto("http://127.0.0.1:3120/index.html?tf=1&tfd=0.26", wait_until="domcontentloaded", timeout=60000)
-    r = t_wait(pg2, lambda s: s["phase"] is not None, "12a")
-    check("12a 转场进入+δ固定(tfd覆盖采样)", r["phase"] is not None and abs(r["theta"] - 0.26) < 1e-6,
-          f"theta={r['theta']} phase={r['phase']}（自动档观赏起点即锁定,align 存活 1 帧）")
-    r = t_wait(pg2, lambda s: s["phase"] is None and s["fallT"] < 0 and 300 < s["camS"] < 420, "12b")
-    check("12b 自动档锁定→heal接上+资格门关闭", r["phase"] is None and r["armed"] is False,
-          f"camS={r['camS']}(≈anchorS+302) armed={r['armed']}")
-    pg2.evaluate("() => { ride._dbg.state.fallT = 0; ride._dbg.state.fallVy = 0; }")   # heal 后立即再坠:调试期资格门放行=应再次进入转场
-    r = t_wait(pg2, lambda s: s["phase"] is not None, "12c")
-    check("12c 调试期无限掉落(资格门临时放行)", r["phase"] is not None,
-          f"heal 后再坠 phase={r['phase']}(TRANSIT_GATE=false 用户裁决 2026-11-14;正式启用门后此断言应翻回 armed 拦截=段首重开)")
+    pg2.goto("http://127.0.0.1:3120/index.html?tf=1", wait_until="domcontentloaded", timeout=60000)
+    pg2.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg2.wait_for_timeout(400)
+    pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
+    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
+    check("12a 强坠→翻页落点=下一场景段中央+救车偏移", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 3.0 <= abs(r["lat"]) <= 6.1 and r["yaw"] > 0.1,
+          f"camS={r['camS']}(应=1500段1中央) lat={r['lat']}(路缘内侧 0.375~0.675,roadHW 随场景 3.6~6.4 插值) yaw={r['yaw']}(>0.1) fx={r['fx']}(黑幕渐显)")
+    check("12b 速度保坠前值", r["speed"] == 60,
+          f"speed={r['speed']}(应=60,坠落不重置速度) latVel={r['latVel']}(向外漂)")
+    pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 切手动:落地后不按键→向外漂冲出缘→再坠再翻页（调试期允许无限掉落,用户裁决 2026-11-14）
+    t0 = time.time(); prev = 1; falls = 0; maxS = 0   # 「骑行→坠落」翻转计数:不救车应看到 ?tf 首坠 + 漂出缘再坠(≥2)=翻页链活着
+    while time.time() - t0 < 25 and falls < 3:
+        r = f_snap(pg2)
+        cur = 1 if r["fallT"] < 0 else 0
+        if prev == 1 and cur == 0: falls += 1
+        prev = cur; maxS = max(maxS, r["camS"]); time.sleep(0.12)
+    check("12c 不救再坠→再翻页(无限掉落链)", falls >= 2 and maxS >= 2500,
+          f"25s 内坠落×{falls}(首坠+漂出缘再坠) camS 最远={maxS}(首落点 1500→再坠应翻过 2500)")
     pg2.close()
-
-    pg3 = browser.new_page(viewport={"width": 860, "height": 480})
-    pg3.goto("http://127.0.0.1:3120/index.html?tf=1&tfd=-0.26", wait_until="domcontentloaded", timeout=60000)
-    pg3.wait_for_timeout(400)
-    pg3.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落前切手动:align 相不转=超窗 OVER
-    r = t_wait(pg3, lambda s: s["phase"] == "align", "12d-align")
-    r = t_wait(pg3, lambda s: s["phase"] is None and s["camS"] <= 60, "12d-over", timeout=20)
-    check("12d 手动不转向4s超窗OVER段首重开", 30 <= r["camS"] <= 60 and r["phase"] is None,
-          f"camS={r['camS']}(段首30+重开骑行量) theta曾={r['theta']}")
-    pg3.close()
 
     browser.close()
 
