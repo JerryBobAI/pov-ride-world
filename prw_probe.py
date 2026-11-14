@@ -270,12 +270,13 @@ with sync_playwright() as p:
     pg2.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     pg2.wait_for_timeout(400)
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
+    r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
+    pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
     r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
     check("12a 强坠→翻页落点=下一场景段中央+救车偏移", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 3.0 <= abs(r["lat"]) <= 6.1 and r["yaw"] > 0.1,
-          f"camS={r['camS']}(应=1500段1中央) lat={r['lat']}(路缘内侧 0.375~0.675,roadHW 随场景 3.6~6.4 插值) yaw={r['yaw']}(>0.1) fx={r['fx']}(黑幕渐显)")
-    check("12b 速度保坠前值", r["speed"] == 60,
-          f"speed={r['speed']}(应=60,坠落不重置速度) latVel={r['latVel']}(向外漂)")
-    pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 切手动:落地后不按键→向外漂冲出缘→再坠再翻页（调试期允许无限掉落,用户裁决 2026-11-14）
+          f"camS={r['camS']}(应=1500段1中央) lat={r['lat']}(路缘内侧 0.375~0.675,roadHW 随场景 3.6~6.4 插值) yaw={r['yaw']}(>0.1) fx={r['fx']}(去黑幕=应 0)")
+    check("12b 速度保坠前值+外滑在场", r["speed"] == 60 and abs(r["latVel"]) > 1,
+          f"speed={r['speed']}(应=60,坠落不重置速度) latVel={r['latVel']}(应>1=落地外滑,手动档摩擦下 ~0.5s 滑完)")
     t0 = time.time(); prev = 1; falls = 0; maxS = 0   # 「骑行→坠落」翻转计数:不救车应看到 ?tf 首坠 + 漂出缘再坠(≥2)=翻页链活着
     while time.time() - t0 < 25 and falls < 3:
         r = f_snap(pg2)
@@ -283,7 +284,7 @@ with sync_playwright() as p:
         if prev == 1 and cur == 0: falls += 1
         prev = cur; maxS = max(maxS, r["camS"]); time.sleep(0.12)
     check("12c 不救再坠→再翻页(无限掉落链)", falls >= 2 and maxS >= 2500,
-          f"25s 内坠落×{falls}(首坠+漂出缘再坠) camS 最远={maxS}(首落点 1500→再坠应翻过 2500)")
+          f"25s 内坠落×{falls}(首坠+外滑出缘再坠) camS 最远={maxS}(首落点 1500→再坠应翻过 2500)")
     pg2.close()
 
     browser.close()
