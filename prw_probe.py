@@ -273,18 +273,18 @@ with sync_playwright() as p:
       const d = {dbg}, ci = d.ci.banana;
       d.state.paused = true;   // 冻结主循环（币/陷阱/背景收币全停=判定确定性）
       d.state.auto = true; d.state.lat = 0; d.state.speed = 34; d.state.targetSpeed = 34;
-      window.ride.coins().comboReset();
-      const score0 = window.ride.coins().total, got0 = ci.got.size;
+      window.ride.coins().comboFeed(3);   // 预喂非零连击（comboReset 归零是断言空洞：不断连与误断连两实现都产出 0；喂 3 撞后恒等=真断言）
+      const score0 = window.ride.coins().total, got0 = ci.got.size, combo0 = window.ride.coins().comboN;
       const p0 = window.__ciHit;
       d.state.camS = p0.s - 8; d.state.lat = p0.off;   // 8m 前对准横偏（ds=1.6 判定窗）
       ci.rebuild(d.state.camS);
       for (let k = 0; k < 40; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}   // 手动推进 20m 跨窗（consume 判定+onHit）
-      return {{ got1: ci.got.size, got0, slipT: d.ci.slip().t, score1: window.ride.coins().total, score0, combo: window.ride.coins().comboN }};
+      return {{ got1: ci.got.size, got0, slipT: d.ci.slip().t, score1: window.ride.coins().total, score0, combo: window.ride.coins().comboN, combo0 }};
     }}""")
     check("CI2 打滑置位+零奖惩（手动驱动零干扰）",
           ci2["got1"] == ci2["got0"] + 1 and ci2["slipT"] > 1.1
-          and ci2["score1"] == ci2["score0"] and ci2["combo"] == 0,
-          f"撞格 got {ci2['got0']}→{ci2['got1']} slipT={ci2['slipT']:.2f}(≈1.2 置位) 分数 {ci2['score0']}→{ci2['score1']}（恒等=零奖惩） 连击={ci2['combo']}（不断连）")
+          and ci2["score1"] == ci2["score0"] and ci2["combo"] == ci2["combo0"],
+          f"撞格 got {ci2['got0']}→{ci2['got1']} slipT={ci2['slipT']:.2f}(≈1.2 置位) 分数 {ci2['score0']}→{ci2['score1']}（恒等=零奖惩） 连击 {ci2['combo0']}→{ci2['combo']}（恒等=不断连）")
     page.evaluate(f"{dbg}.state.paused = false")   # 解冻：恢复段走真实主循环衰减
     page.wait_for_timeout(1600)   # slipT 1.2s + 低通余量
     ci2c = page.evaluate(f"() => {dbg}.ci.slip().t")
@@ -296,12 +296,12 @@ with sync_playwright() as p:
       const hits = [];
       for (let i = 700; i < 900; i++) {{ const p = d.ci.banana.of(i); if (p) hits.push(p); }}
       const p2 = hits[0];
-      d.state.speed = 34; d.state.lat = 0;
-      window.ride.setS(Math.round(p2.s) - 30); window.ride.coins().resync();
-      window.ride.traps().jump();   // 统一跳跃入口
+      d.state.speed = 34; d.state.lat = p2.off;   // lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
+      window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
+      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.68s×34≈23m 覆盖 -14→+9，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
       return {{ s0: p2.s, got0: d.ci.banana.got.size }};
     }}""")
-    page.wait_for_timeout(700)   # 滞空 0.68s 内巡航 34×0.68≈23m 跨窗（ds=1.6 富余）
+    page.wait_for_timeout(950)   # 落地（≈680ms）且已过窗（过窗止点≈460ms）后采样
     ci3b = page.evaluate(f"""() => {{
       const d = {dbg};
       return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
@@ -322,6 +322,40 @@ with sync_playwright() as p:
     check("CI4 consume got 挡窗滑回不重触",
           ci4b["gotN"] == ci4["gotN"] and ci4b["slipT"] == 0,
           f"回骑已耗格 got {ci4['gotN']}→{ci4b['gotN']}（恒等=不复活）slipT={ci4b['slipT']}（未再打滑）")
+
+    # ---- CI5: 浮字队列轮播（M7-0：异 id 排队不顶先到/同 id 刷新不刷屏/轮播接续/重罚打断低档）----
+    ci5 = page.evaluate(f"""() => {{
+      const d = {dbg};
+      d.ci.say.q.length = 0; d.ci.say.flush();   // 清场：CI2-CI4 真实骑行攒的浮字显示中会卡前置态
+      d.ci.say.say('测试A', false, null, 'a');   // a: 单条即时上屏
+      const s1 = {{ busy: d.ci.say.busy(), text: d.ci.say.el.textContent, qN: d.ci.say.q.length }};
+      d.ci.say.say('测试B', false, null, 'b');   // b: 异 id → 排队不顶
+      const s2 = {{ busy: d.ci.say.busy(), text: d.ci.say.el.textContent, qN: d.ci.say.q.length }};
+      d.ci.say.say('测试B2', false, null, 'b');  // c: 同 id 排队条目内容刷新
+      return {{ s1, s2, qTxt: d.ci.say.q[0] ? d.ci.say.q[0].txt : null, qN: d.ci.say.q.length }};
+    }}""")
+    check("CI5a 浮字异id排队+同id刷新",
+          ci5["s1"]["busy"] and "测试A" in ci5["s1"]["text"] and ci5["s1"]["qN"] == 0
+          and ci5["s2"]["busy"] and "测试A" in ci5["s2"]["text"] and ci5["s2"]["qN"] == 1
+          and ci5["qTxt"] == "测试B2" and ci5["qN"] == 1,
+          f"A 上屏 q={ci5['s1']['qN']}；B 排队 A 仍显示 q={ci5['s2']['qN']}；同 id 刷新→队首={ci5['qTxt']}（不刷屏）")
+    ci5b = page.evaluate(f"""() => {{
+      const d = {dbg};
+      d.ci.say.flush();   // 模拟 A 动画播完（animationend 同款推进）→ 队首接续
+      return {{ text: d.ci.say.el.textContent, qN: d.ci.say.q.length, busy: d.ci.say.busy() }};
+    }}""")
+    check("CI5b 浮字轮播接续",
+          "测试B2" in ci5b["text"] and ci5b["qN"] == 0 and ci5b["busy"],
+          f"A 播完 B2 接续上屏（'{ci5b['text']}'）q={ci5b['qN']}（轮播不顶先到）")
+    ci5c = page.evaluate(f"""() => {{
+      const d = {dbg};
+      d.ci.say.say('低档占位', false, null, 'low');   // 低档排队（B2 显示中）
+      d.ci.say.say('重罚打断', true, null, 'pen');    // bad pri3 > 显示中 pri1 → 立即接管
+      return {{ text: d.ci.say.el.textContent, qN: d.ci.say.q.length }};
+    }}""")
+    check("CI5c 重罚打断低档显示",
+          "重罚打断" in ci5c["text"],
+          f"显示中低档被 bad 立即顶掉（'{ci5c['text']}'）q={ci5c['qN']}（撞炸弹不受拖延= v365 语义保留）")
 
     browser.close()
 
