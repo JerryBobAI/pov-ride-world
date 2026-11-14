@@ -2,7 +2,7 @@
  F1  inf 入口 Shift+R：?m=time&t=120&inf=1&gseed=777 直入 startS≈500 → Shift+R → startS 重取≈0（旧行为=保持 500，里程负数）
  F3  重开后 supers0 重读（与 coins0 同口径）
  F4  daily 挑战 KeyL 分享：URL 含 daily=1 且不含 inf=1（旧行为=拼 inf 段→接受方 bestKey 劈两命名空间）
- F5  结算屏 Enter 不恢复骑行：paused 保持 true+遮罩仍在
+ F5  结算屏 Enter=继续骑（v406 升级：去参数跳普通页，kbd 徽标配套出口）
 """
 import sys, time
 from playwright.sync_api import sync_playwright
@@ -59,15 +59,15 @@ with sync_playwright() as p:
     check("F4 daily 分享纯形态", "daily=1" in clip and "inf=1" not in clip and "gseed" not in clip,
           f"daily={d} clip={clip[:80]}")
 
-    # ---- F5：结算屏 Enter 不恢复 ----
+    # ---- F5：结算屏 Enter=继续骑（v406 语义升级：原「不穿透无操作」→kbd 徽标配套出口=去参数跳普通页；新结算屏不再出现世界暂停的裸 paused 态） ----
     load(page, f"{BASE}?m=time&t=120")
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
     page.wait_for_timeout(900)
     page.keyboard.press("Enter")
-    page.wait_for_timeout(400)
-    st = page.evaluate("(() => ({ paused: window.ride._dbg.state.paused, maskOn: document.getElementById('resultMask').classList.contains('on'), maskHidden: document.getElementById('resultMask').hidden }))()")
-    check("F5 Enter 不穿透结算屏", st["paused"] and st["maskOn"] and not st["maskHidden"],
-          f"paused={st['paused']} maskOn={st['maskOn']}")
+    page.wait_for_timeout(900)
+    st = page.evaluate("(() => ({ on: window.ride._dbg.challenge.on, url: location.search, maskOn: document.getElementById('resultMask').classList.contains('on') }))()")
+    check("F5 Enter=继续骑跳普通页", (not st["on"]) and "m=" not in st["url"] and not st["maskOn"],
+          f"on={st['on']} url={st['url'][:40]}")
 
     browser.close()
 

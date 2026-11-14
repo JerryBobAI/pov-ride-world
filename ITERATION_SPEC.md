@@ -1652,3 +1652,20 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 **每日挑战规则裁决（2026-11-14 用户两连问后确认）**：保持限时制——玩法与 120s 限时挑战完全一致（120 秒倒数跑最远，翻车/坠落只损时间），唯一差别=场景串按日期全局固定（跨设备公平对比）。用户知情裁决不改。
 
+## 10.5 批次十二实施记录（v406——设置面板+挑战历史+三模式，2026-11-14，worktree batch12-ch-history）
+
+**需求来源**：用户 v405 结算屏真机截图反馈四件——描边 SVG 图标（冠军杯）/设置入口+挑战历史详情/桌面快捷键标注/整体对齐；追加三模式裁决（120s 实测顺序串缺口+跑最远新模式）+横幅四件（固定色/位置/字号/30s 噔+10s 全屏数字）。
+
+**三模式体系（用户裁决原文归纳）**：
+- **每日挑战**：固定随机串（日期哈希种子）——不变
+- **120s 限时**：**每次真随机**。旧版缺口实锤：`?m=time` 非 daily 分支不进 inf=默认顺序串（用户实测「从第一关顺序下去」）；修法=`else if (!infMode) setInf(true), ride.setS(0), challenge.startS = 0`（现场随机 gseed）+shareLink 恒拼 `&inf=1&gseed=`（接受方同串重放）+bestKey 退役 g 键统一 `w`（随机串 best=总体最佳，弱可比是随机制的固有属性，用户知情裁决刺激优先）
+- **跑最远（新）** `?m=dist`：一条命+顺序串（不动 sceneOrder）+比里程（用时进结算第四列）。翻车终局三触发点=gapTrip（绊落，finish 后 return 跳过弹回惩罚）/路缘 fallT=0/bombBoom（火光照闪+起飞定格首帧）。横幅=实时里程递增 km。best=`pov.best.dist.run`（顺序串恒定可比）。LCD 显示用时非倒数。splash=「跑 最 远 · 一 条 命 · 从 第 一 关 开 始」
+
+**设置面板+历史**：齿轮 icon（feather settings 20px）挂右上角 speed 让位后（right 74px）；面板 z-56 液态玻璃（rCard 同配方）；历史落盘 `pov.chHistory` cap30 新在前（ts/m/t/dist/spd/coin/sup/rec/dur）；列表行=时钟 icon+MM-dd hh:mm+模式 tag（跑最远/每日金/120s）+距离主数字；点行开详情（chdDate 完整 yyyy-MM-dd hh:mm+chdTag 模式（dist 拼「用时 m:ss」）+大距离+三列+rec 金句+返回）；打开即暂停（挑战倒数冻结=不吃时间）关闭还原 wasPaused（done 态保持暂停）。
+
+**横幅+声音演出**：固定暖金 #ffd9a0（场景红调 --padTint 变红误读 warn 用户实锤）；贴顶 top 10px+coinHud.ch 下移 58px（transition top .35s；time 分支初版漏加 coinHud.ch=探针 4 抓住补齐）；chTime 20→26px；30s 关口 chThirtySfx（660Hz sine 0.24 衰减 0.45s，与 ≤10s 滴答 880/1320 区分）；最后 10s #chCount 全屏淡淡大数字（z6=暗角 5 上 HUD 10 下、clamp(180px,42vw,380px)、chCountIn 1s 淡入淡出每秒重触发 void offsetWidth）。
+
+**图标+kbd**：rBest 冠军杯（自绘 24×24 描边：杯体+双耳+杆+底座，stroke=currentColor→newRec 金标自动染色；textContent→innerHTML）；chTag ⏱/📅 emoji 全退役（秒表/日历 feather 描边 icon）；kbd 徽标（再来一局 R/复制挑战 L/继续骑 Enter）——`@media (hover: none), (pointer: coarse)` 隐藏=移动端纯文字；键盘 Enter done 态=继续骑（去参数跳转 return 提前退出键链）/KeyR done 态=再来一局（reload）——F5 语义升级（旧「不穿透无操作」→新出口），findings 探针同步改断言。
+
+**验证**：v406 探针 22/22（prw_v406_probe.py：随机串两次加载场景序列不同 __biomes 桥实锤/横幅固定色 computed/历史落盘字段/面板开停/详情返回链路/dist 直入顺序串 order=null/翻车终局+用时列/dist best/重开复位/iPhone 模拟 kbd none+齿轮可见/普通模式空态+wasPaused 恢复）+挑战回归 20/20（分享链接恒拼 gseed ✓ daily 纯形态 ✓）+findings 6/6（F5 新语义）。**探针坑两枚**：inf 随机性验证不走 ride.order（inf=genBiomes 扩表 sceneOrder 恒 null，走 window.__biomes 名称序列）；position:fixed 元素 offsetParent 恒 null（可见性用 getBoundingClientRect().width）。截图六张目验（桌面结算屏奖杯+kbd/面板列表/详情/横幅贴顶固定色/全屏大数字 9/iPhone 横屏 kbd 隐藏）；详情视图抓到 openDetail 漏适配 dist（显示「限时挑战 · 0 秒」）+dur 未落盘=当轮修复。
+
