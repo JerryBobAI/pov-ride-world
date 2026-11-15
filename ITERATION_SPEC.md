@@ -2120,3 +2120,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v465_probe 21/21（换装链十 kind legs=4+tail 全过=mkParrot userData 契约对/前 6 锚 uniq4 新种 6/90 锚十种分布/bark 十档+unknown 不抛错/n400=148/PET_NAMES 十键契约）；v460~v464 五探针 10/10、15/15、19/19、19/19、19/19；主探针 63/63（回环 3120 临时服务伺服 worktree）；十种车把玩偶截图 `shots/v459-pet-*.png` 十张全出（鹦鹉近景：红身白眼圈黄喙一眼可辨，尾羽 POV 遮挡同鸭先例可接受）。
 
 **教训**：①**注释里预写的验证结论必须探针跑完回核**——petOf 注释预写「前 6 锚 [dog,frog,duck,judy,parrot,nick]」是拍脑袋，实测 [duck,pig,nick,parrot,parrot,duck]（本地 node 模拟与探针实跑分布不同=探针带 CI_OPEN_CLEAR/trapNear/pianoWinAt 三重过滤，模拟≠实测），注释已按实测修正；②版本注释 bump 追加式=行尾开放注释无闭合括号，锚定整行 `s[:i]+new_line+s[j:]` 替换式最稳（行首 `__PRW_FACTORY_VER` 锚唯一断言+前缀 `window.` 断言双保险）。
+
+## 10.30 v475 鹦鹉二轮精细化（2026-11-15，worktree pet-props）
+
+**背景**：用户给太阳锥尾鹦鹉实拍参考图指令「鹦鹉渲染更精细点」——v474 简配版（红身蓝翅绿尾）与实拍差距大。
+
+**实现**：`mkParrot` 按参考图重做配色与细节——身体三段渐变链（头颈橙红 #e85820→胸腹金黄 #f4b828→下腹浅金 #f8cc40 叠球过渡）、翅四段渐变（黄→黄绿→绿→蓝尖初级飞羽）、三根散尾 Group（中羽蓝 #2e78b8+侧羽绿 #3e9e3e 微散开，**pivot=尾根**：动画 tail.rotation.z 绕尾根摇摆消费端无感）、喙改深灰黑 #4a4542 实拍色、爪深灰。mesh 25 同朱迪/尼克精细档。**Group 尾羽方案安全性实证**：宠物链 tail 唯一消费=`rotation.z` 摇摆（9201~9314 五处）；10571 `tail.material.opacity` 单数访问实为陨石雨事件非宠物链（Group 无 material 也不受影响）。**野生近景截图协议三轮迭代**（v475_parrot_shot.py 新增）：①padSync 260 帧 camS 不动实锤（真推进在 rAF 真帧，v465 断言 16 同款教训）→②pet.tick(1/60) 直驱触发但跨 evaluate 读数车已骑走→③终版=同步链内 setS(锚−4)+lat 拉偏 0.5 防撞（|0.5−off|=2.48>2.2 纵横双窗不吃）+pet.tick 一帧+state.paused 冻结+#pausefx display:none 藏黑幕=展示位定格干净截图。
+
+**验收**：v465_probe 21/21+主探针 63/63；野生迎面近景 `shots/v475-parrot-wild.png`（橙红头→金黄胸→绿尾渐变链清晰+白眼圈+迎面姿态）+车把玩偶近景 `shots/v459-pet-parrot.png`（十种套装同步重拍）。
+
+**教训**：①**headless 截图三件套**=pet.tick 直驱（padSync 不跑 petTick）+state.paused 冻结（rAF 真帧一直在骑）+#pausefx 藏幕（暂停 overlay 挡画面）——三者缺一要么车骑走要么画面脏；②撞窗双条件（纵 |Δs|<3 横 |lat−off|<2.2）反向利用=lat 拉偏 0.5 制造「看得见撞不到」的展示窗；③查消费端再定 Group 方案——同名成员在别处有单数 material 访问不代表同链路（陨石雨 tail 与宠物 tail 无关）。
