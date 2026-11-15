@@ -2285,3 +2285,19 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **收尾**：`git worktree unlock` + `remove` + `git branch -d worktree-batch7-wow-pack`；batch7 轨正式退役，单 main 线。
 
 **教训**：①**条目号/提交号错位**——未提交 bump 的条目随下轮提交转正时提交号+1 而链条目保持原号，对账时以链条目为准（ver 链是探针实证锚）；②锚定层字面量与 layout 参数的双写点=改档回归高发区，自同步派生（BSTEP=it.cfg.layout.step）是根治式；③断言盲区「单点可预知≠批量物化可达」——of() 纯函数探针绿≠真机特性在，物化路径（rebuild 扫格）要有自己的断言。
+
+## 10.44 ㉙腾空轨四轮追合 v495 + batch7 分支退役（2026-11-16）
+
+**背景**：10.43 合流（f0e611c v494）落盘后清理分支时 `branch -d` 被「not fully merged」阻——**第五次窗口博弈**：对方会话在 merge 落盘→worktree remove 已过→删分支前的窗口里又落 v494（3e198de 气球银白根因修+戳破 toast）。暴露时序=分支删除检查，比 worktree status 晚一步。
+
+**撞号**：v494 与 main 合流条目 494 二次撞号=升 **495** 收敛（10.43「首次零撞号」仅对 488~493 六提交成立）。
+
+**v494[B] 摘要**（对方零入册，摘自提交消息）：气球银白根因修——instanceColor 懒创建（建 mesh 时 attribute null→首帧 program 按「无实例色」编译不再重编译），修=建 mesh 同步初始化 InstancedBufferAttribute；教训「数据链断言≠读感链验证，视觉反馈类必截图肉眼关」（493 链「主题色健在」结论被用户「我看气球都是银白色的啊」推翻——快验只证数据 hue 未证渲染读感）。+戳破 toast 居中浮层（单槽覆盖式=高优先级语义，coinSay 双反馈保留）。
+
+**冲突一处**：指纹行=升 495 双链保留（494[B] 接 main 全链尾）；index.html 其余/prw_probe/SPEC 全自动合并零冲突。
+
+**验收**：主探针 **74/74 一轮全绿**+node 语法检查过。
+
+**收尾**：`git branch -d worktree-batch7-wow-pack`（worktree 目录 10.43 已 remove）；batch7 轨四轮追合全部完成，正式退役。
+
+**教训**：**窗口博弈第五次实锤=收尾动作要一次做完**——merge→验证→commit→unlock→remove→branch -d 中间任何停顿（跑探针 4 分钟）都是对方落新提交的窗口；下次多轨追合把验证前置于 merge 判定（先探针后 merge）或收尾动作原子化执行。
