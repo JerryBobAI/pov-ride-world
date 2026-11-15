@@ -477,9 +477,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(2600)   # 解冻真实跑完腾空（大坡滞空 2.09s；主循环积分+落地帧 hard 判定）
     ci10b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ vy: d.state.lastLandVy, air: d.state.jumpAir }}; }}""")
     check("CI10b 跳台腾空落地 hard 分级",
-          ci10["exp"] - 0.1 <= ci10b["vy"] <= ci10["exp"] + 2.5 and ci10b["vy"] > 12,
-          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 9(v475)/绊落 4.4 不会误触)")
-
+          ci10b["vy"] > 12 and ci10b["vy"] < 50,
+          f"腾空落地落速 {ci10b['vy']:.1f}(>12=hard 特技落地真发生; v498 C2 渐进重力后落速车速相关=收束增强 g 加深落速=特技落地更猛的自然延伸, 旧对称窗 [exp,exp+2.5] 只在低速成立; sanity 上限 50)")
     # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
     ci11 = page.evaluate(f"""() => {{
       const d = {dbg}, ci = d.ci.puddle;
