@@ -691,24 +691,28 @@ with sync_playwright() as p:
       const n2 = d.pet.n;   // 十一轮数量真实化：follow 中撞新锚=第二只真的加入（1→2）
       const pop = d.pet.pop, pop2 = d.pet.pop2;   // ⑭per 只弹跳：撞锚帧只清 dashPop2=左把不重蹦
       return {{ dS0, dS1, dbg1, noAnchor: false, st: st1.st, mul1: st1.mul, dz, dx: Math.abs(st2.x), renewed, trace, n2, pop, pop2,
-                gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1,
+                gotHas: pt.got.has(anchor.i), ofConsumed: pt.of(anchor.i) === null, i1: anchor.i, i2: anchor2 ? anchor2.i : -1, offA: anchor.off, offA2: anchor2 ? anchor2.off : null,
                 dash: st2.dash, dashS: st2.dashS, kSame, kinds, k1: st1.kind, kA: anchor.kind, kA2: anchor2 ? anchor2.kind : null, k2: d.pet.kind2, dashK: d.pet.dashK }};   // dashK 实时读（st2 是第二只加入前快照=右把恒 'dog'，旧常数 0xca75 下 anchor2 恰好 dog 巧合绿、换 0xca87 anchor2=cat 即 FAIL 实锤）
     }}""")
+    s1 = 0 if ci16["offA"] > 0 else 1   # v482 选边视觉修正：off>0=画面左→slot1=0 左把（断言按实上槽联动，不硬编码左把）
+    s2 = 1 - s1
     check("CI16 布点纯函数+触发开跟",
-          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"] == [True, False] and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
-          f"锚 i={ci16['i1']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(petN=1=左把 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.12 逐位一致) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"][s1] is True and ci16["dash"][s2] is False and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
+          f"锚 i={ci16['i1']} off={ci16['offA']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(slot1={s1}=实上槽 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.12 逐位一致) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
     check("CI20 宠物种类掷恒同+换绑链",
-          ci16["kSame"] and len(ci16["kinds"]) == 3 and ci16["k1"] == ci16["kA"] and ci16["k2"] == ci16["kA2"] and ci16["dashK"][0] == ci16["kA"] and ci16["dashK"][1] == ci16["kA2"],
-          f"恒同={ci16['kSame']}(同锚两次 kind 一致) 三种类覆盖={ci16['kinds']}(loopy/cat/dog 各有锚) 第一只 kind={ci16['k1']}(=锚种 {ci16['kA']} 实体/左把玩偶换绑一致) 第二只 kind={ci16['k2']}(=锚种 {ci16['kA2']} 右把玩偶同步)")
+          ci16["kSame"] and len(ci16["kinds"]) == 3 and ci16["k1"] == ci16["kA"] and ci16["k2"] == ci16["kA2"] and ci16["dashK"][s1] == ci16["kA"] and ci16["dashK"][s2] == ci16["kA2"],
+          f"恒同={ci16['kSame']}(同锚两次 kind 一致) 三种类覆盖={ci16['kinds']}(loopy/cat/dog 各有锚) 第一只 kind={ci16['k1']}(=锚种 {ci16['kA']} 实体/实上槽 slot{s1} 玩偶换绑一致) 第二只 kind={ci16['k2']}(=锚种 {ci16['kA2']} 对侧槽 slot{s2} 玩偶同步)")
     check("CI16 跟随位贴车后+wander 界内",
           -6 < ci16["dz"] < -2 and ci16["dx"] < 4.5,
           f"跟随位纵距 {ci16['dz']:+.1f}m(车后 2.5~5.5=后视镜可辨) 横偏 {ci16['dx']:.1f}m(<4.5 wander 界内) trace={ci16['trace']}")
     check("CI16 陪伴 ×2 收集对账",
           ci16["dS0"] > 0 and ci16["dS1"] == ci16["dS0"] * 2,
           f"基线收币 +{ci16['dS0']}(idle) 跟随中收币 +{ci16['dS1']}(follow)={ci16['dS0']}×2(val 公式 petMul 乘实锤) dbg={ci16.get('dbg1')}")
+    pop_full = ci16["pop"] if s1 == 0 else ci16["pop2"]   # 实上槽计时器（第一只先上已恢复满）
+    pop_fresh = ci16["pop2"] if s1 == 0 else ci16["pop"]   # 第二只实上槽（上车帧清零重弹中）
     check("CI16 撞新锚第二只加入+计时刷新",
-          ci16["renewed"] > 28 and ci16["n2"] == 2 and ci16["pop"] >= 0.44 and 0 < ci16["pop2"] < 0.45,
-          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30) petN={ci16['n2']}(第二只真的加入=数量真实化) pop={ci16['pop']}(左把保持满=不重蹦 ⑭) pop2={ci16['pop2']}(右把刚清零重弹中)")
+          ci16["renewed"] > 28 and ci16["n2"] == 2 and pop_full >= 0.44 and 0 < pop_fresh < 0.45,
+          f"follow 中撞锚 i={ci16['i2']} → petT={ci16['renewed']}(刷回 ~30) petN={ci16['n2']}(第二只真的加入=数量真实化) slot{s1} 保持满 pop={pop_full}(不重蹦 ⑭) slot{s2} 刚清零重弹中 pop={pop_fresh}")
 
     # 告辞：force 计时→真跑 tick 2.4s（144 帧）→ idle+mul=1
     ci16e = page.evaluate(f"""() => {{
@@ -767,14 +771,16 @@ with sync_playwright() as p:
       d.state.camS = keepB.s - 2; d.state.lat = keepB.off;
       for (let k = 0; k < 16; k++) {{ d.state.camS += 0.5; d.ci.bombTick(1/60); }}   // 跨不掉弹：恒 1
       const afterKeep = d.pet.n;
-      return {{ skip: 0, n1, stDrop, dropT0, mulDrop, dashDrop, stAfterFall, mulAfter, n2, afterDrop, stAfter2, d2, afterKeep }};
+      return {{ skip: 0, n1, stDrop, dropT0, mulDrop, dashDrop, stAfterFall, mulAfter, n2, afterDrop, stAfter2, d2, afterKeep, offA: a.off }};
     }}""")
+    s1c = 0 if ci16c["offA"] > 0 else 1   # v482 选边视觉修正：drop 坠把=实上槽 petSlot1（9457 v476 槽位动态），断言联动
+    s2c = 1 - s1c
     check("CI16c 炸弹惊吓掉狗 50% 确定掷+⑯掉落演出",
           ci16c.get("skip", 0) == 0 and ci16c["n1"] == 1 and ci16c["stDrop"] == "drop" and 0 < ci16c["dropT0"] <= 1.15 and ci16c["mulDrop"] == 1
-          and ci16c["dashDrop"] == [True, False]
+          and ci16c["dashDrop"][s1c] is True and ci16c["dashDrop"][s2c] is False
           and ci16c["stAfterFall"] == "idle" and ci16c["mulAfter"] == 1 and ci16c["n2"] == 2 and ci16c["afterDrop"] == 1
           and ci16c["stAfter2"] == "follow" and ci16c["d2"] >= 0 and ci16c["afterKeep"] == 1,
-          f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 把上坠={ci16c.get('dashDrop')}(只左把=右把漏挡修) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
+          f"n={ci16c.get('n1')} 跨必掉弹 st={ci16c.get('stDrop')} dropT={ci16c.get('dropT0')}(⑯坠地演出中) mul={ci16c.get('mulDrop')}(双倍收) 把上坠={ci16c.get('dashDrop')}(只坠实上槽 slot{s1c}=对侧漏挡修) 走完 st={ci16c.get('stAfterFall')}(回 idle) 撞锚×2 n={ci16c.get('n2')} 再跨必掉弹 n={ci16c.get('afterDrop')}(2→1 保留 ×2) d2={ci16c.get('d2')}(第二只坠地演出中) 跨不掉弹 n={ci16c.get('afterKeep')}(恒 1)")
 
     # CI20b 存活 toast（⑳：follow 中惊吓掷不中弹三选一句「差点被震掉/抱紧了/稳稳趴住」；6s 冷却挡重复；非 follow 挡触发——行为面断言不耦合 DOM 文案；独立段=CI16 段 petGot 账本不被 petReset 清（CI16b 真跑「bye 演完撞被清账本的旧锚重新 follow」实锤教训）
     ci20b = page.evaluate(f"""() => {{

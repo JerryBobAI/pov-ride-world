@@ -1,9 +1,9 @@
 """pov-ride-world v476 探针——上车选边（跑法 python3 -I prw_v476_probe.py，自带 127.0.0.1:8163 回环临时服务 serve 本 worktree）
- 用户需求：宠物上车靠左（锚 off<0 路左侧）优先上左把，靠右优先上右把；优先把被占只能跑另一边（第二只恒进对侧空槽）。
+ 用户需求：宠物上车靠画面左优先上左把，靠画面右优先上右把；优先把被占只能跑另一边（第二只恒进对侧空槽）。v482 视觉侧向实锤修正：相机朝 +z 看世界 x+ 在屏幕左，off 与 lat 同坐标系→画面左锚=off>0（v476 原版 off<0→左把=数据侧与画面侧反了，用户实机「路右边的宠物跑到左边把手」实锤；当时探针只断数据链未断视觉）。
  协议：v459/v465 骑行自然触发（setS 锚前 40m + padSync(1/60)×300；rAF 真帧跑 petTick）+换锚重试（自动挡 lat 微漂 flake）。
  1. 版本指纹 ≥476
- 2. 左锚（off<0,|off|<1.8）上车→slot1=0+左把亮+右把暗
- 3. 右锚（off>0,|off|<1.8）上车→slot1=1+右把亮+左把暗
+ 2. 画面左锚（off>0,|off|<1.8）上车→slot1=0+左把亮+右把暗
+ 3. 画面右锚（off<0,|off|<1.8）上车→slot1=1+右把亮+左把暗
  4. 第二只对侧分槽：左首+右次 / 右首+左次 两组合→n=2+对侧把亮+slot1 不变+对侧把种=第二锚种
  5. reset 对账 slot1 归 0
  6. pageerror 零
@@ -58,10 +58,10 @@ with sync_playwright() as p:
     ver = page.evaluate("window.__PRW_FACTORY_VER")
     check("1 版本指纹 ≥476", ver >= 476, f"ver={ver}")
 
-    # 锚分组：左锚 off<0 / 右锚 off>0（|off|<1.8=自动挡 lat≈0 微漂判定余量；s>1000=开局净化带外；i 到 3000=扩池找 buff 窗内对侧对）
+    # 锚分组：画面左锚 off>0 / 画面右锚 off<0（v482 视觉修正翻符号；|off|<1.8=自动挡 lat≈0 微漂判定余量；s>1000=开局净化带外；i 到 3000=扩池找 buff 窗内对侧对）
     groups = page.evaluate("""(() => {
       const out = { left: [], right: [] };
-      for (let i = 0; i < 3000; i++) { const o = window.ride._dbg.pet.of(i); if (o && o.s > 1000 && Math.abs(o.off) < 1.8) (o.off < 0 ? out.left : out.right).push({ i: o.i, s: o.s, off: +o.off.toFixed(2), kind: o.kind }); }
+      for (let i = 0; i < 3000; i++) { const o = window.ride._dbg.pet.of(i); if (o && o.s > 1000 && Math.abs(o.off) < 1.8) (o.off > 0 ? out.left : out.right).push({ i: o.i, s: o.s, off: +o.off.toFixed(2), kind: o.kind }); }
       return out;
     })()""")
     print(f"锚分组: 左 {len(groups['left'])} 个 / 右 {len(groups['right'])} 个")
