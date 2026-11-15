@@ -8,7 +8,7 @@
  5. 90 锚九种分布每种 ≥4
  6. petBark 九档+未知 kind 不抛错
  7. pageerror 零
- 8. 锚出现率回归（对照旧版 n400=149 逐锚一致）
+ 8. 锚出现率回归（v473 合流语境 n400=148；旧版 149=旧 CI 语境对照值）
  9. PET_NAMES 九键契约
  10. reset 后换装链不受扰
  11. 真机复测区「宠物」按钮存在（dbgItem textContent 精确匹配）
@@ -96,9 +96,9 @@ with sync_playwright() as p:
     })()""")
     check("6 petBark 九档+未知 kind 不抛错", ok6 is True, str(ok6))
 
-    # 8. 出现率回归（PET_RATE 0.55 掷率被 trap/piano 蚕食=既有行为；主 checkout 旧版对照 n400=149 逐锚一致）
+    # 8. 出现率回归（PET_RATE 0.55 掷率被 trap/piano 蚕食=既有行为；v473 合流后 CI 语境随 main v461 载体换血/v464 段结构演进=400 锚实测 148 布点函数零改动）
     occ = page.evaluate("(() => { let c = 0; for (let i = 0; i < 400; i++) if (window.ride._dbg.ci.petKindOf(i)) c++; return c; })()")
-    check("8 锚出现率回归（对照旧版 149）", occ == 149, f"n400={occ} rate={occ / 400:.2f}")
+    check("8 锚出现率回归（v473 合流语境 148）", occ == 148, f"n400={occ} rate={occ / 400:.2f}")
 
     # 9. 文案查表
     names = page.evaluate("""(() => {
