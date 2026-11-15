@@ -1104,6 +1104,16 @@ with sync_playwright() as p:
           ci27b["t"] < 0.05 and ci27b["vis"] == False and abs(ci27b["hy"]) < 0.06 and ci27b["air"] == False,
           f"chaseT={ci27b['t']:.3f}(<0.05=归零钳生效 v407 camLift 同款纪律) 骑手 vis={ci27b['vis']} hudPivot.y={ci27b['hy']:.3f}(回升≈0=零跳变) hold={ci27b['hold']:.2f}(0.35s 落地缓冲=弹簧连蹦滞空 0.773s 全程不断后拉的关键)")
 
+    # CI27e: v489 真落地瞬回 POV+落地顿震（真跳一轮走 gapBumpTick 真落地帧：落地帧 chaseT 立即=0 与起跳瞬拉 0.94 对称+shake>0 顿震活跃；CI27b 手动置态不走真落地帧=缓收旧路径仍由它管辖；弹簧链续弹不断后拉语义由 CI26a/b 管辖）
+    page.evaluate(f"{dbg}.state.paused = false")
+    page.evaluate(f"window.ride.traps().jump()")   # 统一跳跃入口（v485 普跳 vy12）
+    page.wait_for_function(f"() => {dbg}.state.jumpAir === true", timeout=3000)
+    page.wait_for_function(f"() => !{dbg}.state.jumpAir", timeout=8000)   # CI3 轮询化同款（事件驱动 headless 卡顿免疫）
+    ci27e = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, jy: {dbg}.state.jumpY }}; }})()")   # 落地帧同步置位（jumpAir=false 与 chaseT=0 同 tick）=返回即采，shake 单调递减无 settle 余地
+    check("CI27e 真落地瞬回 POV+落地顿晃（v489 瞬切+v490 CSS 画面晃：落地瞬间=视角恢复瞬间）",
+          ci27e["t"] < 0.01 and ci27e["hold"] <= 0 and ci27e["shake"] > 0 and ci27e["lcls"] == True and ci27e["jy"] <= 0.01,
+          f"chaseT={ci27e['t']}(<0.01=落地帧瞬切 与起跳 0.94 瞬拉对称) hold={ci27e['hold']:.2f}(真落地显式清) shake={ci27e['shake']:.2f}(>0=lshake 移除计时活跃) lcls={ci27e['lcls']}(canvas#view 画面晃 class 在挂) jumpY={ci27e['jy']:.2f}(贴地)")
+
     page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（脏链态 n/s0 留给 CI25 reset 全清断言）
 
     # ---- CI30: 气球空中刺针族（v477 首件：腾空高度窗+E/F 分手瞄准+刺空零惩罚）----
@@ -1165,7 +1175,7 @@ with sync_playwright() as p:
       for (let j = 20; j < 900; j += 4) {{ const q = sp.of(j); if (q && q.s > 600) {{ chain = q; break; }} }}
       if (!chain) return {{ found: false, s: -1, has: false, offSame: false }};
       const apex = chain.s + 19.1;
-      const p = bl.of(Math.floor(apex / 83));
+      const p = bl.of(Math.floor(apex / 41));   // v488 锚格键=apex/气球步距 41（v487 密度档；旧 /83 在改档后恰巧仍自洽=断言盲区，v488 同步修；步距改档时此字面量与 index.html CI_BALLOON layout.step 一起动）
       return {{ found: true, s: chain.s, has: !!p && Math.abs(p.s - apex) < 0.5, offSame: !!p && Math.abs(p.off - chain.off) < 0.01 }};
     }}""")
     check("CI30e 弹簧顶点锚气球（v478 腾空必有可刺）",
@@ -1222,9 +1232,10 @@ with sync_playwright() as p:
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
     r = f_wait(pg2, lambda s: s["fallT"] < 0, "12a")   # 只等落地事件（落点窗在断言判：water 窗 1500~1600 仅开 0.6s(落地+66m 后每秒+60)，窗内 pred 在负载高采样错过=30s 超时期间车骑出缘再坠=476 merge 二轮 5860 末态实锤；落地事件 pred 采样延迟上限 0.12s≈7m 窗容 38m 恒命中，12d 同款无上界 pred 从不挂=方法印证）
+    segRel = r["camS"] % 1000   # v489 断言口径动态化（12a 三代假挂史终结：v485 掷点挂/v488 二轮 camS=2634/v489 双轮 2572——起坠点随走线漂移翻页目标段跟着漂，「下一场景段中央」的绝对窗 1500-1600 从此失义；改段内相对窗 mod 1000：段中央=mod 500 起，water 前冲 66m→窗 [500,660]、worm 半速前冲 132m→窗 [500,720]，段号无关=里程漂移免疫）
     check("12a 强坠→转场落地落点=下一场景段中央+安全位扰动(落地零突变)", r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03
-          and ((r["transit"] == "water" and 1500 <= r["camS"] < 1600) or (r["transit"] == "worm" and 1560 <= r["camS"] < 1720)),
-          f"camS={r['camS']} transit={r['transit']}(v465 掷点水/虫各 50%：water 应≈1562 段中央1500+水下1.1s前冲66m,v411;worm 应≈1632 段中央1500+虫洞 fallT 半速 2.2s 前冲132m,v465[M] 476 merge 轮 4184 假挂实锤=断言只写水窗) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
+          and ((r["transit"] == "water" and 500 <= segRel < 660) or (r["transit"] == "worm" and 500 <= segRel < 720)),
+          f"camS={r['camS']}(mod1000={segRel:.0f}) transit={r['transit']}(v489 段内相对窗：water 前 66m→[500,660]/worm 前 132m→[500,720]，段中央 mod=500 起；旧绝对窗 1500-1600 起坠点漂移即假挂三代实锤) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
     check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
           f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
     t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
