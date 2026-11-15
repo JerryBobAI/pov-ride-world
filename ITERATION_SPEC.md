@@ -2068,3 +2068,21 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v463 探针 19/19（16=点朱迪即 follow+左把玩偶 judy 可见+跳点落锚前 50m；17=预览态骑过同种真锚续期正常；18=点随机收预览+清选种）；v424 探针 7/7（headless）；主探针 63/63。
 
 **教训**：①**headless 下 rAF 真帧在跑**（诊断实锤 camS 自动前进）——「headless rAF 冻结=padSync 唯一通道」的协议结论过时，探针点击与读数必须**同 evaluate 同步链**（隔 evaluate 读=车已骑走/撞惊吓物 drop 实锤）；②`padSync` 只驱车辆物理**不跑 petTick**——玩偶可见性断言链内用 `_dbg.ci.pet.tick(1/60)` 直驱口；③headed 浏览器窗口在 macOS 必抢前台焦点，探针统一 headless 是纪律不是偏好。
+
+## 10.25 v464 蛙肚收身（2026-11-15，worktree pet-props）
+
+**背景**：用户真机截图反馈蛙蛙的白肚是个外凸白球把四条脚全挡住——mkFrog 白肚 y 0.30/scale.y 1.1/z 0.22 外凸过深，正面视角整个下半身被白球吞掉。
+
+**实现**：mkFrog 白肚（belM 球）三参收身——y 0.30→0.34 上移、scale.y 1.1→0.9 压扁、z 0.22→0.26 前移，收进蹲姿身弧只露前弧（Loopy tummy 同款规则：肚皮是身体弧面的一部分不是独立悬球）；蛙腿/眼/嘴/尾球零改动。
+
+**验收**：v464 探针 19/19（assert2 蛙壳换装链回归过；肚皮三参 grep 实证落码）；视觉收弧效果留真机复核。
+
+## 10.26 v464 野生迎面站+选种跳路侧锚（2026-11-15，worktree pet-props）
+
+**背景**：两处——①路侧野生宠物默认背对骑手（工厂头朝 +z 行进向、路沿 +z、骑手自 −z 来，「这只是什么」的第一印象是屁屁）；②v463 点击选种只挂车把玩偶，野生本体还在远处锚上，路侧实景预览缺位。
+
+**实现**：①petTick 野生展示实体 `position.set` 后补 `rotation.y = Math.PI`（迎面站）；②选种器 kind onclick 在 force 置场后加 wildSpot 路侧锚跳点——`if (!wildSpot || wildSpot.k !== k || state.camS > wildSpot.s + 200)` 才 `findNextProp(PET_STEP, petOf, camS+10, 400, kind==k)` 重找，`wildSpot={k,s,clr}`（clr=petGot.delete(锚 i)），每点先 `clr()` 清 petGot 再 `ride.setS(s-10)`（锚前 10m=野生迎面就在眼前；换种/骑过锚 200m 外才换下一实例=v446 反复感受同款窗）；③`_dbg.pet.wild` 读数口 `{vis,rotY,z,k}`（迎面断言锚点）。
+
+**验收**：v464 探针 19/19（16=点朱迪即 follow+车把玩偶 judy+跳点 camS==锚−10+野生 rotY≈3.14/vis/k=judy；17=预览态骑过同种锚续期正常；18=随机收预览；12~14 复测行 50m 链回归不变）。
+
+**教训**：assert16 升级沿用 v463 同步链纪律再收窄一步——setS→点击→`tick(1/60)`→**同 evaluate 读 wild+camS** 一次拿全断言（选种点击自带 setS 跳点后，隔 evaluate 读数更易被 rAF 帧推走）。
