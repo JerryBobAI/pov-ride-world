@@ -1098,6 +1098,62 @@ with sync_playwright() as p:
 
     page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（脏链态 n/s0 留给 CI25 reset 全清断言）
 
+    # ---- CI30: 气球空中刺针族（v477 首件：腾空高度窗+E/F 分手瞄准+刺空零惩罚）----
+    # 手动壳纪律同 CI2（paused 冻结+手动置态）——气球 trigger.mode='strike'=tick 零判定，刺破只在 strike 入口
+    ci30 = page.evaluate(f"""() => {{
+      const d = {dbg}, bl = d.ci.balloon, st = d.state;
+      st.paused = true; st.auto = false; st.latVel = 0;
+      const hits = [];
+      for (let i = 0; i < 400; i++) {{ const p = bl.of(i); if (p && p.s > 400) hits.push(p); }}
+      const p0 = hits[0];
+      const same = JSON.stringify(bl.of(p0.i)) === JSON.stringify(bl.of(p0.i));   // 布点纯函数恒同
+      // b) 地面骑过零交互（tick 零判定）：jumpY=0 手动推 camS 跨窗
+      st.jumpAir = false; st.jumpY = 0; st.jumpVy = 0;
+      st.camS = p0.s - 3; st.lat = p0.off;
+      bl.rebuild(st.camS); bl.got.clear();
+      const g0 = bl.got.size;
+      for (let k = 0; k < 16; k++) {{ st.camS += 0.5; bl.tick(1/60); }}
+      const groundOK = bl.got.size === g0;
+      // c) 腾空刺中：高度窗内+对准（正前 ±0.25 双手皆可=side 任一命中）
+      const c0 = window.ride.coins().total;
+      st.camS = p0.s - 2; st.lat = p0.off; st.jumpAir = true; st.jumpY = 2.05; st.jumpVy = 0;
+      bl.rebuild(st.camS);
+      bl.strike(1);
+      const hitOK = bl.got.size === g0 + 1 && window.ride.coins().total === c0 + 5;
+      // d) 高度窗外刺空：jumpY=1.0（普跳升途）对准也刺不中
+      bl.got.clear(); bl.rebuild(st.camS);
+      st.jumpY = 1.0;
+      const cD = window.ride.coins().total;
+      bl.strike(-1);
+      const lowOK = bl.got.size === 0 && window.ride.coins().total === cD;
+      // e) 分手瞄准：气球在车右侧 0.8m（>0.25 非正前）——左针空/右针中
+      bl.got.clear(); bl.rebuild(st.camS);
+      st.jumpY = 2.05; st.lat = p0.off - 0.8;
+      const cE = window.ride.coins().total;
+      bl.strike(-1);
+      const wrongHand = bl.got.size === 0 && window.ride.coins().total === cE;
+      bl.strike(1);
+      const rightHand = bl.got.size === 1 && window.ride.coins().total === cE + 5;
+      bl.got.clear();
+      return {{ n: hits.length, s0: p0.s, off0: +p0.off.toFixed(2), same, groundOK, hitOK, lowOK, wrongHand, rightHand }};
+    }}""")
+    check("CI30a 气球布点纯函数可预知+地面骑过零交互（tick 零判定）",
+          ci30["n"] >= 3 and ci30["same"] and ci30["groundOK"],
+          f"窗内掷中 {ci30['n']} 首格 s={ci30['s0']:.0f} off={ci30['off0']} 恒同={ci30['same']} 地面跨窗 got 不增={ci30['groundOK']}")
+    check("CI30b 腾空刺中+5 分（高度窗 2.05+对准正前双手皆可）",
+          ci30["hitOK"],
+          f"腾空 jumpY=2.05 刺中 got+1 分数 +5={ci30['hitOK']}（scoreDelta 单路径+coinRun 头部同步不进连击）")
+    check("CI30c 高度窗外刺空（jumpY=1.0 升途对准也刺不中）",
+          ci30["lowOK"],
+          f"jumpY=1.0(<1.65) strike got 不增 分数不动={ci30['lowOK']}")
+    check("CI30d 分手瞄准（气球右偏 0.8m：左针空/右针中）",
+          ci30["wrongHand"] and ci30["rightHand"],
+          f"off−lat=+0.8 右偏：strike(−1) 左针 刺空={ci30['wrongHand']} → strike(+1) 右针 命中+5={ci30['rightHand']}（按错手=刺空零惩罚）")
+
+    page.evaluate(f"{dbg}.state.paused = false")
+    page.wait_for_timeout(400)
+    page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（CI30 气球账本已 clear 留给 CI25 断言）
+
     # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
     page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
     page.wait_for_timeout(500)   # reset 同帧执行+slRand 重播布点
@@ -1109,15 +1165,15 @@ with sync_playwright() as p:
                portalGot: ci.portal.got.size, portalPend: pr.pend, portalFlash: pr.flash,
                curtainGot: ci.curtain.got.size, curtainCoin: ci.curtain.coinGot.size, curtainOpen: cu.open,
                pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting(),
-               springN: ci.spring.chain().n, springS0: ci.spring.chain().s0 };
+               springN: ci.spring.chain().n, springS0: ci.spring.chain().s0, balloonGot: ci.balloon.got.size };
     }""")
     check("CI25 reset 全清（账本+挂起态+演出态）",
           ci25["ramp"] == 0 and ci25["near"] == 0 and ci25["petGot"] == 0 and ci25["petN"] == 0 and ci25["petMul"] == 1 and ci25["petSt"] == "idle"
           and ci25["portalGot"] == 0 and ci25["portalPend"] == False and ci25["portalFlash"] == -1
           and ci25["curtainGot"] == 0 and ci25["curtainCoin"] == 0 and ci25["curtainOpen"] is None
           and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None
-          and ci25["springN"] == 0 and ci25["springS0"] == -1e9,
-          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']} spring(n={ci25['springN']} s0={ci25['springS0']:.0f})")
+          and ci25["springN"] == 0 and ci25["springS0"] == -1e9 and ci25["balloonGot"] == 0,
+          f"壳 got={ci25['ramp']} near={ci25['near']} balloon={ci25['balloonGot']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']} spring(n={ci25['springN']} s0={ci25['springS0']:.0f})")
 
     # ---- 12: 批次九坠落翻页转场（?tf=1 强制坠落驱动;断言与实现同笔交付;2026-11-14 翻页+救车方案——掉落=N 键同款下一场景,落地带随机偏移,救不回再坠再翻页）----
     def f_snap(pg):
