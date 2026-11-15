@@ -1126,13 +1126,13 @@ with sync_playwright() as p:
       const cD = window.ride.coins().total;
       bl.strike(-1);
       const lowOK = bl.got.size === 0 && window.ride.coins().total === cD;
-      // e) 分手瞄准：气球在车右侧 0.8m（>0.25 非正前）——左针空/右针中
+      // e) 分手瞄准：气球在局部 +x 0.8m（屏幕左，>0.25 非正前）——v483 翻面后：右针空/左针中（E=−1=屏幕左）
       bl.got.clear(); bl.rebuild(st.camS);
       st.jumpY = 2.05; st.lat = p0.off - 0.8;
       const cE = window.ride.coins().total;
-      bl.strike(-1);
-      const wrongHand = bl.got.size === 0 && window.ride.coins().total === cE;
       bl.strike(1);
+      const wrongHand = bl.got.size === 0 && window.ride.coins().total === cE;
+      bl.strike(-1);
       const rightHand = bl.got.size === 1 && window.ride.coins().total === cE + 5;
       bl.got.clear();
       return {{ n: hits.length, s0: p0.s, off0: +p0.off.toFixed(2), same, groundOK, hitOK, lowOK, wrongHand, rightHand }};
@@ -1146,9 +1146,9 @@ with sync_playwright() as p:
     check("CI30c 高度窗外刺空（jumpY=1.0 升途对准也刺不中）",
           ci30["lowOK"],
           f"jumpY=1.0(<1.65) strike got 不增 分数不动={ci30['lowOK']}")
-    check("CI30d 分手瞄准（气球右偏 0.8m：左针空/右针中）",
+    check("CI30d 分手瞄准（气球屏幕左偏 0.8m：右针空/左针中 v483 翻面）",
           ci30["wrongHand"] and ci30["rightHand"],
-          f"off−lat=+0.8 右偏：strike(−1) 左针 刺空={ci30['wrongHand']} → strike(+1) 右针 命中+5={ci30['rightHand']}（按错手=刺空零惩罚）")
+          f"off−lat=+0.8=屏幕左：strike(+1) 右针 刺空={ci30['wrongHand']} → strike(−1) 左针 命中+5={ci30['rightHand']}（按错手=刺空零惩罚）")
 
     # CI30e: 弹簧顶点锚气球（v478 腾空必有可刺：链首过弹簧全让位门→顶点 s0+19.1 落格段即锚）
     ci30e = page.evaluate(f"""() => {{
