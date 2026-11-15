@@ -2152,3 +2152,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **遗留语义边界两处（待用户裁决，未动）**：①挑战待发门 ESC 回门再恢复=直接开跑（无待发门说明+点按开始流程）——「恢复=回到画面」与「恢复=回到流程」之别，前者 v478 现状成本低自然，后者需 resumeRide 还原 hold+chSplash；②门页态其他键位照常生效（Space 跳跃状态解冻后跳一下/Shift+R reset 把可恢复画面变成起点/K 录屏 L 分享）——既有行为 freeze 挡渲染不挡键位，v416 起如此。
 
 **教训**：①「任意键先关弹层」语义只有 tipsDetail 有——新增全屏弹层（recPrev/setPanel）时没人补同款 ESC 语义，模态层栈需要统一的「栈顶优先」入口（未来可收口 `modalTopClose()` 单函数+层序表）；②blur 失焦暂停与 freeze 态（hold/modeGateHold）无互斥——失焦监听置 paused 前不查 modeGateHold，残留由下游消费方（resumeRide）兜底，同类残留应在 blur 监听处收口（`if (modeGateHold) return`）。
+
+## 10.33 v480 ESC 遗留两项都修——待发门流程恢复+门页锁键（2026-11-15，main）
+
+**背景**：v479 梳理遗留两项，用户裁决「都修」：①挑战待发门 ESC 回门再恢复=直接开跑（无点按开始流程）；②门页态游戏键位照常生效（Space 蓄跳/Shift+R 清局/K 录屏/L 分享误伤可恢复画面）。
+
+**实现**：①**待发门流程恢复**——`challenge.gateSnap` 快照（`backToGate` 内**清账本行前**读 `hold` 态身份 `{on,mode,tLimit,diff,daily}`；骑行中回门=null）；`resumeRide` 分支：snap 有=还原 `hold+on`+splash hold 文案（=challenge 字段纯函数，同启动段三模板）+横幅徽章重放（chTag/chTime/chFalls/coinHud.ch，daily 徽章类互斥同 v460 显式重置）+**`armListen()` 重新武装**（arm 消费时已 removeEventListener，不重挂=点按开局死锁）+`t0 = state.time` 重对齐（门页逗留期不计入挑战用时——state.time freeze 期仍走钟）；snap 无=自由骑直接骑（v478 语义不变）。`startCommon` 新局清 gateSnap。②**门页锁键**——主链 tdp 检查+unlockAudio 后加 `modeGateHold && modeGate.hidden===false && code!=='Escape' → return`：只留 ESC 与数字快捷键 1~4（capture 层已拦防泄漏）；KeyI 在上链保留=门页期可看帮助。
+
+**验收**：v480 行为链探针 9/9（挑战待发门回门快照/恢复=hold+splash「120 秒挑战」+横幅 2:00+徽章/点按开局无死锁/骑行中回门无快照恢复自由骑/门页 R 被锁 reverse 不翻转/数字键不受锁/Dist 恢复文案+炸×3 徽章/骑行态 R 正常=锁只门页态/指纹 480）+主探针 68/68×2。
+
+**坑实录**：快照行初版插在清账本行**之后**——`challenge.hold` 已被清恒 false，快照恒 null（首跑 5/9 实锤）。「先读后清」的快照必须物理贴着读取源放，靠注释提醒不可靠。
+
+**教训**：①恢复流程不快照 DOM（innerHTML 脆）而快照**语义字段**，文案=字段纯函数重放（与启动段模板同源）；②`armListen` 消费式监听（arm 内 remove）是「恢复到等待态」的隐藏死锁点——任何还原 hold=true 的路径必须核对监听武装状态；③freeze 期 `state.time` 仍走钟，一切「用时」计时器在跨冻结恢复时都要 t0 重对齐，否则逗留时长虚扣进成绩。
