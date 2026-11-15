@@ -10,7 +10,7 @@ evaluate 内先置 paused 冻结再读数，dS 断言窗 [50, 78]、lat 窗 ±0.
 import os, sys, time
 from playwright.sync_api import sync_playwright
 
-PORT = os.environ.get("PRW_PORT", "3121")
+PORT = os.environ.get("PRW_PORT", "3120")   # v453 对齐 prw_probe.py 默认（曾写 3121=两探针默认不一致，裸跑 CI24 连接拒绝，Codex adversarial 实锤；worktree 并行会话各挂 PRW_PORT=自己端口）
 results = []
 
 def check(name, ok, detail):
@@ -97,7 +97,7 @@ with sync_playwright() as p:
 
     browser.close()
 
-print(f"ver: {ver0}")
+print(f"ver: {ver0 if ver0 is not None else 'UNREAD（全部挂载失败，检查端口/服务）'}")
 fails = [r for r in results if not r[1]]
 print(f"\n==== {len(results) - len(fails)}/{len(results)} PASS ====")
 sys.exit(1 if fails else 0)

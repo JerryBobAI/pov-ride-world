@@ -474,8 +474,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(2600)   # 解冻真实跑完腾空（大坡滞空 2.09s；主循环积分+落地帧 hard 判定）
     ci10b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ vy: d.state.lastLandVy, air: d.state.jumpAir }}; }}""")
     check("CI10b 跳台腾空落地 hard 分级",
-          abs(ci10b["vy"] - ci10["exp"]) < 0.8 and ci10b["vy"] > 12,
-          f"腾空落地落速 {ci10b['vy']:.1f}(≈{ci10['exp']} 落地=-初速匀加速对称；>12=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
+          ci10["exp"] - 0.1 <= ci10b["vy"] <= ci10["exp"] + 2.5 and ci10b["vy"] > 12,
+          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
 
     # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
     ci11 = page.evaluate(f"""() => {{
@@ -605,11 +605,17 @@ with sync_playwright() as p:
             got_say = t.strip()
             break
         page.wait_for_timeout(100)
-    page.wait_for_timeout(400)   # 让 playbackRate 再走一段（合计逼近 1.06）
+    # playbackRate 爬升改条件等待（v453：曾固定 +400ms 隐式依赖浮字队列积压——队列空则秒捕捉后 400ms 不足爬到 1.05 必挂，testing 审查实锤；BGM 升调指数爬升秒级到阈=条件轮询不依赖积压）
+    rate_ok = False
+    for _ in range(50):
+        if page.evaluate("() => window.__evProbe().rate") > 1.05:
+            rate_ok = True
+            break
+        page.wait_for_timeout(100)
     ci15a = page.evaluate("() => window.__evProbe()")
     check("CI15a 板显形+进板 ×2+浮字+BGM 半音升",
           ci15a["force"] == 16 and ci15a["vis"]["rbDeck"] == True and ci15a["mul"] == 2 and ci15a["rb"] == True and got_say != "" and ci15a["rate"] > 1.05,
-          f"force={ci15a['force']} deck={ci15a['vis']['rbDeck']} mul={ci15a['mul']}(×2) rbPrev={ci15a['rb']} 浮字「{got_say[:16]}」 rate={ci15a['rate']}(>1.05 半音升)")
+          f"force={ci15a['force']} deck={ci15a['vis']['rbDeck']} mul={ci15a['mul']}(×2) rbPrev={ci15a['rb']} 浮字「{got_say[:16]}」 rate={ci15a['rate']}(>1.05 半音升 rate_ok={rate_ok})")
 
     page.evaluate("(t) => window.ride.setS(t + 200)", a15)   # 板外 40m（窗内 u=0.75，roll 恒 16）
     page.wait_for_timeout(1600)   # 出板边沿：mul 回 1 + rate 指数回落（1.6s 处 ≈1.008）
@@ -1003,6 +1009,25 @@ with sync_playwright() as p:
               and ci23["hitOk"] and ci23["missOk"] and ci23["fullOk"],
               f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
+
+    # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
+    page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
+    page.wait_for_timeout(500)   # reset 同帧执行+slRand 重播布点
+    ci25 = page.evaluate("""() => {
+      const d = window.ride._dbg, ci = d.ci;
+      const pr = ci.portal.rd(), cu = ci.curtain.rd(), pi = ci.piano.rd(), pe = d.pet;
+      return { ramp: ci.ramp.got.size, near: ci.near.got.size, petGot: ci.pet.got.size,
+               petN: pe.n, petMul: pe.mul, petSt: pe.st,
+               portalGot: ci.portal.got.size, portalPend: pr.pend, portalFlash: pr.flash,
+               curtainGot: ci.curtain.got.size, curtainCoin: ci.curtain.coinGot.size, curtainOpen: cu.open,
+               pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting() };
+    }""")
+    check("CI25 reset 全清（账本+挂起态+演出态）",
+          ci25["ramp"] == 0 and ci25["near"] == 0 and ci25["petGot"] == 0 and ci25["petN"] == 0 and ci25["petMul"] == 1 and ci25["petSt"] == "idle"
+          and ci25["portalGot"] == 0 and ci25["portalPend"] == False and ci25["portalFlash"] == -1
+          and ci25["curtainGot"] == 0 and ci25["curtainCoin"] == 0 and ci25["curtainOpen"] is None
+          and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None,
+          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']}")
 
     browser.close()
 
