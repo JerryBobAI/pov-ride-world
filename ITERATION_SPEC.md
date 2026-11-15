@@ -2140,3 +2140,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v478 行为链探针 11/11（无参门页初始态/goFree 待发门标志仍 false/开局骑行/ESC 回门定格+标志+文案/门页 ESC 恢复门关横幅还原/解冻 camS 41→100 前进/二轮回门-恢复可重复/新局作废恢复权/新局待发门 ESC 回门可恢复新画面）+主探针 68/68 全绿（?s=1 门豁免路径不受影响）。
 
 **教训**：①「页内化」改造（v460）只做了去 reload，没盘点**逆向导航**——单向门是页内化改造的典型残留，状态本就在，缺的只是一条解冻路径+一个用户可发现的入口提示（动态文案）；②`mgSub` 类元素被 JS 引用却无 id——HTML 元素 JS 引用走 id 是本页惯例（mgDaily/mgTime/mgDist/mgFree 全有 id），新引用前先 grep 元素有无 id，class-only 元素直接补 id。
+
+## 10.32 v479 ESC 逻辑全景梳理修两处（2026-11-15，main）
+
+**背景**：用户「ESC 按键的逻辑整体再梳理下看看有没有别的问题」。三层监听（armKey 待发门 capture 豁免 ESC/门页数字键 capture 只吃 Digit/主链 bubble）×七态流转（说明面板开着=任意键先关/结算屏=restart/门页可恢复=resumeRide/门页初始=backToGate 幂等/待发门=豁免漏主链 backToGate/骑行中=backToGate/暂停态=backToGate 清 paused）对账，揪出两处真问题。
+
+**修复两件**：①**弹层栈顶优先关闭**——recPrev 录屏预览（z-70 全层最高）/setPanel 设置面板（z-56）开着按 ESC 原直通回门页或恢复，弹层浮着泄漏（tipsDetail 有「任意键先关」语义在主链头部，这俩没有）；修=主链 ESC 分支头部两检查：recPrev 开→`recPrevHide()`（顶层 function 可达）/setPanel 开→`spClose.click()` 借既有监听走 `setPanel(false)` 账本链（wasPaused 还原不走 DOM 捷径——setPanel 是 12153 闭包 const 主链不可达）。②**resumeRide 补 `state.paused=false`**——门页期 blur 失焦自动暂停残留（blur 监听只置 true 不问 freeze 态；backToGate 内有同款防残留 11994，resumeRide 漏），触发链=骑行 ESC 回门→切窗→切回→ESC 恢复=暂停画面还得再按一下 Enter/单击。
+
+**验收**：v479 行为链探针 7/7（recPrev 开 ESC=关弹层不回门/setPanel 开 ESC=关面板不回门/blur 残留 paused=true 被恢复清零/恢复后直接骑行 camS 70→98/指纹 479/v478 回门-恢复回归）+主探针 68/68×1+67/68×1（CI3 跳台门时序 flake=本会话 v474 期既有，弹层关着时新检查直通原逻辑零行为差）。
+
+**遗留语义边界两处（待用户裁决，未动）**：①挑战待发门 ESC 回门再恢复=直接开跑（无待发门说明+点按开始流程）——「恢复=回到画面」与「恢复=回到流程」之别，前者 v478 现状成本低自然，后者需 resumeRide 还原 hold+chSplash；②门页态其他键位照常生效（Space 跳跃状态解冻后跳一下/Shift+R reset 把可恢复画面变成起点/K 录屏 L 分享）——既有行为 freeze 挡渲染不挡键位，v416 起如此。
+
+**教训**：①「任意键先关弹层」语义只有 tipsDetail 有——新增全屏弹层（recPrev/setPanel）时没人补同款 ESC 语义，模态层栈需要统一的「栈顶优先」入口（未来可收口 `modalTopClose()` 单函数+层序表）；②blur 失焦暂停与 freeze 态（hold/modeGateHold）无互斥——失焦监听置 paused 前不查 modeGateHold，残留由下游消费方（resumeRide）兜底，同类残留应在 blur 监听处收口（`if (modeGateHold) return`）。
