@@ -2058,3 +2058,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v462 探针 19/19（v461 十四条回归+选种器 4 条：DOM 存在/点朱迪→force+跳点落 judy 锚前 50m/骑行触发上车种=judy/petReset 清选种）；主探针 63/63；两态截图 `shots/v462-picker*.png`（朱迪选中态高亮+toast「宠物种 = 朱迪 · 复测钮只跳该种」）。
 
 **教训**：探针断言顺序交互——12~14 循环点过「宠物」按钮后 v446 闭包 `last` 记着旧锚，16 断言 setS 到远处再点会被 `s0 < last.s+200` 拦下复用旧 last 跳错点（产品「反复感受」语义本就如此）；探针侧 16 前发 `rideorder` 事件（rebuildDbgList 挂链）重建列表重置闭包，生产代码零改动。
+
+## 10.24 v463 选种点击即挂车把预览+探针全 headless 化（2026-11-15，worktree pet-props）
+
+**背景**：用户「宠物debug应该是点击后就挂到车把上看预览效果」——v462 选种只影响下次撞锚掷种，看效果还得骑过去，预览语义缺位。
+
+**实现**：`petPreview(k)` 置 follow 态、字段对齐触发链 9145 区置场（`petState='follow'/petT=30/petMul=2/petInit=true`（直贴车后不跨城 lerp）`/dashPop=0/petN=1`+壳换装 petG+petDash[0]+petBark+buzz）——玩偶弹弧/摇摆/尾摆/30s 告辞链全由既有逐帧驱动自然工作。选种按钮点击=预览+force 该种（复测跳点仍只找该种锚）；「随机」=ci.petReset 收预览回随机掷；v418 挑战局锁同封（预览置 follow=直接给 ×2 buff=刷分洞）。**探针焦点纪律**：用户「探针每次影响我前台打字」——实测探针运行期前台 app 零切换（headless 裸二进制无 LaunchServices 激活），元凶=prw_v424_probe.py 的 headless=False（v400 教训「sx 评估需 headed rAF」已过时：headless 下 rAF 真帧在跑）转 headless 7/7 全绿+顺手修 PRW_PORT 注入（原 8123 硬编码=并行会话测错页面违例，基线跑就打到了主 checkout 的 v464）。
+
+**验收**：v463 探针 19/19（16=点朱迪即 follow+左把玩偶 judy 可见+跳点落锚前 50m；17=预览态骑过同种真锚续期正常；18=点随机收预览+清选种）；v424 探针 7/7（headless）；主探针 63/63。
+
+**教训**：①**headless 下 rAF 真帧在跑**（诊断实锤 camS 自动前进）——「headless rAF 冻结=padSync 唯一通道」的协议结论过时，探针点击与读数必须**同 evaluate 同步链**（隔 evaluate 读=车已骑走/撞惊吓物 drop 实锤）；②`padSync` 只驱车辆物理**不跑 petTick**——玩偶可见性断言链内用 `_dbg.ci.pet.tick(1/60)` 直驱口；③headed 浏览器窗口在 macOS 必抢前台焦点，探针统一 headless 是纪律不是偏好。

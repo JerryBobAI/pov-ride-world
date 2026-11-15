@@ -10,10 +10,11 @@
  6. 恢复+按键：on 自然回归（freeze 解除冷启动）
  7. 触屏仿真挑战局 hold：zoneGuide 无 on（v422 回归）+ steerPad 无 on（v424 同场景双保险）
 """
+import os
 import time
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:8123/index.html"
+BASE = "http://localhost:%s/index.html" % os.environ.get("PRW_PORT", "8123")   # PRW_PORT 注入（对齐 prw_probe.py：worktree 探针指自己的服务，8123 硬编码=并行会话环境测错页面的违例遗留，2026-11-15 修）
 results = []
 errors = []
 
@@ -25,7 +26,7 @@ def pads(page):
     return page.evaluate("(() => ({ st: document.getElementById('steerPad').classList.contains('on'), sp: document.getElementById('speedPad').classList.contains('on') }))()")
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=False, args=["--use-gl=angle", "--enable-unsafe-webgpu"])
+    browser = p.chromium.launch(headless=True, args=["--use-gl=angle", "--enable-unsafe-webgpu"])   # v400 教训「sx 评估需 headed rAF」已过时：2026-11-15 实测 headless 下 rAF 真帧在跑（camS 自动前进）——headed 窗口在 macOS 抢前台焦点（用户打字被打断实锤），全项目探针统一 headless
 
     # ---- 1~2：挑战局 hold 待发门（桌面鼠标环境=用户复现环境）----
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
