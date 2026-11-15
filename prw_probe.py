@@ -1010,6 +1010,67 @@ with sync_playwright() as p:
               f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
 
+    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 23.6/47.3/70.9/94.5/118.2 全由钩子区间窗 [s0−8,s0+134] 兜住=车速无关设计实证）
+    ci26 = page.evaluate("""() => {
+      const d = window.ride._dbg, sp = d.ci.spring;
+      const J = x => JSON.stringify(x);
+      let same = true, chainOk = null, anchor = null;
+      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400) { anchor = p; } }
+      if (anchor) {
+        same = J(sp.of(anchor.i)) === J(sp.of(anchor.i));   // 纯函数两次调用恒同
+        const c0 = Math.floor(anchor.i / 4) * 4;
+        const pads = [0, 1, 2, 3].map(k => sp.of(c0 + k));
+        chainOk = pads.every(p => p)
+          && Math.abs(pads[1].s - pads[0].s - 30) < 0.01 && Math.abs(pads[2].s - pads[0].s - 60) < 0.01 && Math.abs(pads[3].s - pads[0].s - 90) < 0.01
+          && pads.every(p => Math.abs(p.off - pads[0].off) < 0.01);   // swing 0=直线链（off 串级恒同）
+      }
+      let exclOk = true, exclHit = null;
+      outer: for (let i = 0; i < 200; i++) {
+        const p = sp.of(i); if (!p) continue;
+        for (const [of, tag] of [[d.ci.ramp.of, 'ramp'], [d.ci.portal.of, 'portal'], [d.ci.curtain.raw, 'curtain']]) {
+          for (let k = 0; k < 40; k++) { const q = of(k); if (q && Math.abs(q.s - p.s) < 60) { exclOk = false; exclHit = tag + '@i' + k + ' vs s' + Math.round(p.s); break outer; } }
+        }
+      }
+      return { has: !!anchor, same, chainOk, exclOk, exclHit,
+               anchor: anchor ? { i: anchor.i, s: Math.round(anchor.s), off: +anchor.off.toFixed(2) } : null };
+    }""")
+    check("CI26 弹簧链布点恒同+串 4×30 直线+三件互斥",
+          ci26["has"] and ci26["same"] and ci26["chainOk"] and ci26["exclOk"],
+          f"锚 s={ci26['anchor']['s'] if ci26['anchor'] else '-'} 恒同={ci26.get('same')} 串结构(4 垫 30m 等距+off 恒同 swing 0)={ci26.get('chainOk')} 互斥(ramp/portal/curtain ±60 200 锚扫)={ci26.get('exclOk')} {ci26.get('exclHit') or ''}")
+
+    if ci26.get("has"):
+        a = ci26["anchor"]
+        ci26a = page.evaluate("""() => {
+          const d = window.ride._dbg, sp = d.ci.spring, st = d.state;
+          st.paused = true; st.auto = true;
+          window.ride.setS(%d); st.lat = %s;
+          st.jumpY = 0; st.jumpVy = 0; st.jumpAir = false;
+          sp.rebuild(st.camS);
+          sp.clear();
+          const c0 = window.ride.coins().total, g0 = sp.got.size;
+          for (let k = 0; k < 30; k++) { st.camS += 0.5; sp.tick(1/60); }   // 15m 推进跨垫 consume（垫 2 在 +30m 窗外不触发）
+          const ch = sp.chain();
+          return { got1: sp.got.size, g0, n: ch.n, s0: ch.s0, air: st.jumpAir, vy: +st.jumpVy.toFixed(2), scoreD: window.ride.coins().total - c0 };
+        }""" % (a["s"] - 4, repr(a["off"])))
+        check("CI26a 弹簧链骑过首弹（consume+链态置位+vy6.5+零分）",
+              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 6.5) < 0.1 and ci26a["scoreD"] == 0,
+              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 6.5 小快弹档) 分数 Δ={ci26a['scoreD']}(首弹零分)")
+
+        page.evaluate("""() => { const st = window.ride._dbg.state; st.paused = false; st.auto = false; st.latVel = 0; st.lat = %s; st.speed = st.targetSpeed = 42; }""" % repr(a["off"]))
+        nMax, nLast = 0, -1
+        t0 = time.time()
+        while time.time() - t0 < 14:
+            nLast = page.evaluate(f"() => {dbg}.ci.spring.chain().n")
+            if nLast > nMax: nMax = nLast
+            if nMax >= 5:   # 满链 ×5（42m/s 落点全落窗=第 5 弹起即峰值）即刻冻结=脏链态残留喂 CI25
+                page.evaluate(f"{dbg}.state.paused = true")
+                break
+            time.sleep(0.1)
+        ci26b = page.evaluate("""() => { const d = window.ride._dbg, sp = d.ci.spring; const ch = sp.chain(); return { n: ch.n, s0: ch.s0, got1: sp.got.size, frozen: d.state.paused }; }""")
+        check("CI26b 弹簧链真跑连锁至满链 ×5（钩子区间窗车速无关）",
+              nMax == 5 and 1 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
+              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹 2/3/4/5=满链「全链通关 ×5」；42m/s 落点全落区间窗 [s0−8,s0+134]) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
+
     # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
     page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
     page.wait_for_timeout(500)   # reset 同帧执行+slRand 重播布点
@@ -1020,14 +1081,16 @@ with sync_playwright() as p:
                petN: pe.n, petMul: pe.mul, petSt: pe.st,
                portalGot: ci.portal.got.size, portalPend: pr.pend, portalFlash: pr.flash,
                curtainGot: ci.curtain.got.size, curtainCoin: ci.curtain.coinGot.size, curtainOpen: cu.open,
-               pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting() };
+               pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting(),
+               springN: ci.spring.chain().n, springS0: ci.spring.chain().s0 };
     }""")
     check("CI25 reset 全清（账本+挂起态+演出态）",
           ci25["ramp"] == 0 and ci25["near"] == 0 and ci25["petGot"] == 0 and ci25["petN"] == 0 and ci25["petMul"] == 1 and ci25["petSt"] == "idle"
           and ci25["portalGot"] == 0 and ci25["portalPend"] == False and ci25["portalFlash"] == -1
           and ci25["curtainGot"] == 0 and ci25["curtainCoin"] == 0 and ci25["curtainOpen"] is None
-          and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None,
-          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']}")
+          and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None
+          and ci25["springN"] == 0 and ci25["springS0"] == -1e9,
+          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']} spring(n={ci25['springN']} s0={ci25['springS0']:.0f})")
 
     # ---- 12: 批次九坠落翻页转场（?tf=1 强制坠落驱动;断言与实现同笔交付;2026-11-14 翻页+救车方案——掉落=N 键同款下一场景,落地带随机偏移,救不回再坠再翻页）----
     def f_snap(pg):
