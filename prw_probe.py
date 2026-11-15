@@ -299,10 +299,12 @@ with sync_playwright() as p:
       const p2 = hits.find(h => !d.ci.banana.got.has(h.i)) || hits[0];   // 首个未吃格（同 CI1：上游巡航污染 got 致断言对象失格）
       d.state.auto = false; d.state.speed = 34; d.state.lat = p2.off;   // 关 auto（CI2 段置 true 遗留：巡航把 lat 拉回中线=落地后乱吃后续格致 got+1 假挂；关掉=lat 恒对准 p2 直线跑） lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
       window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
-      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.82s×34≈28m(v475 vy9) 覆盖 -14→+14，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
+      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.93s×34≈32m(v483 vy10.2) 覆盖 -14→+18，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
       return {{ s0: p2.s, got0: d.ci.banana.got.size }};
     }}""")
-    page.wait_for_timeout(1100)   # 落地（≈820ms v475 vy9=0.82s 滞空，950 旧窗余量 270→130ms 被推宽实锤 CI3 偶发挂）且已过窗（过窗止点≈460ms）后采样
+    page.wait_for_timeout(500)   # 先过窗（过窗止点≈460ms）
+    page.wait_for_function("() => !window.ride._dbg.state.jumpAir", timeout=8000)   # 轮询等落地（v484 事件驱动：固定毫秒窗在 headless 卡顿轮 dt 钳制→物理时间膨胀下必挂——950/1100/1250 三代窗全有挂史；轮询对滞空时长与帧率抖动双重免疫）
+    page.wait_for_timeout(150)   # 落地帧 settle
     ci3b = page.evaluate(f"""() => {{
       const d = {dbg};
       return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
