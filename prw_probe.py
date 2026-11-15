@@ -298,10 +298,10 @@ with sync_playwright() as p:
       const p2 = hits[0];
       d.state.speed = 34; d.state.lat = p2.off;   // lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
       window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
-      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.68s×34≈23m 覆盖 -14→+9，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
+      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.82s×34≈28m(v475 vy9) 覆盖 -14→+14，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
       return {{ s0: p2.s, got0: d.ci.banana.got.size }};
     }}""")
-    page.wait_for_timeout(950)   # 落地（≈680ms）且已过窗（过窗止点≈460ms）后采样
+    page.wait_for_timeout(1100)   # 落地（≈820ms v475 vy9=0.82s 滞空，950 旧窗余量 270→130ms 被推宽实锤 CI3 偶发挂）且已过窗（过窗止点≈460ms）后采样
     ci3b = page.evaluate(f"""() => {{
       const d = {dbg};
       return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
@@ -475,7 +475,7 @@ with sync_playwright() as p:
     ci10b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ vy: d.state.lastLandVy, air: d.state.jumpAir }}; }}""")
     check("CI10b 跳台腾空落地 hard 分级",
           ci10["exp"] - 0.1 <= ci10b["vy"] <= ci10["exp"] + 2.5 and ci10b["vy"] > 12,
-          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
+          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 9(v475)/绊落 4.4 不会误触)")
 
     # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
     ci11 = page.evaluate(f"""() => {{
