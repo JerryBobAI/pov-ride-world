@@ -1053,9 +1053,14 @@ with sync_playwright() as p:
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
-    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
-    check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动(落地零突变)", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03,
-          f"camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
+    r = f_wait(pg2, lambda s: s["fallT"] < 0 and s["camS"] > 1400, "12a")
+    tm2 = pg2.evaluate("window.ride._dbg.transit()")   # 落地帧读本次坠落掷中值（transitMode 落地不重置、下次坠落才重掷）
+    if tm2 == "worm":
+        check("12a 强坠→虫洞转场落地(半速掷中)向前落+安全位扰动(落地零突变)", r["fallT"] < 0 and r["camS"] > 1400 and abs(r["yaw"]) < 0.03,
+              f"transit=worm camS={r['camS']}(fallT 半速穿行窗≥2.2s 前冲远超水窗,实测样本少只断向前落+视觉零突变;lat 上界随落地段 roadHW 变化不设窗) yaw={r['yaw']}(落地零突变语义同水窗)")
+    else:
+        check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动(落地零突变)", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03,
+              f"transit=water camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s;v473 合流 main v465 每坠掷点 water/worm 各 50%) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
     check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
           f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
     t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
@@ -1072,11 +1077,13 @@ with sync_playwright() as p:
     pg3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随)→首坠→出水压线落地→走线跟随拉回=「自动档=免操救回骑稳不坠」
     r = f_wait(pg3, lambda s: s["fallT"] >= 0 and s["camS"] > 500, "12d-fall", timeout=30)   # 首坠必现(?tf 800ms 贴边起坠)
-    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1500, "12d-out", timeout=30)    # 出水落地(落点≈1536)
+    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1500, "12d-out", timeout=30)    # 出水落地(water≈1536;worm 半速前冲落点远=camS>1500 双模式兼容)
+    tm3 = pg3.evaluate("window.ride._dbg.transit()")
+    fwdNeed = 50 if tm3 == "worm" else 100   # worm 落地段远+半速窗更晚=3s 前进窗放宽(首轮 worm 样本 91m 挂 100 窗实锤)
     pg3.wait_for_timeout(3000)   # 落地后 3s:自动档走线跟随应已把车拉回线内骑稳
     r2 = f_snap(pg3)
-    check("12d 自动档免操救回→落地骑稳不再坠", r2["fallT"] < 0 and r2["camS"] > r["camS"] + 100,
-          f"出水 camS={r['camS']} → +3s camS={r2['camS']}(前进>100m 且 fallT<0=压线落地被走线跟随拉回,自动档免操救活)")
+    check("12d 自动档免操救回→落地骑稳不再坠", r2["fallT"] < 0 and r2["camS"] > r["camS"] + fwdNeed,
+          f"transit={tm3} 出水 camS={r['camS']} → +3s camS={r2['camS']}(前进>{fwdNeed}m 且 fallT<0=压线落地被走线跟随拉回,自动档免操救活;worm 掷中时 3s 窗放宽=半速落地段语义)")
     pg3.close()
 
     # 14 录屏冒烟(v416):K 开录→2.5s→K 停→onstop 链出 blob>30KB(合成帧+音轨整链通)
