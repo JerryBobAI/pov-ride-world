@@ -32,6 +32,7 @@ srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "12
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.terminate)
 time.sleep(0.8)   # 服务就绪窗
+if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
 BASE = f"http://127.0.0.1:{PORT}/index.html"
 results = []
@@ -133,6 +134,7 @@ with sync_playwright() as p:
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({a['s'] - 60});
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：跨锚尝试 lat 残留漂移=吃窗随机（flake 实锤：同探针逐轮挂不同断言）——每锚从 lat=0 直线骑=off<2.1 必吃窗
         }})()""")
         page.wait_for_timeout(120)
         page.evaluate(btn_js)
@@ -195,6 +197,7 @@ with sync_playwright() as p:
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({judy['s'] - 60});
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：12~14 前置骑行 lat 残留会让骑过窗 |lat−off|<2.2 永不吃窗（17 弱断言假绿→增强后真红，诊断实锤 lat≈−1.5 vs off=1.98）
           [...document.querySelectorAll('span')].find(el => el.textContent === '朱迪' && el.style.cursor === 'pointer').click();
           d.ci.pet.tick(1/60);
           return {{ st: d.pet.st, n: d.pet.n, kind: d.pet.kind, dash: d.pet.dash, dashK: d.pet.dashK, force: d.ci.petForceKind(), wild: d.pet.wild, cam: d.state.camS }};
@@ -207,8 +210,8 @@ with sync_playwright() as p:
         for _ in range(15):
             for _ in range(20):
                 page.evaluate("window.ride._dbg.padSync(1/60)")
-            st = page.evaluate("(() => ({ st: window.ride._dbg.pet.st, kind: window.ride._dbg.pet.kind }))()")
-        check("17 预览态骑过同种锚=续期正常", st["st"] == "follow" and st["kind"] == "judy", str(st))
+            st = page.evaluate(f"""(() => {{ const d = window.ride._dbg; return {{ st: d.pet.st, kind: d.pet.kind, got: d.ci.pet.got.has({judy['i']}), n: d.pet.n }}; }})()""")
+        check("17 预览态骑过同种锚=续期正常（got 入账+第二只加入）", st["st"] == "follow" and st["kind"] == "judy" and st["got"] and st["n"] == 2, str(st))   # v465 审查修复：原只断 st/kind=续期链回归（触发窗/got 账本/renewal 分支）测不到
         # 18. 点「随机」=reset 收预览（st→idle+force→null）——点击与读数同 evaluate 同步链：
         #  17 骑行可能把车停进某锚判定窗，petReset 清 petGot 后偶发帧的 petTick 会秒触发回 follow（诊断实锤），同步 task 内无帧可插=读到的必然是 reset 直值
         rd2 = page.evaluate("""(() => {

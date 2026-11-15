@@ -2086,3 +2086,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v464 探针 19/19（16=点朱迪即 follow+车把玩偶 judy+跳点 camS==锚−10+野生 rotY≈3.14/vis/k=judy；17=预览态骑过同种锚续期正常；18=随机收预览；12~14 复测行 50m 链回归不变）。
 
 **教训**：assert16 升级沿用 v463 同步链纪律再收窄一步——setS→点击→`tick(1/60)`→**同 evaluate 读 wild+camS** 一次拿全断言（选种点击自带 setS 跳点后，隔 evaluate 读数更易被 rAF 帧推走）。
+
+## 10.27 v465 宠物线全量 /review 审查修复（2026-11-15，worktree pet-props）
+
+**背景**：gstack /review 全流程审查宠物扩充线 8 提交（v459~v464）：8 specialists 并审+adversarial pass → **0 critical / 10 informational**（PR Quality Score 6/10，merge-with-followups）；用户裁决 Fix-First：产品缺陷修全 4 项成 v465+探针基建全部机械修。
+
+**产品修复四件**（index.html，指纹 464→465）：①生产 `reset()` 对账补 `petKind/pet2Kind/petForceKind` 清零+`petSetKind`×4（petG/petG2/petDash[0/1]）归 dog——Shift+R 不再残留选种覆盖（调试内 reset 与生产 reset 双路分歧，3 源确认）；②`petPreview` 入场补 `scale=1/rotation.x=0/byeT=0/dropT=-1/pet2DropT=-1`——bye/drop 演出中点选种不再残缺姿态跟跑（3 源确认）；③COINS_OFF 下选种器整块隐藏+`ci.petReset` 补 petG/petG2 判空+`ci.petKindSwap` 首行 `if (!petG) return null`——`?coins=0` 页随机钮不再 TypeError（2 源确认）；④随机钮 `rndBtn.onclick` 补挑战锁（与九种钮同款 2s toast）——挑战中不再静默清 buff（2 源确认）。
+
+**探针基建机械修**：①端口独占分配（v459 8159/8158、v460 8160/8157、v461 8161、v462 8162/8156、v463 8163、v464 8164、v465 8165）+全量自起服务 Popen+atexit+poll 存活预检（孤儿/异 docroot 陈旧服务骑页教训）；②v460_probe 指纹 off-by-one（`ver>=459` 实判陈旧页面过指纹关→`>=460`）；③v462/v463 assert16 探针代际漂移（v464 跳锚 −10 语义+120ms 真帧自然上车→petGot.add→宠物按钮滤账本跳下一锚，camS 自洽断言改为同步链读 wild+cam）；④v459_shot 同名截图第二张静默覆盖第一张→首图改名+指纹断言；⑤v459_shot kind 名单代际漂移（v460 池 7→9 后 `out[p.kind]` 解引用 undefined→UtilityScript length TypeError 实锤，KINDS/白名单/docstring 补 judy/nick 九种）；⑥v465_probe 新建 21 断言（reset 对账+COINS_OFF 冒烟）。
+
+**验收**：全量回归收官——主探针 63/63、v459 10/10、v460 10/10、v461 15/15、v462 19/19、v463 19/19、v464 19/19、v465 21/21；三 shot 脚本 15 张截图全落盘（v459 九种 follow 态近景+v460 三张+v462 三张）。
+
+**教训**：①**`ride.setS` 不重置 `state.lat`**——前置骑行 lat 残留（−0.1/轮漂移）会让骑过判定窗 `|lat−off|<2.2` 永不吃窗（v462/v464 assert13/14 随机挂根因，诊断实锤 lat≈−1.5 vs off=1.98）；探针每锚尝试前必须 `d.state.lat=0; d.state.latVel=0`，只清一处锚点不够（12~14 每处都要）；②探针硬编码 kind/锚/跳锚距离等**语义常量=代际漂移雷区**——产品语义变更（池扩、跳锚）后旧探针以 TypeError 或静默假绿暴露，修探针先核对当前代际常量再查逻辑；③assert17 旧 `st/kind` 断言是预览遗留恒真（假绿），断言要断**独占信号**（got+n==2）不要断点击路径必然为真的量。

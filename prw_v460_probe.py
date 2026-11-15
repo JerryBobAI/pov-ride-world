@@ -24,6 +24,7 @@ srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "12
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.terminate)
 time.sleep(0.8)   # 服务就绪窗
+if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
 BASE = f"http://127.0.0.1:{PORT}/index.html"
 results = []
@@ -43,7 +44,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
 
     ver = page.evaluate("window.__PRW_FACTORY_VER")
-    check("1 版本指纹 ≥460", ver >= 459, f"ver={ver}")
+    check("1 版本指纹 ≥460", ver >= 460, f"ver={ver}")   # v465 审查修复：off-by-one（原实判 ≥459=陈旧 v459 页面过指纹关）
 
     # 2. 壳换装链：七 kind 全遍历
     swap = page.evaluate("""(() => {

@@ -1,4 +1,4 @@
-"""pov-ride-world v463 探针——选种点击即挂车把预览（跑法 python3 -I prw_v463_probe.py，自带 127.0.0.1:8161 回环临时服务 serve 本 worktree）
+"""pov-ride-world v463 探针——选种点击即挂车把预览（跑法 python3 -I prw_v463_probe.py，自带 127.0.0.1:8163 回环临时服务 serve 本 worktree）
  并行会话环境（2026-11-15 实锤）：主 checkout 另一条线占用中，8123 dtl 服务 docroot=主 checkout——
  探针不许指向 8123（测错页面+干扰并行线），自带只绑回环的临时服务（CLAUDE.md 全接口禁令=禁 0.0.0.0，回环豁免）。
  1. 版本指纹 ≥463
@@ -17,7 +17,7 @@
  14. 200m 内再点=回同点+clr 清 petGot（v446「反复感受」闭环）
  15. 选种器 DOM 存在：随机+九种 span 在「宠物」row 之后
  16b. 点「朱迪」立即 follow+左把玩偶 judy 可见（预览=置 follow 态字段对齐触发链置场）
- 16. 点「朱迪」→ 即挂车把（follow+dashK[0]=judy）+force+跳点落 judy 锚前 50m
+ 16. 点「朱迪」→ 即挂车把（follow+dashK[0]=judy）+force+即跳路侧锚前 10m（v464 语义）
  17. 预览态骑过同种真锚=续期链正常（st/kind 恒 judy）
  18. 点「随机」=reset 收预览（st→idle+force→null）
 """
@@ -33,6 +33,7 @@ srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "12
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.terminate)
 time.sleep(0.8)   # 服务就绪窗
+if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
 BASE = f"http://127.0.0.1:{PORT}/index.html"
 results = []
@@ -134,6 +135,7 @@ with sync_playwright() as p:
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({a['s'] - 60});
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：跨锚尝试 lat 残留漂移=吃窗随机（flake 实锤：同探针逐轮挂不同断言）——每锚从 lat=0 直线骑=off<2.1 必吃窗
         }})()""")
         page.wait_for_timeout(120)
         page.evaluate(btn_js)
@@ -196,22 +198,21 @@ with sync_playwright() as p:
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({judy['s'] - 60});
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：12~14 前置骑行 lat 残留会让骑过窗 |lat−off|<2.2 永不吃窗（17 弱断言假绿→增强后真红，诊断实锤 lat≈−1.5 vs off=1.98）
           [...document.querySelectorAll('span')].find(el => el.textContent === '朱迪' && el.style.cursor === 'pointer').click();
           d.ci.pet.tick(1/60);
-          return {{ st: d.pet.st, n: d.pet.n, kind: d.pet.kind, dash: d.pet.dash, dashK: d.pet.dashK, force: d.ci.petForceKind() }};
+          return {{ st: d.pet.st, n: d.pet.n, kind: d.pet.kind, dash: d.pet.dash, dashK: d.pet.dashK, force: d.ci.petForceKind(), cam: d.state.camS }};
         }})()""")
         pv_ok = rd["st"] == "follow" and rd["kind"] == "judy" and rd["dash"][0] is True and rd["dashK"][0] == "judy" and rd["force"] == "judy"
-        page.evaluate("""(() => { [...document.querySelectorAll('.dbgItem')].find(el => el.textContent === '宠物').click(); })()""")
-        cam = page.evaluate("window.ride._dbg.state.camS")
-        ok16 = pv_ok and abs(cam - (judy["s"] - 50)) < 3
-        d16 = f"rd={rd} camS={cam:.1f} 期望={judy['s'] - 50}"
+        ok16 = pv_ok and abs(rd["cam"] - (judy["s"] - 10)) < 3   # v465 审查修复：断言更新到 v464 语义（选种即跳路侧锚前 10m），同 evaluate 读 cam=不再依赖点宠物按钮后的旧 −50 模型
+        d16 = f"rd={rd} 期望={judy['s'] - 10}"
         # 17. 预览态骑过同种真锚=续期链正常（st 仍 follow+kind 仍 judy——预览与真实触发状态一致）
         st = None
         for _ in range(15):
             for _ in range(20):
                 page.evaluate("window.ride._dbg.padSync(1/60)")
-            st = page.evaluate("(() => ({ st: window.ride._dbg.pet.st, kind: window.ride._dbg.pet.kind }))()")
-        check("17 预览态骑过同种锚=续期正常", st["st"] == "follow" and st["kind"] == "judy", str(st))
+            st = page.evaluate(f"""(() => {{ const d = window.ride._dbg; return {{ st: d.pet.st, kind: d.pet.kind, got: d.ci.pet.got.has({judy['i']}), n: d.pet.n }}; }})()""")
+        check("17 预览态骑过同种锚=续期正常（got 入账+第二只加入）", st["st"] == "follow" and st["kind"] == "judy" and st["got"] and st["n"] == 2, str(st))   # v465 审查修复：原只断 st/kind=续期链回归（触发窗/got 账本/renewal 分支）测不到
         # 18. 点「随机」=reset 收预览（st→idle+force→null）——点击与读数同 evaluate 同步链：
         #  17 骑行可能把车停进某锚判定窗，petReset 清 petGot 后偶发帧的 petTick 会秒触发回 follow（诊断实锤），同步 task 内无帧可插=读到的必然是 reset 直值
         rd2 = page.evaluate("""(() => {
@@ -220,7 +221,7 @@ with sync_playwright() as p:
           return { st: d.pet.st, force: d.ci.petForceKind() };
         })()""")
         check("18 点随机=收预览+清选种", rd2["st"] == "idle" and rd2["force"] is None, str(rd2))
-    check("16 点朱迪→即挂车把预览+跳点落锚前 50m", ok16, d16)
+    check("16 点朱迪→即挂车把预览+即跳路侧锚前 10m", ok16, d16)
     if not judy:
         check("17 预览态骑过同种锚=续期正常", False, "无 judy 锚")
         check("18 点随机=收预览+清选种", False, "无 judy 锚")
