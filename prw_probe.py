@@ -1081,8 +1081,8 @@ with sync_playwright() as p:
         if ci27a["t"] > 0.5:
             break
     check("CI27a 腾空→后拉追尾（chaseT 爬升+骑手显+hud 沉出画）",
-          ci27a["t"] > 0.5 and ci27a["vis"] == True and ci27a["hy"] < -0.4,
-          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 快起 7/s) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.4=舱件下沉出画) jumpY={ci27a['jy']:.2f}(整机离地同步)")
+          ci27a["t"] > 0.5 and ci27a["vis"] == True and ci27a["hy"] < -0.35,
+          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 起手 4.5/s v465) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.35=^1.6 ease 下沉中 v465) jumpY={ci27a['jy']:.2f}(整机离地同步)")
 
     page.evaluate(f"{dbg}.state.jumpAir = false; {dbg}.state.jumpY = 0; {dbg}.state.jumpVy = 0")
     ci27b = None
