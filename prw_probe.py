@@ -262,8 +262,9 @@ with sync_playwright() as p:
       // 可预知性：同一格两次求值结果逐字段一致（纯函数）
       const r1 = ci.of(hits[0].i), r2 = ci.of(hits[0].i);
       const det = JSON.stringify(r1) === JSON.stringify(r2);
-      window.__ciHit = hits[0];
-      return {{ n: hits.length, avoidOK, badCase, det, s0: hits[0].s, off0: +hits[0].off.toFixed(2) }};
+      const pHit = hits.find(h => !ci.got.has(h.i)) || hits[0];   // 首个未吃格（上游真实巡航项概率性吃掉首格=rebuild 跳过已吃格致 CI2 推进永不触发，476 merge 轮实锤 flaky）
+      window.__ciHit = pHit;
+      return {{ n: hits.length, avoidOK, badCase, det, s0: pHit.s, off0: +pHit.off.toFixed(2) }};
     }}""")
     check("CI1 布点纯函数可预知+avoid≥20m", ci1["n"] >= 3 and ci1["avoidOK"] and ci1["det"],
           f"窗内掷中 {ci1['n']} 格 avoidOK={ci1['avoidOK']} 确定性={ci1['det']} 首格 s={ci1['s0']} off={ci1['off0']}")
@@ -295,13 +296,13 @@ with sync_playwright() as p:
       const d = {dbg};
       const hits = [];
       for (let i = 700; i < 900; i++) {{ const p = d.ci.banana.of(i); if (p) hits.push(p); }}
-      const p2 = hits[0];
-      d.state.speed = 34; d.state.lat = p2.off;   // lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
+      const p2 = hits.find(h => !d.ci.banana.got.has(h.i)) || hits[0];   // 首个未吃格（同 CI1：上游巡航污染 got 致断言对象失格）
+      d.state.auto = false; d.state.speed = 34; d.state.lat = p2.off;   // 关 auto（CI2 段置 true 遗留：巡航把 lat 拉回中线=落地后乱吃后续格致 got+1 假挂；关掉=lat 恒对准 p2 直线跑） lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
       window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
-      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.68s×34≈23m 覆盖 -14→+9，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
+      window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.82s×34≈28m(v475 vy9) 覆盖 -14→+14，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
       return {{ s0: p2.s, got0: d.ci.banana.got.size }};
     }}""")
-    page.wait_for_timeout(950)   # 落地（≈680ms）且已过窗（过窗止点≈460ms）后采样
+    page.wait_for_timeout(1100)   # 落地（≈820ms v475 vy9=0.82s 滞空，950 旧窗余量 270→130ms 被推宽实锤 CI3 偶发挂）且已过窗（过窗止点≈460ms）后采样
     ci3b = page.evaluate(f"""() => {{
       const d = {dbg};
       return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
@@ -408,7 +409,7 @@ with sync_playwright() as p:
       const nb = window.ride.coins().nextBomb;   // 前方首枚未爆炸弹
       d.state.paused = true; d.state.auto = true;
       window.ride.setS(Math.round(nb.s) - 10); window.ride.coins().resync();
-      d.state.speed = 34; d.state.lat = nb.off + 2.0;   // 横偏擦弹区（内圈 BOMB_DL 外、外圈 +1.3 内）
+      d.state.speed = 34; d.state.lat = nb.off + 2.0;   // 横偏擦弹区（内圈 BOMB_DL 外、外圈 +1.8 内 v471）
       const s0 = window.ride.coins().total, n0 = d.ci.near.got.size;
       return {{ nb, s0, n0 }};
     }}""")
@@ -475,7 +476,7 @@ with sync_playwright() as p:
     ci10b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ vy: d.state.lastLandVy, air: d.state.jumpAir }}; }}""")
     check("CI10b 跳台腾空落地 hard 分级",
           ci10["exp"] - 0.1 <= ci10b["vy"] <= ci10["exp"] + 2.5 and ci10b["vy"] > 12,
-          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
+          f"腾空落地落速 {ci10b['vy']:.1f}(窗 [{ci10['exp'] - 0.1},{ci10['exp'] + 2.5}]=欧拉离散落地只会过冲初速(g·dt 帧率相关：12fps 帧过冲≈1.8/滞空同步缩短，对称理论值 13 是 dt→0 极限——v453 实锤并发负载下 13.8/14.4/14.8 三轮漂移压线挂，旧窗 ±0.8 隐含帧率无穷好假设)；>12=hard 落地真发生；普通跳 9(v475)/绊落 4.4 不会误触)")
 
     # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
     ci11 = page.evaluate(f"""() => {{
@@ -1010,6 +1011,93 @@ with sync_playwright() as p:
               f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
 
+    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 38.2/76.4/114.5/152.7/191（v466 vy10=38.2m/弹@42）全由钩子区间窗 [s0−8,s0+170] 兜住=车速无关设计实证）
+    ci26 = page.evaluate("""() => {
+      const d = window.ride._dbg, sp = d.ci.spring;
+      const J = x => JSON.stringify(x);
+      let same = true, chainOk = null, anchor = null;
+      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400 && !sp.got.has(p.i)) { anchor = p; } }   // 未吃格（上游巡航吃垫后 got 保留=rebuild 跳过致 CI26a 推进不触发，476 merge 轮实锤；sp.clear() 只清链态不清 got）
+      if (anchor) {
+        same = J(sp.of(anchor.i)) === J(sp.of(anchor.i));   // 纯函数两次调用恒同
+        const c0 = Math.floor(anchor.i / 4) * 4;
+        const pads = [0, 1, 2, 3].map(k => sp.of(c0 + k));
+        chainOk = pads.every(p => p)
+          && Math.abs(pads[1].s - pads[0].s - 30) < 0.01 && Math.abs(pads[2].s - pads[0].s - 60) < 0.01 && Math.abs(pads[3].s - pads[0].s - 90) < 0.01
+          && pads.every(p => Math.abs(p.off - pads[0].off) < 0.01);   // swing 0=直线链（off 串级恒同）
+      }
+      let exclOk = true, exclHit = null;
+      outer: for (let i = 0; i < 200; i++) {
+        const p = sp.of(i); if (!p) continue;
+        for (const [of, tag] of [[d.ci.ramp.of, 'ramp'], [d.ci.portal.of, 'portal'], [d.ci.curtain.raw, 'curtain']]) {
+          for (let k = 0; k < 40; k++) { const q = of(k); if (q && Math.abs(q.s - p.s) < 60) { exclOk = false; exclHit = tag + '@i' + k + ' vs s' + Math.round(p.s); break outer; } }
+        }
+      }
+      return { has: !!anchor, same, chainOk, exclOk, exclHit,
+               anchor: anchor ? { i: anchor.i, s: Math.round(anchor.s), off: +anchor.off.toFixed(2) } : null };
+    }""")
+    check("CI26 弹簧链布点恒同+串 4×30 直线+三件互斥",
+          ci26["has"] and ci26["same"] and ci26["chainOk"] and ci26["exclOk"],
+          f"锚 s={ci26['anchor']['s'] if ci26['anchor'] else '-'} 恒同={ci26.get('same')} 串结构(4 垫 30m 等距+off 恒同 swing 0)={ci26.get('chainOk')} 互斥(ramp/portal/curtain ±60 200 锚扫)={ci26.get('exclOk')} {ci26.get('exclHit') or ''}")
+
+    if ci26.get("has"):
+        a = ci26["anchor"]
+        ci26a = page.evaluate("""() => {
+          const d = window.ride._dbg, sp = d.ci.spring, st = d.state;
+          st.paused = true; st.auto = true;
+          window.ride.setS(%d); st.lat = %s;
+          st.jumpY = 0; st.jumpVy = 0; st.jumpAir = false;
+          sp.rebuild(st.camS);
+          sp.clear();
+          const c0 = window.ride.coins().total, g0 = sp.got.size;
+          for (let k = 0; k < 30; k++) { st.camS += 0.5; sp.tick(1/60); }   // 15m 推进跨垫 consume（垫 2 在 +30m 窗外不触发）
+          const ch = sp.chain();
+          return { got1: sp.got.size, g0, n: ch.n, s0: ch.s0, air: st.jumpAir, vy: +st.jumpVy.toFixed(2), scoreD: window.ride.coins().total - c0 };
+        }""" % (a["s"] - 4, repr(a["off"])))
+        check("CI26a 弹簧链骑过首弹（consume+链态置位+vy8.5+零分）",
+              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 10) < 0.1 and ci26a["scoreD"] == 0,
+              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 10 v466 腾空窗口 4b 打底) 分数 Δ={ci26a['scoreD']}(首弹零分)")
+
+        page.evaluate("""() => { const st = window.ride._dbg.state; st.paused = false; st.auto = false; st.latVel = 0; st.lat = %s; st.speed = st.targetSpeed = 42; }""" % repr(a["off"]))
+        nMax, nLast = 0, -1
+        t0 = time.time()
+        while time.time() - t0 < 14:
+            nLast = page.evaluate(f"() => {dbg}.ci.spring.chain().n")
+            if nLast > nMax: nMax = nLast
+            if nMax >= 4:   # v461 vy8.5 弹程变长（32.5m/弹@42）：第 4 弹起即冻结（≈130m 骑程）——再骑会撞链后路内水帘/蜂群锚污染 CI25 账本（66 项回归实锤 curtainGot=1/sting 残留）；满链 5 与 4 连蹦数本就车速相关（钩子区间窗设计特性）
+                page.evaluate(f"{dbg}.state.paused = true")
+                break
+            time.sleep(0.1)
+        ci26b = page.evaluate("""() => { const d = window.ride._dbg, sp = d.ci.spring; const ch = sp.chain(); return { n: ch.n, s0: ch.s0, got1: sp.got.size, frozen: d.state.paused }; }""")
+        check("CI26b 弹簧链真跑连锁 ×4~×5（钩子区间窗车速无关）",
+              nMax in (4, 5) and 0 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
+              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹=42m/s vy10 落点 38.2/76.4/114.5/152.7 全落区间窗 [s0−8,s0+170]；4 连必达 5 连看上游 CI 段速度残留——连蹦数车速相关=区间窗设计特性) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
+
+    # CI27: 后拉追尾腾空联动（拨 4a②：巡航 POV 基线/腾空 chaseT→后拉+骑手显+hud 沉/落地 hold 0.35s 过后回 POV+归零钳——快起缓收=不晕的真机验收前置断言；CI26b 冻结态先解冻，尾态复位留脏链态喂 CI25）
+    page.evaluate(f"{dbg}.state.paused = false")
+    ci27a = None
+    page.evaluate(f"{dbg}.state.jumpAir = true; {dbg}.state.jumpVy = 7.5; {dbg}.state.jumpY = 0.3; {dbg}.state.auto = true; {dbg}.chaseKick()")   # v474 处置点置位后手动腾空需显式踢 chaseOk
+    for _ in range(12):   # 1.2s 内等腾空后拉到位（快起 7/s≈0.15s 拉出）
+        time.sleep(0.1)
+        ci27a = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, jy: {dbg}.state.jumpY }}; }})()")
+        if ci27a["t"] > 0.5:
+            break
+    check("CI27a 腾空→后拉追尾（chaseT 爬升+骑手显+hud 沉出画）",
+          ci27a["t"] > 0.5 and ci27a["vis"] == True and ci27a["hy"] < -0.35,
+          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 起手 6.5/s v474) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.35=^1.6 ease 下沉中 v465) jumpY={ci27a['jy']:.2f}(整机离地同步)")
+
+    page.evaluate(f"{dbg}.state.jumpAir = false; {dbg}.state.jumpY = 0; {dbg}.state.jumpVy = 0")
+    ci27b = None
+    for _ in range(20):   # 2.0s 内等回落（缓收 4/s≈0.55s+hold 0.35s=1s 内应完成，含帧余量）
+        time.sleep(0.1)
+        ci27b = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, air: {dbg}.state.jumpAir }}; }})()")
+        if ci27b["t"] < 0.05 and ci27b["hold"] <= 0:
+            break
+    check("CI27b 落地→回 POV（hold 过期 chaseT 收+骑手隐+hud 回升）",
+          ci27b["t"] < 0.05 and ci27b["vis"] == False and abs(ci27b["hy"]) < 0.06 and ci27b["air"] == False,
+          f"chaseT={ci27b['t']:.3f}(<0.05=归零钳生效 v407 camLift 同款纪律) 骑手 vis={ci27b['vis']} hudPivot.y={ci27b['hy']:.3f}(回升≈0=零跳变) hold={ci27b['hold']:.2f}(0.35s 落地缓冲=弹簧连蹦滞空 0.773s 全程不断后拉的关键)")
+
+    page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（脏链态 n/s0 留给 CI25 reset 全清断言）
+
     # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
     page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
     page.wait_for_timeout(500)   # reset 同帧执行+slRand 重播布点
@@ -1020,14 +1108,16 @@ with sync_playwright() as p:
                petN: pe.n, petMul: pe.mul, petSt: pe.st,
                portalGot: ci.portal.got.size, portalPend: pr.pend, portalFlash: pr.flash,
                curtainGot: ci.curtain.got.size, curtainCoin: ci.curtain.coinGot.size, curtainOpen: cu.open,
-               pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting() };
+               pianoDone: pi.done, pianoAct: pi.act, sting: ci.flock.sting(),
+               springN: ci.spring.chain().n, springS0: ci.spring.chain().s0 };
     }""")
     check("CI25 reset 全清（账本+挂起态+演出态）",
           ci25["ramp"] == 0 and ci25["near"] == 0 and ci25["petGot"] == 0 and ci25["petN"] == 0 and ci25["petMul"] == 1 and ci25["petSt"] == "idle"
           and ci25["portalGot"] == 0 and ci25["portalPend"] == False and ci25["portalFlash"] == -1
           and ci25["curtainGot"] == 0 and ci25["curtainCoin"] == 0 and ci25["curtainOpen"] is None
-          and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None,
-          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']}")
+          and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None
+          and ci25["springN"] == 0 and ci25["springS0"] == -1e9,
+          f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']} spring(n={ci25['springN']} s0={ci25['springS0']:.0f})")
 
     # ---- 12: 批次九坠落翻页转场（?tf=1 强制坠落驱动;断言与实现同笔交付;2026-11-14 翻页+救车方案——掉落=N 键同款下一场景,落地带随机偏移,救不回再坠再翻页）----
     def f_snap(pg):
@@ -1035,7 +1125,7 @@ with sync_playwright() as p:
           const s = ride._dbg.state;
           return { camS: Math.round(s.camS), fallT: +s.fallT.toFixed(2), fallVy: s.fallVy,
                    lat: +s.lat.toFixed(2), latVel: +s.latVel.toFixed(2),
-                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed) };
+                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed), transit: ride._dbg.transit() };
         }""")
     def f_wait(pg, pred, label, timeout=30):
         t0 = time.time()
@@ -1053,14 +1143,10 @@ with sync_playwright() as p:
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
-    r = f_wait(pg2, lambda s: s["fallT"] < 0 and s["camS"] > 1400, "12a")
-    tm2 = pg2.evaluate("window.ride._dbg.transit()")   # 落地帧读本次坠落掷中值（transitMode 落地不重置、下次坠落才重掷）
-    if tm2 == "worm":
-        check("12a 强坠→虫洞转场落地(半速掷中)向前落+安全位扰动(落地零突变)", r["fallT"] < 0 and r["camS"] > 1400 and abs(r["yaw"]) < 0.03,
-              f"transit=worm camS={r['camS']}(fallT 半速穿行窗≥2.2s 前冲远超水窗,实测样本少只断向前落+视觉零突变;lat 上界随落地段 roadHW 变化不设窗) yaw={r['yaw']}(落地零突变语义同水窗)")
-    else:
-        check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动(落地零突变)", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03,
-              f"transit=water camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s;v473 合流 main v465 每坠掷点 water/worm 各 50%) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
+    r = f_wait(pg2, lambda s: s["fallT"] < 0, "12a")   # 只等落地事件（落点窗在断言判：water 窗 1500~1600 仅开 0.6s(落地+66m 后每秒+60)，窗内 pred 在负载高采样错过=30s 超时期间车骑出缘再坠=476 merge 二轮 5860 末态实锤；落地事件 pred 采样延迟上限 0.12s≈7m 窗容 38m 恒命中，12d 同款无上界 pred 从不挂=方法印证）
+    check("12a 强坠→转场落地落点=下一场景段中央+安全位扰动(落地零突变)", r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03
+          and ((r["transit"] == "water" and 1500 <= r["camS"] < 1600) or (r["transit"] == "worm" and 1560 <= r["camS"] < 1720)),
+          f"camS={r['camS']} transit={r['transit']}(v465 掷点水/虫各 50%：water 应≈1562 段中央1500+水下1.1s前冲66m,v411;worm 应≈1632 段中央1500+虫洞 fallT 半速 2.2s 前冲132m,v465[M] 476 merge 轮 4184 假挂实锤=断言只写水窗) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
     check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
           f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
     t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
