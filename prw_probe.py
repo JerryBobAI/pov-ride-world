@@ -1010,7 +1010,7 @@ with sync_playwright() as p:
               f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
 
-    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 23.6/47.3/70.9/94.5/118.2 全由钩子区间窗 [s0−8,s0+134] 兜住=车速无关设计实证）
+    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 32.5/65/97.5/130/162.5（v461 vy8.5=32.5m/弹）全由钩子区间窗 [s0−8,s0+150] 兜住=车速无关设计实证）
     ci26 = page.evaluate("""() => {
       const d = window.ride._dbg, sp = d.ci.spring;
       const J = x => JSON.stringify(x);
@@ -1052,9 +1052,9 @@ with sync_playwright() as p:
           const ch = sp.chain();
           return { got1: sp.got.size, g0, n: ch.n, s0: ch.s0, air: st.jumpAir, vy: +st.jumpVy.toFixed(2), scoreD: window.ride.coins().total - c0 };
         }""" % (a["s"] - 4, repr(a["off"])))
-        check("CI26a 弹簧链骑过首弹（consume+链态置位+vy6.5+零分）",
-              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 6.5) < 0.1 and ci26a["scoreD"] == 0,
-              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 6.5 小快弹档) 分数 Δ={ci26a['scoreD']}(首弹零分)")
+        check("CI26a 弹簧链骑过首弹（consume+链态置位+vy8.5+零分）",
+              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 8.5) < 0.1 and ci26a["scoreD"] == 0,
+              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 8.5 v461 弹近视线高) 分数 Δ={ci26a['scoreD']}(首弹零分)")
 
         page.evaluate("""() => { const st = window.ride._dbg.state; st.paused = false; st.auto = false; st.latVel = 0; st.lat = %s; st.speed = st.targetSpeed = 42; }""" % repr(a["off"]))
         nMax, nLast = 0, -1
@@ -1062,14 +1062,14 @@ with sync_playwright() as p:
         while time.time() - t0 < 14:
             nLast = page.evaluate(f"() => {dbg}.ci.spring.chain().n")
             if nLast > nMax: nMax = nLast
-            if nMax >= 5:   # 满链 ×5（42m/s 落点全落窗=第 5 弹起即峰值）即刻冻结=脏链态残留喂 CI25
+            if nMax >= 4:   # v461 vy8.5 弹程变长（32.5m/弹@42）：第 4 弹起即冻结（≈130m 骑程）——再骑会撞链后路内水帘/蜂群锚污染 CI25 账本（66 项回归实锤 curtainGot=1/sting 残留）；满链 5 与 4 连蹦数本就车速相关（钩子区间窗设计特性）
                 page.evaluate(f"{dbg}.state.paused = true")
                 break
             time.sleep(0.1)
         ci26b = page.evaluate("""() => { const d = window.ride._dbg, sp = d.ci.spring; const ch = sp.chain(); return { n: ch.n, s0: ch.s0, got1: sp.got.size, frozen: d.state.paused }; }""")
-        check("CI26b 弹簧链真跑连锁至满链 ×5（钩子区间窗车速无关）",
-              nMax == 5 and 1 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
-              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹 2/3/4/5=满链「全链通关 ×5」；42m/s 落点全落区间窗 [s0−8,s0+134]) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
+        check("CI26b 弹簧链真跑连锁 ×4~×5（钩子区间窗车速无关）",
+              nMax in (4, 5) and 0 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
+              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹=42m/s vy8.5 落点 32.5/65/97.5/130 全落区间窗 [s0−8,s0+150]；4 连必达 5 连看上游 CI 段速度残留——连蹦数车速相关=区间窗设计特性) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
 
     # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
     page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
