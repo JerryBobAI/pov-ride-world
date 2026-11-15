@@ -1,4 +1,4 @@
-"""pov-ride-world v459 视觉自检——九种宠物车把玩偶逐一近景截图（跑法 python3 -I prw_v459_shot.py）
+"""pov-ride-world v459 视觉自检——十种宠物车把玩偶（v474 +鹦鹉）逐一近景截图（跑法 python3 -I prw_v459_shot.py）
  v465 审查修复：kind 名单代际漂移——原硬编码 v459 时代七种，v460 池 7→9（+judy/+nick）后锚表枚举
  out[p.kind] 解引用 undefined（UtilityScript length TypeError 实锤）；KINDS/白名单/docstring 三处补齐九种。
  流程/kind：petReset → 找 kind=X 锚 → setS(锚前 22m) → padSync 驱帧骑行触发上车 → dash 入场弹弧完成 → 截图
@@ -20,7 +20,7 @@ atexit.register(srv.terminate)
 time.sleep(0.8)
 if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
-KINDS = ["dog", "loopy", "cat", "rabbit", "frog", "duck", "pig", "judy", "nick"]
+KINDS = ["dog", "loopy", "cat", "rabbit", "frog", "duck", "pig", "judy", "nick", "parrot"]
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--use-gl=angle", "--enable-unsafe-webgpu"])
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # 一次枚举 7 kind 各前 4 个可触发锚（|off|<2.1：横向判定 |lat−off|<2.2，车 lat≈0+自动挡微漂余量 0.1；宽路锚 off 达 3.15=设计上需走线，截图只取近中线锚）
     anchors = page.evaluate("""(() => {
       const out = {};
-      for (const k of ['dog','loopy','cat','rabbit','frog','duck','pig','judy','nick']) out[k] = [];
+      for (const k of ['dog','loopy','cat','rabbit','frog','duck','pig','judy','nick','parrot']) out[k] = [];
       for (let i = 0; i < 1200; i++) { const p = window.ride._dbg.pet.of(i); if (p && Math.abs(p.off) < 2.1 && out[p.kind].length < 4) out[p.kind].push(p.s); }
       return out;
     })()""")
