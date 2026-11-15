@@ -1036,8 +1036,8 @@ with sync_playwright() as p:
       let exclOk = true, exclHit = null;
       outer: for (let i = 0; i < 200; i++) {
         const p = sp.of(i); if (!p) continue;
-        for (const [of, tag] of [[d.ci.ramp.of, 'ramp'], [d.ci.portal.of, 'portal'], [d.ci.curtain.raw, 'curtain']]) {
-          for (let k = 0; k < 40; k++) { const q = of(k); if (q && Math.abs(q.s - p.s) < 60) { exclOk = false; exclHit = tag + '@i' + k + ' vs s' + Math.round(p.s); break outer; } }
+        for (const [of, tag, win] of [[d.ci.ramp.of, 'ramp', 25], [d.ci.portal.of, 'portal', 60], [d.ci.curtain.raw, 'curtain', 60]]) {   // v497 差异化互斥窗同源（ramp 配额化后密度翻倍，25m=防踩弹落点撞台；横断件保留 60m 反应窗语义——与 spring when 门三件互斥窗一致）
+          for (let k = 0; k < 40; k++) { const q = of(k); if (q && Math.abs(q.s - p.s) < win) { exclOk = false; exclHit = tag + '@i' + k + ' vs s' + Math.round(p.s); break outer; } }
         }
       }
       return { has: !!anchor, same, chainOk, exclOk, exclHit,
@@ -1045,7 +1045,7 @@ with sync_playwright() as p:
     }""")
     check("CI26 弹簧链布点恒同+串 4×30 直线+三件互斥",
           ci26["has"] and ci26["same"] and ci26["chainOk"] and ci26["exclOk"],
-          f"锚 s={ci26['anchor']['s'] if ci26['anchor'] else '-'} 恒同={ci26.get('same')} 串结构(4 垫 30m 等距+off 恒同 swing 0)={ci26.get('chainOk')} 互斥(ramp/portal/curtain ±60 200 锚扫)={ci26.get('exclOk')} {ci26.get('exclHit') or ''}")
+          f"锚 s={ci26['anchor']['s'] if ci26['anchor'] else '-'} 恒同={ci26.get('same')} 串结构(4 垫 30m 等距+off 恒同 swing 0)={ci26.get('chainOk')} 互斥(ramp 25/portal 60/curtain 60 差异化窗 200 锚扫)={ci26.get('exclOk')} {ci26.get('exclHit') or ''}")
 
     if ci26.get("has"):
         a = ci26["anchor"]
