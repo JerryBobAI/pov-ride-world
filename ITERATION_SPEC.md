@@ -2120,3 +2120,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：headless 定向探针 5/5（`__PRW_FACTORY_VER===474`/`ci.curtain.raw(0)=null` 起跑线不布幕/`raw(1).s=503` 首幕挪出净化带/`of(0)=null` 账本口径一致/窗内 `nearS=503` 非 0=旧幕消失实锤）+主探针 4 轮回归 63/63×2、61~62/63×2——FAIL 均为 CI3 跳台门时序 flake（跳跃抛物线 rAF 积分对 headless 负载敏感；与本次改动无耦合：`cRaw` 纯函数零共享状态，CI22 水帘洞全链四轮全绿）。
 
 **教训**：立「开局净化」这类横切规矩时用布点纯函数清单对账（gap/bump/bomb/flock/pet/curtain/portal…逐个 grep 布点口），新道具线并入时先查横切规矩名单——「规矩挂三处」的横切修改天然漏第四处，靠用户实测兜底不如布点口统一收口（未来可考虑 `propGate(s)` 单一守卫口）。
+
+## 10.30 ㉓双轨合流三 v477（2026-11-15，worktree batch7-wow-pack）
+
+**背景**：弹簧蹦床线（batch7 轨 v459~v475，17 提交 `7202e67~ac5f50c`，ac5f50c 已先合 main v467[M]~v472[M] 六提交=「双轨合流二」）与 main 轨合流后新增（v473 宠物双轨合流 `33cf372`+v474 水帘洞净化带 `0620740`）自 890288c(v472[M]) 分叉并行演进；用户「解决主线合并冲突」。冲突四处：index.html×3（指纹行/cRaw 守卫/_dbg 口）+prw_probe.py×1（12a 断言）。
+
+**冲突裁决**：①指纹行=升 **477** 入链首，main 474 条目标 `[M]` 与 batch7 同号条目并存（双链原文全保留，号重复段为历史双轨实锤沿 33cf372 先例）；②`cRaw` 守卫=两轨**同点位异名撞车**（main v474[M] `CI_OPEN_CLEAR=260` vs batch7 v472 `START_QUIET=150`）取 `START_QUIET`=batch7 全家族统一口径（10 处引用）且对本函数**行为等价**：幕位质数步进 503 无 150~260 落点，首幕均 s=503，起跑线破幕「水帘洞！」浮字两守卫同根治；`CI_OPEN_CLEAR` 常量已随 batch7「残留清理」退役（合流工作区 0 处代码引用，保 main 侧会 ReferenceError）；③`_dbg` 口=并集（pet 口取 main 含 wild 字段=v464 宠物线增量+chase/chaseKick/riderNdc 三口取 batch7 拨 4a② 后拉追尾链）；④探针 12a 取 batch7 476 merge 轮版=落地事件 pred 窗容 38m 恒命中（修 main 版负载假挂 30s 超时实锤 5860）+water/worm 双窗断言。
+
+**验收**：定向探针 7/7（指纹 477/raw(0)=null START_QUIET 守卫/raw(1).s=503/pet.wild 口/chase 口/chaseKick 口/riderNdc 口）+主探针 **68/68 ×2 全绿**（main 63+batch7 5 新断言 CI26~CI27 追尾镜头链；12a 换版无假挂复发）；probe 语法 ast 过。
+
+**教训**：①**merge 前先读 MERGE_HEAD 侧指纹行注释**——batch7 侧 ac5f50c 已自带「双轨合流二」裁决（START_QUIET 弃 CI_OPEN_CLEAR），若按 main 侧惯性保留 `CI_OPEN_CLEAR` 行会合出 ReferenceError 死页；对岸已做的裁决尊重其结论，冲突块取合流方口径前先 grep 常量在合流工作区的存活状态；②两轨**同点位异名**守卫（CI_OPEN_CLEAR vs START_QUIET）是双轨并行的典型撞车形态——语义相同（开局净化）但常量名/带宽各异，裁决依据=引用面广者（全家族 10 处）+行为差核对（本例等价），而非「谁后做谁赢」；③合流探针断言取「方法论更新者」（batch7 12a 的落地事件等待 vs main 12a 的落点窗轮询）不取「先到者」——探针假挂修复通常发生在被真实负载锤过的一侧。
