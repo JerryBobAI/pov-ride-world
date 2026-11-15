@@ -1010,7 +1010,7 @@ with sync_playwright() as p:
               f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
 
-    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 32.5/65/97.5/130/162.5（v461 vy8.5=32.5m/弹）全由钩子区间窗 [s0−8,s0+150] 兜住=车速无关设计实证）
+    # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 38.2/76.4/114.5/152.7/191（v466 vy10=38.2m/弹@42）全由钩子区间窗 [s0−8,s0+170] 兜住=车速无关设计实证）
     ci26 = page.evaluate("""() => {
       const d = window.ride._dbg, sp = d.ci.spring;
       const J = x => JSON.stringify(x);
@@ -1053,8 +1053,8 @@ with sync_playwright() as p:
           return { got1: sp.got.size, g0, n: ch.n, s0: ch.s0, air: st.jumpAir, vy: +st.jumpVy.toFixed(2), scoreD: window.ride.coins().total - c0 };
         }""" % (a["s"] - 4, repr(a["off"])))
         check("CI26a 弹簧链骑过首弹（consume+链态置位+vy8.5+零分）",
-              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 8.5) < 0.1 and ci26a["scoreD"] == 0,
-              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 8.5 v461 弹近视线高) 分数 Δ={ci26a['scoreD']}(首弹零分)")
+              ci26a["got1"] == ci26a["g0"] + 1 and ci26a["n"] == 1 and abs(ci26a["s0"] - a["s"]) < 1 and ci26a["air"] == True and abs(ci26a["vy"] - 10) < 0.1 and ci26a["scoreD"] == 0,
+              f"垫 consume {ci26a['g0']}→{ci26a['got1']} 链 n={ci26a['n']} s0={ci26a['s0']:.0f}(链首 {a['s']}) vy={ci26a['vy']}(=SPRING_VY 10 v466 腾空窗口 4b 打底) 分数 Δ={ci26a['scoreD']}(首弹零分)")
 
         page.evaluate("""() => { const st = window.ride._dbg.state; st.paused = false; st.auto = false; st.latVel = 0; st.lat = %s; st.speed = st.targetSpeed = 42; }""" % repr(a["off"]))
         nMax, nLast = 0, -1
@@ -1069,7 +1069,7 @@ with sync_playwright() as p:
         ci26b = page.evaluate("""() => { const d = window.ride._dbg, sp = d.ci.spring; const ch = sp.chain(); return { n: ch.n, s0: ch.s0, got1: sp.got.size, frozen: d.state.paused }; }""")
         check("CI26b 弹簧链真跑连锁 ×4~×5（钩子区间窗车速无关）",
               nMax in (4, 5) and 0 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
-              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹=42m/s vy8.5 落点 32.5/65/97.5/130 全落区间窗 [s0−8,s0+150]；4 连必达 5 连看上游 CI 段速度残留——连蹦数车速相关=区间窗设计特性) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
+              f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹=42m/s vy10 落点 38.2/76.4/114.5/152.7 全落区间窗 [s0−8,s0+170]；4 连必达 5 连看上游 CI 段速度残留——连蹦数车速相关=区间窗设计特性) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
 
     # CI27: 后拉追尾腾空联动（拨 4a②：巡航 POV 基线/腾空 chaseT→后拉+骑手显+hud 沉/落地 hold 0.35s 过后回 POV+归零钳——快起缓收=不晕的真机验收前置断言；CI26b 冻结态先解冻，尾态复位留脏链态喂 CI25）
     page.evaluate(f"{dbg}.state.paused = false")
