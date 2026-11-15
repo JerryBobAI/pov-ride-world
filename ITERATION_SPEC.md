@@ -2269,3 +2269,19 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：主探针 **73/73 一轮全绿**（CI30a~e 气球针全家族+CI27ab 腾空链在内）+node 语法检查过（两处既有 module/json 正常报错）。
 
 **收尾**：`git worktree unlock` + `remove` + `git branch -d worktree-batch7-wow-pack`；三轨并行期（main/pet-props/batch7）全部合流完毕，回到单 main 线。
+
+## 10.43 ㉘腾空轨三轮追合 v494 + batch7 worktree 退役（2026-11-16）
+
+**背景**：10.42 追合时发现 batch7 worktree 内有未提交 v487 工作（气球密度提档），用户裁决**暂缓清理**（对方会话活跃）；次日对方会话收尾——未提交工作以 **v488** 提交转正（链条目仍标 487=原 bump 号=条目号/提交号一次错位实录），又续落 v489~v493 五提交（落地瞬回 POV+顿震/CSS 画面晃+掉落线补齐/气球扎中放宽/落地晃 2 节点+暂停禁空格跳/气球爆采样音 audio-studio）。用户指令「继续合并 batch7-wow-pack」。
+
+**撞号情况**：**首次零撞号追合**——对方 488~493 与 main 链（止于 487 追合版）不撞，merge 方沿纪律仍升 **494**。10.41 教训①（合流窗口要趁早）第三次重演但无撞号代价。
+
+**冲突两处裁决**：①指纹行=升 494 双链保留（487[B]~493[B] 七条目接 main 全链尾）②_dbg pet/chase 双行=行内并集（pet 口取 main `slot1` 选边字段=v481 合流后对方基点旧的分叉时序差 × chase 口取 batch7 `shake`/`lcls` 落地晃断言口 v489/v490）——同区段双侧各自有增量的行级并集第二次实操（v481 先例）。
+
+**batch7 六提交兜底摘要**（对方零入册=10.41 教训②三演，细节以各提交 diff 为准）：v488 密度档落地+**锚定层步距自同步修**（layout 83→41 后 v478 锚定层 `segA=i*83` 字面量没跟=锚段与格位随里程线性拉大、rebuild 永远扫不到锚格——CI30b/30d 全刺空+真机「弹簧顶点必有可刺」静默消失，CI30e 照绿=断言盲区「单点 of 可预知≠rebuild 物化可达」；修=BSTEP 派生自同步，字面量同步纪律退役）v489 落地瞬回 POV（真落地帧显式 chaseT=0 与起跳 0.94 瞬拉对称端点，弹簧连蹦豁免保留）+普通跳落地顿震 v490 落地顿晃改 CSS 画面晃（v344~v421 body.shake→v429 相机震动→⑰canvas#view 载体考古，掉落线 10807 补 .shake 三连）+跳跃落地退役相机震动改 lshake/lshakeL 独立 class v491 气球扎中放宽（高度窗顶 3.4→6.0 蹦台俯冲顺路刺+刺程窗 2.6→4.5=0.21s 动作游戏合理窗，窗底 1.6 不动）+普跳落地晃 3 节点收敛 v492 落地晃砍 2 节点+首摆 18%/−22px 满档+jumpKick 统一入口卫门补 `state.paused`（暂停按 Space 照跳实锤）v493 气球爆采样音（audio-studio 生成 balloon_pop v1/v2 选型裁段 mono −0.5dB → assets/audio/ev/balloon.ogg 13KB，AUDIO_EV_URLS 池零新代码自动进 evBufs，合成链 fallback 保留）。
+
+**验收**：主探针 **74/74 一轮全绿**（main 73+batch7 CI27e 真跳断言=自动合并正确）+node 语法检查过（两处既有 module/json 正常）。
+
+**收尾**：`git worktree unlock` + `remove` + `git branch -d worktree-batch7-wow-pack`；batch7 轨正式退役，单 main 线。
+
+**教训**：①**条目号/提交号错位**——未提交 bump 的条目随下轮提交转正时提交号+1 而链条目保持原号，对账时以链条目为准（ver 链是探针实证锚）；②锚定层字面量与 layout 参数的双写点=改档回归高发区，自同步派生（BSTEP=it.cfg.layout.step）是根治式；③断言盲区「单点可预知≠批量物化可达」——of() 纯函数探针绿≠真机特性在，物化路径（rebuild 扫格）要有自己的断言。
