@@ -1159,7 +1159,7 @@ with sync_playwright() as p:
       for (let j = 20; j < 900; j += 4) {{ const q = sp.of(j); if (q && q.s > 600) {{ chain = q; break; }} }}
       if (!chain) return {{ found: false, s: -1, has: false, offSame: false }};
       const apex = chain.s + 19.1;
-      const p = bl.of(Math.floor(apex / 83));
+      const p = bl.of(Math.floor(apex / 41));   // v488 锚格键=apex/气球步距 41（v487 密度档；旧 /83 在改档后恰巧仍自洽=断言盲区，v488 同步修；步距改档时此字面量与 index.html CI_BALLOON layout.step 一起动）
       return {{ found: true, s: chain.s, has: !!p && Math.abs(p.s - apex) < 0.5, offSame: !!p && Math.abs(p.off - chain.off) < 0.01 }};
     }}""")
     check("CI30e 弹簧顶点锚气球（v478 腾空必有可刺）",
