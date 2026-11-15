@@ -147,7 +147,7 @@ with sync_playwright() as p:
       for (let i = 0; i < 25; i++) {dbg}.padSync(1/60);   // 0.42s 相位差（周期 0.9-2.4s）呼吸应波动
       const c2 = rt.style.color;
       const lf = document.querySelector('#steerPad .lf');
-      const m = c => c.startsWith('rgb(') ? 1 : +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）；rgb( 三元=CSSOM 对 alpha=1.00 的序列化丢段（呼吸波峰实锤：rgba(...,1.00) 回读 rgb(...)，末段=蓝通道 135 恒假 FAIL）=满亮语义
+      const m = c => c.startsWith('rgb(') ? 1 : +c.slice(c.lastIndexOf(',') + 1, -1);   // 提 alpha（rgba 末段，避开正则转义）；rgb( 三元=CSSOM 对 alpha=1.00 的序列化丢段（呼吸波峰实锤：rgba(...,1.00) 回读 rgb(...)，末段=蓝通道 135 恒假 FAIL；main 轨同款 flake 独立实锤）=满亮语义
       return {{c1, c2, lit, a1: m(rt.style.color), lfOff: lf.style.color}}; }}""")
     # 呼吸相位差在 headless 同步驱动下不可测（performance.now() 只走几 ms，与 CSS transition 截图不可信同款陷阱）——改断言亮度落在呼吸域 [0.41, 1]
     check("9a 长按呼吸(右侧亮+呼吸亮度域)", br["lit"] and 0.41 <= br["a1"] <= 1.0 and not br["lfOff"],
@@ -1028,6 +1028,71 @@ with sync_playwright() as p:
           and ci25["curtainGot"] == 0 and ci25["curtainCoin"] == 0 and ci25["curtainOpen"] is None
           and ci25["pianoDone"] == 0 and ci25["pianoAct"] == False and ci25["sting"] is None,
           f"壳 got={ci25['ramp']} near={ci25['near']} pet(got={ci25['petGot']} n={ci25['petN']} mul={ci25['petMul']} st={ci25['petSt']}) portal(got={ci25['portalGot']} pend={ci25['portalPend']} flash={ci25['portalFlash']}) curtain(got={ci25['curtainGot']} coin={ci25['curtainCoin']} open={ci25['curtainOpen']}) piano(done={ci25['pianoDone']} act={ci25['pianoAct']}) sting={ci25['sting']}")
+
+    # ---- 12: 批次九坠落翻页转场（?tf=1 强制坠落驱动;断言与实现同笔交付;2026-11-14 翻页+救车方案——掉落=N 键同款下一场景,落地带随机偏移,救不回再坠再翻页）----
+    def f_snap(pg):
+        return pg.evaluate("""() => {
+          const s = ride._dbg.state;
+          return { camS: Math.round(s.camS), fallT: +s.fallT.toFixed(2), fallVy: s.fallVy,
+                   lat: +s.lat.toFixed(2), latVel: +s.latVel.toFixed(2),
+                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed) };
+        }""")
+    def f_wait(pg, pred, label, timeout=30):
+        t0 = time.time()
+        last = None
+        while time.time() - t0 < timeout:
+            last = f_snap(pg)
+            if pred(last): return last
+            time.sleep(0.12)
+        return last   # 超时返回末态（由断言判 FAIL）
+
+    pg2 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg2.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
+    pg2.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg2.wait_for_timeout(400)
+    pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
+    r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
+    pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
+    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
+    check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动(落地零突变)", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03,
+          f"camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
+    check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
+          f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
+    t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
+    while time.time() - t0 < 10 and newFalls < 1:
+        r = f_snap(pg2)
+        if r["fallT"] >= 0: newFalls += 1
+        time.sleep(0.12)
+    check("12c 转场落地安全位→无连锁坠继续骑", newFalls == 0 and r["fallT"] < 0 and r["camS"] > 1700,
+          f"10s 新坠×{newFalls}(应=0,连锁坠退役;自然骑出边缘仍坠=解耦语义) camS={r['camS']}(>1700=落地安全位直接继续骑前进 200m+)")
+    pg2.close()
+
+    pg3 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg3.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
+    pg3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随)→首坠→出水压线落地→走线跟随拉回=「自动档=免操救回骑稳不坠」
+    r = f_wait(pg3, lambda s: s["fallT"] >= 0 and s["camS"] > 500, "12d-fall", timeout=30)   # 首坠必现(?tf 800ms 贴边起坠)
+    r = f_wait(pg3, lambda s: s["fallT"] < 0 and s["camS"] > 1500, "12d-out", timeout=30)    # 出水落地(落点≈1536)
+    pg3.wait_for_timeout(3000)   # 落地后 3s:自动档走线跟随应已把车拉回线内骑稳
+    r2 = f_snap(pg3)
+    check("12d 自动档免操救回→落地骑稳不再坠", r2["fallT"] < 0 and r2["camS"] > r["camS"] + 100,
+          f"出水 camS={r['camS']} → +3s camS={r2['camS']}(前进>100m 且 fallT<0=压线落地被走线跟随拉回,自动档免操救活)")
+    pg3.close()
+
+    # 14 录屏冒烟(v416):K 开录→2.5s→K 停→onstop 链出 blob>30KB(合成帧+音轨整链通)
+    pg4 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg4.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
+    pg4.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pg4.wait_for_timeout(600)
+    pg4.keyboard.press("KeyK")
+    pg4.wait_for_timeout(2500)
+    mid = pg4.evaluate("() => ride._dbg.rec")
+    pg4.keyboard.press("KeyK")
+    pg4.wait_for_timeout(900)   # onstop→blob 组装
+    r14 = pg4.evaluate("() => ride._dbg.rec")
+    check("14 录屏冒烟(合成录制 blob>30KB)", mid["on"] and mid["dur"] > 1.5 and (not r14["on"]) and r14["size"] > 30000,
+          f"录制中 on={mid['on']} dur={mid['dur']:.1f}s mime={mid['mime']} → 停止后 on={r14['on']} size={r14['size']}B(>30KB=drawImage 合成帧+MediaRecorder 编码链通;headless 无 share=走 download 兜底)")
+    pg4.close()
 
     browser.close()
 
