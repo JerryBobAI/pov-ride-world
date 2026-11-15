@@ -30,7 +30,7 @@ with sync_playwright() as p:
     # 一次枚举 7 kind 各前 4 个可触发锚（|off|<2.1：横向判定 |lat−off|<2.2，车 lat≈0+自动挡微漂余量 0.1；宽路锚 off 达 3.15=设计上需走线，截图只取近中线锚）
     anchors = page.evaluate("""(() => {
       const out = {};
-      for (const k of ['dog','loopy','cat','rabbit','frog','duck','pig','judy','nick']) out[k] = [];
+      for (const k of ['dog','loopy','cat','rabbit','frog','duck','pig','judy','nick','parrot']) out[k] = [];
       for (let i = 0; i < 1200; i++) { const p = window.ride._dbg.pet.of(i); if (p && Math.abs(p.off) < 2.1 && out[p.kind].length < 4) out[p.kind].push(p.s); }
       return out;
     })()""")
