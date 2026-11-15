@@ -1071,6 +1071,32 @@ with sync_playwright() as p:
               nMax in (4, 5) and 0 <= ci26b["got1"] - ci26a["got1"] <= 3 and ci26b["frozen"] == True and abs(ci26b["s0"] - a["s"]) < 1,
               f"连锁轨迹 nMax={nMax}(首弹 1+钩子续弹=42m/s vy8.5 落点 32.5/65/97.5/130 全落区间窗 [s0−8,s0+150]；4 连必达 5 连看上游 CI 段速度残留——连蹦数车速相关=区间窗设计特性) got +{ci26b['got1'] - ci26a['got1']}(≤3=贴地骑过垫缘 consume 帧率相关合法路径；同帧双弹由 250ms 阀挡=分数不重复) 冻结={ci26b['frozen']}(脏链态 n={ci26b['n']} s0={ci26b['s0']:.0f} 留给 CI25 reset)")
 
+    # CI27: 后拉追尾腾空联动（拨 4a②：巡航 POV 基线/腾空 chaseT→后拉+骑手显+hud 沉/落地 hold 0.35s 过后回 POV+归零钳——快起缓收=不晕的真机验收前置断言；CI26b 冻结态先解冻，尾态复位留脏链态喂 CI25）
+    page.evaluate(f"{dbg}.state.paused = false")
+    ci27a = None
+    page.evaluate(f"{dbg}.state.jumpAir = true; {dbg}.state.jumpVy = 7.5; {dbg}.state.jumpY = 0.3; {dbg}.state.auto = true")
+    for _ in range(12):   # 1.2s 内等腾空后拉到位（快起 7/s≈0.15s 拉出）
+        time.sleep(0.1)
+        ci27a = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, jy: {dbg}.state.jumpY }}; }})()")
+        if ci27a["t"] > 0.5:
+            break
+    check("CI27a 腾空→后拉追尾（chaseT 爬升+骑手显+hud 沉出画）",
+          ci27a["t"] > 0.5 and ci27a["vis"] == True and ci27a["hy"] < -0.4,
+          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 快起 7/s) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.4=舱件下沉出画) jumpY={ci27a['jy']:.2f}(整机离地同步)")
+
+    page.evaluate(f"{dbg}.state.jumpAir = false; {dbg}.state.jumpY = 0; {dbg}.state.jumpVy = 0")
+    ci27b = None
+    for _ in range(20):   # 2.0s 内等回落（缓收 4/s≈0.55s+hold 0.35s=1s 内应完成，含帧余量）
+        time.sleep(0.1)
+        ci27b = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, air: {dbg}.state.jumpAir }}; }})()")
+        if ci27b["t"] < 0.05 and ci27b["hold"] <= 0:
+            break
+    check("CI27b 落地→回 POV（hold 过期 chaseT 收+骑手隐+hud 回升）",
+          ci27b["t"] < 0.05 and ci27b["vis"] == False and abs(ci27b["hy"]) < 0.06 and ci27b["air"] == False,
+          f"chaseT={ci27b['t']:.3f}(<0.05=归零钳生效 v407 camLift 同款纪律) 骑手 vis={ci27b['vis']} hudPivot.y={ci27b['hy']:.3f}(回升≈0=零跳变) hold={ci27b['hold']:.2f}(0.35s 落地缓冲=弹簧连蹦滞空 0.773s 全程不断后拉的关键)")
+
+    page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（脏链态 n/s0 留给 CI25 reset 全清断言）
+
     # CI25 reset 全清（批次七审查收官断言：上游 CI12/16/17/21/22/23 真跑残留的账本+挂起态，Shift+R 后必须全部归位=「重开=全新世界」单一语义；七源审查实锤 reset 漏拨 3 三件+nearGot+壳 got+sting 四元组）
     page.keyboard.press("Shift+R")   # e.shiftKey ? reset()（index.html 唯一 reset 调用点）
     page.wait_for_timeout(500)   # reset 同帧执行+slRand 重播布点
