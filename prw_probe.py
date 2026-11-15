@@ -1150,6 +1150,20 @@ with sync_playwright() as p:
           ci30["wrongHand"] and ci30["rightHand"],
           f"off−lat=+0.8 右偏：strike(−1) 左针 刺空={ci30['wrongHand']} → strike(+1) 右针 命中+5={ci30['rightHand']}（按错手=刺空零惩罚）")
 
+    # CI30e: 弹簧顶点锚气球（v478 腾空必有可刺：链首过弹簧全让位门→顶点 s0+19.1 落格段即锚）
+    ci30e = page.evaluate(f"""() => {{
+      const bl = {dbg}.ci.balloon, sp = {dbg}.ci.spring;
+      let chain = null;
+      for (let j = 20; j < 900; j += 4) {{ const q = sp.of(j); if (q && q.s > 600) {{ chain = q; break; }} }}
+      if (!chain) return {{ found: false, s: -1, has: false, offSame: false }};
+      const apex = chain.s + 19.1;
+      const p = bl.of(Math.floor(apex / 83));
+      return {{ found: true, s: chain.s, has: !!p && Math.abs(p.s - apex) < 0.5, offSame: !!p && Math.abs(p.off - chain.off) < 0.01 }};
+    }}""")
+    check("CI30e 弹簧顶点锚气球（v478 腾空必有可刺）",
+          ci30e["found"] and ci30e["has"] and ci30e["offSame"],
+          f"链首 s={ci30e['s']:.0f} 顶点 s0+19.1 格锚在={ci30e['has']} off 同链首垫={ci30e['offSame']}（顺弹簧轨迹直上即对准；锚自守 trapNear/pianoWinAt）")
+
     page.evaluate(f"{dbg}.state.paused = false")
     page.wait_for_timeout(400)
     page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（CI30 气球账本已 clear 留给 CI25 断言）
