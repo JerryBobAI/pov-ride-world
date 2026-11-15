@@ -408,7 +408,7 @@ with sync_playwright() as p:
       const nb = window.ride.coins().nextBomb;   // 前方首枚未爆炸弹
       d.state.paused = true; d.state.auto = true;
       window.ride.setS(Math.round(nb.s) - 10); window.ride.coins().resync();
-      d.state.speed = 34; d.state.lat = nb.off + 2.0;   // 横偏擦弹区（内圈 BOMB_DL 外、外圈 +1.3 内）
+      d.state.speed = 34; d.state.lat = nb.off + 2.0;   // 横偏擦弹区（内圈 BOMB_DL 外、外圈 +1.8 内 v471）
       const s0 = window.ride.coins().total, n0 = d.ci.near.got.size;
       return {{ nb, s0, n0 }};
     }}""")
