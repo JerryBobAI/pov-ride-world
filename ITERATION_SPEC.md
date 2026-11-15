@@ -2130,3 +2130,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：定向探针 7/7（指纹 477/raw(0)=null START_QUIET 守卫/raw(1).s=503/pet.wild 口/chase 口/chaseKick 口/riderNdc 口）+主探针 **68/68 ×2 全绿**（main 63+batch7 5 新断言 CI26~CI27 追尾镜头链；12a 换版无假挂复发）；probe 语法 ast 过。
 
 **教训**：①**merge 前先读 MERGE_HEAD 侧指纹行注释**——batch7 侧 ac5f50c 已自带「双轨合流二」裁决（START_QUIET 弃 CI_OPEN_CLEAR），若按 main 侧惯性保留 `CI_OPEN_CLEAR` 行会合出 ReferenceError 死页；对岸已做的裁决尊重其结论，冲突块取合流方口径前先 grep 常量在合流工作区的存活状态；②两轨**同点位异名**守卫（CI_OPEN_CLEAR vs START_QUIET）是双轨并行的典型撞车形态——语义相同（开局净化）但常量名/带宽各异，裁决依据=引用面广者（全家族 10 处）+行为差核对（本例等价），而非「谁后做谁赢」；③合流探针断言取「方法论更新者」（batch7 12a 的落地事件等待 vs main 12a 的落点窗轮询）不取「先到者」——探针假挂修复通常发生在被真实负载锤过的一侧。
+
+## 10.31 v478 门页 ESC 返回刚才骑行（2026-11-15，main）
+
+**背景**：用户「玩的过程中按 ESC 回到首页的游戏模式选择，就没办法再返回刚才的游戏画面了」。机制根因：v460 `backToGate()` 页内化本就**世界定格不清状态**（camS/金币/宠物全在），但门页只有四个开新局入口，无恢复路径；且门页态再按 ESC 走主链幂等重复 `backToGate`——单向门。
+
+**实现**：①`challenge.gateCanResume` 标志（对象声明处初始 false；`backToGate` 尾部置位+`mgSub` 门页动态文案「按 ESC 返回刚才骑行」；`startCommon` 新局清=旧画面作废；`resumeRide` 消费清）；②主链 ESC 分支门页态优先恢复：`modeGateHold && challenge.gateCanResume → resumeRide()`（门关+`mgSub` 还原+自由骑身份横幅/金币 HUD `ch` 类/`dbg` 面板还原——挑战账本已随 `backToGate` 清，恢复即自由骑继续同世界；计时挑战中途 ESC 恢复语义=挑战已死延续骑，与结算「继续骑」v460 同语义）；③HTML `mgSub` 补 `id`（原仅 class，`getElementById` 落空——首跑 TypeError 实锤）。待发门 `armKey` 本就豁免 ESC 漏主链，门页恢复分支无需新拦截。
+
+**验收**：v478 行为链探针 11/11（无参门页初始态/goFree 待发门标志仍 false/开局骑行/ESC 回门定格+标志+文案/门页 ESC 恢复门关横幅还原/解冻 camS 41→100 前进/二轮回门-恢复可重复/新局作废恢复权/新局待发门 ESC 回门可恢复新画面）+主探针 68/68 全绿（?s=1 门豁免路径不受影响）。
+
+**教训**：①「页内化」改造（v460）只做了去 reload，没盘点**逆向导航**——单向门是页内化改造的典型残留，状态本就在，缺的只是一条解冻路径+一个用户可发现的入口提示（动态文案）；②`mgSub` 类元素被 JS 引用却无 id——HTML 元素 JS 引用走 id 是本页惯例（mgDaily/mgTime/mgDist/mgFree 全有 id），新引用前先 grep 元素有无 id，class-only 元素直接补 id。
