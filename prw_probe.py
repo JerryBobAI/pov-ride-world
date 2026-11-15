@@ -262,8 +262,9 @@ with sync_playwright() as p:
       // 可预知性：同一格两次求值结果逐字段一致（纯函数）
       const r1 = ci.of(hits[0].i), r2 = ci.of(hits[0].i);
       const det = JSON.stringify(r1) === JSON.stringify(r2);
-      window.__ciHit = hits[0];
-      return {{ n: hits.length, avoidOK, badCase, det, s0: hits[0].s, off0: +hits[0].off.toFixed(2) }};
+      const pHit = hits.find(h => !ci.got.has(h.i)) || hits[0];   // 首个未吃格（上游真实巡航项概率性吃掉首格=rebuild 跳过已吃格致 CI2 推进永不触发，476 merge 轮实锤 flaky）
+      window.__ciHit = pHit;
+      return {{ n: hits.length, avoidOK, badCase, det, s0: pHit.s, off0: +pHit.off.toFixed(2) }};
     }}""")
     check("CI1 布点纯函数可预知+avoid≥20m", ci1["n"] >= 3 and ci1["avoidOK"] and ci1["det"],
           f"窗内掷中 {ci1['n']} 格 avoidOK={ci1['avoidOK']} 确定性={ci1['det']} 首格 s={ci1['s0']} off={ci1['off0']}")
@@ -295,8 +296,8 @@ with sync_playwright() as p:
       const d = {dbg};
       const hits = [];
       for (let i = 700; i < 900; i++) {{ const p = d.ci.banana.of(i); if (p) hits.push(p); }}
-      const p2 = hits[0];
-      d.state.speed = 34; d.state.lat = p2.off;   // lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
+      const p2 = hits.find(h => !d.ci.banana.got.has(h.i)) || hits[0];   // 首个未吃格（同 CI1：上游巡航污染 got 致断言对象失格）
+      d.state.auto = false; d.state.speed = 34; d.state.lat = p2.off;   // 关 auto（CI2 段置 true 遗留：巡航把 lat 拉回中线=落地后乱吃后续格致 got+1 假挂；关掉=lat 恒对准 p2 直线跑） lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
       window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
       window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.82s×34≈28m(v475 vy9) 覆盖 -14→+14，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
       return {{ s0: p2.s, got0: d.ci.banana.got.size }};
@@ -1015,7 +1016,7 @@ with sync_playwright() as p:
       const d = window.ride._dbg, sp = d.ci.spring;
       const J = x => JSON.stringify(x);
       let same = true, chainOk = null, anchor = null;
-      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400) { anchor = p; } }
+      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400 && !sp.got.has(p.i)) { anchor = p; } }   // 未吃格（上游巡航吃垫后 got 保留=rebuild 跳过致 CI26a 推进不触发，476 merge 轮实锤；sp.clear() 只清链态不清 got）
       if (anchor) {
         same = J(sp.of(anchor.i)) === J(sp.of(anchor.i));   // 纯函数两次调用恒同
         const c0 = Math.floor(anchor.i / 4) * 4;
@@ -1124,7 +1125,7 @@ with sync_playwright() as p:
           const s = ride._dbg.state;
           return { camS: Math.round(s.camS), fallT: +s.fallT.toFixed(2), fallVy: s.fallVy,
                    lat: +s.lat.toFixed(2), latVel: +s.latVel.toFixed(2),
-                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed) };
+                   yaw: +Math.abs(s.yaw).toFixed(3), speed: Math.round(s.speed), transit: ride._dbg.transit() };
         }""")
     def f_wait(pg, pred, label, timeout=30):
         t0 = time.time()
@@ -1142,9 +1143,10 @@ with sync_playwright() as p:
     pg2.evaluate("() => { const s = ride._dbg.state; s.speed = s.targetSpeed = 60; }")   # 坠前设速 60:验「速度保留=坠前值」（N 键 setS 不动速度的既有语义）
     r = f_wait(pg2, lambda s: s["fallT"] >= 0, "12-fall")
     pg2.evaluate("() => { ride._dbg.state.auto = false; }")   # 坠落中切手动（落地后再切=自动档走线已清 latVel,外滑力不存在——上一版在案）：不救车=落地外滑冲出缘再坠
-    r = f_wait(pg2, lambda s: s["fallT"] < 0 and 1500 <= s["camS"] < 1600, "12a")
-    check("12a 强坠→水世界转场落地落点=下一场景段中央+安全位扰动(落地零突变)", 1500 <= r["camS"] < 1600 and r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03,
-          f"camS={r['camS']}(应≈1562 nx 段中央1500+水下1.1s前冲,v411 换世界并入入水=前冲时段 0.6→1.1s) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
+    r = f_wait(pg2, lambda s: s["fallT"] < 0, "12a")   # 只等落地事件（落点窗在断言判：water 窗 1500~1600 仅开 0.6s(落地+66m 后每秒+60)，窗内 pred 在负载高采样错过=30s 超时期间车骑出缘再坠=476 merge 二轮 5860 末态实锤；落地事件 pred 采样延迟上限 0.12s≈7m 窗容 38m 恒命中，12d 同款无上界 pred 从不挂=方法印证）
+    check("12a 强坠→转场落地落点=下一场景段中央+安全位扰动(落地零突变)", r["fallT"] < 0 and 1.0 <= abs(r["lat"]) <= 2.9 and abs(r["yaw"]) < 0.03
+          and ((r["transit"] == "water" and 1500 <= r["camS"] < 1600) or (r["transit"] == "worm" and 1560 <= r["camS"] < 1720)),
+          f"camS={r['camS']} transit={r['transit']}(v465 掷点水/虫各 50%：water 应≈1562 段中央1500+水下1.1s前冲66m,v411;worm 应≈1632 段中央1500+虫洞 fallT 半速 2.2s 前冲132m,v465[M] 476 merge 轮 4184 假挂实锤=断言只写水窗) lat={r['lat']}(偏侧半程 roadHW×0.45,最大 roadW 6.4→2.88,v441 上界 2.8→2.9 修窄场景假 FAIL) yaw={r['yaw']}(v414 车头斜退役≈0——落地瞬间任何视觉量突变都不行,十三轮真机「视角突然切了一下」实锤)")
     check("12b 速度保坠前值+落点干净无外滑", r["speed"] >= 55 and abs(r["latVel"]) < 0.5,
           f"speed={r['speed']}(应≈60 保坠前值) latVel={r['latVel']}(应<0.5=落地干净,外滑必坠版已退役)")
     t0 = time.time(); newFalls = 0   # 转场落地安全位裁决(v409→v411 窗口收窄 30→10s):首坠已被 12a/12b 消费(fallT<0),本段监听 10s/600m「落地安全位零连锁坠」——防的是落地秒坠/压线连锁;30s 实锤过苛(车头斜保留=设计语义,挂机直行 20s+ 自然漂移出界=操作后果,非连锁坠)
