@@ -2130,3 +2130,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v465_probe 21/21+主探针 63/63；野生迎面近景 `shots/v475-parrot-wild.png`（橙红头→金黄胸→绿尾渐变链清晰+白眼圈+迎面姿态）+车把玩偶近景 `shots/v459-pet-parrot.png`（十种套装同步重拍）。
 
 **教训**：①**headless 截图三件套**=pet.tick 直驱（padSync 不跑 petTick）+state.paused 冻结（rAF 真帧一直在骑）+#pausefx 藏幕（暂停 overlay 挡画面）——三者缺一要么车骑走要么画面脏；②撞窗双条件（纵 |Δs|<3 横 |lat−off|<2.2）反向利用=lat 拉偏 0.5 制造「看得见撞不到」的展示窗；③查消费端再定 Group 方案——同名成员在别处有单数 material 访问不代表同链路（陨石雨 tail 与宠物 tail 无关）。
+
+## 10.31 v476 宠物上车选边（2026-11-15，worktree pet-props）
+
+**背景**：用户「宠物上车的时候，应该是靠左边优先上左边的车把，靠右边优先上右边的车把吧。当然，如果不空的话，那只能跑到另外一边」——v475 前第一只恒挂左把（petDash[0]）、第二只恒挂右把。
+
+**实现**：新状态 `petSlot1`（第一只槽位 0 左/1 右）——上车选边=锚 `off<0` 靠路左→就近左把、`off>0`→右把；第二只恒进对侧空槽 `1−petSlot1`（优先把被占只能跑另一边）。**身份/槽位解耦**是本条核心结构决策：petKind/pet2Kind 保持上船序语义（第一只/第二只），六处槽位硬编码消费点按槽动态化——①上车第二只 `slot2=1−petSlot1`+弹弧清实上槽计时（dashPop=槽 0/dashPop2=槽 1 保持槽语义）②扭头 `dashLookI` 两槽随机（1 只恒第一只实上槽）③声画 `petBark(dashLookI===petSlot1?petKind:pet2Kind)` 槽→种映射 ④follow 空槽判定 `di!==petSlot1&&petN<2`（原硬编码 di===1）⑤bye 空槽同款 ⑥drop 1→0 坠槽 `di!==petSlot1`（坠第一只实上槽）。**对账三处**：生产 reset+`_dbg.petReset` +`petSlot1=0`（v465 reset 对账纪律）、petPreview 预览恒挂左把对齐 `petSlot1=0`（残留旧值会让预览后续期/第二只分槽错侧）、`_dbg.pet.slot1` 断言口新增。弹弧动画 per-槽计时（9314）保持原样零改动=选边只改「谁进哪槽」不改「槽怎么弹」。
+
+**验收**：`prw_v476_probe.py` 新增 7/7（左锚上车 slot1=0 左把亮/右锚 slot1=1 右把亮/左首+右次 n=2 次上右把对侧/右首+左次 n=2 次上左把对侧——4b 实证身份槽位解耦正确：kind=rabbit 挂右把+kind2=frog 上左把+dashK=['frog','rabbit'] 按槽正确/reset 对账/零 pageerror）；v465_probe 21/21+v460/462/464 10/19/19 全绿+主探针 63/63（首跑 62/63 无复现=flake，3 连绿定性）。
+
+**教训**：①**探针骑行走分步协议**（setS→wait 120ms→padSync×300→读数）——单 evaluate 内连发 padSync 时 rAF 不插队=petTick 不跑（v475 野生截图同款教训第三次实锤，分步让出主线程 rAF 才动）；②**续骑断言不可带 reset**——ride_and_read 开头 petReset 会把 follow 清掉，第二只断言实际测成重新上车（rd2 slot1 按次锚重选=假场景），无 reset 版才是真实续骑链；③锚密度低估——PET_STEP 331×布点率 11% 平均 3000m 一对，i 搜索池 1200→3000+全配对扫描才凑出 buff 窗（≤1000m=30s×34m/s）内对侧对。
