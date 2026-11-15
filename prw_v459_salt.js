@@ -24,7 +24,6 @@ const score = salt => {
   const k12 = ANCH.slice(0, 12).map(i => kindOf(i, salt));
   for (let j = 1; j < k12.length; j++) { run = k12[j] === k12[j - 1] ? run + 1 : 1; if (run >= 3) run3 = true; }
   const cnt = {}; ANCH.forEach(i => { const k = kindOf(i, salt); cnt[k] = (cnt[k] || 0) + 1; });
-  const min60 = Math.min(...ANCH.slice(0, 60).map(i => 0)); // 占位——按 60 锚重算
   const c60 = {}; ANCH.slice(0, 60).forEach(i => { const k = kindOf(i, salt); c60[k] = (c60[k] || 0) + 1; });
   const spread60 = Math.min(...Object.values(c60)), max60 = Math.max(...Object.values(c60));
   const spread90 = Math.min(...Object.values(cnt));

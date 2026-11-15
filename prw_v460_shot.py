@@ -11,11 +11,12 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "shots")
 os.makedirs(OUT, exist_ok=True)
-PORT = 8160
+PORT = 8157
 srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", HERE],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.terminate)
 time.sleep(0.8)
+if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
 KINDS = ["judy", "nick"]
 with sync_playwright() as p:

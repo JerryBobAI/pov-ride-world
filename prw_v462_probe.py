@@ -27,11 +27,12 @@ import time
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORT = 8161
+PORT = 8162
 srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", HERE],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.terminate)
 time.sleep(0.8)   # 服务就绪窗
+if srv.poll() is not None: raise SystemExit("http.server 启动失败（端口被占 EADDRINUSE 静默）——v465 审查修复：存活预检防骑异 docroot 陈旧服务")
 
 BASE = f"http://127.0.0.1:{PORT}/index.html"
 results = []
@@ -133,6 +134,7 @@ with sync_playwright() as p:
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({a['s'] - 60});
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：跨锚尝试 lat 残留漂移=吃窗随机（flake 实锤：同探针逐轮挂不同断言）——每锚从 lat=0 直线骑=off<2.1 必吃窗
         }})()""")
         page.wait_for_timeout(120)
         page.evaluate(btn_js)
@@ -178,7 +180,7 @@ with sync_playwright() as p:
     })()""")
     check("15 选种器 DOM（随机+九种在宠物 row 后）", sel is not None and sel["hasRnd"] and sel["kinds"], str(sel))
 
-    # 16. 点「朱迪」→ petForceKind==='judy'+跳点落 judy 锚前 50m（选种+跳点联动 pred 过滤）
+    # 16. 点「朱迪」→ petForceKind==='judy'+即跳路侧锚前 10m（v464 语义；v465 审查修复：原断言 −50 为 v462 时代模型——选种即跳 + 隔 evaluate 读=120ms 真帧骑行自然上车 petGot.add→后续按钮 finder 滤账本跳下一锚，同步链读数才是 reset→click 直值）
     judy = page.evaluate("""(() => {
       for (let i = 0; i < 1500; i++) { const p = window.ride._dbg.pet.of(i); if (p && p.kind === 'judy' && Math.abs(p.off) < 2.1 && p.s > 1000) return { i: p.i, s: p.s, off: +p.off.toFixed(2) }; }
       return null;
@@ -189,19 +191,16 @@ with sync_playwright() as p:
         # 12~14 循环点过按钮：闭包 last 记着旧锚（s0 < last.s+200 会复用=跳错点）——rideorder 事件重建列表重置闭包（rebuildDbgList 挂链，生产语义不变）
         page.evaluate("dispatchEvent(new Event('rideorder'))")
         page.wait_for_timeout(100)
-        page.evaluate(f"""(() => {{
+        rd = page.evaluate(f"""(() => {{
           const d = window.ride._dbg;
           d.ci.petReset();
           window.ride.setS({judy['s'] - 60});
-          const btn = [...document.querySelectorAll('span')].find(el => el.textContent === '朱迪' && el.style.cursor === 'pointer');
-          btn.click();
+          d.state.lat = 0; d.state.latVel = 0;   // v465 审查修复：12~14 前置骑行 lat 残留会让骑过窗 |lat−off|<2.2 永不吃窗（17 弱断言假绿→增强后真红，诊断实锤 lat≈−1.5 vs off=1.98）
+          [...document.querySelectorAll('span')].find(el => el.textContent === '朱迪' && el.style.cursor === 'pointer').click();
+          return {{ force: d.ci.petForceKind(), cam: d.state.camS }};
         }})()""")
-        page.wait_for_timeout(120)
-        fk = page.evaluate("window.ride._dbg.ci.petForceKind()")
-        page.evaluate("""(() => { [...document.querySelectorAll('.dbgItem')].find(el => el.textContent === '宠物').click(); })()""")
-        cam = page.evaluate("window.ride._dbg.state.camS")
-        ok16 = fk == 'judy' and abs(cam - (judy["s"] - 50)) < 3
-        d16 = f"force={fk} camS={cam:.1f} 期望={judy['s'] - 50}"
+        ok16 = rd["force"] == 'judy' and abs(rd["cam"] - (judy["s"] - 10)) < 3
+        d16 = f"rd={rd} 期望={judy['s'] - 10}"
         # 17. 骑行触发上车种=judy（触发链覆盖 near.kind=展示/文案/上车种全链一致）
         st = None
         for _ in range(15):
