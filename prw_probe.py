@@ -1104,9 +1104,9 @@ with sync_playwright() as p:
     page.wait_for_function(f"() => {dbg}.state.jumpAir === true", timeout=3000)
     page.wait_for_function(f"() => !{dbg}.state.jumpAir", timeout=8000)   # CI3 轮询化同款（事件驱动 headless 卡顿免疫）
     ci27e = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, jy: {dbg}.state.jumpY }}; }})()")   # 落地帧同步置位（jumpAir=false 与 chaseT=0 同 tick）=返回即采，shake 单调递减无 settle 余地
-    check("CI27e 真落地瞬回 POV+落地顿震（v489：落地瞬间=视角恢复瞬间）",
-          ci27e["t"] < 0.01 and ci27e["hold"] <= 0 and ci27e["shake"] > 0 and ci27e["jy"] <= 0.01,
-          f"chaseT={ci27e['t']}(<0.01=落地帧瞬切 与起跳 0.94 瞬拉对称) hold={ci27e['hold']:.2f}(真落地显式清) shake={ci27e['shake']:.2f}(>0=顿震活跃 0.3s 窗) jumpY={ci27e['jy']:.2f}(贴地)")
+    check("CI27e 真落地瞬回 POV+落地顿晃（v489 瞬切+v490 CSS 画面晃：落地瞬间=视角恢复瞬间）",
+          ci27e["t"] < 0.01 and ci27e["hold"] <= 0 and ci27e["shake"] > 0 and ci27e["lcls"] == True and ci27e["jy"] <= 0.01,
+          f"chaseT={ci27e['t']}(<0.01=落地帧瞬切 与起跳 0.94 瞬拉对称) hold={ci27e['hold']:.2f}(真落地显式清) shake={ci27e['shake']:.2f}(>0=lshake 移除计时活跃) lcls={ci27e['lcls']}(canvas#view 画面晃 class 在挂) jumpY={ci27e['jy']:.2f}(贴地)")
 
     page.evaluate(f"{dbg}.state.paused = true")   # 复位冻结（脏链态 n/s0 留给 CI25 reset 全清断言）
 
