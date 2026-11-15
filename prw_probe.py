@@ -452,30 +452,30 @@ with sync_playwright() as p:
           f"直行 30 帧 active={ci9['cold']}（冷态零粒子）满压弯 active={ci9['hot']}（擦地火星出）")
     page.evaluate(f"{dbg}.state.paused = false")
 
-    # ---- CI10: 坡道跳台一期（撞台放大起跳 vy18+零分；解冻真实跑完腾空→hard 落地）----
+    # ---- CI10: 坡道跳台三档坡度（撞台按档起跳 vy13/18/23+零分；解冻真实跑完腾空→hard 落地；v452 档位=ci.lvl 同源复算恒同）----
     ci10 = page.evaluate(f"""() => {{
       const d = {dbg}, ci = d.ci.ramp;
       const hits = [];
       for (let i = 900; i < 1100; i++) {{ const p = ci.of(i); if (p) hits.push(p); }}
-      const p0 = hits[0];
+      const p0 = hits[0], lv = ci.lvl(p0.i), exp = [13, 18, 23][lv];
       d.state.paused = true; d.state.auto = true;
       d.state.camS = p0.s - 4; d.state.lat = p0.off;
       d.state.jumpY = 0; d.state.jumpVy = 0; d.state.jumpAir = false;
       ci.rebuild(d.state.camS);
       const s0 = window.ride.coins().total, got0 = ci.got.size;
       for (let k = 0; k < 30; k++) {{ d.state.camS += 0.5; ci.tick(1/60); }}   // 15m 推进跨台 consume
-      return {{ n: hits.length, got1: ci.got.size, got0, air: d.state.jumpAir, vy: d.state.jumpVy,
+      return {{ n: hits.length, got1: ci.got.size, got0, air: d.state.jumpAir, vy: d.state.jumpVy, lv, exp,
                score1: window.ride.coins().total, s0, lastVy: d.state.lastLandVy }};
     }}""")
-    check("CI10 跳台撞台放大起跳+零分",
-          ci10["n"] >= 2 and ci10["got1"] == ci10["got0"] + 1 and ci10["air"] == True and abs(ci10["vy"] - 18) < 0.1 and ci10["score1"] == ci10["s0"],
-          f"撞台 got {ci10['got0']}→{ci10['got1']} jumpVy={ci10['vy']}(≈18 放大起跳) jumpAir={ci10['air']} 分数恒等（零分纯爽）")
+    check("CI10 跳台撞台按档放大起跳+零分",
+          ci10["n"] >= 2 and ci10["got1"] == ci10["got0"] + 1 and ci10["air"] == True and abs(ci10["vy"] - ci10["exp"]) < 0.1 and ci10["score1"] == ci10["s0"],
+          f"撞台 got {ci10['got0']}→{ci10['got1']} 档位 lv{ci10['lv']} jumpVy={ci10['vy']}(≈{ci10['exp']} 按档放大起跳) jumpAir={ci10['air']} 分数恒等（零分纯爽）")
     page.evaluate(f"{dbg}.state.paused = false")
-    page.wait_for_timeout(2000)   # 解冻真实跑完腾空 1.64s（主循环积分+落地帧 hard 判定）
+    page.wait_for_timeout(2600)   # 解冻真实跑完腾空（大坡滞空 2.09s；主循环积分+落地帧 hard 判定）
     ci10b = page.evaluate(f"""() => {{ const d = {dbg}; return {{ vy: d.state.lastLandVy, air: d.state.jumpAir }}; }}""")
     check("CI10b 跳台腾空落地 hard 分级",
-          ci10b["vy"] > 14,
-          f"腾空落地落速 {ci10b['vy']:.1f}(>14=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
+          abs(ci10b["vy"] - ci10["exp"]) < 0.8 and ci10b["vy"] > 12,
+          f"腾空落地落速 {ci10b['vy']:.1f}(≈{ci10['exp']} 落地=-初速匀加速对称；>12=hard 落地真发生；普通跳 7.5/绊落 4.4 不会误触)")
 
     # ---- CI11: 雨天水洼（when 雨档门+压洼微打滑+edge 窗内不重触）----
     ci11 = page.evaluate(f"""() => {{
