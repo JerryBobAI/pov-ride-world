@@ -1074,7 +1074,7 @@ with sync_playwright() as p:
     # CI27: 后拉追尾腾空联动（拨 4a②：巡航 POV 基线/腾空 chaseT→后拉+骑手显+hud 沉/落地 hold 0.35s 过后回 POV+归零钳——快起缓收=不晕的真机验收前置断言；CI26b 冻结态先解冻，尾态复位留脏链态喂 CI25）
     page.evaluate(f"{dbg}.state.paused = false")
     ci27a = None
-    page.evaluate(f"{dbg}.state.jumpAir = true; {dbg}.state.jumpVy = 7.5; {dbg}.state.jumpY = 0.3; {dbg}.state.auto = true")
+    page.evaluate(f"{dbg}.state.jumpAir = true; {dbg}.state.jumpVy = 7.5; {dbg}.state.jumpY = 0.3; {dbg}.state.auto = true; {dbg}.chaseKick()")   # v474 处置点置位后手动腾空需显式踢 chaseOk
     for _ in range(12):   # 1.2s 内等腾空后拉到位（快起 7/s≈0.15s 拉出）
         time.sleep(0.1)
         ci27a = page.evaluate(f"(() => {{ const c = {dbg}.chase(); return {{ ...c, jy: {dbg}.state.jumpY }}; }})()")
@@ -1082,7 +1082,7 @@ with sync_playwright() as p:
             break
     check("CI27a 腾空→后拉追尾（chaseT 爬升+骑手显+hud 沉出画）",
           ci27a["t"] > 0.5 and ci27a["vis"] == True and ci27a["hy"] < -0.35,
-          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 起手 4.5/s v465) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.35=^1.6 ease 下沉中 v465) jumpY={ci27a['jy']:.2f}(整机离地同步)")
+          f"chaseT={ci27a['t']:.2f}(>0.5=后拉到位 起手 6.5/s v474) 骑手 vis={ci27a['vis']}(世界系低模 riderGrp) hudPivot.y={ci27a['hy']:.2f}(<-0.35=^1.6 ease 下沉中 v465) jumpY={ci27a['jy']:.2f}(整机离地同步)")
 
     page.evaluate(f"{dbg}.state.jumpAir = false; {dbg}.state.jumpY = 0; {dbg}.state.jumpVy = 0")
     ci27b = None
