@@ -2555,3 +2555,18 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：v508 专项探针 5/5（待发门 36px/12px+ver=508·icon 200+manifest JSON 合法·触屏 tips 含「双指」·横屏 rotateMask none·竖屏 flex）+截图对账（5_splash_l 收前 vs 6_splash_v508_l 收后）+icon 192 渲染审查+主探针 74 项回归。
 
 **坑**：①审计探针不开 has_touch 时 `tipsQuick`/`rotateMask` 全是假象——「页面实测」探针必须模拟真机输入形态，否则审出一堆假问题漏掉真问题；②icon 剪影在深色底上要靠描边/rim 分离，同色系剪影肉眼不可读。
+
+## 10.59 v509 移动端六轮——真机五收+回门入口+手势豁免（2026-11-16）
+
+**触发**：用户四点真机反馈「toast还是有点大，文字太粗/设置页面的文字也大了/顶部的2个提示放到一行吧，空间有限/你自测很偷懒啊」+两条追加「网页端没有ESC怎么回到首页游戏模式选择，点击左上角标题？」「四方向的操作要限制在没有页面元素文本按钮等区域，否则UI胶囊盖上去也很奇怪」。
+
+**五收**：①toast 12→11px+字距 .3em→.18em（字距撑宽=视觉大的一半来源）②coinSay 14→12px+字重 500→400 ③顶部两胶囊并一行——**topLine flex 容器方案**（chBanner/freeBanner/coinHud static 化进容器自适应居中；金币从独立元素挪进容器 HTML）④setPanel 横屏档全家 14 行（h3 14→12/spSub 11→10/spGuide 11→10/chDist 18→15 等——v503/v504/v507 三轮都漏了第五个面板）⑤挑战局 coinSay.gold/bad2/bad 15/16/17→13/14/15+顶排 b 字重 700→500。
+
+**回门入口**：biomeWrap pointer-events:auto+click→challenge.backToGate()（桌面 ESC 7350 行同款语义；feelBtn 内 closest 拦截/门页 modeGateHold+待发门 hold 不响应=落给 armDown 开局）；手势主入口在 canvas（7184）→DOM 层天然隔离零冲突。
+
+**手势豁免**：tapHitsUI 清单（7163）扩到 12 项+显示型 UI 7 项（chBanner/freeBanner/coinHud/toast/tips/biomeWrap/speed）——落点在胶囊 bbox（外扩 14px）不登记手势=轮盘/触点锚不出现在胶囊上；可见性三查（v502）天然覆盖 toast/coinSay 弹隐态；**coinSay 不入清单**=收币 +2 高频 1.8s 动画期若拦→拐弯连续性断，得不偿失。
+
+**坑实录**：①transform 偏移并排方案 FAIL——chBreathS 呼吸动画帧每帧覆盖 transform（computed 恒 matrix(1.04)）→横幅偏移失效重叠 72px；且 v507 残留 `#coinHud.ch { top: 52px }` 漏删（横屏段 335 行）→coin 飞到 52。换 topLine 容器方案+子元素 `position: static` 压 `.ui` 公共类的 fixed（**fixed 子元素脱离 flex 流：容器高 0+子元素各自静态位置乱浮**——ban t=-6/coin t=52 双异常的真相）。教训：动布局前先查元素所有 position 来源（公共类/媒体查询残留/动画帧三处）。
+②探针断言自身写错两处（toastLs 期望 3.06 实为 11×.18=1.98；chDist 空历史 None 未放宽）——「探针 FAIL 先查实现再查断言」双向核对。
+
+**验收**：v509b 专项 5/5（topLine 同行组心 420≈422+手势豁免双向[胶囊落点 pad 不浮现/空白区 steerPad 正常]+回门链）+截图人审 3 张（8 顶部一行+浮字 toast 弹出态/9 设置面板/10 回门门页）全达标+主探针回归。
