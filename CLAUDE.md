@@ -13,6 +13,15 @@ dtl stop pov-ride-world   # 停止
 - 双绑定（回环+局域网 IP）：本机 `http://localhost:8123` 与手机 `http://<当前局域网IP>:8123` 均可访问——**先 curl localhost:8123 确认服务在，再决定要不要起**，不要探测失败就自己起新的。
 - 测试结束尽量 `dtl stop pov-ride-world` 还原现场，别留孤儿进程。
 
+# 局域网 HTTPS 服务（2026-11-16 增：IP 无关域名，复刻 ghibli-ride 方案）
+
+iOS 主屏 Web App 持久化/secure origin 需求走 HTTPS 入口（`tools/serve-https.mjs` + `tools/regen-cert.sh`，细节见 ITERATION_SPEC 10.57）：
+
+- **iPhone 访问 `https://jerrybobs-m5.local:8443/`**（mDNS 域名，IP 变了照常用，零重配）；根 CA 复用 ghibli-ride（iPhone 已信任），新设备装证书开 `/ca.crt`。
+- **换网络后只需确认服务在**：`curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/index.html`——域名解析自动跟随新 IP，无需任何重签；仅「IP 直访」场景才需重跑 `./tools/regen-cert.sh`（SAN 里 IP 过期）。
+- 该服务 nohup 自管（dtl 只认 http.server/range_server/vite 三类，node 不在其册），日志 `/tmp/pov-ride-https.log`；**停止统一走 `dtl stop 8443`**。
+- `certs/` 已 gitignore（含 CA 私钥，绝不入库）；服务自带防护（certs/密钥/点开头路径 403）。
+
 # 提交消息体例（2026-11-15 裁决：git msg 只留索引，不留正文）
 
 细节真源是 `ITERATION_SPEC.md`（对账以它为准），页面 ver 链是第二份；git 提交消息**不再复制全量细节**（历史上三重冗余导致单行千字 msg，`git log --oneline` 不可读）。体例：

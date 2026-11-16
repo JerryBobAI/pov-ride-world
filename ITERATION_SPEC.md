@@ -2525,3 +2525,20 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 3. 用户玩自由骑→大计时是 `#freeTime`；挑战局才是 `#chTime`——对称元素必须同批收（freeTime 26px 是漏收二号，第一遍只收 chTime）。
 
 **ver 链**：507（506←505←504←503←502←501←500）。
+
+## 10.57 局域网 HTTPS+IP 无关域名——复刻 ghibli-ride 本地访问方案（2026-11-16）
+
+**触发**：用户「按照 ghibli-ride 给 local 的网址，后续IP变了也可以使用，且用https」。
+
+**方案三件套**（照搬 ghibli-ride/tools 同款骨架）：
+- `tools/serve-https.mjs`：Node HTTPS 静态服务（默认 8443，监听 0.0.0.0）。secure origin 是 iOS 主屏 Web App 持久化 localStorage 的前提（HTTP 源存储被当可丢弃缓存驱逐）。防护链全继承：realpath 规范路径防符号链接绕过/certs 目录与点开头路径 403/Range 请求/`/ca.crt` 根证书下载口（装 iPhone 用，密钥绝不出服务）。
+- `tools/regen-cert.sh`：重签服务器证书+重启服务（默认 8443）。SAN=`DNS:localhost,DNS:JerryBobs-M5.local,DNS:jerrybobs-m5.local,IP:127.0.0.1,IP:<当前局域网IP>`。**CA 三级来源**：本地 certs/ 已有 → 用；ghibli-ride/certs/ 有 → 拷贝复用（**iPhone 已信任该 CA，零重装直接绿锁**，本次落地即走此路）；都没有 → 现生成新 CA（iPhone 需 Safari 开 `https://jerrybobs-m5.local:8443/ca.crt` 装描述文件+证书信任设置开启）。
+- `.gitignore` 补 `certs/`（含 CA 私钥，绝不入库；ghibli-ride 同款纪律）。
+
+**IP 无关的原理**：iPhone 访问 `https://jerrybobs-m5.local:8443/`（`scutil --get LocalHostName` 的 mDNS 域名，大小写均可）——域名经 Bonjour/mDNS 解析到 Mac 当前 IP，**IP 怎么变域名恒定**；证书 SAN 恒含该域名，校验恒匹配。换 Wi-Fi 后零操作直接刷新可用。仅当用「IP 直访」时才需跑 `regen-cert.sh` 重签（SAN 里的 IP 过期）。
+
+**与 dtl 纪律的关系**：dtl 只认 http.server/range_server/vite 三类进程，node HTTPS 服务不在其册（注册了也没用）——服务由 regen-cert.sh nohup 自管（ghibli 先例同款），日志 `/tmp/pov-ride-https.log`；**停止链路仍统一走 `dtl stop 8443`**（dtl 能停未注册进程）。项目 CLAUDE.md 服务纪律段已同步补充。
+
+**验收**：①mDNS 域名 CA 真校验（`curl --cacert certs/ca.pem https://jerrybobs-m5.local:8443/` 200，非 -k 裸验）②密钥 `/certs/server-key.pem` 403 ③`/ca.crt` 200 ④IP 直访 200（SAN 含当前 IP 10.238.206.205）⑤Playwright HTTPS 探针：boot 插画层齐+ver=507+进度 100%+点击消费→modeGate 露出+零 JS error（844×390 手机 viewport，截图 /tmp/prw_https_gate.png 渲染确认）。
+
+**坑**：探针在 `domcontentloaded` 即读 `window.__PRW_FACTORY_VER` 得 None——版本号在主脚本 5021 行深处，须等 `#btGo` 显现（主脚本执行完）再断言；初跑 ① 假 FAIL 即此，修正后全 PASS。
