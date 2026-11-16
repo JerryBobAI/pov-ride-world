@@ -2542,3 +2542,16 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：①mDNS 域名 CA 真校验（`curl --cacert certs/ca.pem https://jerrybobs-m5.local:8443/` 200，非 -k 裸验）②密钥 `/certs/server-key.pem` 403 ③`/ca.crt` 200 ④IP 直访 200（SAN 含当前 IP 10.238.206.205）⑤Playwright HTTPS 探针：boot 插画层齐+ver=507+进度 100%+点击消费→modeGate 露出+零 JS error（844×390 手机 viewport，截图 /tmp/prw_https_gate.png 渲染确认）。
 
 **坑**：探针在 `domcontentloaded` 即读 `window.__PRW_FACTORY_VER` 得 None——版本号在主脚本 5021 行深处，须等 `#btGo` 显现（主脚本执行完）再断言；初跑 ① 假 FAIL 即此，修正后全 PASS。
+
+## 10.58 v508 移动端五轮——全页面模拟审计两收+主屏 icon 首次落地（2026-11-16）
+
+**触发**：用户「移动端所有页面你都用模拟页面实测验证修改一波，包括添加到主屏的icon是不是也得更新」。
+
+**全页面审计**（Playwright 双 viewport 844×390+390×844，boot/modeGate/待发门/HUD/设置/挑战横幅逐页截图+字号盘点，/tmp/audit/）：发现真问题 2 个+假象 3 个：
+- **真问题①**：待发门「点按开始」`#chSplash b` clamp(34px,9vw,64px)——手机横屏 64px 封顶=巨字铺半屏，副行 `small` .4em×64=25.6px+字距 .3em 铺满全宽。**上轮（10.56）「游戏刚开始的页面文字太大」的主体漏网**——v507 收了 boot 和 HUD 五口，待发门在 modeGate 之后漏审。收档：横屏矮视口段加 b→clamp(26px,6.5vw,36px)+small→12px/字距 .14em（实测 b=36px/small=12px 断言过）。
+- **真问题②**：项目从未配过 apple-touch-icon/manifest——iPhone「添加到主屏幕」用 iOS 截页面快照当图标。落地：`assets/icon.svg`（v506 启动页美术同源：暮空四段渐变+暖金大月+外晕+倒悬之城近黑体**暖金描边**（初版深紫岛在暗天空读不出，rim 描边救）+远山+透视路面青缘+白中线透视分段）→Playwright 渲染 icon-180/192/512.png 三尺寸；`manifest.webmanifest`（standalone/landscape 锁/主题色 #070312/icons×2）；head 加 apple-touch-icon+manifest 两行 link。
+- **假象③**（探针口径三件，审计必开 `has_touch:True`）：键盘速查条（WASD/SPACE…）在截图里出现=探针非触屏走了 `tipsQuick` 桌面分支——真机走 `tipsText` 手势文案（左1/3滑=调速·双指同点=跳·腾空点按=扎气球），无键盘条；竖屏局内截图=rotateMask z99 挡死前的假象——真机竖屏根本看不到 HUD（IS_TOUCH 竖屏强制遮罩，6726 行）；竖屏 modeGate（18/20px 档）被 rotateMask 盖住=无需竖屏收档。
+
+**验收**：v508 专项探针 5/5（待发门 36px/12px+ver=508·icon 200+manifest JSON 合法·触屏 tips 含「双指」·横屏 rotateMask none·竖屏 flex）+截图对账（5_splash_l 收前 vs 6_splash_v508_l 收后）+icon 192 渲染审查+主探针 74 项回归。
+
+**坑**：①审计探针不开 has_touch 时 `tipsQuick`/`rotateMask` 全是假象——「页面实测」探针必须模拟真机输入形态，否则审出一堆假问题漏掉真问题；②icon 剪影在深色底上要靠描边/rim 分离，同色系剪影肉眼不可读。
