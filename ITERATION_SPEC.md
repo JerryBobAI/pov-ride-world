@@ -2448,3 +2448,25 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 2. boot 的「带声音」受 iOS 自动播放策略约束：加载期**不可能**出声，点击进入手势内 unlockAudio 是唯一合规口——等待页的声音=进入瞬间开声，别承诺加载中放 BGM。
 3. 假进度是通用方案（GLTF 散装加载无统一进度钩子）——88% 停住等 ready 再冲 100，视觉诚实度可接受。
 4. boot z100 > rotateMask z99：竖屏时先进入（boot 点击）再露横屏引导——语义顺序别反。
+
+## 10.54 v505 移动端三轮——浮字回中央+四钮退役手势化+开局说明时机（2026-11-16）
+
+**触发**：真机截图 IMG_1841（倒悬之城，「−2 分·减速带」浮字偏右上）五项——「toast 还是应该跟网页端一样在仪表圈上方一点点位置吧，只是可以更小更精致」「左上角的自动和手动的切换，已经不需要了吧……胶囊模式默认在了，也不允许设置就不需要展示了」「底部的文字说明应该在开始之前就有说明和区域呼吸闪烁提示（网页端已经有了我记得），开始后就不显示了」「跳跃不要有icon按钮吧就左右手同时单击（说明要包含这个）」「飞行中的扎气球就是任何单击屏幕即可（双手同时出击扎）——对应的网页端是EF按键也不需要都按了，就F按键双手同时扎，简单点」。
+
+**五件**：
+1. **coinSay 回中央 63%**：右上 34% 偏侧（v503 S2-#3）撤销回归——`left:50%+translateX(-50%)`，keyframes 四段恢复横移；移动端媒体查询删 right 锚保 18px 缩小（桌面 22px 不动）。「仪表圈」=腾空拉视角里 3D 车把仪表位（63% 中央即其上方一点点）。
+2. **四钮退役**：`modeBtn`+`syncMode`（自动/手动切换钮，「自动转手动的逻辑已经做了，默认等待，一操作就手动」）、`capBtn`+`toggleCapsule`+KeyC+localStorage prwCapsule（胶囊恒开 `const capsule=true`，padSync/applyKeys 短路点零改动）、`jumpBtn`（→双指同点）、`balloonBtnL/R`（→腾空任意单击）全删；tapHitsUI 名单收敛 `['feelBtn','tipsInfo','gearBtn','setPanel','dbg']`。
+3. **开局说明时机**（推翻 v415「待发门不预演」）：`zoneGuideShow` 直显（hold 期=手势学习期，挑战/自由骑一视同仁，1.2s 定时，7.5s 超时）；`tipsGone=true` 后 tipsEl 长藏——`tipsGoneNow()` 挂 `zoneGuideHide`（点开始首触+7.5s 超时）+挂 `challenge.arm()` 咽喉（见坑 2）；`tipsSet` 藏匿态保持不显形（GO/tipsFlash 也藏=用户「开始后就不显示了」），`tipsRestore` 回藏兜底；帧收敛 `!state.paused`（hold 不再压灭，暂停压灭保留）。tips 文案更新：「左1/3滑=调速 · 右2/3拖=拐弯 · 双指同点=跳 · 腾空点按=扎气球 · 单击=暂停」+tipsDetail 触屏段全清单。
+4. **双指同点=跳**：pointerdown 分区登记后判定——第二指落下时另一指 400ms 内已登记且位移 `<TAP_DIST` → `jumpKick()`（统一入口，暂停/空中/坠落卫门内置），两 pid 入 `jumpPids` 消费集（up 不翻暂停）；第二指照常分区登记（占区卫门拒=不抢轴）。pointercancel 清消费集。
+5. **腾空任意单击=双手扎**：pointerup 三分支（speed/steer/桌面鼠标）`if (state.jumpAir) balloonStrike(0)` else 翻暂停；`balloonStrike(0)`=side 0 双臂齐出（`riderArmT['-1']=riderArmT['1']=0.38`）+find 条件 `side===0 ||`=两侧全窗（正前+左右都够）；桌面 KeyE 退役、KeyF=`balloonStrike(0)` 双手；side=±1 单手口保留探针用（CI30a-e 不动）。
+
+**验收**：专项探针 11 断言全 PASS（四钮退役/coinSay 中央 63%+fs18/双指跳含 up 不翻暂停/落地单击翻暂停对照/腾空单击扎+5 分冻结壳/KeyF 双手+KeyE·KeyC 退役/hold 期呼吸+新文案/点开始双退场）+主探针 74/74+截图三张（coinsay/hold/started）。
+
+**坑实录**：
+1. **tapHitsUI 注释吞链**：子串替换时把 `// v505 …` 注释插在数组与 `.some(id => …)` 之间→整段箭头函数被吞进注释→函数体 return 悬空=「Illegal return statement」页面全挂。教训：**注释不能插在表达式中间**，替换后必须跑语法验证。
+2. **armDown capture 盲区**：armDown 在 document capture 阶段 `stopImmediatePropagation()` 吃掉 hold 期点按→canvas 6587 首触 hide listener 永不达→zoneGuide/tips 退场必须挂 `challenge.arm()` 内（hold=false 置位点=真正消费点）。
+3. **tipsSet 藏匿纪律**：初版给 tipsSet 加「藏匿态临时显形」（`if (tipsGone) display=''`）→点开始后 GO/开场 tips 走 tipsSet 把 display 拉回→⑨ FAIL。用户语义「开始后就不显示了」=一切 tips 写入都藏，tipsSet 不显形。
+4. **探针假腾空伪象**：直接置 `st.jumpAir=true` 后 dispatch KeyF 时灵时不灵（rAF 帧间跳跃物理积分把腾空态冲掉）——按 headless 协议（memory）**起跳走真入口**：先 dispatch Space（jumpKick 真置态）再拉 jumpY 进窗再 KeyF，稳定复现。
+5. coinSay 与 toast 是两个元素：截图里「−2 分·减速带」走 `#coinSay`（63% 中央）非 `#toast`（52% 居中模式提示）——改位置前先认对元素。
+
+**ver 链**：505（504←503←502←501←500）。
