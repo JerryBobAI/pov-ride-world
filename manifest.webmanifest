@@ -1,0 +1,14 @@
+{
+  "name": "OTHERWORLD RIDE",
+  "short_name": "异界骑行",
+  "description": "第一人称异世界骑行：一次呼吸，穿过一整个异界",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#070312",
+  "theme_color": "#070312",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
