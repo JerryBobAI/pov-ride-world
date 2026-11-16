@@ -2391,3 +2391,18 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：横屏 844×390 端到端真扎气球稳态截图（toast 117px=30%×390 精确、骑手零遮挡、右侧扎针钮不受影响）；竖屏 390×844 几何推演同安全（253px 在气球上方）。
 
 **教训**：桌面 viewport 构图占比 ≠ 手机实机构图（aspect 与视高双变，手机横屏下半屏拥挤度远超桌面直觉）——触点/UI 落位类改动的探针验证必须用**手机比例 viewport** 实测截图，桌面构图推演只能当初稿。
+
+## 10.51 v502 tapHitsUI 不可见不拦——移动端手势全灭根因修复（2026-11-16）
+
+**触发**：真机截图同报「移动端上下左右控制方向的能力没了？UI胶囊也不出现」——调速/转向拖动失灵+speedPad/steerPad 轮盘不出现。
+
+**根因链**（触屏探针分步取证闭环）：v406（1aebb14，11-14 设置面板批次）把 `setPanel` 收进 `tapHitsUI` 名单；而 `#setPanel` 平时 `opacity:0 + pointer-events:none` 但 `inset:0` **全屏布局盒恒在**（CSS 86 行）——`getClientRects().length` 检不出（opacity 不退场）→任何触点恒「命中」全屏盒→canvas pointerdown 在豁免行直接 return→`speedPid/steerPid` 永不登记→move 无 pid 匹配=调速/转向/拖动全死+`regSpeed/regSteer` 不执行=轮盘永不出现+单击暂停死。**桌面鼠标路径在 `pointerType!=='touch'` 分支提前 return 不走 tapHitsUI=Mac 一直正常、只有手机死**——用户「Mac 网页版正常」与「手机失灵」并存的全解。时间线吻合：11-13 还在报手势手感（八报九报）、11-14 v406 上线后手势死。
+
+**修**：`tapHitsUI` 可见性检查补 `getComputedStyle` 三查——`opacity==='0' / visibility==='hidden' / pointerEvents==='none'` 不可见不拦（只有真能接收点击的元素才算 UI 热区；设置面板开着照常拦、关了立即放行；常显钮不受影响）。
+
+**验收**：触屏探针（iPhone UA 844×390）全链通——down 登记 `steerPid=7`+`steerPad cls='on'`、调速 tgt 34→64.8+speedPad 出现、转向 latVel=-7.87+moveN=3；主探针 74/74 零回归。
+
+**坑实录**：
+1. 探针 `?nogate=1` 直入时 **dbg 面板显示也会命中 tapHitsUI**（名单含 dbg）——测手势前必须先藏 dbg，否则 down 全被豁免（假阳性）。
+2. move 事件取证口 `touchStats.moveN` **只统计转向 move**（7046 行 `touchMoveN++` 在 steer 分支内），速度轴 move 不计数——别拿 moveN 判速度轴断流。
+3. `capsule` 开关持久化在 `localStorage('prwCapsule')`（6529 行）——2026-11-13 用户 A/B 实验关过若没开回，**转向轮盘不出现是既有设计非 bug**（拖动链路照常）；修复手势后真机若轮盘仍不出现，先查设置面板「胶囊反馈」开关。
