@@ -49,6 +49,7 @@ const server = createServer({
   cert: await readFile(CERT),
   key: await readFile(KEY),
 }, async (req, res) => {
+  console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${req.url}`);
   try {
     const url = new URL(req.url, 'https://local');
     let pathname = decodeURIComponent(url.pathname);
@@ -121,3 +122,6 @@ const server = createServer({
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`HTTPS on https://0.0.0.0:${PORT}  root=${ROOT}`);
 });
+// 连接级诊断：区分「连接没到达」vs「到达但 TLS 握手失败」vs「请求正常」
+server.on('connection', (sock) => console.log(`[conn] ${sock.remoteAddress}:${sock.remotePort}`));
+server.on('tlsClientError', (err) => console.log(`[tlsClientError] ${err.code || err.message}`));
