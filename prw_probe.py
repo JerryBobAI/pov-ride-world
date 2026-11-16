@@ -698,8 +698,8 @@ with sync_playwright() as p:
     s1 = 0 if ci16["offA"] > 0 else 1   # v482 选边视觉修正：off>0=画面左→slot1=0 左把（断言按实上槽联动，不硬编码左把）
     s2 = 1 - s1
     check("CI16 布点纯函数+触发开跟",
-          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"][s1] is True and ci16["dash"][s2] is False and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.12) for k in range(2)),
-          f"锚 i={ci16['i1']} off={ci16['offA']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(slot1={s1}=实上槽 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.12 逐位一致) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
+          ci16["noAnchor"] == False and ci16["st"] == "follow" and ci16["mul1"] == 2 and ci16["dash"][s1] is True and ci16["dash"][s2] is False and all(ci16["dash"][k] == (ci16["dashS"][k] > 0.11) for k in range(2)),
+          f"锚 i={ci16['i1']} off={ci16['offA']} 骑过触发 st={ci16['st']}(follow) petMul={ci16['mul1']}(陪伴 ×2) 把上玩偶={ci16['dash']}(slot1={s1}=实上槽 1 玩偶) scale={ci16['dashS']}(可见↔scale>0.11 逐位一致(v503 玩偶缩 0.118 同步)) 消耗账本 got={ci16['gotHas']} of=null={ci16['ofConsumed']}")
     check("CI20 宠物种类掷恒同+换绑链",
           ci16["kSame"] and len(ci16["kinds"]) == 3 and ci16["k1"] == ci16["kA"] and ci16["k2"] == ci16["kA2"] and ci16["dashK"][s1] == ci16["kA"] and ci16["dashK"][s2] == ci16["kA2"],
           f"恒同={ci16['kSame']}(同锚两次 kind 一致) 三种类覆盖={ci16['kinds']}(loopy/cat/dog 各有锚) 第一只 kind={ci16['k1']}(=锚种 {ci16['kA']} 实体/实上槽 slot{s1} 玩偶换绑一致) 第二只 kind={ci16['k2']}(=锚种 {ci16['kA2']} 对侧槽 slot{s2} 玩偶同步)")

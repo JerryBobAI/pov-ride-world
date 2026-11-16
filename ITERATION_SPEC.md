@@ -2406,3 +2406,26 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 1. 探针 `?nogate=1` 直入时 **dbg 面板显示也会命中 tapHitsUI**（名单含 dbg）——测手势前必须先藏 dbg，否则 down 全被豁免（假阳性）。
 2. move 事件取证口 `touchStats.moveN` **只统计转向 move**（7046 行 `touchMoveN++` 在 steer 分支内），速度轴 move 不计数——别拿 moveN 判速度轴断流。
 3. `capsule` 开关持久化在 `localStorage('prwCapsule')`（6529 行）——2026-11-13 用户 A/B 实验关过若没开回，**转向轮盘不出现是既有设计非 bug**（拖动链路照常）；修复手势后真机若轮盘仍不出现，先查设置面板「胶囊反馈」开关。
+
+## 10.52 v503 移动端美术审查七项全落地（2026-11-16）
+
+**触发**：真机截图（IMG_1832）挑剔美术指导审查清单（S1 黑边/PWA、S2 coinSay 压视线/三钮贴边、S3 宠物挡镜/顶区拥挤/双速度冗余），用户裁决「都做」。
+
+**七项落点**：
+| # | 项 | 改动 |
+|---|---|---|
+| 1 | 黑边/满幅 | viewport meta 补 `viewport-fit=cover`；head 内联 script：orientationchange 后 200ms `width=1`→还原强制 relayout（iOS 横屏视口锁定；重算后浏览器自发 resize=主脚本照常收口） |
+| 2 | PWA 全屏 | 四件套 meta：`mobile-web-app-capable` / `apple-mobile-web-app-capable` / `black-translucent` / title——添加到主屏=无工具栏真全屏（浏览器标签页不生效=渐进增强） |
+| 3 | coinSay 压视线 | 中央 63% → 右上 34%/right 88px（避 gearBtn/speed 角区+与 toast 中央水平分离）；keyframes 撤 `translateX(-50%)` |
+| 4 | 三钮贴边 | jumpBtn 44→40/right 22→20、balloonBtn 40→36、R 74→78 / L 126→132=间隙 16px 均匀；bottom 108 不动（腾空手区只降不升）；icon 双层 drop-shadow |
+| 5 | 宠物挡镜 | 玩偶 scale 0.13→0.118 四处同步（弹弧/坠出/bye/follow）；t=0.46 档位不动（437 两侧边界实锤） |
+| 6 | 顶区拥挤 | 新 `@media (orientation:landscape) and (max-height:500px)`：横幅 42→36、coinHud 36→32、coinHud.ch 60→52 |
+| 7 | 双速度冗余 | 同媒体查询 #speed 26→22px+opacity .85（仪表圈主读数；腾空沉出时右上仍唯一可读=弱化不删） |
+
+**验收**：844×390 截图断言——coinSay 右缘=844−88 精确、三钮 16px 均匀无重叠、密度包 22px/.85 生效；主探针 74/74。
+
+**坑实录**：
+1. **CI16 FAIL=探针判据非功能**：玩偶可见断言写死 `scale>0.12`，缩到 0.118 后假挂——探针阈值跟玩偶倍率耦合，改倍率必须 grep 探针同步（0.12→0.11 已同步入册）。
+2. 三钮 rect 断言的间隙算式方向：气球钮在 jump 左侧，间隙=`jump.x − (R.x+R.w)` 别写反（写反出负值像重叠）。
+3. coinSay 偏侧改 right 锚后 keyframes 里残留 `translateX(-50%)` 会把浮字推出右缘——定位与动画 transform 必须成对改（coinPop 纪律的同款教训）。
+4. 宠物把位 t=0.46 是 428/437/438 三轮踩实的边界档（外贴镜壳/内进圈投影），后续再要减挡镜面积只能缩放/压低（压低须三处 y 基准同步=432/436 同款教训），别再动 t。
