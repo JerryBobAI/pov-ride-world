@@ -2584,3 +2584,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **坑实录**：①v510 首版 gateEl click listener 挂在无参直入条件块内（12604 mgFree onclick 旁）——`?nogate=1` 探针实锤漏挂（6b/8b 双 FAIL 门页纹丝不动），移到 challenge 导出区全局挂载。②专项探针三连玄学（`(x,y)=>` 被 replace 成 `(422,195)=>` 数字形参=Invalid destructuring；playwright evaluate 对象字面量被 wrapper 拒；`state`/`challenge` 是 module 顶层 const 不可 evaluate 直读——**必须走 `ride._dbg.state`/`ride._dbg.challenge` 口**，fresh 无参页走 boot 过门 `#btGo:not([hidden])`→`click('#boot')`）。
 
 **验收**：v510 专项 17/17（触屏贴地单击不翻/腾空扎气球不翻/暂停态单击恢复/visibilitychange 自动暂停+恢复/回门 mgSub 新文案/门页空白恢复双向/暂停态回门/首次门页空白不误触/卡片开新局/桌面鼠标退役+ENTER 保留/tips+帮助面板文案）+主探针 74/74 回归+截图人审 3 张（门页 mgSub/暂停态播放钮+已暂停标识/恢复后画面）。
+
+## 10.61 v511 真暂停语义+金币固定右上（2026-11-16）
+
+**触发**：用户两条 mid-turn 消息——「顶部的金币数量按钮有时候会跟左边按钮重叠，应该固定相对位置」+「且点击左上角标题暂停的时候没有真的暂停只是显示游戏选择页啊」。
+
+**改动两件**：
+1. **真暂停快照 rideSnap**：v510 旧语义下 backToGate 清挑战账本（challenge.on=false 等）=「恢复」变自由骑，用户点左上角标题要的是暂停。新链——骑行中回门（`riding = on && !hold && !done`）先存整局快照 `rideSnap = {mode, tLimit, diff, daily, tLeft, falls, bombs, cfLow, t0, now}`，恢复三分支消费序「**暂停快照＞待发门快照（v480 gateSnap）＞自由骑（v478）**」：rs 分支还原 mode/diff/tLeft/falls/bombs 全量+`t0 = rs.t0 + (state.time − rs.now)` 按钟平移（门页逗留不计用时；tLeft/falls/bombs 是存量字段，冻结期 tick 不跑自然停）；挑战 UI（chBanner warn 摘除/coinHud ch 类/chFalls low 类+文案/freeBanner 藏）逐项还原。新局 startCommon 清 rideSnap 防跨局残留；结算 done/待发门 hold/自由骑回门走旧链路不变。mgSub 文案 riding 分支化「继续骑行/返回刚才骑行」。金币框 ch 类回门时保留（挑战暂停≠挑战消失）。
+2. **金币 HUD 固定右上**：移出 topLine flex 居中流（HTML 597），`#coinHud` 显式 `top:10px; right:100px`（speed 左侧工具带；右锚定=数字增长只向左伸展永不与左侧元素接触，v509 flex 居中=金币位置随横幅宽度漂移实锤）。**显式 `pointer-events: auto`**（坑③）。
+
+**坑实录**：①专项探针 FAIL3 阈值——headless rAF 低帧率+dt 钳 50ms/帧（7200 行 `dt=Math.min(dt,0.05)`），1.5s 墙钟只计入 ~0.35s 游戏时，tLeft 递减断言阈值按实际值定（−0.15）而非理论值（−1.0）。②`startTimeMode` 是 module 局部函数不在 challenge/_dbg 上——跨块直调口是 12613 行 `challenge.startTime`（`challenge.startTimeMode` 名字不存在=TypeError）；数字快捷键+卡片 onclick 都挂在无参直入条件块（12619）内，`?m=time` 直入页两者皆无，探针模拟开新局只能走 challenge.startTime 直调。③**pointer-events 是继承属性**：v509 时 coinHud 在 topLine 穿透容器（`#topLine pointer-events:none`）内继承 pe:none → `tapHitsUI` 三查（7158 行 `cs.pointerEvents==='none' → return false`）把它跳过出豁免名单——潜伏两代的矛盾（当时金币在屏中上无人点、探针未测金币豁免），v511 挪到右上紧邻 speed 手势热区后爆雷（探针实锤 down 落点 steerPid 登记=拐弯）。修法=`#coinHud` 显式 `pointer-events:auto` 对齐 7185 设计语义（点准事件落控件不进 canvas、点偏 14px 走 tapHitsUI 豁免）。④探针 ④ 待发门回归链在同页跑被 ⑧ 状态污染（8a 的 rideSnap 残留+二次 backToGate 不建 gateSnap）——独立 fresh `?m=time&t=90` 页构造待发门态（fresh 无参页才挂卡片 onclick，带参直入页等 `ride._dbg`+1600ms 即进待发门）。
+
+**验收**：v511 专项 11/11（回门快照+续骑文案/空白恢复续骑同局 on+tLeft+横幅+金币框/恢复后 tLeft 续走/金币右上 right=100+pe=auto+零触 biomeWrap/金币落点手势豁免 steerPid 不登记/再回门再快照/新局清 rideSnap/待发门回归链/自由骑回归链）+主探针 74/74 回归+截图人审 2 张（门页「继续骑行」副行+背景定格画面/恢复后金币右上「◎ 2」+横幅 1:59 续走）。
