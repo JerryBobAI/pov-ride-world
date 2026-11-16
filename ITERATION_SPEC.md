@@ -2596,3 +2596,11 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **坑实录**：①专项探针 FAIL3 阈值——headless rAF 低帧率+dt 钳 50ms/帧（7200 行 `dt=Math.min(dt,0.05)`），1.5s 墙钟只计入 ~0.35s 游戏时，tLeft 递减断言阈值按实际值定（−0.15）而非理论值（−1.0）。②`startTimeMode` 是 module 局部函数不在 challenge/_dbg 上——跨块直调口是 12613 行 `challenge.startTime`（`challenge.startTimeMode` 名字不存在=TypeError）；数字快捷键+卡片 onclick 都挂在无参直入条件块（12619）内，`?m=time` 直入页两者皆无，探针模拟开新局只能走 challenge.startTime 直调。③**pointer-events 是继承属性**：v509 时 coinHud 在 topLine 穿透容器（`#topLine pointer-events:none`）内继承 pe:none → `tapHitsUI` 三查（7158 行 `cs.pointerEvents==='none' → return false`）把它跳过出豁免名单——潜伏两代的矛盾（当时金币在屏中上无人点、探针未测金币豁免），v511 挪到右上紧邻 speed 手势热区后爆雷（探针实锤 down 落点 steerPid 登记=拐弯）。修法=`#coinHud` 显式 `pointer-events:auto` 对齐 7185 设计语义（点准事件落控件不进 canvas、点偏 14px 走 tapHitsUI 豁免）。④探针 ④ 待发门回归链在同页跑被 ⑧ 状态污染（8a 的 rideSnap 残留+二次 backToGate 不建 gateSnap）——独立 fresh `?m=time&t=90` 页构造待发门态（fresh 无参页才挂卡片 onclick，带参直入页等 `ride._dbg`+1600ms 即进待发门）。
 
 **验收**：v511 专项 11/11（回门快照+续骑文案/空白恢复续骑同局 on+tLeft+横幅+金币框/恢复后 tLeft 续走/金币右上 right=100+pe=auto+零触 biomeWrap/金币落点手势豁免 steerPid 不登记/再回门再快照/新局清 rideSnap/待发门回归链/自由骑回归链）+主探针 74/74 回归+截图人审 2 张（门页「继续骑行」副行+背景定格画面/恢复后金币右上「◎ 2」+横幅 1:59 续走）。
+
+## 10.62 v512 设置面板手机横屏二轮收字号（2026-11-16）
+
+**触发**：用户真机「手机设置里面的文字有点太大」——v509 全家收过一轮（h3 12/spGuideBody 10px 等）仍偏大。
+
+**改动**：横屏档（`max-height:500px` 媒体查询，844×390 命中）setPanel 再收 8~12%：主卡+玩法说明 h3 12→11/spSub 10→9.5/spBank 10.5→10/spGuideHead 10→9.5/spGuideBody 10→**9**（行高 1.5→1.45）/gGroup 9→8.5/chDate·chdDate·chdTag 10.5→10/chDist 15→14/chEmpty 10.5→10/chTagM 9→8.5+**chRow 行距 12→9px**（v509 只收字号漏行距）；**二级详情页四件补收**（v509「全家收」实为漏收——chdDist clamp(44px,9vw,68px)→clamp(36px,7vw,**52px**)（390 高下 68px 大数字吃半屏）/chdDist span 18→15/chdStat b 21→17+small 11→9.5+padding 30→22/chdRec 13→11.5/spBack 13→11.5）。gRow b 标签列 5.8em 随 body 字号 em 自动缩。
+
+**验收**：字号断言 3/3（横屏档 computed 全对）+844×390 截图人审双图（玩法说明展开态同视口多显 2~3 行有呼吸感/主卡紧凑协调）+主探针回归。
