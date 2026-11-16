@@ -2505,3 +2505,23 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 5. ghibli-ride 的 splash CSS 在 `src/site.css`（105-537 行）+JS 状态机在 index.html 内联 script（970-1200 行）——is-tapped/is-ready/is-out 三态+MutationObserver 观 body.ready+`__splash.dismiss()` 自动化把手，都可直接抄骨架。
 
 **ver 链**：506（505←504←503←502←501←500）。
+
+## 10.56 v507 移动端四轮——boot 光带/竖屏收档+顶部胶囊/浮字三收（2026-11-16）
+
+**触发**：真机三轮反馈——①IMG_1844 竖屏 boot「世界就绪和它背后大横直线有点看着不舒服」；②「游戏刚开始的页面文字太大了，其他页面你也完整按照移动端规范审查下」；③横屏局内截图「toast 还是大，顶部的2个按钮也大」。
+
+**三组修**：
+1. **boot 光带/就绪**（IMG_1844）：全宽地平线光带（rect 0~1440 实色 .3）→ 门拱局部渐变段（`btHLine` linearGradient 两端透明，430~1010）——竖屏拉伸不再横贯全屏切字；竖屏媒体查询（portrait）路 42→28vh/山 40→24vh 沉底，门拱不顶文案区；「世界就绪」ready 时亮金（head script done 置位处 `color rgba(255,217,160,.85)`+textShadow——暗字压光带弱对比）。
+2. **boot 竖屏文字收档**（「刚开始的页面文字太大」）：kicker「OTHERWORLD RIDE · A RIDE UNDER THE INVERTED CITY」→「OTHERWORLD RIDE」（竖屏 390 宽必折两行，副意由 lead 承载）；竖屏档 btLogo 30→22px+字距 .18、btKick 8px、btLead 10px、btPct/btHint 9px、btGo 12px+padding 收。
+3. **横屏 HUD 五口三收**（「toast 还是大，顶部的2个按钮也大」）：`#chBanner/#freeBanner` 36→28px 高+11px 字+radius 14；`#chTag` 11px+svg 11px；**`#chTime,#freeTime` 26→17px**（横档漏收×2——用户玩自由骑，截图里大「0:15」实为 `#freeTime`，`#chTime` 对称同收）；`#coinHud` 32→26px 高+12px 字+svg 11+sep 11；`#coinSay` 18→14px（四档 14/15/16/17，svg em 随字号缩）+padding 3 11；`#toast` 补横屏档 12px/7 18/radius 17。
+
+**全面审查结论**（横屏 844×390 盘点 ≥15px 全文本元素）：`#resultMask` 结算页已有矮档（rDist clamp(44px,9vh,64px)=hero 数字合理/rStat 16/rBtns 15+kbd 触屏隐藏）；`#setPanel` H3 14/chHistList 16 正常；`#chSplash`「点 按 开 始」64px+small .4em=开场演出大字（一闪即逝，设计意图）保留；tipsDetail 开始后随 tips 藏匿（v505 语义）手机不可见=无需收。
+
+**验收**：横屏局内实测 freeTime 17/coinHud 28px 高/coinSay 14/toast 12+截图（横幅金币浮字全收小）；竖屏 boot kicker 一行+22px 标题+光带局部化截图；竖/横屏 modeGate/rotateMask 常态核对。
+
+**坑实录**：
+1. 用户说「toast」时指的可能是 `#coinSay`（计分浮字，中央胶囊）——本项目两元素同名异实（toast=模式提示 52%/coinSay=计分浮字 63%），截图先认元素再动手；#toast 自己也顺手补了横屏档（原档只在桌面尺寸）。
+2. 「顶部的2个按钮」=信息胶囊非按钮（chBanner 挑战横幅+coinHud 金币）——v503/v504 两轮缩档名单都没含它们（含 biome/tips/gearBtn/speed/coinSay），第三轮才补上。**缩档清单要按「元素全家」过，别按「文字类」过**。
+3. 用户玩自由骑→大计时是 `#freeTime`；挑战局才是 `#chTime`——对称元素必须同批收（freeTime 26px 是漏收二号，第一遍只收 chTime）。
+
+**ver 链**：507（506←505←504←503←502←501←500）。
