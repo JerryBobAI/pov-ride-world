@@ -2570,3 +2570,17 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 ②探针断言自身写错两处（toastLs 期望 3.06 实为 11×.18=1.98；chDist 空历史 None 未放宽）——「探针 FAIL 先查实现再查断言」双向核对。
 
 **验收**：v509b 专项 5/5（topLine 同行组心 420≈422+手势豁免双向[胶囊落点 pad 不浮现/空白区 steerPad 正常]+回门链）+截图人审 3 张（8 顶部一行+浮字 toast 弹出态/9 设置面板/10 回门门页）全达标+主探针回归。
+
+## 10.60 v510 暂停交互重设计——贴地单击退役+自动暂停双口+门页空白恢复（2026-11-16）
+
+**触发**：用户「单击暂停很容易误触，你看看怎设计呢，要不然就自动home掉暂停（移动端最经常的）如果手动暂停就是点击左上角回到游戏模式选择页面，再点击那个页面的空白就恢复（当然如果还没进来过的时候游戏模式选择页面的边上空白点不了）」。
+
+**改动四件**：
+1. **贴地单击⇄暂停退役**：触屏 speed/steer 两区+桌面鼠标三处 up 单击分支同改——判定序从「腾空扎气球＞暂停 toggle」改为「**暂停态恢复（第一优先）＞腾空扎气球＞贴地非暂停态=无操作**」。恢复链保留（blur/切后台自动暂停回来靠单击画面恢复）；腾空扎气球不动（v505）。**暂停态恢复必须压过扎气球**——世界冻结时扎气球是逻辑矛盾（v510 探针实锤：腾空 tap 后 jumpAir 未落地，暂停恢复被 `if (state.jumpAir)` 分支抢走），恢复第一优先是唯一自洽序。桌面 ENTER/ESC 暂停保留。
+2. **自动暂停补 visibilitychange 口**：与 v392 blur 监听同款（`document.hidden && !state.paused → paused=true+syncHints+buzz`）——iOS PWA 态 home 键 blur 不保证触发、visibilitychange 必触发，双监听幂等双保险。
+3. **门页空白点击=恢复骑行**：`gateEl` click listener（挂 challenge 导出区=**全局挂载**）——`gateCanResume` 卫门（只在骑行中回门为真：首次门页无可恢复局天然点不了✓用户边界原话）+`closest('.mgCard')` 排除（卡片点击=开新局照常；mgDiffs span 另有 stopPropagation）。mgSub 文案 v478 版「按 ESC 返回刚才骑行」补触屏语义→「按 ESC / 点空白处返回刚才骑行」。闭环：手动暂停=点左上角场景名回门（v509 已有，暂停态 biomeWrap 可点✓卫门放行+backToGate 顺带清 paused）→门页点空白=resumeRide（gateCanResume 消费清零+paused 残留清口 12553 都已有）。
+4. **文案三收**：帮助面板触屏段「单击 = 暂停 / 继续」→「切后台自动暂停 · 点左上角场景名 = 暂停回门（门页点空白继续）」；触屏 tips 末段「单击=暂停」→「点左上角=暂停回门」（auto/manual 两分支同改）。
+
+**坑实录**：①v510 首版 gateEl click listener 挂在无参直入条件块内（12604 mgFree onclick 旁）——`?nogate=1` 探针实锤漏挂（6b/8b 双 FAIL 门页纹丝不动），移到 challenge 导出区全局挂载。②专项探针三连玄学（`(x,y)=>` 被 replace 成 `(422,195)=>` 数字形参=Invalid destructuring；playwright evaluate 对象字面量被 wrapper 拒；`state`/`challenge` 是 module 顶层 const 不可 evaluate 直读——**必须走 `ride._dbg.state`/`ride._dbg.challenge` 口**，fresh 无参页走 boot 过门 `#btGo:not([hidden])`→`click('#boot')`）。
+
+**验收**：v510 专项 17/17（触屏贴地单击不翻/腾空扎气球不翻/暂停态单击恢复/visibilitychange 自动暂停+恢复/回门 mgSub 新文案/门页空白恢复双向/暂停态回门/首次门页空白不误触/卡片开新局/桌面鼠标退役+ENTER 保留/tips+帮助面板文案）+主探针 74/74 回归+截图人审 3 张（门页 mgSub/暂停态播放钮+已暂停标识/恢复后画面）。
