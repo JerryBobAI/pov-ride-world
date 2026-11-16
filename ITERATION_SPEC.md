@@ -2470,3 +2470,38 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 5. coinSay 与 toast 是两个元素：截图里「−2 分·减速带」走 `#coinSay`（63% 中央）非 `#toast`（52% 居中模式提示）——改位置前先认对元素。
 
 **ver 链**：505（504←503←502←501←500）。
+
+## 10.55 v506 启动页插画化重做——从「完全黑屏」到异界黎明（2026-11-16）
+
+**触发**：用户「好像现在启动页面完全黑屏吧，可以参考 ghibli-ride 的启动页面效果，搞个特别好看的带声音和动画和动效的等待页面」——v504 版 #boot 纯黑底+暗光斑（46vmax blur 90px 34% 透明度）真机强光观感≈黑屏。
+
+**方案**：骨架借 ghibli-ride splash（同仓库姊妹项目，零图片请求纯 CSS/SVG），皮肤换异界骑行。
+
+**插画层**（从底到顶）：
+1. `btSky` 暮空七段渐变（#070312 夜紫→#150a2e→#2e1a4a→#5c2e58→#94486a→#c97b62→#e8a878 地平线暖金）——`transform-origin 50% 72%` 供退场镜头轻推。
+2. `btStars` 12 星错相闪烁（btTw 5.4s，只在上半天）。
+3. `btMoon` 双月=异界标志物：大月暖金 15vmin（68%/30%）+外晕 ::after inset -60%、小月青白 6.5vmin（18%/16%）反相呼吸（btMoonB 9s，-4.5s delay）。
+4. `btClouds` 6 云带（blur 6px 长条+::before/::after 双鼓包）右→左漂（btDrift 82~152s 负延迟开场就在路上），opacity .18~.3 降噪不抢主体。
+5. `btHills` 三层 SVG 山丘剪影（#241638/#170e26/#0d0718 越近越暗）。
+6. `btCity` **倒悬之城 SVG**（游戏标志场景点题）：三座上缘贴顶的倒岛+垂塔（塔尖朝下）+岛间拱桥+8 扇暖光窗错相呼吸（btWin 4.8s 3n/3n+1/4n 三重错相），整城 btFloat 8s 慢漂浮，`clamp(280px,42vw,620px)` 挂 top:0 右偏 56%。
+7. `btRoad` 透视路面：消失点门拱（暗拱+暖窗 btWin）+径向光晕 circle r120+地平线光带+**中线虚线向前流动**（rDash `stroke-dasharray:26 34`+btDash 1.5s `dashoffset→-620`，骑行速度感点题）。
+8. `btMotes` 10 流萤山脚升起（btRise 12~18s 错相）；`btVig` 暗角。
+
+**文案层**：btKick（OTHERWORLD RIDE · A RIDE UNDER THE INVERTED CITY）→逐字标题「异界骑行」（btChar 1.2s+`--i`×0.09s stagger，blur 入场）→btLead「倒悬之城正在靠近」→进度条+百分比+提示轮换（v504 HINTS 链零改动）→「轻触进入」胶囊钮（btPulse 外扩光晕）。
+
+**退场过场**（.off，配消费链 720→1150ms）：opacity 1.05s+0.16s delay、btSky scale(1.07) 镜头轻推 1.5s、btCore 上浮消失、双月 scale(1.18)、云散、流萤灭、按钮先隐。
+
+**复用零改动**：v504 假进度（2.2s→88% 停等 `__PRW_BOOT_READY` 冲 100）、豁免链（nogate/stats/s/m/boot=0 head 内联首帧删）、点击消费（unlockAudio 手势内 iOS 合规开声+requestFullscreen+off+remove）——head script 与主脚本尾收口块完全没动。
+
+**降级**：`prefers-reduced-motion` 全 boot 动画/过渡 0.001ms 瞬切；横屏矮视口（landscape max-height 500）紧凑档（标题 26px/城 clamp(230px,32vw,460px)/山 34vh/路 36vh/条 150px/按钮 13%）。
+
+**验收**：专项探针 7/7（插画层 16 口计数/动效 7 口 animationName/进度 0%→100%→轻触/点击→off→移除+modeGate 露出/零 JS error/豁免三口/紧凑档 26px+270px）+截图四张（early/ready/out/打磨后）+主探针 74/74。
+
+**坑实录**：
+1. **长 CSS 手打必产「口误+自纠」双行**：批 A heredoc 一把梭写入 121 行，产出 12 处坏行（`position: 2px`/`nth-state`/`rgba/`/`行数`/`page`/`canvas auto`…全是打字口误，坏行在前修正行紧随）。**教训：长 CSS 不走 heredoc 手打，或写完立即机检**（本版机检三件套=剥注释后值段 CJK 扫描+重复选择器检测+大括号配平——值段 CJK 一抓一个准）。
+2. **清理脚本自身的顺序坑**：补行（lines[418]=正确版）写在删行循环**之前**，倒序 `del` 时把补行也吞了——「行数」坏行上移幸存，机检复扫才抓到。**教训：先删后补**。
+3. **断言中断=全部未落盘**：批 A2/B 脚本 rep() 抛 AssertionError 时末尾 write 不执行，前 N 个「ok」全是内存态——文件状态要以重新 Read 为准，别信脚本日志。
+4. 批 A 原 heredoc 漏写 mA::after 外晕行（只在试跑版草稿里存在）——打磨时「月晕增强」count=0 才发现从未存在；grep 实况是唯一真相。
+5. ghibli-ride 的 splash CSS 在 `src/site.css`（105-537 行）+JS 状态机在 index.html 内联 script（970-1200 行）——is-tapped/is-ready/is-out 三态+MutationObserver 观 body.ready+`__splash.dismiss()` 自动化把手，都可直接抄骨架。
+
+**ver 链**：506（505←504←503←502←501←500）。
