@@ -25,7 +25,7 @@
 | Q2 | 三来源注入(贴边/极速/连中,gate `!state.auto`) | R8/R9 真实链路 |
 | Q3 | #rgLuck DOM/CSS + rollStart 渲染 + rollApply 清零 | R11 DOM 读回 |
 | Q4 | startCommon 清 + _dbg luck getter + 版本 515 | L0 |
-| Q5 | 轮盘探针追加 R8-R11 段(prw_roulette_probe.py) | 18 项全绿 |
+| Q5 | 轮盘探针追加 R8-R11 段(probes/prw_roulette_probe.py) | 18 项全绿 |
 | Q6 | 主探针 74 回归 + L3 截图(rgLuck 揭示态) | 回归门 |
 | Q7 | 提交 + 归档 SPEC-slotbound.md §A + ITERATION_SPEC 入册 | 对账 |
 

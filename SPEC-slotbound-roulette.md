@@ -76,7 +76,7 @@ ROLLING ──(切挡|撞炸弹|坠落断连|暂停)──> FALLBACK ──> IDL
 | R4 | ROLLING 中切挡/撞炸弹 → FALLBACK | `_dbg.rollState` 轨迹 |
 | R5 | 点按停轴(桌面 click + 触屏 touch 模拟) | Playwright 点击 |
 | R6 | 结算屏构筑评分 0/100/200/300 | 结算 DOM 读回 |
-| R7 | 主探针 74 项全绿 | `prw_probe.py` |
+| R7 | 主探针 74 项全绿 | `probes/prw_probe.py` |
 
 真机裁决项(挂账汇总,不阻塞):触屏热区手感 · 浮窗遮挡感 · 844×390 缩档 · 点按停轴手感
 

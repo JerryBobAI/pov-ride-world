@@ -40,7 +40,7 @@
 | P5 | 抽取交互(桌面 click/触屏 touchstart 点按停轴) | rollGate 事件绑定 | R5 Playwright |
 | P6 | 效果应用:金币(superRate/noteRate/magnetR/combo)· 宠物(passiveMul/dualPet/noPet 补偿)· 道具(density/balloonRate) | 三个系统读点 | 数值断言探针 |
 | P7 | 结算构筑评分(非常规轴×100)入 countUp 区 | 结算屏构建处 | R6 |
-| P8 | 探针字段挂 `ride._dbg`(runMods/rollState)+ 新探针脚本 prw_roulette_probe.py | 探针口 | R1-R7 全绿 |
+| P8 | 探针字段挂 `ride._dbg`(runMods/rollState)+ 新探针脚本 probes/prw_roulette_probe.py | 探针口 | R1-R7 全绿 |
 | P9 | 主探针 74 项回归 + `__PRW_FACTORY_VER` 513→514 | 版本指纹 | R7 全绿 |
 | P10 | 提交(msg 只留索引,细节入 ITERATION_SPEC)+ 归档 SPEC/PLAN 到 §A | git | 提交后对账 |
 
