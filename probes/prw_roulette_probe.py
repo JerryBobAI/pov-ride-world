@@ -237,6 +237,17 @@ with sync_playwright() as p:
     st12c = page.evaluate("({st: window.ride._dbg.roll.st, hold: window.ride._dbg.challenge.hold, n: window.ride._dbg.roll.n})")
     check("R12c 选轴期不超时兜底", st12c["st"] == "rolling" and st12c["hold"] is True and st12c["n"] == 0,
           f"st={st12c} (4s>3s 仍 rolling=玩家零压力慢慢选)")
+    # R12d 落档后首触拉手动(v520 真机「轮盘局操控全失效」实锤:旧整局豁免吞掉 grabSwitch=落档后触屏拖动恒走扭头分支拉不到手动)
+    load_roulette(page, 781)
+    page.wait_for_timeout(600)
+    page.evaluate("window.ride._dbg.challenge.arm()")   # 直呼 arm(内含快进 rollStop×3→rollApply 落档→2.6s 展示收窗)
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6000)
+    auto_a = page.evaluate("window.ride._dbg.state.auto")
+    page.mouse.click(100, 700)   # 浮窗外空白点按=v387 联动(开始玩=拉手动)
+    page.wait_for_timeout(300)
+    auto_b = page.evaluate("window.ride._dbg.state.auto")
+    check("R12d 落档后首触拉手动", auto_a is True and auto_b is False,
+          f"arm后 auto={auto_a}(保持自动=搓轴期卫门裁决) 首触后 auto={auto_b}(拉手动=触屏操控生效)")
 
     # ---- R12+ 主探针 74 项回归(脚本外跑,此处仅占位提示) ----
 
