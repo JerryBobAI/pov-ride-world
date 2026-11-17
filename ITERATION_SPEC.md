@@ -2728,3 +2728,9 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 4. 探针 browser.close() 后 new_page 会 TargetClosed——新 viewport 用例放同 browser 生命期内（R7 page2）
 
 **验收**：专项探针 `prw_scenetab_probe.py` **8/8 绿**（R1 speed 退役零崩/R2 面板内场景节+展开/R3 三 chip 默认顺序/R4 切随机 48 恒在/R5 切无限 10 生成段/R6 回顺序恢复 48+首尾名/R7 竖屏转正可见/R8 截图）；主探针 73/74×3 轮（挂项 12d/CI15a 均 flaky 换脸非阻塞）；L3 截图 `shots/scenetab.png` 人审。L4 真机挂账：面板内列表高度 min(400px,50vh) 在小屏的手感/三 chip 字号/竖屏面板滚动链。
+
+### 10.73.a v524 顶排中线对齐（2026-11-18 用户截图追修）
+
+- **实测锚**：横屏档齿轮中线 28 vs 金币 24 vs 横幅 25（齿轮低 4px=用户「设置跟他们没对齐」实锤）；基态更歪（34/28/31 三元三线）
+- **修**：gearBtn top 基态 16→13/横屏 12→9，coinHud top 基态 10→13/横屏 10→11——中线全对齐横幅锚；coinHud right 100→70(基态)/58(横屏)=speed 退役遗孤值贴拢齿轮（gap 统一 6px；基态 first 版 right60 曾叠齿轮 -4px 实锤——齿轮基态 right26 比横屏 20 靠右，两档不能共用一个 right 值）
+- **验收**：三 viewport（1280×800/844×390/390×844）中线三元素完全同线+gap=6px；截图 `shots/hud-align.png`
