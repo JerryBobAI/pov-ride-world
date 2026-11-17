@@ -1,7 +1,7 @@
 # Slotbound 借鉴切片 SPEC(SPEC-slotbound)
 
-> 创建:2026-11-17 · 状态:**总索引——切片 1/2/3 已完成(v514/v515/v516),切片 4 待开工** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
-> 切片 1 → `SPEC-slotbound-roulette.md`(已完成)· 切片 2 → `SPEC-slotbound-luck.md`(已完成)· 切片 3 → `SPEC-slotbound-tower.md`(已完成,均归档见 §A);后续切片开工时按 `SPEC-slotbound-<名>.md` 逐片拆出
+> 创建:2026-11-17 · 状态:**总索引——切片 1/2/3/4 已完成(v514/v515/v516/v517),切片 5 暂缓** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
+> 切片 1 → `SPEC-slotbound-roulette.md`(已完成)· 切片 2 → `SPEC-slotbound-luck.md`(已完成)· 切片 3 → `SPEC-slotbound-tower.md`(已完成)· 切片 4 → `SPEC-slotbound-pet.md`(已完成,均归档见 §A);切片 5 机油暂缓出范围
 > 文档分工:DESIGN=为什么 · 本文件=切片级怎么实施(只展开下一片)· `ITERATION_SPEC.md`=实现后版本记录(角色不变)
 > 防膨胀纪律:做完的切片压缩成 3 行归档入 §A,细节不双写
 
@@ -91,9 +91,9 @@ runMods = {
 
 动态威胁层 + 三通道预警(D8)+ 道具家族第 5 成员 + 统一弹药池 + 双挡双解 + 哑火窗。展开版见 `SPEC-slotbound-tower.md`(含 §12 三项前置裁决定案)。
 
-## 4. 切片 4 · 宠物合成 meta(未展开)
+## 4. 切片 4 · 宠物合成 meta(已完成 v517,归档 §A)
 
-碎片升阶 + synergy 表 + 图鉴页;持久化注意 PWA 驱逐坑(secure origin 前提)。展开时机:切片 3 验收后。
+碎片升阶 + synergy 表 + 图鉴页;持久化注意 PWA 驱逐坑(secure origin 前提)。展开版见 `SPEC-slotbound-pet.md`。
 
 ## 5. 切片 5 · 机油经济(暂缓)
 
@@ -120,3 +120,9 @@ runMods = {
 - 落地:确定性布点塔(TOWER_TABLE step173/rate0.5,ihash 同 seed 同塔位,路缘外 2.2~3.8m)+ gate(轮盘局/time 困难档/dist)+ 每塔状态机(idle/aim/cd/dud,towerTick 双循环=全里程 Map 维护+窄窗状态机)+ 三通道预警(瞄准线渐红/warnFx max 叠加/edgeBeep 最高威胁/buzz)+ towerHit 容错池(falls/bombs,0 再中=finish,scoreDelta(-10) 单路径)+ CI_ROCK 道具第 5 成员(97m/6%)+ 统一弹药池 ammo(上限 9)+ #ammoSlot 弹药段并入 coinHud + 投掷双通道(贴地 KeyF/触屏点塔 40px 热区)+ 自动反击 0.6s
 - 验收:塔防探针 18/18(R13-R19)+ 主探针 74/74 + 轮盘探针 20/20 回归 + 截图 2 张人审;细节入册 `ITERATION_SPEC.md` §10.66;SPEC/PLAN 见 `SPEC-slotbound-tower.md`/`PLAN-slotbound-tower.md`;顺带修复存量 coins=0 调试通道(curtainG/lootG null 守)
 - 挂账:L4 真机(三通道节奏/点塔热区/塔密度/投掷距离/哑火时长/瞄准线可见度偏淡/弹药段与 122 间距紧);塔防参数组为推荐值,尾期汇总裁决
+
+### 切片 4 · 宠物合成 meta(2026-11-17 完成,v517)
+
+- 落地:跨局持久层 pov.petdex(try/catch+内存兜底=PWA 驱逐零崩)+ 烂抽变肥料直译(重复=跟随到已点亮种类→碎片,3 个自动升二阶=陪伴×3+体型×1.25+金圈主体+车把玩偶双挂)+ PET_SYNERGY 四组合技(dog+duck 磁吸/cat+parrot 超币/frog+rabbit 幸运/loopy+nick 久伴,读点注入 mgR/val/luck/petT)+ 双宠同行轴 ihash 确定掷两只不同种(修恒 dog 缺口)+ 设置面板 spDex 图鉴节(种类+组合技+全集徽标)
+- 验收:图鉴探针 14/14(R20-R25)+ 主 74/74 + 轮盘 20/20 + 塔防 18/18 终回归 + 截图 2 张人审;细节入册 `ITERATION_SPEC.md` §10.67;SPEC/PLAN 见 `SPEC-slotbound-pet.md`/`PLAN-slotbound-pet.md`
+- 挂账:L4 真机(碎片节奏/金圈观感/synergy 数值/图鉴 compact 档/双宠掷种分布);全部数值为推荐值,尾期汇总裁决
