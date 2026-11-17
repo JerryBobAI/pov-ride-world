@@ -101,9 +101,9 @@ with sync_playwright() as p:
     ts = find_towers(page)
     t0 = ts[0]
     page.evaluate(f"window.ride._dbg.ammoSet(2); window.ride.setS({t0['s'] - 30})")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(200)   # v524 aimT 1.6→0.7:准备窗压进 aim 窗内(旧 0.4s+0.4s>0.7s 塔已 fire→F 走击碎分支非 DUD)
     page.keyboard.press("KeyF")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(200)
     st = page.evaluate(f"window.ride._dbg.towers().find(t => t.i === {t0['i']}).st")
     ammo_now = page.evaluate("window.ride._dbg.ammoGet()")
     check("R16a 贴地F投掷命中", st == "dud" and ammo_now == 1, f"st={st} ammo={ammo_now}")
@@ -112,13 +112,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     page.keyboard.press("KeyF")
     page.wait_for_timeout(300)
+    page.evaluate(f"window.ride.setS({t0['s'] - 160})")   # 挪出射程:v524 aimT 0.7 后 dud 4s 结束若车仍在射程内会 re-aim→fire,断言须与后续瞄准解耦
     say = page.evaluate("(() => { const c = window.ride._dbg.ci.say; return c && c.el ? c.el.innerHTML : ''; })()")
     ammo_now2 = page.evaluate("window.ride._dbg.ammoGet()")
     check("R16b 耗尽提示不消耗", ammo_now2 == 0 and ("弹药耗尽" in say or "弹药" in say), f"say={say[:60]} ammo={ammo_now2}")
-    # 哑火窗回 idle（dud 4s）
+    # 哑火窗结束（dud 4s 倒计时生效）——v524 改断言「已离开 dud」:车巡航 30m/s 挪出 160m 也会 4s 内开回射程 re-aim(实测 camS 7846→8046),「恰为 idle」不可稳定满足,旧绿=时序运气;aim/fire 链归 R15 管
     page.wait_for_timeout(4300)
     st2 = page.evaluate(f"window.ride._dbg.towers().find(t => t.i === {t0['i']}).st")
-    check("R16c 哑火4s回IDLE", st2 == "idle", f"st={st2}")
+    check("R16c 哑火4s离开DUD", st2 != "dud", f"st={st2}")
 
     # ---- R17: 触屏点塔 ----
     load(page, "m=time&t=120&d=3"); arm_settle(page)
