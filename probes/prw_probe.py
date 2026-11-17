@@ -600,6 +600,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     a15 = page.evaluate("() => window.__evProbe().anchor")
     page.evaluate("(t) => window.ride.setS(t + 80)", a15)   # 板中（板=[anchor, anchor+160]；u=0.6 窗内 env≈1）
+    q0 = page.evaluate("(() => { const s = window.ride._dbg.ci.say; return { q: s.q.map(it => it.id + ':' + it.txt.replace(/<[^>]*>/g,'')), cur: s.cur() ? s.cur().id : null, busy: s.busy() }; })()")   # 入队快照（v520 CI15a 调查：setS 后立刻读——区分没入队/被超容丢/在队没播）
     # 轮询捕捉 rbow 上屏：浮字队列 FIFO（CI8/CI13/CI14 等历史消息积压在前，蝶群/穿圈文案先后实证）→ rbow 必轮到，100ms 步进最长 10s
     got_say = ""
     for _ in range(100):
@@ -616,9 +617,12 @@ with sync_playwright() as p:
             break
         page.wait_for_timeout(100)
     ci15a = page.evaluate("() => window.__evProbe()")
+    say_diag = ""
+    if got_say == "":   # 浮字饿死诊断：队列积压实况（cur=正在播的 / q=待播队列，脱水后拼接；v520 CI15a 三挂实锤调查口——若 cur/q 里根本没有「×2」=板浮字未入队是另一层问题）
+        say_diag = page.evaluate("(() => { const s = window.ride._dbg.ci.say; const bare = t => (t||'').replace(/<[^>]*>/g,''); return ' cur=' + bare(s.cur() ? s.cur().txt : '') + ' | q=[' + s.q.map(it => bare(it.txt)).join(' ┃ ') + ']'; })()")
     check("CI15a 板显形+进板 ×2+浮字+BGM 半音升",
           ci15a["force"] == 16 and ci15a["vis"]["rbDeck"] == True and ci15a["mul"] == 2 and ci15a["rb"] == True and got_say != "" and ci15a["rate"] > 1.05,
-          f"force={ci15a['force']} deck={ci15a['vis']['rbDeck']} mul={ci15a['mul']}(×2) rbPrev={ci15a['rb']} 浮字「{got_say[:16]}」 rate={ci15a['rate']}(>1.05 半音升 rate_ok={rate_ok})")
+          f"force={ci15a['force']} deck={ci15a['vis']['rbDeck']} mul={ci15a['mul']}(×2) rbPrev={ci15a['rb']} 浮字「{got_say[:16]}」 rate={ci15a['rate']}(>1.05 半音升 rate_ok={rate_ok}) 入队快照={q0}{say_diag}")
 
     page.evaluate("(t) => window.ride.setS(t + 200)", a15)   # 板外 40m（窗内 u=0.75，roll 恒 16）
     page.wait_for_timeout(1600)   # 出板边沿：mul 回 1 + rate 指数回落（1.6s 处 ≈1.008）
