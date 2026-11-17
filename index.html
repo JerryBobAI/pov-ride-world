@@ -261,7 +261,7 @@
   #coinHud.popLoss { animation: coinPopLoss .5s cubic-bezier(.2,.8,.3,1); }   /* 扣分红弹（同 pop 语系换色）：数字缩水可感；v398 红边挪进 keyframes（同 popBig 常驻 bug：用户实锤截图「描边红棕与场景不搭」的直接根因=上次扣分后红边常驻到下次 pop） */
   #coinSay b { font-weight: 700; }   /* v362 用户「+2/x10 加粗才好看」：数值（+N/−N 分/xN）粗体=扫一眼抓住数字 */
   @keyframes coinPopLoss { 0% { transform: translateX(-50%) scale(1); border-color: rgba(255,110,80,.8); } 30% { transform: translateX(-50%) scale(.88); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }   /* 先缩后弹=损失语义（与得分放大相反）；红边 0% 起插值回主题色 */
-  #setPanel #dbg { position: static; opacity: 1; text-align: right; user-select: none; pointer-events: auto; border-top: 1px solid rgba(255,255,255,.08); margin: 4px 0 4px; }   /* v523 场景面板转正入设置面板（用户「场景列表放到设置页面里面的场景 tab」）：右上 fixed 悬浮件→spList 静态折叠节（spGuide 分隔线语系），自由骑专属 hidden 链（v459 六处）原 id 原样保留零改动 */
+  #setPanel #dbg { position: static; opacity: 1; text-align: left; color: rgba(255,255,255,.9); user-select: none; pointer-events: auto; border-top: 1px solid rgba(255,255,255,.08); margin: 4px 0 4px; }   /* v523 场景面板转正入设置面板（用户「场景列表放到设置页面里面的场景 tab」）：右上 fixed 悬浮件→spList 静态折叠节（spGuide 分隔线语系,text-align 左对齐=面板阅读语系,旧右上 right 对齐遗产退役;显式白=去 .ui class 后丢失的白字继承实锤 computed rgb(0,0,0)）,自由骑专属 hidden 链（v459 六处）原 id 原样保留零改动 */
   #feelBtn { position: relative; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.26); background: rgba(8,10,16,.42); display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; opacity: .45; color: rgba(255,255,255,.9); font-size: 12px; letter-spacing: 1px; transition: opacity .25s, border-color .25s, box-shadow .25s, color .25s; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 手感档按钮（2026-11-12 用户裁决 AB 对比+「符合真实物理驾驶感」默认）：点亮=物理（离心∝v²+二次转向供给，弯前减速才有张力=真实驾驶核心），不亮=街机（离心∝v+线性供给，中高速全从容）；桌面 F 键等价 */
   #feelBtn::after { content: ''; position: absolute; inset: -14px; border-radius: 18px; }   /* 触控热区外扩（同 modeBtn 口径） */
   #feelBtn.lit { opacity: 1; color: #ffd9a0; border-color: rgba(255,217,160,.75); box-shadow: 0 0 14px rgba(255,190,100,.4), inset 0 0 6px rgba(255,190,100,.18); }
@@ -289,6 +289,7 @@
     mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%); }
   #dbgList::-webkit-scrollbar { display: none; }
   .dbgItem { font-size: 11px; letter-spacing: .22em; line-height: 1.8; opacity: .42; cursor: pointer; }
+  #setPanel #dbg .dbgItem { opacity: .78; }   /* v523 面板深底提亮（旧右上组件浮在亮游戏画面上 .42 可读,面板深底实测 .62 仍糊→.78=spGuideBody 正文亮度档;hover/on .95 语义不变） */
   .dbgItem:hover { opacity: .95; }
   .dbgItem.on { opacity: .95; color: #ffd9a0; }
   /* v523 #shufBtn/#infBtn 右上 icon 随组件搬面板退役（scMode 三 chip 接管,ppTab 语系） */
