@@ -2628,3 +2628,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **坑实录**：①`_dbg.roll` getter 返回 .map() 拷贝——探针改 axes[i].h 写在拷贝上不生效（R7 首跑 FAIL：落档还是 gseed 自然档），补 rollSetH 直写口。②arm 的 v387 联动 `if (state.auto) toggleDrive(true)` 会把轮盘局拉成手动（轮盘前提=自动挡过段触发），加 `challenge.mode !== 'roulette'` 豁免。③rollTick 必须放在 animate 冻结主开关**外**——暂停时也要跑才能兜住 D3 打断。④say 调试口在 `_dbg.ci.say` 非 `_dbg.say` 顶层（M7-0 挂 coins() 注册表内）。
 
 **验收**：L0 node --check PASS；L1/L2 轮盘探针 **14/14 全绿**（R1 同 gseed 同构筑两次加载一致/R2 自动挡过段弹+手动挡不弹+非轮盘局全程不弹/R3 3s 超时保底组合+toast/R4 切挡+暂停兜底 n 递增+浮窗收起/R5 真实 pointer 点列停列+三列全停 APPLY/R6 结算构筑行 200=rarity2×100+rTag「时间到·轮盘局」/R7 数值链 h→档→乘子 magnet1.8+rich2+rarity2）；L3 截图三张人审（滚动态浮窗三列翻滚+角标+非模态世界照跑 122KM/H/停轴态中列金框高亮/结算屏构筑 200 入第四列）贴 `/tmp/prw_roll_*.png`；R7 主探针 **74/74 全绿**回归门。L4 真机挂账：触屏热区手感·浮窗遮挡感·844×390 缩档·点按停轴手感·停轴音效（现 buzz(12) 占位）。
+
+## 10.65 v515 切片2 幸运值互锁——手动表现蓄幸运+浮窗内揭示（2026-11-17）
+
+**触发**：DESIGN-slotbound D6 定案（驾驶中幸运值不可见零 HUD，轮盘浮窗弹出瞬间浮窗内揭示「幸运值→抽取加成」，常驻计量条否决）；SPEC/PLAN 见 `SPEC-slotbound-luck.md`/`PLAN-slotbound-luck.md`。
+
+**改动**：①**luck 变量**（runMods 旁，0-100）：三来源全挂**现有计分事件**零新系统——贴边高手（coinCollect `edge>1`）+3/极速收集（`spd===5`）+2/连中里程碑（`coinComboN%5===0`）+4，全部 gate `!state.auto`（D6 双挡循环「手动蓄→自动抽」：自动挡=观赏模式不蓄）；clamp 100；startCommon 与 runMods 同点清。②**rollPick 参数化**（axis, h, luckV=0）：非首档 w×(1+luckV/100)，luckV=0 分布与旧版完全等价；h 不动只移分割点=同 seed 同 h 局内可复现；首抽在 arm 时 luck=0=切片1 R1「同 gseed 同构筑」不破坏。③**快照防分裂**：roll.luck=rollStart 快照——3s 滚动中继续收币涨的是下一抽的 luck，防「揭示 ×1.64 实用 ×1.8」漂移；rollStop 揭示档与 rollApply 落档同传快照值=显示档≡落档。④**变现规则**：rollApply 清零（驾驶收成一次性变现）；rollFall 保留（兜底已是安慰奖不没收）。⑤**UI**：#rgLuck 行（浮窗内 rgCols 与 rgHint 之间，11px，「✦ 幸运 N · 高档权重 ×1.NN」luck=0 灰暗态/.on 暖金亮起；compact 档同步收）——浮窗外零 HUD 合规 D6。⑥**探针口**：_dbg `get luck`/`luckSet`（置数测试口 comboFeed 同惯例）。⑦版本 514→515。
+
+**坑实录**：①`coins().nextPlain` 是**值对象** {s,off} 非函数（探针按函数调用 `nextPlain()` 直接 TypeError——keys 列表里有键名不代表是方法）。②R10b 首跑 FAIL 是**快照语义正确工作**：luckSet(80) 在 rollStart 之后执行→roll.luck 快照已冻结 0→落档不偏移——探针按设计时序重构（先 luckSet 再 rollStart）后绿，「失败」恰证明防分裂机制在。③R10 数值预期自查：h=0.30 原分布 x=30<std w40=coin_std（初版探针误写 coin_sup，注释里自己纠正后改断言）。
+
+**验收**：L0 PASS；轮盘探针 **20/20 全绿**（新增 R8 手动挡极速收币真实链路蓄+2（teleport nextPlain 锚+speed≥75 保速轮询）/R9 自动挡同链路 luck=0 gate 实锤/R10a 基线 h0.30→std/R10b luck80→sup 同 h 偏移+apply 清零/R11a 揭示行「✦ 幸运 45 · 高档权重 ×1.45」金亮/R11b rollFall 保留 45）；主探针 **74/74**；L3 截图人审 `/tmp/prw_luck_reveal.png`（幸运 64 金亮+三列翻滚+浮窗外零 HUD+上抽构筑 toast 同屏）。L4 真机挂账：幸运揭示行遮挡感（compact 档）·蓄幸运节奏手感（+3/+2/+4 配比）·双挡交替循环自然度。
