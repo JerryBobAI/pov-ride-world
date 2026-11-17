@@ -1,7 +1,7 @@
 # Slotbound 借鉴切片 SPEC(SPEC-slotbound)
 
-> 创建:2026-11-17 · 状态:**总索引——切片 1 已完成(v514),切片 2 待开工** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
-> 切片 1 → `SPEC-slotbound-roulette.md`(已完成,归档见 §A);后续切片开工时按 `SPEC-slotbound-<名>.md` 逐片拆出
+> 创建:2026-11-17 · 状态:**总索引——切片 1/2 已完成(v514/v515),切片 3 待开工** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
+> 切片 1 → `SPEC-slotbound-roulette.md`(已完成)· 切片 2 → `SPEC-slotbound-luck.md`(已完成,均归档见 §A);后续切片开工时按 `SPEC-slotbound-<名>.md` 逐片拆出
 > 文档分工:DESIGN=为什么 · 本文件=切片级怎么实施(只展开下一片)· `ITERATION_SPEC.md`=实现后版本记录(角色不变)
 > 防膨胀纪律:做完的切片压缩成 3 行归档入 §A,细节不双写
 
@@ -108,3 +108,9 @@ runMods = {
 - 落地:模式门第 5 入口轮盘局(120s 计时变体 R0)+ 每段一抽三轴构筑浮窗(D2 下 1/3/D3 打断即兜底/D4 固定/D7 点按停轴)+ 结算构筑评分行(rarity×100);RUN_TABLE 调参表 + runMods 单例三系统 9 处乘法注入
 - 验收:轮盘探针 14/14 + 主探针 74/74 + 截图 3 张人审;细节入册 `ITERATION_SPEC.md` §10.64;SPEC/PLAN 全文见 `SPEC-slotbound-roulette.md`/`PLAN-slotbound-roulette.md`
 - 挂账:L4 真机(触屏热区/遮挡感/844×390 缩档/停轴手感/停轴音效);R0 底座变体与抽取表权重为推荐值,尾期汇总裁决
+
+### 切片 2 · 幸运值互锁(2026-11-17 完成,v515)
+
+- 落地:三来源蓄幸运(贴边+3/极速+2/连中里程碑+4 全 gate `!state.auto`=双挡循环)+ rollPick 权重偏置(非首档 ×(1+luck/100),h 不动=R1 不破坏)+ #rgLuck 浮窗内揭示(D6 零 HUD)+ 快照防分裂(roll.luck 定格 rollStart)+ rollApply 清零/rollFall 保留
+- 验收:轮盘探针 20/20(真实链路 R8-R11)+ 主探针 74/74 + 截图人审;细节入册 `ITERATION_SPEC.md` §10.65;SPEC/PLAN 见 `SPEC-slotbound-luck.md`/`PLAN-slotbound-luck.md`
+- 挂账:L4 真机(揭示行遮挡/蓄幸运节奏配比/双挡交替自然度);来源数值与偏置系数为推荐值,尾期汇总裁决

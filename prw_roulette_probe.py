@@ -157,6 +157,75 @@ with sync_playwright() as p:
       magnet: m.coin.magnetRMul, rich: m.item.densityMul, rarity: m.rarity }; }""")
     check("R7 数值链(h→档→乘子)", r7["ids"] == "coin_mag/pet_single/item_rich" and r7["magnet"] == 1.8 and r7["rich"] == 2 and r7["rarity"] == 2, f"{r7}")
 
+    # ---- R8/R9 蓄幸运真实链路：手动挡极速收币 +2 / 自动挡不蓄 ----
+    load_roulette(page, 777)
+    page.evaluate("window.ride._dbg.challenge.arm()")
+    page.wait_for_timeout(400)
+    page.evaluate("window.ride._dbg.luckSet(0)")
+    anchor = page.evaluate("(() => { const p = window.ride.coins().nextPlain; return p && p.s != null ? Math.round(p.s) : null; })()")
+    if anchor:
+        page.evaluate(f"window.ride._dbg.state.auto = false; window.ride._dbg.state.speed = 80; window.ride.setS({anchor - 2}); window.ride.coins().resync()")
+        luck0 = page.evaluate("window.ride._dbg.luck")
+        got = 0
+        for _ in range(14):   # 2.8s 保速等收集帧
+            page.evaluate("window.ride._dbg.state.speed = 80; window.ride._dbg.state.auto = false")
+            page.wait_for_timeout(200)
+            if page.evaluate("window.ride._dbg.luck") >= luck0 + 2:
+                got = 1
+                break
+        r8 = page.evaluate("window.ride._dbg.luck")
+        check("R8 手动挡极速收币蓄+2", got == 1, f"luck {luck0}→{r8} (anchor={anchor} spd5 门限 speed≥75)")
+    else:
+        check("R8 手动挡极速收币蓄+2", False, "nextPlain 无锚")
+    # R9 对照:自动挡同链路不蓄
+    page.evaluate("window.ride._dbg.luckSet(0); window.ride._dbg.state.auto = true")
+    anchor2 = page.evaluate("(() => { const p = window.ride.coins().nextPlain; return p && p.s != null ? Math.round(p.s) : null; })()")
+    if anchor2:
+        page.evaluate(f"window.ride.setS({anchor2 - 2}); window.ride.coins().resync()")
+        page.wait_for_timeout(1600)
+        r9 = page.evaluate("window.ride._dbg.luck")
+        check("R9 自动挡收币不蓄", r9 == 0, f"luck={r9} (gate !state.auto)")
+    else:
+        check("R9 自动挡收币不蓄", False, "nextPlain 无锚")
+
+    # ---- R10 rollApply 消费:luck 偏移落档 + apply 清零 ----
+    load_roulette(page, 777)
+    page.evaluate("window.ride._dbg.challenge.arm()")
+    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
+    page.evaluate("window.ride._dbg.luckSet(0); const d = window.ride._dbg; d.rollSetH(0, 0.30); d.rollSetH(1, 0.10); d.rollSetH(2, 0.50);")
+    for i in range(3):
+        page.evaluate(f"window.ride._dbg.rollStop({i})")
+    page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
+    coin0 = page.evaluate("window.ride._dbg.runMods.coin.id")
+    check("R10a luck=0 时 h0.30→coin_std", coin0 == "coin_std", f"h=0.30→x=30<std w40=std 基线 {coin0}")
+    load_roulette(page, 777)
+    page.evaluate("window.ride._dbg.challenge.arm()")
+    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
+    for i in range(3):
+        page.evaluate(f"window.ride._dbg.rollStop({i})")   # 清首抽账
+    page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
+    # 时序:先 luckSet(80) 再 rollStart——roll.luck 快照定格于 rollStart(弹出瞬间揭示值=实际用值,rolling 中再涨算下一抽)
+    page.evaluate("window.ride._dbg.luckSet(80); window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
+    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
+    page.evaluate("const d = window.ride._dbg; d.rollSetH(0, 0.30); d.rollSetH(1, 0.10); d.rollSetH(2, 0.50);")
+    for i in range(3):
+        page.evaluate(f"window.ride._dbg.rollStop({i})")
+    page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
+    r10 = page.evaluate("({coin: window.ride._dbg.runMods.coin.id, luck: window.ride._dbg.luck})")
+    check("R10b luck=80 偏移落档+apply清零", r10["coin"] == "coin_sup" and r10["luck"] == 0, f"{r10} (h=0.30 luck0→std/luck80→sup 同 h 偏移实锤)")
+
+    # ---- R11 rollFall 保留 + rgLuck DOM 揭示 ----
+    page.evaluate("window.ride._dbg.luckSet(45); window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
+    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
+    r11a = page.evaluate("({txt: document.getElementById('rgLuck').textContent, on: document.getElementById('rgLuck').classList.contains('on')})")
+    check("R11a 浮窗揭示幸运45", "45" in r11a["txt"] and "1.45" in r11a["txt"] and r11a["on"] is True, f"{r11a}")
+    page.evaluate("window.ride._dbg.rollFall()")
+    page.wait_for_timeout(300)
+    r11b = page.evaluate("window.ride._dbg.luck")
+    check("R11b rollFall保留luck", r11b == 45, f"luck={r11b} (兜底不没收)")
+
+    # ---- R12 主探针 74 项回归(脚本外跑,此处仅占位提示) ----
+
     browser.close()
 
 fails = [r for r in results if not r[1]]
