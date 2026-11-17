@@ -43,14 +43,15 @@ with sync_playwright() as p:
     pp = page.evaluate("window.ride._dbg.passport()")
     dom = page.evaluate("""(() => {
       const body = document.getElementById('spPassBody');
+      const tabOn = body.querySelector('.ppTab.on');
       return { grid: body.querySelectorAll('.ppStamp').length,
                no: body.querySelectorAll('.ppStamp.ppNo').length,
                shown: !document.getElementById('spPassBody').hidden,
-               head: body.querySelector('.gGroup') ? body.querySelector('.gGroup').textContent : '' };
+               head: tabOn ? tabOn.textContent : '' };
     })()""")
     check("R1 计数对齐", pp["total"] >= 40 and dom["grid"] == pp["total"], f"total={pp['total']} grid={dom['grid']}")
-    # 注意:load 后游戏自动骑行中,首抵钩持续记账(产品正确行为)——断言「未抵数=总-已抵」自洽性,不锁空账本
-    check("R2 未抵格自洽+组头", dom["no"] == dom["grid"] - pp["seen"] and str(pp["seen"]) in dom["head"] and str(pp["total"]) in dom["head"],
+    # 注意:load 后游戏自动骑行中,首抵钩持续记账(产品正确行为)——断言「未抵数=总-已抵」自洽性,不锁空账本;计数在页签文本(切片B)
+    check("R2 未抵格自洽+页签计数", dom["no"] == dom["grid"] - pp["seen"] and str(pp["seen"]) in dom["head"] and str(pp["total"]) in dom["head"],
           f"seen={pp['seen']} no={dom['no']} grid={dom['grid']} head={dom['head']}")
 
     # ---- R3+R4: 真锚到段落盘+亮格+toggle 链路 ----
@@ -63,8 +64,8 @@ with sync_playwright() as p:
     open_passport(page)
     lit = page.evaluate("""(() => {
       const lit = document.querySelectorAll('#spPassBody .ppStamp:not(.ppNo)');
-      const b = document.querySelector('#spPassBody .gGroup');
-      return { n: lit.length, first: lit[0] ? lit[0].textContent : '', head: b ? b.textContent : '',
+      const tabOn = document.querySelector('#spPassBody .ppTab.on');
+      return { n: lit.length, first: lit[0] ? lit[0].textContent : '', head: tabOn ? tabOn.textContent : '',
                body: !document.getElementById('spPassBody').hidden };
     })()""")
     check("R3a setS 跳段落盘", saved.get("2") is not None and pp2["seen"] >= 1, f"saved['2']={saved.get('2')} seen={pp2['seen']}")
@@ -81,6 +82,37 @@ with sync_playwright() as p:
     cam_ok = page.evaluate("typeof window.ride._dbg.state.camS === 'number'")
     # seen 不锁 0:reload 后自动骑行会立即重新记账(产品正确行为);核心断言=默认态零崩
     check("R5 损坏JSON默认态零崩", not errors and cam_ok and isinstance(pp3["seen"], int), f"errors={errors[:1]} seen={pp3['seen']} cam={cam_ok}")
+
+    # ---- R7: 事件页渲染（evSeen 白盒注入→reload→切 ev tab→亮灰断言） ----
+    page.evaluate("localStorage.setItem('pov.evSeen', '{\"whale\":1,\"aurora\":1}')")
+    load(page, "nogate=1")
+    open_passport(page)
+    page.evaluate("window.ride._dbg.ppTab('ev'); window.ride._dbg.passportRender()")
+    ev_dom = page.evaluate("""(() => {
+      const lit = document.querySelectorAll('#spPassBody .ppStamp:not(.ppNo)');
+      const no = document.querySelectorAll('#spPassBody .ppStamp.ppNo').length;
+      return { lit: [...lit].map(d => d.querySelector('b').textContent), no, tabOn: document.querySelector('.ppTab.on') ? document.querySelector('.ppTab.on').textContent.trim() : '' };
+    })()""")
+    check("R7 事件页亮灰", "巨鲸掠空" in ev_dom["lit"] and "极光幕布" in ev_dom["lit"] and ev_dom["no"] == 16 and "事 件" in ev_dom["tabOn"],
+          f"lit={ev_dom['lit']} no={ev_dom['no']} tab={ev_dom['tabOn']}")
+
+    # ---- R8: 天时记账（passportSample 直调真锚:weatherIndexAt(camS)+lightNow.i 落 pov.ppwx） ----
+    page.evaluate("window.ride._dbg.ppSample()")
+    wx = page.evaluate("window.ride._dbg.ppwx()")
+    saved_wx = page.evaluate("JSON.parse(localStorage.getItem('pov.ppwx') || '{}')")
+    check("R8 天时记账落盘", len(wx["w"]) >= 1 and len(wx["l"]) >= 1 and (saved_wx.get("w") or saved_wx.get("l")),
+          f"w={wx['w']} l={wx['l']} saved={'有' if saved_wx else '无'}")
+
+    # ---- R9: 天时页渲染（切 wx tab→天气/时段两组亮灰自洽） ----
+    page.evaluate("window.ride._dbg.ppTab('wx'); window.ride._dbg.passportRender()")
+    wx_dom = page.evaluate("""(() => {
+      const no = document.querySelectorAll('#spPassBody .ppStamp.ppNo').length;
+      const all = document.querySelectorAll('#spPassBody .ppStamp').length;
+      const groups = [...document.querySelectorAll('#spPassBody .gGroup')].map(d => d.textContent);
+      return { no, all, groups };
+    })()""")
+    check("R9 天时页两组自洽", wx_dom["all"] == 17 and wx_dom["no"] == 17 - (len(wx["w"]) + len(wx["l"])) and any("天 气" in g for g in wx_dom["groups"]) and any("时 段" in g for g in wx_dom["groups"]),
+          f"all={wx_dom['all']} no={wx_dom['no']} groups={wx_dom['groups']}")
 
     # ---- R6: 截图（展开态,真锚亮格+灰暗格混合;R5 reload 后门页复现——nogate=1 重进跳门） ----
     load(page, "nogate=1")

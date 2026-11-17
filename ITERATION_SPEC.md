@@ -2688,3 +2688,25 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **坑实录**：①探针「空账本」假设错误三连——load 后游戏自动骑行中首抵钩持续记账（产品正确行为），R2/R5 锁 seen=0 必假挂；修=断言自洽性（未抵数=总-已抵）不锁绝对值。②toggle 状态机错位——open_passport 二连击把展开切收起（R4 shown=False 是探针切的不是产品收的）；修=归一收起态再展开。③面板显隐真源=classList 'on' 非 hidden 属性（setPanel 闭包函数+gearBtn 入口），直改 sp.hidden 无效；修=探针走 gearBtn.click() 真实链路。④R6 截图两轮：门页挡面板（探针 reload 后 boot 复现→nogate=1 重进）；setS 三连跳被 rAF 帧采样合并只记首末=首抵钩帧语义（护照只读不受影响，R3 单跳+400ms 已证机制成立）。
 
 **验收**：护照探针 **7/7 绿**（R1 计数对齐/未抵自洽/setS 落盘亮格日期/toggle 链路/损坏 JSON 零崩/截图）+主探针 **74/74** 零回归；L3 截图人审 `shots/passport-sliceA.png`（护照节展开+已抵 2/48+亮格暖金实线带日期+未抵灰暗虚线）。L4 真机挂账：4 列网格字号手感（10.5/9px）·折叠节默认收起是否影响发现（护照是新钩子，可议默认展开一次）·与宠物图鉴并列顺序目验。
+
+## 10.72 v522 切片B 护照三页签 场景/事件/天时（2026-11-18，worktree-passport 轨）
+
+**触发**：用户实测裁决「护照只点亮场景维度不够——天气/巨物各种维度都得有，应该有很多不同类型的」，切片 B 从暂缓提前；「盖章仪式」演出未做并入切片 C 候选。
+
+**改动**（`index.html`，全部护照模块内，零既有链路接点）：
+- **页签**：`ppTabCur`（scene/ev/wx）+三 chip（「场 景 X/48」「事 件 X/18」「天 时 X/17」），`spPassBody` click 事件委托（`.ppTab` closest），渲染后 innerHTML 重建 chip 零泄漏；页签态会话级（开面板保持上次页）。原切片 A 组头「已抵 X/48」并入场景页签文本
+- **事件页**：`evSeen` 首见只读渲染，词表 `EV_ZH` 18 键白捡（零新持久层）；无日期（evSeen val=1 历史 format 不动）；全见 dexAll「✦ 全 见 达 成」
+- **天时页**：新账本 `pov.ppwx={w:{idx:ts},l:{idx:ts}}`（ppwxIO read/write try-catch 防御）——天气 `WEATHERS` 11 档（name 空显示「晴」）+光照 `LIGHTS` 6 档（name 空「晴昼」），两组 gGroup；记账钩 `passportSample()` 挂 animate applyLight 之后（lightNow.i 本帧新鲜），**2s 时间戳节流**（performance.now 粒度，掉帧免疫），`wi in ppwx.w` 首见才写盘
+- CSS 追加 `ppGrid/ppStamp/ppStamp.ppNo/ppTabs/ppTab(.on)`（:224 区，ppTab.on 暖金描边沿用语系）；HTML spPass 节不变（spPassBody 动态重建）；`__PRW_FACTORY_VER` 521→522
+
+**坑实录**：
+1. **索引≠key**（探针三连 FAIL 归因的真 bug）：`ppStamps(got)` 回调参数是数组索引，事件页首版 `got=k=>evSeen[k]` 把索引当 key（evSeen[0..17] 全 undefined）→格子全灰暗而页签计数 2/18 正常——两通道不同源实锤；修=`got=k=>evSeen[evKeys[k]]` 索引映射回 key
+2. **探针选择器过时**：组头「已抵 X/48」切片 B 挪进页签文本，R2/R4 的 `.gGroup` 读数失效；修=取 `.ppTab.on` textContent
+3. **flaky 排查全记录**（CI15a 主探针同脸三挂→对照实验→无罪释放）：
+   - 现象：切片 B 工作区 CI15a 连挂 3 轮同脸（浮字「」空），一度满足「同脸连挂=回归」判据
+   - 对照实验：①stash 回切片 A 点→3/3 过（疑似的诱惑）②最小复现：切片 B 工作区直调复现链→CI15a **PASSED**（浮字「🌈 收集 ×2！彩虹加持」正常）→与三连挂矛盾 ③摘 animate 钩二分→仍挂且脸谱剧变（5 项挂/事件链大崩）→钩无罪 ④主探针 grep 零护照区引用（无 gearBtn/setPanel/spPass）→代码面无交集
+   - 终审：同代码（含钩全量）连跑 3 轮**三种脸**——过 73/74（浮字正常）/大崩 66/74（deck=False mul=1=事件链整个没起来）/链好浮字空 73/74。确定性缺陷不可能三脸；主仓另一会话凌晨活跃实测（00:20:44 mtime 在改 index.html）抢 CPU，headless 浮字轮询/事件链时序敏感
+   - **定性**：环境负载 flaky（对照窗口期巧合：切片 A 点 3/3 过恰逢对方静默期）。CI15a 计入 flaky 名单挂账（静默期复跑+真机复核），切片 B 无罪。纪律更新：**「同脸连挂」在负载抖动期也会假阳性，无罪辩护看「同代码换脸」而非单判据**
+4. 节流钩位置语义：`passportSample` 必须挂 applyLight **之后**（lightNow.i 本帧已更新），挂前面会记上一帧时段
+
+**验收**：护照探针 **10/10 绿**（R1-R9+R6，新增 R7 事件页白盒注入 evSeen→亮灰断言/R8 ppSample 直调落盘/R9 天时页 17 格两组自洽）；CI15a 按 flaky 挂账非阻塞；L3 截图三连人审 `passport-tab-scene/ev/wx.png`（三页签各自亮灰态）。L4 真机挂账：页签 chip 字号/天时页两组间距/事件 18 格 4 列换行。
