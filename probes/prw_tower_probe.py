@@ -81,7 +81,7 @@ with sync_playwright() as p:
     falls_txt = page.evaluate("document.getElementById('chFalls').textContent")
     falls_now = page.evaluate("window.ride._dbg.challenge.falls")
     total_after = page.evaluate("localStorage.getItem('pov.coins') || '0'")
-    check("R15b 命中掉容错池", falls_now == 2 and falls_txt == "掉×2", f"falls={falls_now} txt={falls_txt}")
+    check("R15b 命中掉容错池", falls_now == 2 and falls_txt == "容错×2", f"falls={falls_now} txt={falls_txt}")
     check("R15c 扣10分", int(total_after) == int(total_before) - 10, f"{total_before}→{total_after}")
     # 瞄空释放：下一塔 aim 中拉出射程 → 回 idle
     ts2 = [t for t in ts if t["i"] != t0["i"]]

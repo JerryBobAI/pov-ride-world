@@ -32,6 +32,7 @@ with sync_playwright() as p:
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     page.wait_for_timeout(3000)  # 等场景建完+进场序列
+    page.evaluate("window.ride._dbg.teachAll()")  # v519 预置教学全看过=骑行中随机教学 toast 不污染单例 toast 断言窗口(6c 实锤)
 
     dbg = "window.ride._dbg"
 
