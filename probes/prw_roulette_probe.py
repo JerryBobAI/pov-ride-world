@@ -23,8 +23,7 @@ def load_roulette(page, gseed):
     page.wait_for_timeout(1200)
 
 def first_roll_apply(page):
-    """arm（首抽自动开始）→ 三列点停 → 读 runMods"""
-    page.evaluate("window.ride._dbg.challenge.arm()")
+    """v518 时序:load 即滚(待发门选轴)→ 三列点停 → apply(0.9s 自动 arm 放行)→ 读 runMods"""
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     for i in range(3):
         page.evaluate(f"window.ride._dbg.rollStop({i})")
@@ -51,11 +50,7 @@ with sync_playwright() as p:
 
     # ---- R2: 自动挡过段弹 / 手动挡不弹 ----
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
-    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
-    for i in range(3):
-        page.evaluate(f"window.ride._dbg.rollStop({i})")   # 首抽清账
-    page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
+    first_roll_apply(page)   # v518 首抽清账(load 即滚,停完 apply+自动放行)
     # 自动挡跨段(首抽占用段0,setS 跳到段1) → rolling
     page.evaluate("window.ride._dbg.state.auto = true; window.ride.setS(1980)")
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=8000)
@@ -79,10 +74,10 @@ with sync_playwright() as p:
 
     # ---- R3: 3s 超时 → 保底 ----
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
-    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
-    page.evaluate("window.ride._dbg.state.auto = true")
-    page.wait_for_timeout(3600)
+    first_roll_apply(page)   # v518 清账+出待发门(选轴期不跑超时=初手零压力;超时兜底语义只对骑行中续抽成立)
+    page.wait_for_timeout(1200)   # 自动 arm(0.9s 排程)跑完再开续抽=防探针竞态(hold 窗口内快进吞抽;真实链路 rollMaybe hold 卫门不弹无此窗口)
+    page.evaluate("window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
+    page.wait_for_function("window.ride._dbg.roll.st === 'idle' && window.ride._dbg.runMods.coin.id === 'coin_std'", timeout=6000)   # 兜底落档即读(骑行 say 事件会把「保底」顶出通道,晚读必丢)
     rm = page.evaluate("window.ride._dbg.runMods")
     fb = rm and rm["coin"]["id"] == "coin_std" and rm["pet"]["id"] == "pet_single" and rm["item"]["id"] == "item_std" and rm["rarity"] == 0
     st3 = page.evaluate("window.ride._dbg.roll.st")
@@ -113,9 +108,8 @@ with sync_playwright() as p:
     vis4 = page.evaluate("!document.getElementById('rollGate').hidden")
     check("R4c 兜底后浮窗收起", vis4 is False, f"hidden={vis4}")
 
-    # ---- R5: 点按停轴（真实 pointer 落列）----
+    # ---- R5: 点按停轴（真实 pointer 落列;v518 hold 态点列=armDown 豁免放行链真实验证）----
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     page.evaluate("window.ride._dbg.state.auto = true")
     box = page.locator("#rgColPet").bounding_box()
@@ -144,7 +138,6 @@ with sync_playwright() as p:
 
     # ---- R7 数值链抽查：h→档→乘子真写进 runMods ----
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     # rollPick 顺序减权：coin 累计域 std[0,.4) sup[.4,.6) note[.6,.8) mag[.8,1)；pet single[0,.4)；item std[0,.4) rich[.4,.6)
     # h=[.85,.1,.5] → coin_mag/pet_single/item_rich；rarity=非保底档计数=2
@@ -190,7 +183,6 @@ with sync_playwright() as p:
 
     # ---- R10 rollApply 消费:luck 偏移落档 + apply 清零 ----
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     page.evaluate("window.ride._dbg.luckSet(0); const d = window.ride._dbg; d.rollSetH(0, 0.30); d.rollSetH(1, 0.10); d.rollSetH(2, 0.50);")
     for i in range(3):
@@ -199,10 +191,7 @@ with sync_playwright() as p:
     coin0 = page.evaluate("window.ride._dbg.runMods.coin.id")
     check("R10a luck=0 时 h0.30→coin_std", coin0 == "coin_std", f"h=0.30→x=30<std w40=std 基线 {coin0}")
     load_roulette(page, 777)
-    page.evaluate("window.ride._dbg.challenge.arm()")
-    page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
-    for i in range(3):
-        page.evaluate(f"window.ride._dbg.rollStop({i})")   # 清首抽账
+    page.evaluate("window.ride._dbg.challenge.arm()")   # v518 快进=清首抽账(点浮窗外开始语义)
     page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
     # 时序:先 luckSet(80) 再 rollStart——roll.luck 快照定格于 rollStart(弹出瞬间揭示值=实际用值,rolling 中再涨算下一抽)
     page.evaluate("window.ride._dbg.luckSet(80); window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
@@ -224,7 +213,28 @@ with sync_playwright() as p:
     r11b = page.evaluate("window.ride._dbg.luck")
     check("R11b rollFall保留luck", r11b == 45, f"luck={r11b} (兜底不没收)")
 
-    # ---- R12 主探针 74 项回归(脚本外跑,此处仅占位提示) ----
+    # ---- R12 v518 待发门选轴时序:load 即滚+车停+选轴期零超时+停完自动放行 ----
+    load_roulette(page, 777)
+    st12 = page.evaluate("({st: window.ride._dbg.roll.st, hold: window.ride._dbg.challenge.hold})")
+    cam_a = page.evaluate("window.ride._dbg.state.camS")
+    page.wait_for_timeout(500)
+    cam_b = page.evaluate("window.ride._dbg.state.camS")
+    check("R12a load即滚+待发门定格", st12["st"] == "rolling" and st12["hold"] is True and cam_a == cam_b,
+          f"st={st12} camS {cam_a}→{cam_b} (首抽在待发门开滚,世界定格=先抽再开始)")
+    for i in range(3):
+        page.evaluate(f"window.ride._dbg.rollStop({i})")
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=4000)   # 0.9s 自动 arm 放行
+    page.wait_for_timeout(1000)
+    cam_c = page.evaluate("window.ride._dbg.state.camS")
+    check("R12b 三列停完自动出发", cam_c > cam_b + 15, f"camS {cam_b}→{cam_c} (放行车开跑,起步加速期阈值放宽)")
+    # R12c 选轴期零超时:重开一局,放着不停 4s,不触发兜底(holdGate 豁免 3s 超时)
+    load_roulette(page, 779)
+    page.wait_for_timeout(4200)
+    st12c = page.evaluate("({st: window.ride._dbg.roll.st, hold: window.ride._dbg.challenge.hold, n: window.ride._dbg.roll.n})")
+    check("R12c 选轴期不超时兜底", st12c["st"] == "rolling" and st12c["hold"] is True and st12c["n"] == 0,
+          f"st={st12c} (4s>3s 仍 rolling=玩家零压力慢慢选)")
+
+    # ---- R12+ 主探针 74 项回归(脚本外跑,此处仅占位提示) ----
 
     browser.close()
 
