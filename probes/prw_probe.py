@@ -596,6 +596,7 @@ with sync_playwright() as p:
     # 演出窗=evS±400m（u=(s-evS+400)/800）→ 摆位必须窗内；paused=true 会让 syncAudio suspend ctx（rate 不走钟）
     # → 「真跑窗」：paused=false+targetSpeed=0+speed=0（camS 不漂）+lat=0（不坠落），事件链与音频钟真走
     page.evaluate(f"() => {{ const s = {dbg}.state; s.paused = false; s.auto = false; s.targetSpeed = 0; s.speed = 0; s.lat = 0; }}")
+    page.evaluate("() => { const sq = window.ride._dbg.ci.say; sq.q.length = 0; sq.flush(); sq.el.innerHTML = ''; }")   # v521 清积压+打断在播+清 DOM 残留(测试隔离 R15c &coins=0 同款先例:CI15a 断言浮字上屏,骑行攒的 wow 积压曾把 gold 入队即挤丢=pri 实锤;不清 DOM 则 flush 残留文本会假 PASS)
     page.evaluate("() => window.ride.setEvent(16)")
     page.wait_for_timeout(300)
     a15 = page.evaluate("() => window.__evProbe().anchor")
