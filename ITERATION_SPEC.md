@@ -2678,3 +2678,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **坑实录**：①**落档展示期=世界定格计时冻结**（hold 态 tLeft 不走是正确产品语义）——R6 在 hold 期设 tLeft=0.05 计时不动=finish 永不发生，读旧结算 DOM（tag=HTML 初始「时 间 到」+vis=False）；v518 的 0.9s 排程被 R6 的 2500ms wait 必然跨过故未暴露，2.6s 后竞态实锤——诊断法：全链 dump（mode=roulette 正常/hold=True done=False=finish 没跑）定位到「不是 mode 变了而是 finish 没发生」；探针修=设 tLeft 前 wait_for hold===false。②探针竞态二连：R3 的定值 wait 1200<2.6s 排程=续抽被延迟 arm 快进吞（R3 落真实档非保底）——定值 wait 换 wait_for hold===false。③主探针 flaky 三轮三脸（6c/CI3→CI15a/12d→CI2b/CI15a/CI27b→全绿）：物理模拟时序敏感用例天然抖动，与 v519 无因果（6c 教学污染除外=teachAll 根治）；回归判定=换脸即 flaky、同脸连挂才是回归。
 
 **验收**：L0 PASS；四探针全绿——主 **74/74**（第 2 轮；第 1 轮 flaky 三项换脸不记）+轮盘 **24/24**（R12b' apply 后浮窗保留+三列 tip 长度断言新增）+塔防 **18/18**（R15b 文本断言同步「容错×2」）+图鉴 **14/14**；L3 截图人审 `shots/v519_tip_all.png`（三列落档+tip 副文本+构筑 toast 不叠+徽章「容错×3」）+`shots/v519_tip_one.png`（单列停 tip 即揭）。L4 真机挂账：落档停留 2.6s 时长手感（快进通道发现性）·tip 文案信息密度（一列一行够不够）·「容错×N」徽章辨识度（会不会仍被忽略）·命中 toast 与浮字双通道是否冗余。
+
+## 10.71 v521 切片A 骑行护照邮戳网格（2026-11-17，worktree-passport 轨；10.70 让位主仓在途 v520）
+
+**触发**：用户会话裁决——Idle Cat Gunner 借鉴分析照出「局内爽、局后无沉淀」差距，拍板「骑行护照」命名（「图鉴」与宠物图鉴撞词=决定性否决，详见 DESIGN-passport §2）+单开 worktree 轨实施（主仓另一会话活跃实测 15s 内 mtime，隔离正确场景）；DESIGN/SPEC/PLAN-passport 三件套四层纪律先行。
+
+**改动**：①设置面板「骑 行 护 照」折叠节（spPass 三件套，spDex 节后/chHistList 前，宠物图鉴同语系）——组头「已 抵 X / 48」+全集 dexAll 徽标+4 列 ppGrid 邮戳网格；②只读 seenMap 零新持久层（记账真源首抵钩零改动）：已到格=场景名+首抵日期 YYYY.MM.DD（ppDate），未到格=显名灰暗虚线（dexNo 同款降档）；③toggle 打开即渲染+面板打开随开随刷（dexRender 同款双钩）；④_dbg passport/passportRender 对称口；⑤零数值接点（DESIGN §3 原则：邮戳不接 luck/mul/coin 任何读点=不滑向 idle 数值模型）；⑥版本 519→521（520 让位主仓在途）。
+
+**坑实录**：①探针「空账本」假设错误三连——load 后游戏自动骑行中首抵钩持续记账（产品正确行为），R2/R5 锁 seen=0 必假挂；修=断言自洽性（未抵数=总-已抵）不锁绝对值。②toggle 状态机错位——open_passport 二连击把展开切收起（R4 shown=False 是探针切的不是产品收的）；修=归一收起态再展开。③面板显隐真源=classList 'on' 非 hidden 属性（setPanel 闭包函数+gearBtn 入口），直改 sp.hidden 无效；修=探针走 gearBtn.click() 真实链路。④R6 截图两轮：门页挡面板（探针 reload 后 boot 复现→nogate=1 重进）；setS 三连跳被 rAF 帧采样合并只记首末=首抵钩帧语义（护照只读不受影响，R3 单跳+400ms 已证机制成立）。
+
+**验收**：护照探针 **7/7 绿**（R1 计数对齐/未抵自洽/setS 落盘亮格日期/toggle 链路/损坏 JSON 零崩/截图）+主探针 **74/74** 零回归；L3 截图人审 `shots/passport-sliceA.png`（护照节展开+已抵 2/48+亮格暖金实线带日期+未抵灰暗虚线）。L4 真机挂账：4 列网格字号手感（10.5/9px）·折叠节默认收起是否影响发现（护照是新钩子，可议默认展开一次）·与宠物图鉴并列顺序目验。
