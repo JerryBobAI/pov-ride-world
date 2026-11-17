@@ -135,4 +135,4 @@ node tools/serve-https.mjs # 局域网 HTTPS 8443（手机 PWA/真机验证用�
 
 - **验收**：headless `?s=<场景>` 截图 + `?stats=1` 排查 + `ride._dbg` 探针口；`?nogate=1` 跳过门页、`?ver=1` 查送达版本；改 HTML 必递增 `__PRW_FACTORY_VER`
 - **常用调试参数**：`?spring/?piano/?portal=?ev=` 等 14 键道具快速直达；`?m=time&t=90&d=2` 直入 120s 标准档
-- 探针脚本：`prw_probe.py`（主 74 项）+ `prw_*_probe.py` 系列独立探针，全 headless
+- 探针脚本：`probes/prw_probe.py`（主 74 项）+ `prw_*_probe.py` 系列独立探针，全 headless

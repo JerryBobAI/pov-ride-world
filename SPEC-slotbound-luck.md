@@ -58,7 +58,7 @@ const rollPick = (axis, h, luck = 0) => {
 | R9 | 自动挡收币 → luck 不变(互锁 gate) | 同上对照 |
 | R10 | rollApply 消费:rollSetH 固定 h + luck=0 vs luck=80 → 落档不同;apply 后 luck=0 | `_dbg.rollSetH` + 落档对照 |
 | R11 | rollFall 保留 luck;rgLuck DOM 揭示(rollStart 后文本含幸运值) | `_dbg.rollFall()` + DOM 读回 |
-| R12 | 主探针 74 项全绿 | `prw_probe.py` |
+| R12 | 主探针 74 项全绿 | `probes/prw_probe.py` |
 
 ## 6. 自审记录(2026-11-17)
 

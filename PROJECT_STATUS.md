@@ -65,7 +65,7 @@
 - [ ] 金币质感二次目验（v340 尺寸 0.22 版：近处比例/轮缘闪光/暗景可读）
 
 ### 存量 flake（非回归）
-- [ ] prw_probe.py 10d 转向按住爬升：时间敏感断言 headless 帧节拍抖动（stash 对照实锤与批次四无关）；修法倾向=手动驱动 padSync 累计 dt
+- [ ] probes/prw_probe.py 10d 转向按住爬升：时间敏感断言 headless 帧节拍抖动（stash 对照实锤与批次四无关）；修法倾向=手动驱动 padSync 累计 dt
 
 ### Governor 待实机（批次一遗留）
 - [ ] CPU 4× throttle 自动降档回升
