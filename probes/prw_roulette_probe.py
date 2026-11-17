@@ -23,12 +23,15 @@ def load_roulette(page, gseed):
     page.wait_for_timeout(1200)
 
 def first_roll_apply(page):
-    """v518 时序:load 即滚(待发门选轴)→ 三列点停 → apply(0.9s 自动 arm 放行)→ 读 runMods"""
+    """v518 时序:load 即滚(待发门选轴)→ 三列点停 → apply → v528 注 Space 过按键门 → 读 runMods"""
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     for i in range(3):
         page.evaluate(f"window.ride._dbg.rollStop({i})")
     page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
-    return page.evaluate("window.ride._dbg.runMods")
+    mods = page.evaluate("window.ride._dbg.runMods")
+    page.keyboard.press("Space")   # v528 首抽落档按键门:任意键→arm 放行(旧 3.6s 自动 arm 已删,hold 保持直到玩家操作)
+    page.wait_for_function("!window.ride._dbg.challenge.hold", timeout=3000)
+    return mods
 
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])
@@ -127,7 +130,8 @@ with sync_playwright() as p:
     # ---- R6: 结算构筑评分 ----
     n_roll = page.evaluate("window.ride._dbg.roll.n")
     rar = page.evaluate("window.ride._dbg.runMods.rarity")
-    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6500)   # v519 落档展示期(2.6s)世界定格=计时冻结,自动放行后计时才走(0.9s 时代 2500ms wait 必然跨过,2.6s 后=竞态实锤)
+    page.keyboard.press("Space")   # v528 按键门:落档展示保持到玩家操作,注键=放行
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=3000)
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
     page.wait_for_timeout(2500)   # finish + 900ms 冻结
     r6 = page.evaluate("""() => ({
@@ -227,10 +231,11 @@ with sync_playwright() as p:
     vis12 = page.evaluate("!document.getElementById('rollGate').hidden")
     tip12 = page.evaluate("[document.querySelector('#rgColCoin .rgTip').textContent.length, document.querySelector('#rgColPet .rgTip').textContent.length, document.querySelector('#rgColItem .rgTip').textContent.length]")
     check("R12b' apply后浮窗保留+三列tip", vis12 is True and all(t > 3 for t in tip12), f"vis={vis12} tips={tip12} (v519 落档展示态读得清)")
-    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6500)   # 3.6s 自动 arm 放行(v522 落档停留 3600ms;余量防 headless 慢钟)
+    page.keyboard.press("Space")   # v528 按键门:任意键放行(旧 3.6s 自动 arm 已删)
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=3000)
     page.wait_for_timeout(1000)
     cam_c = page.evaluate("window.ride._dbg.state.camS")
-    check("R12b 三列停完自动出发", cam_c > cam_b + 15, f"camS {cam_b}→{cam_c} (放行车开跑,起步加速期阈值放宽)")
+    check("R12b 三列停完任意键出发", cam_c > cam_b + 15, f"camS {cam_b}→{cam_c} (注键放行车开跑,起步加速期阈值放宽)")
     # R12c 选轴期零超时:重开一局,放着不停 4s,不触发兜底(holdGate 豁免 3s 超时)
     load_roulette(page, 779)
     page.wait_for_timeout(4200)
@@ -240,7 +245,7 @@ with sync_playwright() as p:
     # R12d 落档后首触拉手动(v520 真机「轮盘局操控全失效」实锤:旧整局豁免吞掉 grabSwitch=落档后触屏拖动恒走扭头分支拉不到手动)
     load_roulette(page, 781)
     page.wait_for_timeout(600)
-    page.evaluate("window.ride._dbg.challenge.arm()")   # 直呼 arm(内含快进 rollStop×3→rollApply 落档→2.6s 展示收窗)
+    page.evaluate("window.ride._dbg.challenge.arm()")   # 直呼 arm(内含快进 rollStop×3→rollApply 落档;v528 落档后浮窗由按键门保持,arm 直调即收)
     page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6000)
     auto_a = page.evaluate("window.ride._dbg.state.auto")
     page.mouse.click(100, 700)   # 浮窗外空白点按=v387 联动(开始玩=拉手动)
