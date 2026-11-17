@@ -1,7 +1,7 @@
 # Slotbound 借鉴切片 SPEC(SPEC-slotbound)
 
-> 创建:2026-11-17 · 状态:**总索引——切片 1/2 已完成(v514/v515),切片 3 待开工** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
-> 切片 1 → `SPEC-slotbound-roulette.md`(已完成)· 切片 2 → `SPEC-slotbound-luck.md`(已完成,均归档见 §A);后续切片开工时按 `SPEC-slotbound-<名>.md` 逐片拆出
+> 创建:2026-11-17 · 状态:**总索引——切片 1/2/3 已完成(v514/v515/v516),切片 4 待开工** · 上游:`DESIGN-slotbound.md`(why,已评审 4→8)
+> 切片 1 → `SPEC-slotbound-roulette.md`(已完成)· 切片 2 → `SPEC-slotbound-luck.md`(已完成)· 切片 3 → `SPEC-slotbound-tower.md`(已完成,均归档见 §A);后续切片开工时按 `SPEC-slotbound-<名>.md` 逐片拆出
 > 文档分工:DESIGN=为什么 · 本文件=切片级怎么实施(只展开下一片)· `ITERATION_SPEC.md`=实现后版本记录(角色不变)
 > 防膨胀纪律:做完的切片压缩成 3 行归档入 §A,细节不双写
 
@@ -83,13 +83,13 @@ runMods = {
 
 ---
 
-## 2. 切片 2 · 幸运值互锁(未展开)
+## 2. 切片 2 · 幸运值互锁(已完成 v515,归档 §A)
 
-手动驾驶表现(贴边/极速/完美收串)→ 隐藏累积幸运值 → 轮盘浮窗内揭示加成(D6)。展开时机:切片 1 验收后。
+手动驾驶表现(贴边/极速/完美收串)→ 隐藏累积幸运值 → 轮盘浮窗内揭示加成(D6)。展开版见 `SPEC-slotbound-luck.md`。
 
-## 3. 切片 3 · 塔防+石头(未展开)
+## 3. 切片 3 · 塔防+石头(已完成 v516,归档 §A)
 
-动态威胁层 + 三通道预警(D8)+ 道具家族第 5 成员 + 统一弹药池 + 双挡双解 + 哑火窗。展开时机:切片 2 验收后;前置裁决=§12 移动手势/F 键冲突/哑火时长。
+动态威胁层 + 三通道预警(D8)+ 道具家族第 5 成员 + 统一弹药池 + 双挡双解 + 哑火窗。展开版见 `SPEC-slotbound-tower.md`(含 §12 三项前置裁决定案)。
 
 ## 4. 切片 4 · 宠物合成 meta(未展开)
 
@@ -114,3 +114,9 @@ runMods = {
 - 落地:三来源蓄幸运(贴边+3/极速+2/连中里程碑+4 全 gate `!state.auto`=双挡循环)+ rollPick 权重偏置(非首档 ×(1+luck/100),h 不动=R1 不破坏)+ #rgLuck 浮窗内揭示(D6 零 HUD)+ 快照防分裂(roll.luck 定格 rollStart)+ rollApply 清零/rollFall 保留
 - 验收:轮盘探针 20/20(真实链路 R8-R11)+ 主探针 74/74 + 截图人审;细节入册 `ITERATION_SPEC.md` §10.65;SPEC/PLAN 见 `SPEC-slotbound-luck.md`/`PLAN-slotbound-luck.md`
 - 挂账:L4 真机(揭示行遮挡/蓄幸运节奏配比/双挡交替自然度);来源数值与偏置系数为推荐值,尾期汇总裁决
+
+### 切片 3 · 塔防+石头(2026-11-17 完成,v516)
+
+- 落地:确定性布点塔(TOWER_TABLE step173/rate0.5,ihash 同 seed 同塔位,路缘外 2.2~3.8m)+ gate(轮盘局/time 困难档/dist)+ 每塔状态机(idle/aim/cd/dud,towerTick 双循环=全里程 Map 维护+窄窗状态机)+ 三通道预警(瞄准线渐红/warnFx max 叠加/edgeBeep 最高威胁/buzz)+ towerHit 容错池(falls/bombs,0 再中=finish,scoreDelta(-10) 单路径)+ CI_ROCK 道具第 5 成员(97m/6%)+ 统一弹药池 ammo(上限 9)+ #ammoSlot 弹药段并入 coinHud + 投掷双通道(贴地 KeyF/触屏点塔 40px 热区)+ 自动反击 0.6s
+- 验收:塔防探针 18/18(R13-R19)+ 主探针 74/74 + 轮盘探针 20/20 回归 + 截图 2 张人审;细节入册 `ITERATION_SPEC.md` §10.66;SPEC/PLAN 见 `SPEC-slotbound-tower.md`/`PLAN-slotbound-tower.md`;顺带修复存量 coins=0 调试通道(curtainG/lootG null 守)
+- 挂账:L4 真机(三通道节奏/点塔热区/塔密度/投掷距离/哑火时长/瞄准线可见度偏淡/弹药段与 122 间距紧);塔防参数组为推荐值,尾期汇总裁决
