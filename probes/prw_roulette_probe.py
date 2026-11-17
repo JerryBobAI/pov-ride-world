@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # ---- R3: 3s 超时 → 保底 ----
     load_roulette(page, 777)
     first_roll_apply(page)   # v518 清账+出待发门(选轴期不跑超时=初手零压力;超时兜底语义只对骑行中续抽成立)
-    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=4000)   # v519 自动 arm(2.6s 排程)跑完再开续抽=防快进吞抽竞态(定值 wait 短于排程=R3 实锤;真实链路 rollMaybe hold 卫门不弹无此窗口)
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6500)   # v519 自动 arm(2.6s 排程)跑完再开续抽=防快进吞抽竞态(定值 wait 短于排程=R3 实锤;真实链路 rollMaybe hold 卫门不弹无此窗口)
     page.evaluate("window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
     page.wait_for_function("window.ride._dbg.roll.st === 'idle' && window.ride._dbg.runMods.coin.id === 'coin_std'", timeout=6000)   # 兜底落档即读(骑行 say 事件会把「保底」顶出通道,晚读必丢)
     rm = page.evaluate("window.ride._dbg.runMods")
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     # ---- R6: 结算构筑评分 ----
     n_roll = page.evaluate("window.ride._dbg.roll.n")
     rar = page.evaluate("window.ride._dbg.runMods.rarity")
-    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=4000)   # v519 落档展示期(2.6s)世界定格=计时冻结,自动放行后计时才走(0.9s 时代 2500ms wait 必然跨过,2.6s 后=竞态实锤)
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6500)   # v519 落档展示期(2.6s)世界定格=计时冻结,自动放行后计时才走(0.9s 时代 2500ms wait 必然跨过,2.6s 后=竞态实锤)
     page.evaluate("window.ride._dbg.challenge.tLeft = 0.05")
     page.wait_for_timeout(2500)   # finish + 900ms 冻结
     r6 = page.evaluate("""() => ({
@@ -227,7 +227,7 @@ with sync_playwright() as p:
     vis12 = page.evaluate("!document.getElementById('rollGate').hidden")
     tip12 = page.evaluate("[document.querySelector('#rgColCoin .rgTip').textContent.length, document.querySelector('#rgColPet .rgTip').textContent.length, document.querySelector('#rgColItem .rgTip').textContent.length]")
     check("R12b' apply后浮窗保留+三列tip", vis12 is True and all(t > 3 for t in tip12), f"vis={vis12} tips={tip12} (v519 落档展示态读得清)")
-    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=4000)   # 2.6s 自动 arm 放行(v519 落档停留 2600ms)
+    page.wait_for_function("window.ride._dbg.challenge.hold === false", timeout=6500)   # 3.6s 自动 arm 放行(v522 落档停留 3600ms;余量防 headless 慢钟)
     page.wait_for_timeout(1000)
     cam_c = page.evaluate("window.ride._dbg.state.camS")
     check("R12b 三列停完自动出发", cam_c > cam_b + 15, f"camS {cam_b}→{cam_c} (放行车开跑,起步加速期阈值放宽)")
