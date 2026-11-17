@@ -2710,3 +2710,21 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 4. 节流钩位置语义：`passportSample` 必须挂 applyLight **之后**（lightNow.i 本帧已更新），挂前面会记上一帧时段
 
 **验收**：护照探针 **10/10 绿**（R1-R9+R6，新增 R7 事件页白盒注入 evSeen→亮灰断言/R8 ppSample 直调落盘/R9 天时页 17 格两组自洽）；CI15a 按 flaky 挂账非阻塞；L3 截图三连人审 `passport-tab-scene/ev/wx.png`（三页签各自亮灰态）。L4 真机挂账：页签 chip 字号/天时页两组间距/事件 18 格 4 列换行。
+
+## 10.73 v523 HUD 收纳 右上时速退役+场景面板转正（2026-11-18，worktree-passport 轨）
+
+**触发**：用户指令 2026-11-17「右上角的实数不要了吧仪表盘已经有了.场景列表放到设置页面里面的场景 tab 吧。有几个模式选择：顺序的、随机的，还有无限生成的」+截图实锤右上角 coin 徽章(445)叠 speed(04427)。PLAN 见 `PLAN-scenetab.md`（探索结论：三模式机制全部已存在——sceneOrder 顺序/ride.setShuffle 随机/setInf ♾️ 纯生成，本切片=**入口收纳非新功能**）。
+
+**改动**（`index.html`）：
+- **#speed 右上时速退役**：DOM(:643)/CSS 三档(:191-192 基态+横屏矮档+竖屏档)/elSpeed 引用(:11229)/每帧写入(:12098)/SHOT_UI_IDS+tapHitsUI 名单同撤——仪表圈=唯一速度读数（v503「副读数弱化」语义的最终完成态），右上角只剩 gearBtn+coinHud，重叠根除
+- **#dbg 场景组件整块转正**：右上 fixed 悬浮件→设置面板 spList 静态折叠节（spPass 之后、chHistList 之前），原 id 原样搬=dbgTitle 场景▾ fold 机制/dbgList/自绘滚动条 dbgThumbBar/dbgJump 键盘跳段/自由骑专属 hidden 六处链（v459）**零 JS 改动**；竖屏 `#dbg{display:none}` 解除（debug 桌面工具→设置面板正式节=转正，手机竖屏同享）
+- **scMode 三 chip 单选**（ppTab 页签语系复用,作用域 `#setPanel .spGuideBody .ppTab`→`#setPanel .ppTab` 放宽）：顺 序/随 机/∞ 生 成——cur()=infMode?'inf':(shuffled?'shuf':'seq') 互斥三角（setInf 进时清 sceneOrder、退出回 SNAPSHOT=顺序态,语义既存）；rideorder 事件统一回同步（chip/控制台/URL 全入口）；inf toast 沿旧 infBtn 语义；旧 shufBtn/infBtn icon（SVG_SEQ/SVG_SHUF 播放器风格）+CSS 退役
+- CSS `#setPanel #dbg` 静态化(opacity:1/pointer-events:auto/spGuide 分隔线语系)+`#setPanel #dbgTitle` 暖金节头语系；`__PRW_FACTORY_VER` 522→523
+
+**坑实录**：
+1. **77 项假故障**：探针 R4 断言 `items==48` 连挂——dump 实证 rebuildDbgList 完整形态=48 场景+「＋ 随机场景」入口+重置+操作钮+**真机复测跳转行**（跳台/加速带/香蕉/弹簧链等 ≈77 项）,旧右上组件本来就 77 项=断言锚定错非产品 bug；修=编号场景项投影 `/^\d{2} /` 过滤（顺序 48/inf 10/恢复 48,首尾含名断言）
+2. **主探针 6c 入口同迁**：`#infBtn` click×2（toggle 语义）→scMode chip[2] 进+chip[0] 退（chip 非 toggle,重复点同 chip 是 no-op——`t.dataset.m===cur()` 守卫）
+3. **flaky 两处换脸**：12d（transit=water 转场时序,轮1/2 挂轮3 过）+CI15a 浮字空（轮3 挂=已挂账同脸）——两用例与 HUD 改动零交集（主探针无 HUD 区引用）,负载抖动换脸=flaky 非阻塞
+4. 探针 browser.close() 后 new_page 会 TargetClosed——新 viewport 用例放同 browser 生命期内（R7 page2）
+
+**验收**：专项探针 `prw_scenetab_probe.py` **8/8 绿**（R1 speed 退役零崩/R2 面板内场景节+展开/R3 三 chip 默认顺序/R4 切随机 48 恒在/R5 切无限 10 生成段/R6 回顺序恢复 48+首尾名/R7 竖屏转正可见/R8 截图）；主探针 73/74×3 轮（挂项 12d/CI15a 均 flaky 换脸非阻塞）；L3 截图 `shots/scenetab.png` 人审。L4 真机挂账：面板内列表高度 min(400px,50vh) 在小屏的手感/三 chip 字号/竖屏面板滚动链。

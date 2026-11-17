@@ -238,12 +238,12 @@ with sync_playwright() as p:
     check("6b B 平稳 toast", "平稳模式" in t2, f"text={t2!r}")
     page.evaluate(f"{dbg}.state.gentle = true")   # 复位默认平稳（B 测试翻转了）
     t3 = page.evaluate("""() => {
-      document.querySelector('#infBtn').click();
+      document.querySelectorAll('#scMode .ppTab')[2].click();
       const el = document.getElementById('toast');
       return {text: el.textContent, inf: window.ride._dbg}; }""")
     t3inf = page.evaluate("() => document.getElementById('toast').textContent")
     check("6c ♾️ 无限 toast", "无限" in t3inf, f"text={t3inf!r}")
-    page.evaluate("""() => { document.querySelector('#infBtn').click(); }""")   # 退出 inf 复原手写集
+    page.evaluate("""() => { document.querySelectorAll('#scMode .ppTab')[0].click(); }""")   # 退出 inf 复原手写集（v523 chip 非 toggle:点「顺 序」=setInf(false),重复点 inf chip 是 no-op）
 
     # ---- 13: 鼠标单击 canvas 恢复暂停（#pausefx pointer-events:none 穿透路径）----
     page.mouse.click(640, 400)   # 首击=音频解锁手势（silent，不翻 paused）
