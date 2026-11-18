@@ -2821,3 +2821,17 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：L0+专项冒烟 PASS——①holdGate 选轴期翻格补验（`_dbg.challenge` getter 置 hold/on/mode+rollStart(true) 复现真机首抽路径：svgMin=3+animMax=6+icChanged=true；**v531 修复的 holdGate 分支此前冒烟只走了正常分支直呼 rollStart(false)=holdGate=false，真机主路径翻格 icon 一直没在冒烟中验证过，本轮补上**）；②切页链 hidden→paused=true→回前台 paused=false（核心断言）+stillFlipping=true；③对照：非选轴期回前台不解 paused（p1=p2=true，自动暂停语义完好）；④acState=suspended 为 headless 无手势预期。四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）。L4 真机挂账：iOS PWA 实测切页回来是否自动出声（visibilitychange 内 resume 非手势在 iOS 的放行率）——手势口已兜底，点击任意处必恢复。
 
 **教训**：①**豁免分支是平行世界**——holdGate 豁免打断卫门的同时也豁免了「暂停时该有的收敛」，给某分支开豁免时要盘点它从此不再经过的所有卫门（与 v530/v531「多分支改一处」同族，此次第三环）；②音频暂停链三锁互锁（syncAudio want/unlockAudio 卫门/手势口阻断），**解锁必须解在锁的成因上**（paused 本身），绕过单个卫门会被下一帧 syncAudio 打回横跳。
+
+## 10.84 v534 浮窗两态同位修复——「滚动的时候偏上，没滚动的时候刚好」（2026-11-18）
+
+**触发**：用户真机双截图对比——「这个滚动的时候还是偏上啊，你看，已经没滚动的时候，它刚好的」。v532 放大后浮窗高度差被放大，用户第一次能明显感知两态位置漂移。
+
+**根因**：浮窗 `top: 34%` 顶边锚定，但浮窗**高度随内容变**——滚动中 rgSum 结果行 hidden（少 24px）→浮窗矮→挂在上半「偏上」；停列落档后 rgSum+tip 文字撑高→向下延伸→「刚好」。视觉重心随内容漂移，滚动期待期（观看时间最长的主场景）恰恰是最偏上的态。
+
+**方案博弈**：①垂直中心锚定（top 50%+translateY −50%）实测 L3 **与待发门 splash 大字「停轴定构筑」相叠**（滚动中矮窗顶上移至 60px，splash padding-top 15vh=58px 起排）——退役；落档态高窗要顶不叠需中心≥65%，底部溢出 390 屏，死路。②**rgSum 常驻占位**（采纳）：`visibility: hidden` 保高，`.on` 显文字——浮窗高度两态恒等，顶边锚定下位置完全一致；CSS visibility 不脱文档流=占位语义，与 tip min-height 撑两态列高同族手法。
+
+**改动**：①`#rgSum` 加 `visibility: hidden`+`#rgSum.on { visibility: visible }`；②HTML 去 `hidden` 属性；③rollStart `rgSumEl.hidden=true`→`classList.remove('on')`、rollApply `hidden=false`→`add('on')`；④中心锚定回滚 top 34%。附：笔误一次（new_string 两空格 `'  项稀有'`）当场自查修回。
+
+**验收**：L0+冒烟 PASS+四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）；L3 双帧对齐断言：滚动帧与停列帧浮窗顶边/三列/幸运行/底边四点同位（shots/v531_rolling_reel.png+dropped v531_stopped_gold.png），splash 大字零相叠。L4 真机挂账：iPhone 横屏实测滚动中观感是否与停列对齐。
+
+**教训**：①**「位置不对」先查锚定方式与内容高度的耦合**——顶边锚定+可变高度=底部漂移，用户感知的「偏上/偏下」常是高度变化的投影而非 top 值错；②居中锚定不是万能解：与其他定高元素（splash 15vh）共存时要先算叠界，L3 一张滚动帧截图就排除了方案①（截图先行省一轮真机往返）。
