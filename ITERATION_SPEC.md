@@ -2768,3 +2768,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **探针适配**：轮盘探针三处「等自动 arm」（first_roll_apply 尾部/R6/R12b）改注 `keyboard.press("Space")` 过按键门+短 wait hold===false；R12b 断言名「自动出发」→「任意键出发」。其余 22 用例（arm 直调/rollFall 兜底/选轴期定格）零适配。
 
 **验收**：L0 PASS+headless 冒烟全链 PASS（落档后浮窗+提示行停住 4s 车不动 camS=0=旧 3.6s 抢跑根除；按空格→浮窗收+splash 收+开跑 camS=52）；四探针全绿——轮盘 **25/25**（patch 后终跑）+主 **74/74**+塔防 **18/18**+图鉴 **14/14**；L3 截图 `shots/v528_roulette_keygate.png`（副标题「停完任意键出发」+浮窗「任意键/点按·出发」双提示一致）。L4 真机挂账：三件套音色听感（噪声 click 增益 0.05 会不会太轻/大咔 0.22s thunk 会不会太闷）·提示行字号偏小读不读得清。
+
+## 10.79 v529 老虎机音效采样化四件套+减速节奏——「毫无感觉」根因收割（2026-11-18）
+
+**触发**：用户「回到老虎机的音效，现在的三件套毫无感觉，不像老虎机」——v528 纯 WebAudio 合成重做后真机仍不认；reprompt 三轴蒸馏立项：先解剖真老虎机构成→采样管音色/代码管节奏→频谱画像验收（沿「生成式音频频谱画像验收」教训：prompt 合理≠音色对）。
+
+**根因解剖**（三层）：①**rollClackSfx v528 重做后全文件零调用**=滚动全程静音——真老虎机最核心的 reel 咔咔声根本没在响，「毫无感觉」最大根因（v528 只顾重做音色丢了触发点）；②flip 恒 70ms/格匀速翻到底=没有「减速时咔哒间隔拉长」的期待感（真机减速的物理语感来源）；③square 三连咔/合成 thunk/square 琶音=电子味与机械质感互相打架。
+
+**改动**：①**四采样生成+画像选定**：audio-studio sfx 结构化 prompt（source/action/material/space）× 3 候选=12 个，频谱画像（峰位/频段占比/onset 结构/尾头比）选 4——reel_tick v1（主峰 3274Hz，中 1-4k 43%+高 4-8k 35%=金属 tick，弃主峰 620Hz 偏噗的 v3 与次声异常的 v2）/reel_stop v1（三连咬合击集中 40ms 内+远端弹跳弃用，弃 onset 散布全曲结构松的 v3 与尾头比 +3.3dB 异常的 v2）/coin_cascade v1（高 4-8k 38%+超高 31%=69% 高频，尾头 −10.3dB 自然衰减，弃主峰 15.8k 超高过嘶且不衰减的 v2/v3）/lever_ratchet v2（三段脉冲串 0.06→0.77→1.38 间隔递增=拉杆加速行程，弃 onset 零散的 v3）；ffmpeg 转 mp3 入库 `assets/audio/ev/`（真机 iOS Safari decodeAudioData 对 ogg 不可靠，沿事件音 mp3 先例，共 57KB）。②**playEvBuf 统一播出口**（evBufs 池自动解码零新基建；rate/gain/when 参数=采样管音色、节奏代码管）。③**四件套接线**：rollStartSfx→拉杆棘轮（rate 1.05，「浮窗弹出即有声」保留）；rollClackSfx→reel_tick（rate 0.92±0.08 抖动防机关枪重复感，未停列数=音量层级保留）+**rollTick 翻格触发点接上**（v528 缺口闭合）+**减速语感**（末段 1.2s 翻格间隔 70→244ms 渐进拉长=滚筒慢下来的视觉+听觉双通道期待感）；rollStopSfx→reel_stop（rare rate 1.12 升调=听出好货保留）+130ms 后 tick 低 rate 轻播=滚筒回摆；rollApplySfx→reel_stop 低 rate 闷击先行+coin_cascade 瀑布主角（gain 1.05）+琶音全 triangle 薄层后移 0.3s（机械声为主角音乐为伴行，v528 合成大咔三层退役）。④收割 rgClackT 死变量（v522 遗留零引用）。⑤版本 528→529。
+
+**验收**：L0 PASS+headless 冒烟 PASS（4 新采样请求 200/旧四事件音不受影响/「加载失败」零/pageerror 零/rollStop×3→apply→Space 全链通）；四探针全绿——主 **74/74**+轮盘 **25/25**+塔防 **18/18**+图鉴 **14/14**；L3 截图 `shots/v529_roulette_rolling.png`（滚动态视觉链完好）+`shots/v529_roulette_applied.png`（落档计分出发链完好）。L4 真机挂账：四采样听感（tick 密度 14/s 会不会机关枪/瀑布 gain 1.05 与 BGM duck 0.10 配比/棘轮 1.59s 与 3s 滚动的重叠感）；顺带发现落档 toast「+27.599999999999994 分」浮点尾渣（v522 金币取整同族病=轮盘加分链未取整，待修）。
+
+
