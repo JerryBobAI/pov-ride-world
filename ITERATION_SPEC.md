@@ -2809,3 +2809,15 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 **验收**：L0+冒烟 PASS+四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）+L3 截图 shots/v531_stopped_gold.png（44px 三列 icon+24px label+结果行 18px svg，浮窗撑满中部底部空白消失）。L4 真机挂账：44px 在 iPhone 横屏的浮窗三列宽度是否拥挤（rgSum 行长）。
 
+
+## 10.83 v533 切页回来无声修复——「轮盘转动离开页面再回来没声音/点了也没有」（2026-11-18）
+
+**触发**：用户真机「有个bug如果轮盘转动的时候离开页面再回来就没有声音了，动效在声音没了，点了页面也没有（我理解可能识别为暂停，所以音效都停了，这个是不对的）」——用户推测方向正确（确实被识别为暂停），但「音效都停了」的反面是**动效还在跑**，这个矛盾正是根因所在。
+
+**根因链解剖**：①切走：visibilitychange→syncAudio()（document.hidden→suspend）+拍 `state.paused=true`；②「动效在」：rollTick 的 **holdGate 选轴期分支先于 `state.paused` 检查执行**（v518 设计=选轴期豁免打断卫门），快翻演出无视 paused 照跑；③回前台：visibilitychange 只在 hidden 分支拍 paused，回前台分支不存在→paused=true 持续→syncAudio `want = audioOn && !paused && !hidden` 恒='suspended'；④「点了也没有」：canvas pointerdown 每次手势调 unlockAudio()，但 **unlockAudio 内部 `!state.paused` 卫门**（2026-11-08 防 resume/suspend 横跳低鸣的护栏）挡掉 resume；且 rgCol 点停轴的 `stopPropagation` 阻断冒泡=连 canvas 手势口都不经过。四环互锁：拍死→动效照跑误导读成正常→挡 resume→点列无口。
+
+**改动**（三处）：①visibilitychange 加回前台分支：`else if (!document.hidden && state.paused && challenge.hold && challenge.on && challenge.mode === 'roulette') { state.paused = false; syncHints(); }`——选轴期自动解除暂停（车还没跑零「跑丢」风险，与 holdGate 豁免打断的自洽语义一致）；②blur handler 同款豁免（选轴期不拍 paused，双监听语义同步）；③rgCol pointerdown 补 `unlockAudio()`（stopPropagation 曾阻断手势口；paused 已被①解除→卫门过→手势内 resume 必成）。2026-11-08 的 `!paused` 卫门护栏**不动**——横跳风险真实存在，解法是让 paused 回到 false 而非绕过护栏。
+
+**验收**：L0+专项冒烟 PASS——①holdGate 选轴期翻格补验（`_dbg.challenge` getter 置 hold/on/mode+rollStart(true) 复现真机首抽路径：svgMin=3+animMax=6+icChanged=true；**v531 修复的 holdGate 分支此前冒烟只走了正常分支直呼 rollStart(false)=holdGate=false，真机主路径翻格 icon 一直没在冒烟中验证过，本轮补上**）；②切页链 hidden→paused=true→回前台 paused=false（核心断言）+stillFlipping=true；③对照：非选轴期回前台不解 paused（p1=p2=true，自动暂停语义完好）；④acState=suspended 为 headless 无手势预期。四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）。L4 真机挂账：iOS PWA 实测切页回来是否自动出声（visibilitychange 内 resume 非手势在 iOS 的放行率）——手势口已兜底，点击任意处必恢复。
+
+**教训**：①**豁免分支是平行世界**——holdGate 豁免打断卫门的同时也豁免了「暂停时该有的收敛」，给某分支开豁免时要盘点它从此不再经过的所有卫门（与 v530/v531「多分支改一处」同族，此次第三环）；②音频暂停链三锁互锁（syncAudio want/unlockAudio 卫门/手势口阻断），**解锁必须解在锁的成因上**（paused 本身），绕过单个卫门会被下一帧 syncAudio 打回横跳。
