@@ -2790,3 +2790,13 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 
 **验收**：L0 PASS+冒烟 v2 PASS（粒子峰值 16→清零、jackpot、三列定格、ics=💰🐾🏜️、零 pageerror）；快进特效可见性断言：150ms 浮窗可见+16 粒在飞（修复前=hidden+0 可见）→1050ms 窗收+粒子清完；四探针全绿——主 **74/74**+轮盘 **25/25**+塔防 **18/18**+图鉴 **14/14**（修复后全量重跑）；L3 截图 shots/v530_jackpot_fx.png（金光脉冲+三列符号定格+结果行带符号「💰超级币雨 × 🐾单宠加强 × 🏜️荒漠局 · 2 项稀有」）+v530_symbols_rest.png（收窗后开跑正常）。L4 真机挂账：符号字号 23px 手机横屏可读性/金光脉冲强度/粒子密度 16 颗观感。
 
+
+## 10.81 v531 老虎机符号手绘 SVG 化+滚筒翻格——「不用 emoji/icon 也要轮转」双修+选轴期 icon 定格真 bug（2026-11-18）
+
+**触发**：用户对 v530 的两条否决——「不用emoji啊，要单独画」「icon不也得轮转吗」。第一条=载体否决（emoji 字符→自绘图形）；第二条起初像动画诉求，解剖后是**真 bug 实锤**：v530 的 icon 更新只加在 rollTick 正常滚动分支，而真机首抽走的是 v518 待发门选轴期（holdGate 分支，challenge.hold+roulette 卫门），该分支 v530 只翻 label 不碰 rgIc——**用户首抽时 icon 从头到尾定格不动**，feedback 直指现象本体。
+
+**改动**：①**RG_ICONS 11 档手绘线性 SVG**（24×24 viewBox，stroke 1.7 round cap，fill none，主色 #ffd9a0 金白语系；次级元素 class=d2 降透明 0.6；「双份=加强」语言保持：pet_dual 双爪主次透明度分层/item_rich 双礼盒次盒降透明/coin_sup 雨落线+币）：圆环币/币+落雨线/双符杆音符/U 形磁铁｜爪印（垫+三趾）/双爪/禁止圈斜杠+爪｜礼盒（盒+盖+竖丝带+蝴蝶结）/双礼盒/双沙丘弧+小日/气球+系绳——替换 v530 的 emoji ic 字段（收割）。CSS：.rgIc svg 25px 块级居中，#rgSum svg 14px 行内 vertical-align −2px，.stop 态 stroke 提亮 #ffe4ae。②**滚筒翻格动画 rgFlip**（WAAPI el.animate，零 reflow）：icon+rgVal 同帧 translateY(−8px)+opacity .25→归位，duration 84ms>70ms 翻格间隔=连发被顶替=连续滚筒下滑感；holdGate 与正常滚动两分支都接（本轮修复本体）。③rgSum 结果行 textContent→innerHTML 拼行内小 svg（内容全常量表无用户输入，XSS 面零增）。④pet_single 键冒号对齐补空格（静态断言正则漏匹配暴露的格式笔误，JS 语义无差）。⑤版本 530→531。
+
+**验收**：L0 PASS；冒烟 PASS（11 档 icon 与 RUN_TABLE 全 id 一致性走 python 源码静态断言——RG_ICONS 在闭包内 page.evaluate 不可见；翻格期 svgMin=3+animMax=6（三列 icon+文字动画同跑）+icChanged=true+hitAnim=true+rgSum 行内 svg×3+零 pageerror）；冒烟两个假阴性教训：hitAnim 首采在停列后 680ms>rgIcHit 500ms 动画播完=须第一列停后立即采；_dbg 直呼须 window.ride._dbg 全径。四探针——主 **74/74**+轮盘 **25/25**+塔防 **18/18**+图鉴 **14/14**（首跑图鉴 R21c FAIL「第二次重复 frag=2」：530 提交版对照 14/14 绿+v531 重跑 14/14 绿=时序敏感 flaky 非回归，未改 petdex 层；「先解剖再归因」对照法 5 分钟排除）。L3 三图人审通过：shots/v531_rolling_reel.png（翻格中三列 svg：磁铁/爪印/气球）+v531_stopped_gold.png（三列定格金 svg+rgSum「◎标准币局 × 🐾双宠同行 × 🎈空中局 · 2 项稀有」行内 svg 基线对齐+金屑）+v531_applied_fx.png（落档展示态保持）。L4 真机挂账：svg 25px 手机横屏辨识度/滚筒动画 84ms 快滚期连发观感/双爪主次透明度在艳阳档的可读性。
+
+**教训**：①**多分支同行为必两处同步**——rollTick 有 holdGate（选轴期快翻）与正常滚动两条翻格路径，v530 改翻格行为只改了一条=真机主路径漏改，用户反馈「icon 不也得轮转吗」表面是动画诉求实际是功能缺失（与「探针版本混杂」「修复落盘后旧探针作废」同族：改一处≠全局生效）。②用户短否决句常含两层：载体否决（emoji→SVG）+现象实锤（icon 定格），先复现现象再定性诉求，别把 bug 修复降级成动画打磨。
