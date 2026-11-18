@@ -2800,3 +2800,12 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：L0 PASS；冒烟 PASS（11 档 icon 与 RUN_TABLE 全 id 一致性走 python 源码静态断言——RG_ICONS 在闭包内 page.evaluate 不可见；翻格期 svgMin=3+animMax=6（三列 icon+文字动画同跑）+icChanged=true+hitAnim=true+rgSum 行内 svg×3+零 pageerror）；冒烟两个假阴性教训：hitAnim 首采在停列后 680ms>rgIcHit 500ms 动画播完=须第一列停后立即采；_dbg 直呼须 window.ride._dbg 全径。四探针——主 **74/74**+轮盘 **25/25**+塔防 **18/18**+图鉴 **14/14**（首跑图鉴 R21c FAIL「第二次重复 frag=2」：530 提交版对照 14/14 绿+v531 重跑 14/14 绿=时序敏感 flaky 非回归，未改 petdex 层；「先解剖再归因」对照法 5 分钟排除）。L3 三图人审通过：shots/v531_rolling_reel.png（翻格中三列 svg：磁铁/爪印/气球）+v531_stopped_gold.png（三列定格金 svg+rgSum「◎标准币局 × 🐾双宠同行 × 🎈空中局 · 2 项稀有」行内 svg 基线对齐+金屑）+v531_applied_fx.png（落档展示态保持）。L4 真机挂账：svg 25px 手机横屏辨识度/滚筒动画 84ms 快滚期连发观感/双爪主次透明度在艳阳档的可读性。
 
 **教训**：①**多分支同行为必两处同步**——rollTick 有 holdGate（选轴期快翻）与正常滚动两条翻格路径，v530 改翻格行为只改了一条=真机主路径漏改，用户反馈「icon 不也得轮转吗」表面是动画诉求实际是功能缺失（与「探针版本混杂」「修复落盘后旧探针作废」同族：改一处≠全局生效）。②用户短否决句常含两层：载体否决（emoji→SVG）+现象实锤（icon 定格），先复现现象再定性诉求，别把 bug 修复降级成动画打磨。
+
+## 10.82 v532 轮盘浮窗放大一整档——「底部空白多/icon 文字不够大,要刺激感」（2026-11-18）
+
+**触发**：用户真机截图两条——「底部空白有点多」「轮盘的 icon 和文字不够大，要刺激感啊」。v531 手绘 SVG 落地后尺寸档位沿用了 emoji 时代的保守值（icon 25px/label 16px），老虎机的视觉冲击与其功能地位（待发门主交互物）不匹配。
+
+**改动**（纯 CSS 七行+JS 一行）：icon 25→**44px**（rgIc 容器高 27→46）、label 16→**24px**、轴名 10→12px、tip 11→12px（min-height 27→30 两态列高稳定语义保持）、rgSum 15→17px+行内 svg 14→18px（vertical-align −3px 基线随字号）；浮窗 top 38%→**34%**+宽 680→720px+padding 13 14 11（内容变高后整体下移，底部空白收敛——38% 时落档态 rgSum 出现会贴底溢出，34% 留 23px 底距）；列热区 min-height 64→**88px**+gap 12（触屏热区更稳）；翻格滚筒幅度 translateY −8→−13px 配大 icon。
+
+**验收**：L0+冒烟 PASS+四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）+L3 截图 shots/v531_stopped_gold.png（44px 三列 icon+24px label+结果行 18px svg，浮窗撑满中部底部空白消失）。L4 真机挂账：44px 在 iPhone 横屏的浮窗三列宽度是否拥挤（rgSum 行长）。
+
