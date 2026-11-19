@@ -3486,3 +3486,20 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验收**（`/tmp/prw_v564_probe.py` 18/18 PASS + FOV 直证 PASS + 复核 `/tmp/prw_v564_probe2.py` 9/9 PASS，844×390 触屏仿真+桌面回归）：浮窗垂直居中 cy=187.2(=0.48×390)/不叠 splash（缝 14.7px）/宽 542 档保持/rgSum·rgHint·rgLuck 不裁回归；彩纸 34 片生成→1.4s 清场、rgFlash.on、jackpot+rgSum.on；FOV 停列 60.8→63.0→回落（先冲后收曲线实拍）；回门 paused=true+pausefx 压掉、ESC 恢复 paused=false、续抽滚动中回门=暂停+浮窗兜底收走；桌面浮窗 top=272(34%)/cx=640/translateX(-50%) matrix 保持。截图 `shots/v564-jackpot-confetti-844x390.png`（爆彩瞬间彩纸在飞）+`shots/v564-roll-settled-844x390.png`（落定居中）+`shots/v564-roll-centered-844x390.png`（不入库）。
 
 **坑**：① 选轴期 `rgHold` 基础规则特异性压过媒体查询内单类选择器——媒体查询不提升特异性，横屏档覆盖要同特异性重写；② keyframes 里写 transform 会整帧覆盖元素定位 transform（居中 translate 会被打回）——scale punch 挂内层容器绕开；③ display:none 元素 `getComputedStyle().transform` 返回 'none'（Chrome 布局依赖）——transform 断言要在元素可见态做；④ heredoc 直接内联超长中文 ver 链行会被 shell 截断报 SyntaxError——长文本 bump 走脚本文件（Write+python3 执行）。
+
+## 10.117 v565 轮盘收尾三修（2026-11-19 用户：「SVG icon 文字是不是太靠上了？还是老虎机就故意这样的？/ 点老虎机都挑完之后点对话框外面他说开始，这个对话框没有立马消失，大概两三百毫秒才消失，不对 / 三个都抽完之后那个特效太弱了，应该是那种金碧辉煌的，真老虎机最后抽完之后的那个特效」；/reprompt 三轴打磨后确认执行）
+
+**判断与病灶**：
+- **列内偏上**：空 `rgTip` 占位行（v519 min-height:30px=两态等高）在 tip 空档把可见组（轴名+icon+label）顶得偏上——轴名贴列顶+label 下方一整条 30px 隐形空白（用户截图实锤「音符币局」档 tip 空）
+- **收窗延迟**：arm 快进 `setTimeout(() => rgEl.hidden = true, 750)`（v530 给浮窗内 rgSpark 金屑让路的裁决）——v564 特效升级后此延迟纯剩负面体感，用户读成「两三百毫秒才消失」（实为 750ms）
+- **特效弱**：v564 金光+34 彩纸+金闪一闪而过，撑不起「金碧辉煌」；且特效载体在浮窗内=收窗与演出互斥的结构性矛盾
+
+**改动**：
+- **`:empty` 出流**：`#rollGate .rgTip:empty { display: none }`——空 tip 彻底出流：滚动中三列全空=可见组居中占列（列高 133→97）；落档混合态下空 tip 列被 rgCols flex stretch 拉齐=justify-content:center 真生效；两态列高差 24px 在 v564 居中锚下上下各 12px 柔和。rgIc 加 flex 居中（基类容器 46 vs svg 44 顶对齐差 2px）
+- **arm 同帧收窗**：`rgEl.hidden = true` 直写（删 750ms setTimeout）——v565 特效全搬 body 级全屏层后收窗不再掐灭演出；rollStop×3→rollApply→jackFx（先取浮窗 rect）→hidden 同帧，顺序天然正确；续抽 1200ms 停留读 tip 保留（v519 独立裁决，用户未翻案）
+- **JACKPOT 级全屏演出**（jackFx 重写，body 级=浮窗收后独立存活）：金闪峰值 .55→.8+双波呼吸 0.95s（45% 回落 62% 二次扬起=金浪翻涌）；彩纸 34→48（金色占比 3/5）；**36 枚金币喷泉** `.rgCoin`（上抛顶点→scaleX(.3) 翻面→重力洒落 250px，1.5s）；**灯珠跑马框** `.rgFrame`（跟浮窗 rect，16 颗顺时针 上5→右3→下5→左3，delay=i×0.125s 级联，框 2s fade）；**「✦ 大 奖 ✦」** `.rgBig` 金渐变大字（background-clip:text+drop-shadow，scale 2.2→1 缩落 1.4s，top 50%=压浮窗中央=真老虎机 JACKPOT 压机器正面语义，append 后绘于浮窗上层；横屏 46%/26px）；镜头 punch +11°→**+16°**；rgSpark 浮窗内金屑退役（金币喷泉替代）
+- ver 564→565
+
+**验收**（`/tmp/prw_v565_probe.py` 17/17 PASS，844×390 触屏仿真）：空 tip display:none+滚动列高 97+可见组居中（偏差 -2.3px）+svg 容器居中 dev=0；落档列高一致（stretch）；金币 36/彩纸 48/灯珠 16/大字 1/金闪 on/金屑 0；FOV punch 直证 60.8→69.6（+8.8 实拍）；演出 2.2s 全清场；**hold+rolling 重开→浮窗外 pointerdown→hidden=true+hold=false 同帧+演出层 36/1/16 全存活**（快进收窗与演出解耦实锤）。截图 `shots/v565-jackpot-844x390.png`（大奖压浮窗正面+金币彩纸齐飞）。
+
+**坑**：① `_dbg.rollStart()` 不置 `challenge.hold`（hold 是 startRollMode 的）——探针模拟 arm 快进必须手动 `challenge.hold = true` 再 rollStart，否则 armDown 卫门 `if (!challenge.hold) return` 静默吞掉、前面收窗 PASS 是回门 rollFall 的假阳性；② 灯珠沿框定位别写三角函数式百分比算式（第一版 `(u-5/16*16)/5*84/16*16` 纯胡写），直接 16 点坐标表顺时针排；③ 本构筑 rollPick 三轴非 fallback 档全有 tip——「混合 tip」探针场景不存在，滚动中全空态才是空 tip 居中的确定态验收。
