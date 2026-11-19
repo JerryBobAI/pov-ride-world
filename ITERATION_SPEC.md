@@ -3258,3 +3258,30 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 | 自由骑 / 螺旋世界 | 本次按世界分流 | 修 |
 
 **验收**：`?spiral=1&nogate=1` → `gate:false`、大字「点按开始 / 螺旋世界 · 环绕上升 · 每圈换场景」、横幅「螺旋世界 0:00」；ESC 回门后再点第 6 卡同款；螺旋×每日 → `每日挑战 · 标准 · 跑 最 远 ！` 不变；普通世界 `?nogate=1` → 仍无待发门、横幅「自由骑」（不回归）；pageerror 空。
+
+## 10.107 v555 设置面板改五页签（2026-11-19 用户「设置很乱，分tab更好吧」+ 面板截图）
+
+**问题**：`#setPanel .spList` 是一条纵向长流——挑战历史 + 「玩法说明 / 宠物图鉴 / 骑行护照」三个折叠节 + 场景折叠 + 挑战列表全挤在一起，手机上一屏塞不下，找图鉴要滚过整张挑战表。
+
+**结构改动**（`index.html`，原 ID 全保留）：
+| 页签 | 内容 |
+|---|---|
+| 挑 战 | `.spBank`（金币收藏）+ `#chHistList`（挑战历史） |
+| 场 景 | 原 `#dbg` 整块（顺序/随机/生成 + 缩略图）；挑战局隐藏页签 |
+| 图 鉴 | `#spDexBody` |
+| 护 照 | `#spPassBody`（保留原 `.ppTab` 事件委托） |
+| 说 明 | `#spGuideBody` |
+
+- `.spList` 顶部新增 `.spTabs`（五个 `.spTab`，`data-pane` 指向 pane id），下方五个 `.spPane`
+- 删除原三个折叠节头（`spGuideHead`/`spDexHead`/`spPassHead`）、`.spGuideHead`/`.arr`/`.open` 五条 CSS、`<div class="spSub">挑 战 历 史</div>`
+- JS：三个 head 点击监听替换为一个 `.spTabs` 事件委托（切 `.on` + 逐 pane 设 `hidden` + `buzz(6)`）；`challenge.on` 时 `#spTabSc` 置 `hidden`（v459 语义：场景=自由骑/调试专属）
+
+**样式**：`.spTab` 与模式门同族金调——静默 `rgba(255,217,160,.62)` / `rgba(255,184,96,.25)` 边框，选中 `#ffd75e` + `rgba(255,217,160,.55)` 边框；矮横屏媒体查询把原 `spGuideHead` 两行换成 `.spTab` 字号 9.5px / padding 5px 0。
+
+**验收**（headless CDP，`?nogate=1` 自由骑 + `?m=dist` 挑战局）：
+- 五页签齐全（挑 战*/场 景/图 鉴/护 照/说 明），逐页签切换后 pane 显隐正确
+- 图鉴 16 行、护照 2 行、说明 26 行、历史 1 行，`#dbg` 存在
+- 挑战局：场 景 页签 `hidden`，其余四个正常
+- `pageerror` 空；截图 `/tmp/v555-tab-{ch,dex,pass,help}.png` 目检正常
+- 窄屏 390×844：五页签单行不换行（各 61px、行高 28px），`#setPanel` 横向溢出 0
+- 挑战详情往返：点 `.chRow` 进 detail → `#chdBack` 返回后页签仍在、选中态保持「挑 战」、`spPaneCh` 可见
