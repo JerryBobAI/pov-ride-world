@@ -2891,3 +2891,17 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 - **实测锚**：横屏档齿轮中线 28 vs 金币 24 vs 横幅 25（齿轮低 4px=用户「设置跟他们没对齐」实锤）；基态更歪（34/28/31 三元三线）
 - **修**：gearBtn top 基态 16→13/横屏 12→9，coinHud top 基态 10→13/横屏 10→11——中线全对齐横幅锚；coinHud right 100→70(基态)/58(横屏)=speed 退役遗孤值贴拢齿轮（gap 统一 6px；基态 first 版 right60 曾叠齿轮 -4px 实锤——齿轮基态 right26 比横屏 20 靠右，两档不能共用一个 right 值）
 - **验收**：三 viewport（1280×800/844×390/390×844）中线三元素完全同线+gap=6px；截图 `shots/hud-align.png`
+
+## 10.88 passport 轨追合 v535 + worktree 退役（2026-11-19）
+
+**背景**：worktree-passport（v521[PS]~v524[PS] 五独有提交，2026-11-18 收尾）滞留一天后用户指令「合并 pov-ride-world-wtpassport」。main 侧同窗已独立落 v531~v534 四提交（轮盘符号 SVG/浮窗放大/切页无声/浮窗两态），双链并行改 `index.html` 同文件。
+
+**撞号与标记**：passport 侧迭代号 521~524 与 main 历史撞段，merge 方升 **535**，五提交内容随 merge 整体入库，指纹行接 main 全链尾；[PS] 标记沿 478[P] 先例区分侧轨迭代号。SPEC 节号同撞（passport 侧 §10.71~§10.73.a 与 main 历史 §10.71 系撞车），顺延改号 **§10.85~§10.87.a** 入册（沿 pet 轨先例）。
+
+**R17a 点塔投掷合并回归解剖**（塔探针 17/18→18/18，两修复合力）：
+1. **merge 吞行**：解冲突把 tapHitsUI 的 some 回调压平，行内注释 `// v523 …出名单` 把同行 `const el = document.getElementById(id);` 起整段代码吞成注释——**语法合法 L0 免疫**（注释吞语句不破坏括号平衡），运行时 `ReferenceError: el is not defined` 使 canvas handler 在 towerTapHit 之前中断=点塔不投掷。修：代码恢复，v523 注释挪行尾注释区
+2. **关闭面板 pe 复活**：#setPanel 关闭态 opacity:0+pe:none 不阻止显式 pe:auto 的子元素（spGuideHead）进真实输入 hit-test；passport 三页签撑高 spCard 后卡片盒覆盖塔投影区=触点被面板子树截走（事件不过 canvas）。elementsFromPoint（主线程布局）与真实输入命中（合成器路径）分叉放大了排障迷惑性。修：关闭态补 `visibility:hidden`（visibility 0s .3s 延迟=淡出播完再隐），整棵子树退出 hit-test；开面板 .on 侧 0s 立即可见不吞淡入
+
+**验收**：六探针全绿 **149 条**（主 74/74+轮盘 25/25+塔 18/18+图鉴 14/14+场景 tab 8/8+护照 10/10）；v533 切页冒烟 PASS；L3 三图人审（`shots/merge_v535_topline.png` 顶排一行对齐/`merge_v535_passport.png` 护照三页签+48 格场景网格/`passport-sliceA.png` 探针自带）。**教训入册**：merge 解冲突压平行结构时 `//` 行注释会吞同行后续代码=「replace-whole-line-with-comment」教训的 merge 版重演，L0 对此免疫，**探针才是最后防线**；排障中 visibility:hidden 属结构性修复非临时补丁，保留。
+
+**退役**：worktree-passport 目录已全部入库，按删除规范移废纸篓+prune（分支保留）。
