@@ -3445,3 +3445,24 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 截图：`shots/v562-modegate-{844x390,1280x800}.png`（不入库）。
 
 **坑**：① 探针带 `?s=1`（主探针惯例）会命中门豁免集 `!q.get('s')` ⇒ 模式门 hidden、全部 rect=0，量门页几何必须裸参数 + `boot=0` 豁免等待页（等待页 z 序盖门）；② `getComputedStyle().gridTemplateColumns` 对 `repeat(3, 1fr)` 返回**原样字符串**而非解析后的轨道列表，`split(' ')` 数列数会数错（`repeat(3,` 被拆成一段）——用正则先判 `repeat(`。
+
+## 10.115 v563 真机反馈五修（2026-11-19 用户四图 IMG_1903~1906：「轮盘开始文字看不清，卡片太大，字体太大 / 局结束的页面卡片左右太大，右上角设置不要出现 / 选择模式要横屏显示下 / 没有跳跃和扎刀按钮，且分辨率好低」）
+
+**判断与病灶**：
+- 「选择模式横屏显示」=v562 已承接（截图是 v561 旧版），v563 探针回归确认 cols=3 保持
+- **轮盘浮窗（IMG_1903）**三病灶：①横屏档 `bottom:8px` 与基类 `top:34%` **双锚**把盒子拉成全高（fixed 无 height 时 top/bottom 同非 auto=拉满区间），内容超出 `overflow:hidden` 裁底=「本局构筑」行截半实锤；②v532 桌面放大档（icon 44px/宽 94vw）在 672 CSS 视口近满屏；③「开始文字看不清」=chSplash 提示语 small 全屏 flex 居中落点恰在浮窗 top:34% 顶边上，白字压金边框
+- **`#rgSum.on` 规则截断 bug（v522 遗留）**：`{ visibility: visible; }` 提前闭合，后面 `color/letter-spacing/text-shadow` 游离在规则外被解析器整段丢弃=宣告行颜色丢失（长 CSS 手打口误族，v506 同族）
+- **分辨率（IMG_1906）**：governor minPR=0.75——iPhone 跑不动高档时 ×0.85 一路降到 0.75=3x 屏上 1/16 像素（633×293 渲染铺 2532×1170 物理）糊成马赛克；`govArgs.maxPR:1` 字面量疑点排除（11922 行每帧覆盖 maxPR=basePR，非 bug）
+- **跳/扎按钮**：v505 手势化退役 jumpBtn 后动作只活在右区短点手势（≤350ms+<10px）里=真机不可发现实锤
+
+**改动**：
+- 轮盘横屏档：`top:auto`（回内容高贴底）、宽 `min(520px,78vw)`、icon 44→30、label/tip 12→10px、rgSum 17→13px+svg 14px；chSplash 横屏档 `align-items:flex-start`+padding-top 22px+大字 30px（提示语上移不再压浮窗）
+- `#rgSum.on` 截断修复（四声明归位一条规则）
+- 结算屏横屏档 width 92vw→`min(480px,76vw)`+padding 26px、rStat 18px（原横屏档已有字号缩档，本次只补宽度）
+- gearBtn 结算屏期隐藏：`body:has(#resultMask.on) #gearBtn { display:none }`（z-53<齿轮 55 浮在成绩卡上喧宾夺主；:has 单行零 JS 零遗漏关闭点，iOS 15.4+ 支持）
+- governor minPR 0.75→**1.25**（3943 字面量+3912/3933 注释同步）：清晰底线，已在下限还慢=governor「到此为止不白降」分支接住，futile 回滚逻辑不受影响
+- **jumpBtn 回归**：58px 液态玻璃圆钮（配方同 pad 轨道+主题色描线）right 14/bottom 92，`body:not(.touch)` 桌面隐藏；行为与右区短点完全同语义三分支（暂停恢复＞腾空 balloonStrike(0)＞贴地 jumpKick()），手势两路并存；tapHitsUI 名单收编+pointerdown stopPropagation/preventDefault
+
+**验收**（`/tmp/prw_v563_probe.py` 15/15 PASS，844×390 触屏仿真+桌面回归）：门页 3×2 保持；浮窗贴底 bottomPx=382(=390−8)/宽 542(520+pad22 非border-box)/icon 30/rgVal 14/rgSum 13；rgSum/rgHint/rgLuck 底边不超浮窗（不裁）；rgSum.on `rgb(255,215,94)` 两端生效；结算卡 534(480+54)/齿轮 display:none；jumpBtn 60(58+2) 可见、tap 后 jumpY 0→3.02 air=true；桌面 jumpBtn 隐藏/齿轮正常。截图 `shots/v563-{roll,result}-844x390.png`（不入库）。
+
+**坑**：① `getComputedStyle` 对 fixed 定位元素的 top/bottom 返回**used value（px）**而非 'auto'——断言贴底要用几何（bottomPx≈innerHeight−8）不能比字符串；② 项目非 border-box，getBoundingClientRect 含 padding+border（width:520 实测 542），断言上限要加 pad/bd；③ 轮盘选轴期 `challenge.hold` 冻结物理推进——tap jumpBtn 后 jumpY 恒 0 不是按钮坏了，探针要先解 hold；④ 主探针 14 录屏段 headless 下 `ride._dbg.rec` 返回 undefined（v562 版同样复现）=**既有环境问题与 v563 无关**（1~13 段全 PASS），挂账待查 MediaRecorder/share 在 headless 的行为变化。
