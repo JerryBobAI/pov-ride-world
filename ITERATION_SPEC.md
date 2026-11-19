@@ -3503,3 +3503,19 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验收**（`/tmp/prw_v565_probe.py` 17/17 PASS，844×390 触屏仿真）：空 tip display:none+滚动列高 97+可见组居中（偏差 -2.3px）+svg 容器居中 dev=0；落档列高一致（stretch）；金币 36/彩纸 48/灯珠 16/大字 1/金闪 on/金屑 0；FOV punch 直证 60.8→69.6（+8.8 实拍）；演出 2.2s 全清场；**hold+rolling 重开→浮窗外 pointerdown→hidden=true+hold=false 同帧+演出层 36/1/16 全存活**（快进收窗与演出解耦实锤）。截图 `shots/v565-jackpot-844x390.png`（大奖压浮窗正面+金币彩纸齐飞）。
 
 **坑**：① `_dbg.rollStart()` 不置 `challenge.hold`（hold 是 startRollMode 的）——探针模拟 arm 快进必须手动 `challenge.hold = true` 再 rollStart，否则 armDown 卫门 `if (!challenge.hold) return` 静默吞掉、前面收窗 PASS 是回门 rollFall 的假阳性；② 灯珠沿框定位别写三角函数式百分比算式（第一版 `(u-5/16*16)/5*84/16*16` 纯胡写），直接 16 点坐标表顺时针排；③ 本构筑 rollPick 三轴非 fallback 档全有 tip——「混合 tip」探针场景不存在，滚动中全空态才是空 tip 居中的确定态验收。
+
+## 10.118 v566 轮盘待发门背罩（2026-11-20 用户附真机截图 IMG_1912：「老虎机还没开始，背后应该是被阴影掉，就有点像暂停那种背后阴影掉，要不然这个叠上去，文字不好看」）
+
+**判断与病灶**：待发门选轴态三层叠扛——splash 大字「停轴定构筑」白字直接压 coinHud 胶囊（「四连局 ×200 稳错×6」亮字穿大字）、浮窗半透明底硬扛 WebGL 仪表盘（122 数字从窗底透出）、世界+HUD 全亮无主次=每层都可读=每层都难读。同屏只有轮盘演出（splash 54/浮窗 52）与玩法 HUD（≤49）两个亮度需求，缺一层分界。
+
+**改动**：
+- **`#rgScrim` 全屏暗罩**（紧跟 `#chSplash` 的兄弟 div，741 区）：`fixed inset-0`+`rgba(4,6,12,.46)`（比 pausefx .35 略深=定格态比骑行暂停更「菜单」）+`pointer-events:none`（点浮窗停轴/点浮窗外直接开始照常穿透，armDown capture 链不受扰）
+- **z-50 层册**：canvas（内含 3D 仪表盘 hudScene）/.ui 10/chCount 6/topLine·zoneGuide 30/触控垫 40/jumpBtn 44/toast 46/pausefx 48/warnfx 49 全压暗；rgFlash+rgConf 51、浮窗 52、splash 54、gearBtn 55 之上保亮——轮盘演出全亮、世界全暗的分界线恰在彩花层下
+- **亮灭同源于 splash**：`#chSplash.rgHold:not([hidden]) ~ #rgScrim` 兄弟选择器驱动——唯一挂点 startRollMode（`classList.add('rgHold')` 原地）、唯一摘点 arm（`remove('hold','rgHold')` 原地），零新 JS 状态；`:not([hidden])` 兜 resumeRide 只挂 hold 的恢复路径（v480 本就不回轮盘 splash）
+- **补摘类两处**（防跨模式残留）：startCommon（13759 区）+backToGate（13899 区）`classList.remove('hold','rgHold')`——否则轮盘 hold→ESC 回门→开限时局时 splash 重现带旧 rgHold=背罩误亮
+- **同帧灭灯**：基态 `transition:none`+点亮态才 `opacity .35s ease`（CSS transition 取 after-change 值）——arm 收窗同帧背罩消失（v565「同帧」裁决续），仅出现时柔入
+- ver 565→566
+
+**验收**（`/tmp/prw_v566_probe.py` 8/8 PASS，844×390 真机比例）：hold 态 scrim opacity=1（.35s 淡入实测到位）；点 #rgColCoin 照常停轴（穿透实锤）；浮窗外 pointerdown→scrim 同帧 0（arm_now=0+150ms 后仍 0）+浮窗/splash 同帧收+chBanner 开跑；摘类干净（className=''）；pageerror 0。截图 `shots/v566-hold-dim-844x390.png`（大字金边浮于暗世界）+`shots/v566-armed-844x390.png`（灭灯后场景全亮+v565 演出照放）。
+
+**坑**：① 括号配平机检在注释密集单文件上必出假阳（CSS style 块 HEAD 基线即 704/705 差 1、module js 3491/3492 差 1 全是注释符号）——对账看「相对 HEAD 的增量是否配平」而非绝对值；② `?m=roll` 直入探针有 kenney `colormap.png` 404×148（f441ed3 引入的历史遗留，565 同在）——console error 断言口径只盯 pageerror，资源 404 不入断言。
