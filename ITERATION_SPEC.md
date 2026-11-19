@@ -3423,3 +3423,25 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 截图：`/tmp/v561-{zone,jump,pad-right,steer-left,speed-right}.png`。
 
 **坑**：竖屏仿真下 `#rotateMask`（z-99 全屏）吃掉全部触点——本游戏触屏输入必须在横屏 metrics 下测，否则表现为「手势全无反应」；旧 v505 双指跳的 `jumpPids` 用 triple-guard 散在三个 up 分支，删手势要同步清三处（up×2 + cancel）。
+
+## 10.114 v562 模式门横屏 3×2 + 卡内容垂直居中（2026-11-19 用户「手机上游戏模式选择从2*3变成3*2」+「然后卡片里面的icon和文字要整体居中」）
+
+**判断**：手机横屏 844×390 只命中 `@media (max-height: 520px)`、不命中 v560 的 `max-width: 540px` 竖屏档 ⇒ grid 列继承桌面 `1fr 1fr` = 2 列 3 行（用户看到的「2*3」）。居中问题=v551 `grid-auto-rows: 1fr` 等高后，flex column 默认 `justify-content: flex-start` ⇒ 矮内容卡（无难度 chips 的五张）内容靠顶、下方留空。
+
+**改动**：
+- 横屏档 `#modeGate .mgBtns` 补 `grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr`（=竖屏档同构 3×2）；kbd 角标窄卡同竖屏档 `display: none`
+- button 基类加 `justify-content: center`——全端生效：桌面等高三行的五张矮卡同样从靠顶变居中（桌面截图确认正向收益）
+- **贴底方案试错**：先做 `mgDiffs { margin-top: auto }`（chips 贴底+组居中）——实测 FAIL：flex column 里 `margin-top: auto` 吸走**全部**剩余空间，`justify-content: center` 无空间可分 ⇒ 120s 卡 icon+文字组被推回贴顶（组偏 4.5px）。退役回 `margin-top: 11px` 固定间距 = chips 与 icon+文字组作为**整卡内容一体居中**（更贴用户「整体居中」字面语义）
+- 版本指纹 561→562，ver 链同册
+
+**验收**（headless 844×390 / 1280×800，`?boot=0` 无 `s` 参数，`/tmp/prw_modegate_probe.py` 15/15 PASS）：
+| 项 | 结果 |
+|---|---|
+| 横屏列 | computed `167.3px × 3` = 3 列 |
+| 横屏行 | 3+3 两行（row1=daily/time/dist，row2=free/roll/spiral），行内等高 117.5px |
+| 横屏居中 | 六卡内容偏 0.0px（含 120s 卡整组） |
+| 桌面回归 | 2 列、三行等高 175.2px（v551 保持）、120s 卡整组居中 |
+
+截图：`shots/v562-modegate-{844x390,1280x800}.png`（不入库）。
+
+**坑**：① 探针带 `?s=1`（主探针惯例）会命中门豁免集 `!q.get('s')` ⇒ 模式门 hidden、全部 rect=0，量门页几何必须裸参数 + `boot=0` 豁免等待页（等待页 z 序盖门）；② `getComputedStyle().gridTemplateColumns` 对 `repeat(3, 1fr)` 返回**原样字符串**而非解析后的轨道列表，`split(' ')` 数列数会数错（`repeat(3,` 被拆成一段）——用正则先判 `repeat(`。
