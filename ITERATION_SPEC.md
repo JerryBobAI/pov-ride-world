@@ -3168,3 +3168,29 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 
 **验收**：13d 新用例（带参直入→arm→biomeWrap 真实 click 回门→mgDist click→断言 mode=dist/hold=待发门/门收起/pageerror 空）随主探针 3 轮全绿；主探针 **77/77×3 连跑全绿**（13d 入册+CI26a/b/CI3 修复）；塔 18/18+图鉴 14/14+场景 tab 8/8+护照 10/10+轮盘 25/25 全量复验全绿（v537 落盘后旧结果作废纪律）
 
+
+## 10.102 v550 螺旋世界进首页模式门（2026-11-19 用户「合入后首页的游戏模式加了吗」）
+
+**背景**：v548/549 合回 main 后，螺旋世界仍只有 `?spiral=1` URL 手输一个入口（门页 5 张卡全是玩法，没有世界）。用户裁决形态为**第 6 张模式卡**（AskUserQuestion 选项「第 6 张模式卡（推荐）」）。
+
+**为什么不能像另外四张卡那样原地起局**：`const SPIRAL` 是解析期常量，整个螺旋世界（`spShapeInit` 的 48 段数组、布局、RNG 流、LOD）按它一次建成；页内切换世界 = 全部重建，等价于重载。所以第 6 卡只做 `location.href` 整页重载，语义是**换世界**而不是**开一局**——身份色因此从挑战金改成青色 `#7ee0d0`（`#modeGate .mgSpiral b/.mgIco`），与四个玩法入口区隔。
+
+**五处改动**（都在门页接线块）：
+1. **HTML**：`#mgRoll` 后新增 `#mgSpiral`（`<kbd>6</kbd>` + 螺旋描边 SVG + `<b>螺旋世界</b>` + `<small id="mgSpiralSub">环绕上升 · 每圈换场景</small>`）。
+2. **卡片自身状态**：`SPIRAL` 为真时 `.on` + 副标题反转成「已开启 · 点此返回普通世界」，点击回 `location.pathname`（去参）；`.on` 边框/底色用青色 45%/10% 半透明。
+3. **参数透传 `SPQ`**：`const SPQ = SPIRAL ? 'spiral=1&' : ''`，前置到 mgDaily / mgTime / mgDiffs 三档 / mgDist / mgRoll 的 `replaceState` 与键盘 `Digit1~5` 的 map——螺旋 × 四模式全组合可跑（世界参数不因选玩法丢失）。
+4. **自由骑单独收口**：`mgFree.onclick = goFree`，而 `goFree` 内部写死 `'?nogate=1'`；改 `'?' + (SPIRAL ? 'spiral=1&' : '') + 'nogate=1'`（键盘 Digit4 走同一个 `goFree`，一处收口两入口）。
+5. **`backToGate` 的 `replaceState`** 补 `(SPIRAL ? '?spiral=1' : '')`——否则骑行中按 ESC 回门会把世界参数冲掉，再点卡就被丢回普通世界。
+
+**验收**（headless CDP，`?boot=0` 跳过启动页）：
+- 1400×900 门页：6 卡 3×2 排布（卡 [343,149,714,601]，两列 x=380/707 三行 y=244/434/588），`.mgCard` 无滚动
+- 螺旋态门页：第 6 卡 `.on` + 副标题「已开启 · 点此返回普通世界」
+- 点第 6 卡 → `?spiral=1`（`spiralOn:true`）；螺旋门按 `6` → URL 无参、`spiralOn:false`
+- 螺旋 × 每日/120 秒/跑最远/轮盘：URL 分别 `?spiral=1&m=time&t=120&daily=1` 等四组，`challenge.on:true`，pageerror 空
+- 螺旋 × 自由骑（点卡/键盘 4）：`?spiral=1&nogate=1`；普通门自由骑仍 `?nogate=1`（不回归）
+- 螺旋态直入挑战后 ESC 回门：URL `?spiral=1` 保留、卡片仍 `.on`、副标题变「按 ESC / 点空白处返回刚才骑行」
+- 窄屏 390×844：`scrollWidth == clientWidth`（388/388，无横向溢出），卡片内纵向滚动（`max-height: calc(100dvh-36px)` 既有规则兜底）
+
+**ESC 行为核查**（同轮用户追问「如果首页游戏模式选择按ESC的话默认现在是进入自由骑行吗」）：首次门页单次 ESC 只在门页**空转**——`backToGate()` 置 `challenge.gateCanResume = true`、副标题改成「按 ESC / 点空白处返回刚才骑行」，门页不动（`gate:true, freeBanner:false` 实测）；**连按两次**才经 `resumeRide()` 落自由骑（`gate:false, freeBanner:true` 实测）。无快照时 `resumeRide()` 走 `freeOn = true` 分支，所以「第二次 ESC = 自由骑」成立。
+
+**遗留**：世界状态目前只由第 6 卡自身的 `.on` 表达，其余五卡不区分世界（同一张卡在两种世界里都可用）；若后续要更多世界（如水下/夜间变体），模式门需要拆成「世界 / 玩法」两段，届时第 6 卡形态要重做。
