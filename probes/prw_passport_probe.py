@@ -9,7 +9,7 @@ R6. 截图：护照节展开态 shots/passport-sliceA.png（人工目验）
 import os, time, json
 from playwright.sync_api import sync_playwright
 
-PORT = os.environ.get("PRW_PORT", "3121")
+PORT = os.environ.get("PRW_PORT", "5200")   # 默认对齐本地静态服务惯例端口（2026-11-19 审查：3121 旧默认=追合时超时假故障根因）
 results = []
 
 def check(name, ok, detail):

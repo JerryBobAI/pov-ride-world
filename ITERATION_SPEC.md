@@ -2905,3 +2905,20 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：六探针全绿 **149 条**（主 74/74+轮盘 25/25+塔 18/18+图鉴 14/14+场景 tab 8/8+护照 10/10）；v533 切页冒烟 PASS；L3 三图人审（`shots/merge_v535_topline.png` 顶排一行对齐/`merge_v535_passport.png` 护照三页签+48 格场景网格/`passport-sliceA.png` 探针自带）。**教训入册**：merge 解冲突压平行结构时 `//` 行注释会吞同行后续代码=「replace-whole-line-with-comment」教训的 merge 版重演，L0 对此免疫，**探针才是最后防线**；排障中 visibility:hidden 属结构性修复非临时补丁，保留。
 
 **退役**：worktree-passport 目录已全部入库，按删除规范移废纸篓+prune（分支保留）。
+
+## 10.89 v536 老虎机×护照合并后审查夯实（2026-11-19 用户指令「审查是否有功能 bug/架构退化/性能退坡+夯实」）
+
+**审查结论**（四面）：
+- **功能**：竖屏 390 宽顶排横幅×coinHud 重叠 104px——main 对照同值=**存量非 passport 引入**，且竖屏被 rotateMask（z99「请横屏体验」+PWA manifest 锁 landscape）接管=不可达，无需修；选轴期开设置面板=模态盖浮窗语义自洽；无新 bug
+- **架构**：无新退化；存量债两笔入账——rollTick 两分支翻格代码重复（v531 教训根源，本次收口）/merge 冲突面随侧轨增多变大（流程注意）
+- **性能**：无退坡。passportSample 2s 节流+首见才写盘=稳态零写；passportRender 随开随刷；翻格 innerHTML SVG 峰值 43 次/s×~300B 微量；rollGate hidden=display:none 零成本常驻；WebGPU 管线零接触
+- **夯实清单**用户裁决「全部修复，从简单到复杂」；#4 wtspiral 追合用户暂缓「等我搞好了再说」；#3 竖屏用户裁决「只能横屏玩」=rotateMask 已覆盖
+
+**改动**：
+1. `flipCol(a, now)` 收口（index.html）：rollTick 选轴期/正常滚动两分支同构翻格代码合一——v531「多分支同行为必两处同步」教训的结构性解
+2. 主探针 13b/13c 真实触屏 tap 用例（prw_probe.py）：R17a 教训——主探针原全 evaluate 直调+mouse.click（鼠标在 handler 走拖拽分支，测不到触屏链），真实事件链（hit-test→target→canvas handler→tapHitsUI 豁免→pid 登记）零覆盖，吞行类「L0 合法运行时炸」只有真实事件派发能暴露。13b=暂停态游戏区 tap→恢复（v510 语义）；13c=coinHud 下外扩带 tap→豁免（paused 不翻+面板不误开）
+3. 六探针 PRW_PORT 默认统一 5200（3120/3121/3122 worktree 旧默认退役；PRW_PORT 环境变量覆盖保留=并行会话惯例）
+
+**用例设计两坑实录**：13c 首版 tap 点 coin.right+8 落进 gearBtn bbox（顶排 gap 仅 6px，外扩带两元素重叠）=误开面板假阴性——改下缘外 7px；13b 首版断言「tap 翻暂停」违 v510 语义（贴地非暂停态单击退役=无操作，用户「单击暂停很容易误触」裁决）——改暂停态恢复通道
+
+**验收**：主探针 **76/76×3 连跑全绿**（13b/13c 新增两条+CI15a/12d flaky 静默期复跑三脸一致=**挂账销案**）；塔 18/18+图鉴 14/14+场景 tab 8/8+护照 10/10+轮盘 25/25 复验全绿（flipCol/指纹行落盘后全量重跑=探针作废纪律）

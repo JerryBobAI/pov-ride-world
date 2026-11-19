@@ -9,7 +9,7 @@ R6. 结算屏构筑评分行（非常规轴数 ×100 = 0/100/200/300）
 import json, os, time
 from playwright.sync_api import sync_playwright
 
-PORT = os.environ.get("PRW_PORT", "3120")
+PORT = os.environ.get("PRW_PORT", "5200")
 results = []
 
 def check(name, ok, detail):

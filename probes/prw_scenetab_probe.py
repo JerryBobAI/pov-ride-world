@@ -12,7 +12,7 @@ R8. 截图 shots/scenetab.png（面板+场景节展开态,人工目验）
 import os, time
 from playwright.sync_api import sync_playwright
 
-PORT = os.environ.get("PRW_PORT", "3122")
+PORT = os.environ.get("PRW_PORT", "5200")
 results = []
 
 def check(name, ok, detail):

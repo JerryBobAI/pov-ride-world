@@ -9,7 +9,7 @@ R18. 自动反击：auto+ammo1 进射程 → 0.6s 后 DUD；无弹药 → aim �
 import os, time
 from playwright.sync_api import sync_playwright
 
-PORT = os.environ.get("PRW_PORT", "3120")
+PORT = os.environ.get("PRW_PORT", "5200")
 results = []
 
 def check(name, ok, detail):
