@@ -3299,3 +3299,31 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 - 普通门点自由骑：不回归（同样 `?nogate=1` + 自由骑开局大字）
 - 螺旋门按 `4`：同卡片；螺旋门按 `6`：仍页内进螺旋（`?spiral=1&nogate=1`、tag「螺旋世界」、螺旋开局大字）
 - `pageerror` 空
+
+## 10.109 v557 设置面板三件套：金币仪式感 / 图鉴描边图标 / 固定高度页内滚动（2026-11-19 用户三条反馈）
+
+**① 金币收藏仪式感**（用户「累计的金币和超级币要有仪式感，类似老虎机页面是有大图大字的」）
+- `#spBank` 从「金币收藏 N · 超级币 M」单行文字改为双卡 `.bankTile`：30px 描边图标 + 27px 暖金大数字（千分位逗号）+ 字距标签，边框/渐变底同老虎机浮窗语系
+- 开面板时数字 0→目标 780ms `easeOutCubic` 滚动，落定给 `.pop` 缩放脉冲（`prefers-reduced-motion` 直出）
+- 超级币图标沿用 coinHud 星形语系（fill 半透 + stroke）
+
+**② 图鉴描边图标**（用户「图鉴得把各个宠物等SVG描边图画上，文字配上」）
+- 新增 `PET_ICONS`（10 个宠物：dog/cat/rabbit/frog/duck/pig/loopy/judy/nick/parrot），24 网格 1.7 stroke 线性语系
+- 行结构改为 图标列(40px) + 名字 + 状态；未相遇 = 0.34 透明剪影 + `???` + 未相遇；组合技 = 双 17px 图标并排
+- 坑：`.gRow span { flex: 1 }`（1 id 2 class 1 type）压过 `.gIco` 的 `flex: 0 0 22px`，图标被拉成 252px 宽——选择器改为 `.gRow .gIco` 提权
+
+**③ 场景直出 + 固定高度**（用户「场景直接把列表放到各tab下面（只是高度要限制，别无限高）。各tab高度要一致，也就是设置页面高度固定，不够的滚动显示」）
+- `#dbgTitle` 折叠头与 `#dbg.fold` 默认收起退役，`#dbgList` 限高解除（高度交给 pane）
+- `.spCard`：`max-height + overflow-y:auto` → `height: min(620px, calc(100dvh - 56px)) + overflow:hidden + flex column`
+- `.spList` flex 列、`.spPane` 各自 `flex:1; min-height:0; overflow-y:auto`（`.spDetail` 同款）
+
+**验收**（headless 1440×1000，预置 coin/petdex 存档）：
+| 项 | 结果 |
+|---|---|
+| 卡片高度 | 664px 固定（620 内容 + padding），`scrollHeight - clientHeight = 0` |
+| 五 pane 可视高 | 全部 547px；场景 pane 内容 1690px 页内滚动 |
+| 金币双卡 | `139,373` / `492`，两卡 `pop` 已触发 |
+| 图鉴 | 14 行、14 图标（6 暗色剪影）、组合技双图标 |
+| 场景 | 折叠头不可见，列表 77 项直出 |
+| 详情往返 | 打开/返回正常，页签仍在 |
+| pageerror | 空 |
