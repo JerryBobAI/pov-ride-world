@@ -330,18 +330,18 @@ with sync_playwright() as p:
       d.state.auto = false; d.state.speed = 34; d.state.lat = p2.off;   // 关 auto（CI2 段置 true 遗留：巡航把 lat 拉回中线=落地后乱吃后续格致 got+1 假挂；关掉=lat 恒对准 p2 直线跑） lat 对准道具横偏（否则可能靠横偏没对上变绿而非 jumpGate 拦截）
       window.ride.setS(Math.round(p2.s) - 14); window.ride.coins().resync();
       window.ride.traps().jump();   // 统一跳跃入口；起跳 -14：滞空 0.93s×34≈32m(v483 vy10.2) 覆盖 -14→+18，判定窗 ±1.6 全程在空中（-30 起跳落点 -7 没到窗=断言空洞实锤修复）
-      return {{ s0: p2.s, got0: d.ci.banana.got.size }};
+      return {{ s0: p2.s, got0: d.ci.banana.got.size, i2: p2.i }};
     }}""")
     page.wait_for_timeout(500)   # 先过窗（过窗止点≈460ms）
-    page.wait_for_function("() => !window.ride._dbg.state.jumpAir", timeout=8000)   # 轮询等落地（v484 事件驱动：固定毫秒窗在 headless 卡顿轮 dt 钳制→物理时间膨胀下必挂——950/1100/1250 三代窗全有挂史；轮询对滞空时长与帧率抖动双重免疫）
+    page.wait_for_function("() => !window.ride._dbg.state.jumpAir && window.ride._dbg.state.fallT < 0", timeout=8000)   # 轮询等落地静止态（v484 事件驱动：固定毫秒窗在 headless 卡顿轮 dt 钳制→物理时间膨胀下必挂——950/1100/1250 三代窗全有挂史；轮询对滞空时长与帧率抖动双重免疫；2026-11-19 补 fallT<0=坠落劫持免疫：lat 贴路缘起步若滞空中漂出路缘，坠落帧 jumpAir 先清→旧单条件在坠落中提前返回→断言在转场/重生路径上评估=CI3 偶发假挂同族）
     page.wait_for_timeout(150)   # 落地帧 settle
     ci3b = page.evaluate(f"""() => {{
       const d = {dbg};
-      return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, slipT: d.ci.slip().t }};
+      return {{ jy: +d.state.jumpY.toFixed(2), air: d.state.jumpAir, gotN: d.ci.banana.got.size, has2: d.ci.banana.got.has({ci3['i2']}), slipT: d.ci.slip().t }};
     }}""")
     check("CI3 jumpGate≥0.55 空中越过不触发",
-          ci3b["air"] is False and ci3b["jy"] <= 0.05 and ci3b["gotN"] == ci3["got0"],
-          f"落地 jy={ci3b['jy']} air={ci3b['air']} got {ci3['got0']}→{ci3b['gotN']}（未增=跳过没踩）slipT={ci3b['slipT']}")
+          ci3b["air"] is False and ci3b["jy"] <= 0.05 and ci3b["has2"] is False,
+          f"落地 jy={ci3b['jy']} air={ci3b['air']} 目标格 i={ci3['i2']} 未吃={not ci3b['has2']}（got 总数 {ci3['got0']}→{ci3b['gotN']} 只观测不断言——落地滑行踩到下游格是合法物理，2026-11-19 假挂实锤）slipT={ci3b['slipT']}")
 
     # ---- CI4: consume 语义（got 挡窗滑回：同格回骑不重触）----
     ci4 = page.evaluate(f"""() => {{
@@ -1058,7 +1058,7 @@ with sync_playwright() as p:
       const d = window.ride._dbg, sp = d.ci.spring;
       const J = x => JSON.stringify(x);
       let same = true, chainOk = null, anchor = null;
-      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400 && !sp.got.has(p.i)) { anchor = p; } }   // 未吃格（上游巡航吃垫后 got 保留=rebuild 跳过致 CI26a 推进不触发，476 merge 轮实锤；sp.clear() 只清链态不清 got）
+      for (let i = 0; i < 400 && !anchor; i++) { const p = sp.of(i); if (p && p.s > 400 && p.i % 4 === 0 && !sp.got.has(p.i)) { anchor = p; } }   // 未吃格且只认链首枚（i%4===0：onHit 链首反推 s0=floor(i/4)×4×STEP 只对链首枚自洽——2026-11-19 v537 轮实锤：探针加 13d 用例拖慢主 page 时序→上游巡航多吃垫→链首枚入 got→anchor 落到链中枚 i=37(s=1110)→CI26a 断言 |s0(1080)−1110|<1 假挂，产品链机制无辜(n=4 轨迹正常)；476 merge 轮教训同源：上游巡航吃垫后 got 保留=rebuild 跳过，sp.clear() 只清链态不清 got）
       if (anchor) {
         same = J(sp.of(anchor.i)) === J(sp.of(anchor.i));   // 纯函数两次调用恒同
         const c0 = Math.floor(anchor.i / 4) * 4;
@@ -1309,6 +1309,34 @@ with sync_playwright() as p:
     check("14 录屏冒烟(合成录制 blob>30KB)", mid["on"] and mid["dur"] > 1.5 and (not r14["on"]) and r14["size"] > 30000,
           f"录制中 on={mid['on']} dur={mid['dur']:.1f}s mime={mid['mime']} → 停止后 on={r14['on']} size={r14['size']}B(>30KB=drawImage 合成帧+MediaRecorder 编码链通;headless 无 share=走 download 兜底)")
     pg4.close()
+
+    # ---- 13d: 带参直入→回门→换模式（2026-11-19 真机实锤「开局后返回无法用别的游戏模式重新玩」：
+    # v414 起模式卡 onclick 挂载误圈进「无参直入」条件——带参 URL（分享链/预览地址/收藏夹全是）进来的用户
+    # 点左上角回门后卡片全空点不了，只能点空白恢复当前局=换模式死路；v509 加左上角回门入口后暴露给移动端；
+    # 探针全带参直入从不走此路径=9 天漏网。固化全链：带参直入→骑→biomeWrap 真实 click 回门→点卡开新局→再换回。
+    # 位置纪律：压轴跑（14 之后）——page3 存活期间主 page 后台 rAF 被节流→骑行里程漂移→CI 段上游吃垫账本漂移
+    # （CI26 anchor 假挂+CI3 踩垫换脸实锤 2026-11-19；所有开新 page 的用例一律压轴，CI 时序段保持单 page）----
+    pe3 = []
+    page3 = browser.new_page(viewport={"width": 1280, "height": 800}, has_touch=True)
+    page3.on("pageerror", lambda e: pe3.append(str(e)))
+    page3.goto("http://localhost:%s/index.html?m=time&t=120&d=3&v=%d" % (PORT, int(time.time())), wait_until="domcontentloaded", timeout=60000)
+    page3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    page3.wait_for_timeout(4300)
+    page3.evaluate("window.ride._dbg.teachAll()")
+    page3.evaluate("window.ride._dbg.challenge.arm()")
+    page3.wait_for_timeout(1200)
+    m0 = page3.evaluate(f"{dbg}.challenge.mode")
+    page3.evaluate("document.getElementById('biomeWrap').click()")   # 左上角回门（真实入口）
+    page3.wait_for_timeout(400)
+    gate_shown = page3.evaluate("!document.getElementById('modeGate').hidden")
+    page3.evaluate("document.getElementById('mgDist').click()")   # 换「跑最远」
+    page3.wait_for_timeout(800)
+    m1 = page3.evaluate(f"{dbg}.challenge.mode")
+    h1 = page3.evaluate(f"{dbg}.challenge.hold")
+    gate_hidden = page3.evaluate("document.getElementById('modeGate').hidden")
+    check("13d 带参直入回门换模式", gate_shown and m1 == 'dist' and h1 and gate_hidden and not pe3,
+          f"初始 mode={m0}→回门显示={gate_shown}→点 mgDist 后 mode={m1} hold={h1} 门收起={gate_hidden} pageerror={pe3}（带参用户回门换模式链畅通=中断当前局开新局）")
+    page3.close()
 
     browser.close()
 
