@@ -3519,3 +3519,18 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验收**（`/tmp/prw_v566_probe.py` 8/8 PASS，844×390 真机比例）：hold 态 scrim opacity=1（.35s 淡入实测到位）；点 #rgColCoin 照常停轴（穿透实锤）；浮窗外 pointerdown→scrim 同帧 0（arm_now=0+150ms 后仍 0）+浮窗/splash 同帧收+chBanner 开跑；摘类干净（className=''）；pageerror 0。截图 `shots/v566-hold-dim-844x390.png`（大字金边浮于暗世界）+`shots/v566-armed-844x390.png`（灭灯后场景全亮+v565 演出照放）。
 
 **坑**：① 括号配平机检在注释密集单文件上必出假阳（CSS style 块 HEAD 基线即 704/705 差 1、module js 3491/3492 差 1 全是注释符号）——对账看「相对 HEAD 的增量是否配平」而非绝对值；② `?m=roll` 直入探针有 kenney `colormap.png` 404×148（f441ed3 引入的历史遗留，565 同在）——console error 断言口径只盯 pageerror，资源 404 不入断言。
+
+## 10.119 v567 金币 HUD 浮点收口（2026-11-20 用户附真机图 IMG_1915：「右上角的金币不应该有小数点，而且还那么多小数点」，胶囊实显 210.27999999999997）
+
+**判断与病灶**：`coinTotal += val`（9017 区）不取整——`val` 是乘子链（速度档×路缘×彩虹×宠物×轮盘轴 `coinScoreMul`/`noPetCoinMul` ×1.2/荒漠 ×1.15/单宠被动 ×1.5/synergy 超币 ×1.5），带轮盘轴就必出小数；v522 那轮（用户真机「458.79999999999905」实锤）只修了 `coinRun` 显示链，总库 `coinTotal` 这条漏网。脏值平时潜伏（HUD 恒显 `coinRun`），**「特技落地」走 `scoreDelta(spd)` 时裸写 `elCoinN.textContent = coinTotal`（9702 区）即现形**——用户截图 toast 恰是「特技落地！稳稳的」，链路实锤。scoreDelta 是唯一裸写 coinTotal 上 HUD 的口（9890 气球路径同块覆写 coinRun 掩掉了它自己那条）。
+
+**改动**（三处收口）：
+- **累加点**：`coinTotal = Math.round(coinTotal + val)`——与 9016 的 coinRun 同款同位
+- **加载清洗**：`coinTotal = Math.round(+localStorage.getItem('pov.coins')) || 0`——用户设备上历史脏存档已固化（NaN/null/空串经 round 后仍走 `|| 0` 兜底=语义不变）
+- **显示兜底**：scoreDelta 内 `elCoinN.textContent = Math.round(coinTotal)`——存档外来源防御
+- 其余 coinTotal 写入点核对全整数：9040 原有 round / 9479·9700·11840·11857 整数惩罚（scoreDelta 调用方清单全整数：±10/±5/±2/spd/springChainN×2/20）
+- ver 566→567
+
+**验收**（`/tmp/prw_v567_probe.py` PASS，844×390）：预埋脏存档 `localStorage pov.coins='210.27999999999997'` 复刻用户设备→加载→`ride._dbg.ci.scoreDelta(0/2.4)` 触发 HUD 写→全程无小数点（脏库 216/注入 218/重载 212=加载清洗+显示兜底双链生效）→重载后依然整数；pageerror 0。断言口径=「HUD 无小数点不变量」而非期望值钉死（探针期世界在跑，捡币/扣罚让绝对值漂移）。
+
+**坑**：① 调试门面路径三层深——`scoreDelta` 不在 `window.ride` 顶层也不在 `_dbg` 一层，真实路径 `window.ride._dbg.ci.scoreDelta`（道具 CI 子门面），运行时递归翻 keys 才定位；② 机检「coinTotal += val 残留 1 处」是版本指纹注释里的文字引用（假阳）——计数机检的 pattern 要排除自己刚写的注释。
