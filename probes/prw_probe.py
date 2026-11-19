@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 
 # 探针服务端口可环境变量覆盖（默认 3120 向后兼容；多 worktree 并行会话各起各的服务，
 # 如批次七 worktree 用 PRW_PORT=3121 指向自己的服务，避免测到别的 worktree 的代码）
-PORT = os.environ.get("PRW_PORT", "3120")
+PORT = os.environ.get("PRW_PORT", "5200")
 URL = "http://localhost:%s/index.html?s=1&v=%d" % (PORT, int(time.time()))
 results = []
 
@@ -251,6 +251,35 @@ with sync_playwright() as p:
     page.mouse.click(640, 400)   # 二击：pointerdown 登记 dragging+基点 → pointerup 位移<10px → 翻 paused
     paused = page.evaluate(f"{dbg}.state.paused")
     check("13 鼠标单击恢复暂停", paused is False, f"点击中央后 paused={paused}（SPACE 之外的第二恢复通道）")
+
+    # ---- 13b/13c: 真实触屏 tap 手势链（2026-11-19 R17a 教训：主探针原全 evaluate 直调+mouse.click，
+    # 真实触屏事件链（hit-test→target→canvas handler→tapHitsUI 豁免→pid 登记→up 翻转）零覆盖；
+    # merge 吞行类「L0 合法运行时炸」（tapHitsUI ReferenceError）只有真实事件派发才能暴露，探针是最后防线。
+    # 13b=游戏区触屏单击翻暂停（与 13 鼠标同语义的触屏通道，走 regSpeed 登记+up<10px 翻转全链）；
+    # 13c=UI 热区外扩带触屏 tap 豁免（tapHitsUI 名单+三查+14px 外扩的运行时验证：pid 不登记→up 不翻暂停）----
+    pe2 = []
+    page2 = browser.new_page(viewport={"width": 1280, "height": 800}, has_touch=True)
+    page2.on("pageerror", lambda e: pe2.append(str(e)))
+    page2.goto("http://localhost:%s/index.html?s=1&v=%d" % (PORT, int(time.time())), wait_until="domcontentloaded", timeout=60000)
+    page2.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    page2.wait_for_timeout(3000)
+    page2.evaluate("window.ride._dbg.teachAll()")
+    page2.mouse.click(640, 400)   # 首击解锁（silent，不翻 paused）
+    page2.evaluate(f"{dbg}.state.paused = true")
+    page2.touchscreen.tap(400, 400)   # 游戏区（400<426=左 1/3 调速区）真实触屏 tap；v510 语义=暂停态单击→恢复（贴地非暂停态单击退役=无操作）
+    page2.wait_for_timeout(300)
+    p_tap = page2.evaluate(f"{dbg}.state.paused")
+    check("13b 触屏单击游戏区恢复暂停", p_tap is False and not pe2,
+          f"tap(400,400) 后 paused={p_tap} pageerror={pe2}（真实触屏事件链畅通=down 登记 speedPid+up<10px 恢复，无 handler 异常）")
+    coin = page2.evaluate("""() => { const r = document.getElementById('coinHud').getBoundingClientRect();
+      return [Math.round(r.left + r.width / 2), Math.round(r.bottom + 7)]; }""")
+    page2.touchscreen.tap(coin[0], coin[1])   # coinHud 下缘外 7px（14px 外扩带内；右缘+8 会撞 gearBtn bbox——顶排 gap 仅 6px）：事件落 canvas→tapHitsUI 豁免 return
+    page2.wait_for_timeout(300)
+    p_ui = page2.evaluate(f"{dbg}.state.paused")
+    panel_on = page2.evaluate("document.getElementById('setPanel').classList.contains('on')")
+    check("13c 触屏 tap UI 热区外扩带豁免", p_ui is False and not panel_on and not pe2,
+          f"tap coinHud 下外扩带{tuple(coin)} 后 paused={p_ui} setPanel.on={panel_on} pageerror={pe2}（tapHitsUI 豁免=pid 不登记→up 无操作不翻暂停不误开面板）")
+    page2.close()
 
     # ---- CI1: 壳布点纯函数可预知 + avoid 断言（批次六 M6-a：香蕉格 vs 陷阱锚 ±20m 全窗扫描）----
     ci1 = page.evaluate(f"""() => {{
