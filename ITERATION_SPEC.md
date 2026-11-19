@@ -3395,3 +3395,31 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 | 1440×1000（桌面 2×3） | 2 列 | 313 / 175px（六张全同） | 672px | 0 |
 
 - `pageerror` 空；截图 `/tmp/v560-before-{390,320}.png` 目检：六卡同高、难度 chip 与副标题均在卡内
+
+## 10.113 v561 触屏双手分工换边（2026-11-19 用户「我发现对比 ghibli-ride，应该左手控制方向，右手加减速和扎刀，跳跃等是不是更合适」+「触屏」）
+
+**判断**：赛车类触屏布局=左拇指方向、右拇指油门+动作，与用户双手习惯一致；原「左 1/3 调速 / 右 2/3 转向」是双摇杆心智（转向让宽），换边后镜像保留「转向 2/3」。
+
+**改动**：
+- 分区：`if (e.clientX > innerWidth * 2 / 3) regSpeed(...) else regSteer(...)`——左 2/3 转向（手动=拐弯 / 自动=扭头）、右 1/3 调速
+- 跳跃：右区**短点**（≤`JUMP_TAP_MS` 350ms 且总位移 <`TAP_DIST` 10px）→ `jumpKick()`；贴地长按不动（定速手型）松手不跳；空中短点仍是扎气球（`balloonStrike(0)`），暂停态短点仍是恢复（v510 优先级不变）
+- 双指同点跳（v505）退役：换边后「左手按住转向 + 右手落下调速」两拇指常态并行，旧手势 400ms 内必误触起跳；`lastPid/lastDownT/jumpPids` 一并删除
+- 左区贴地单击仍无操作（v510「单击暂停易误触」语义保留，跳跃只认右区=手分工作死）
+- 轮盘镜像：`regSpeed` 浮动锚点 x+44（原 x−44）、`regSteer` 原点内让 `max(x,88)`（原 `min(x, innerWidth−88)`）；`padSync` 固定角落 steerPad 左下 84px / speedPad 右下 innerWidth−44
+- `#zoneGuide` 分区/虚线/提示位置互换（`zStrZone` 0/66.67%、`zSpdZone` 66.67/33.33%、zLine 66.67%、提示 33.3%/83.3%），颜色语义不变（青=转向·蓝=调速）
+- 文案：tipsDetail 触屏段、`tipsText()`（左2/3拖=拐弯/扭头 · 右1/3滑=调速 · 右区点按=跳 …）
+
+**验收**（headless CDP 触屏 844×390，`?nogate=1&boot=0`）：
+| 项 | 结果 |
+|---|---|
+| 右区短点 | `jumpAir=true`、`jumpY=0.94` |
+| 右区长按 600ms | speedPad `on`、left=744px（=700+44）、松手 `jumpAir=false` |
+| 左区单击 | `jumpAir=false` |
+| 左区右拖 120px | `yaw 0→−0.259`（拐弯生效）、steerPad left=150/top=240（y=+40） |
+| 右区上滑 100px | `speed 34→55.18`、不误跳 |
+| zoneGuide CSS | 390 宽下 spdZone 260px/129.98px、strZone 0/260px、线 260px、提示 324.86/129.86px |
+| 桌面 1440 | `pointer: coarse=false`、zoneGuide 不显、鼠标单击不触发跳、pageerror 空 |
+
+截图：`/tmp/v561-{zone,jump,pad-right,steer-left,speed-right}.png`。
+
+**坑**：竖屏仿真下 `#rotateMask`（z-99 全屏）吃掉全部触点——本游戏触屏输入必须在横屏 metrics 下测，否则表现为「手势全无反应」；旧 v505 双指跳的 `jumpPids` 用 triple-guard 散在三个 up 分支，删手势要同步清三处（up×2 + cancel）。
