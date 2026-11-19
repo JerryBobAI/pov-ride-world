@@ -2835,3 +2835,59 @@ CollideItem 壳（收编炸弹同构骨架：布点→滑动窗→判定→效�
 **验收**：L0+冒烟 PASS+四探针全绿（主 **74/74**+轮盘 **25/25**+塔 **18/18**+图鉴 **14/14**）；L3 双帧对齐断言：滚动帧与停列帧浮窗顶边/三列/幸运行/底边四点同位（shots/v531_rolling_reel.png+dropped v531_stopped_gold.png），splash 大字零相叠。L4 真机挂账：iPhone 横屏实测滚动中观感是否与停列对齐。
 
 **教训**：①**「位置不对」先查锚定方式与内容高度的耦合**——顶边锚定+可变高度=底部漂移，用户感知的「偏上/偏下」常是高度变化的投影而非 top 值错；②居中锚定不是万能解：与其他定高元素（splash 15vh）共存时要先算叠界，L3 一张滚动帧截图就排除了方案①（截图先行省一轮真机往返）。
+
+## 10.85 v521 切片A 骑行护照邮戳网格（2026-11-17，worktree-passport 轨；追合改号：原 §10.71~§10.73.a 与 main 历史撞节号，顺延 §10.85~§10.87.a 沿 pet 轨先例）
+
+**触发**：用户会话裁决——Idle Cat Gunner 借鉴分析照出「局内爽、局后无沉淀」差距，拍板「骑行护照」命名（「图鉴」与宠物图鉴撞词=决定性否决，详见 DESIGN-passport §2）+单开 worktree 轨实施（主仓另一会话活跃实测 15s 内 mtime，隔离正确场景）；DESIGN/SPEC/PLAN-passport 三件套四层纪律先行。
+
+**改动**：①设置面板「骑 行 护 照」折叠节（spPass 三件套，spDex 节后/chHistList 前，宠物图鉴同语系）——组头「已 抵 X / 48」+全集 dexAll 徽标+4 列 ppGrid 邮戳网格；②只读 seenMap 零新持久层（记账真源首抵钩零改动）：已到格=场景名+首抵日期 YYYY.MM.DD（ppDate），未到格=显名灰暗虚线（dexNo 同款降档）；③toggle 打开即渲染+面板打开随开随刷（dexRender 同款双钩）；④_dbg passport/passportRender 对称口；⑤零数值接点（DESIGN §3 原则：邮戳不接 luck/mul/coin 任何读点=不滑向 idle 数值模型）；⑥版本 519→521（520 让位主仓在途）。
+
+**坑实录**：①探针「空账本」假设错误三连——load 后游戏自动骑行中首抵钩持续记账（产品正确行为），R2/R5 锁 seen=0 必假挂；修=断言自洽性（未抵数=总-已抵）不锁绝对值。②toggle 状态机错位——open_passport 二连击把展开切收起（R4 shown=False 是探针切的不是产品收的）；修=归一收起态再展开。③面板显隐真源=classList 'on' 非 hidden 属性（setPanel 闭包函数+gearBtn 入口），直改 sp.hidden 无效；修=探针走 gearBtn.click() 真实链路。④R6 截图两轮：门页挡面板（探针 reload 后 boot 复现→nogate=1 重进）；setS 三连跳被 rAF 帧采样合并只记首末=首抵钩帧语义（护照只读不受影响，R3 单跳+400ms 已证机制成立）。
+
+**验收**：护照探针 **7/7 绿**（R1 计数对齐/未抵自洽/setS 落盘亮格日期/toggle 链路/损坏 JSON 零崩/截图）+主探针 **74/74** 零回归；L3 截图人审 `shots/passport-sliceA.png`（护照节展开+已抵 2/48+亮格暖金实线带日期+未抵灰暗虚线）。L4 真机挂账：4 列网格字号手感（10.5/9px）·折叠节默认收起是否影响发现（护照是新钩子，可议默认展开一次）·与宠物图鉴并列顺序目验。
+
+## 10.86 v522 切片B 护照三页签 场景/事件/天时（2026-11-18，worktree-passport 轨）
+
+**触发**：用户实测裁决「护照只点亮场景维度不够——天气/巨物各种维度都得有，应该有很多不同类型的」，切片 B 从暂缓提前；「盖章仪式」演出未做并入切片 C 候选。
+
+**改动**（`index.html`，全部护照模块内，零既有链路接点）：
+- **页签**：`ppTabCur`（scene/ev/wx）+三 chip（「场 景 X/48」「事 件 X/18」「天 时 X/17」），`spPassBody` click 事件委托（`.ppTab` closest），渲染后 innerHTML 重建 chip 零泄漏；页签态会话级（开面板保持上次页）。原切片 A 组头「已抵 X/48」并入场景页签文本
+- **事件页**：`evSeen` 首见只读渲染，词表 `EV_ZH` 18 键白捡（零新持久层）；无日期（evSeen val=1 历史 format 不动）；全见 dexAll「✦ 全 见 达 成」
+- **天时页**：新账本 `pov.ppwx={w:{idx:ts},l:{idx:ts}}`（ppwxIO read/write try-catch 防御）——天气 `WEATHERS` 11 档（name 空显示「晴」）+光照 `LIGHTS` 6 档（name 空「晴昼」），两组 gGroup；记账钩 `passportSample()` 挂 animate applyLight 之后（lightNow.i 本帧新鲜），**2s 时间戳节流**（performance.now 粒度，掉帧免疫），`wi in ppwx.w` 首见才写盘
+- CSS 追加 `ppGrid/ppStamp/ppStamp.ppNo/ppTabs/ppTab(.on)`（:224 区，ppTab.on 暖金描边沿用语系）；HTML spPass 节不变（spPassBody 动态重建）；`__PRW_FACTORY_VER` 521→522
+
+**坑实录**：
+1. **索引≠key**（探针三连 FAIL 归因的真 bug）：`ppStamps(got)` 回调参数是数组索引，事件页首版 `got=k=>evSeen[k]` 把索引当 key（evSeen[0..17] 全 undefined）→格子全灰暗而页签计数 2/18 正常——两通道不同源实锤；修=`got=k=>evSeen[evKeys[k]]` 索引映射回 key
+2. **探针选择器过时**：组头「已抵 X/48」切片 B 挪进页签文本，R2/R4 的 `.gGroup` 读数失效；修=取 `.ppTab.on` textContent
+3. **flaky 排查全记录**（CI15a 主探针同脸三挂→对照实验→无罪释放）：
+   - 现象：切片 B 工作区 CI15a 连挂 3 轮同脸（浮字「」空），一度满足「同脸连挂=回归」判据
+   - 对照实验：①stash 回切片 A 点→3/3 过（疑似的诱惑）②最小复现：切片 B 工作区直调复现链→CI15a **PASSED**（浮字「🌈 收集 ×2！彩虹加持」正常）→与三连挂矛盾 ③摘 animate 钩二分→仍挂且脸谱剧变（5 项挂/事件链大崩）→钩无罪 ④主探针 grep 零护照区引用（无 gearBtn/setPanel/spPass）→代码面无交集
+   - 终审：同代码（含钩全量）连跑 3 轮**三种脸**——过 73/74（浮字正常）/大崩 66/74（deck=False mul=1=事件链整个没起来）/链好浮字空 73/74。确定性缺陷不可能三脸；主仓另一会话凌晨活跃实测（00:20:44 mtime 在改 index.html）抢 CPU，headless 浮字轮询/事件链时序敏感
+   - **定性**：环境负载 flaky（对照窗口期巧合：切片 A 点 3/3 过恰逢对方静默期）。CI15a 计入 flaky 名单挂账（静默期复跑+真机复核），切片 B 无罪。纪律更新：**「同脸连挂」在负载抖动期也会假阳性，无罪辩护看「同代码换脸」而非单判据**
+4. 节流钩位置语义：`passportSample` 必须挂 applyLight **之后**（lightNow.i 本帧已更新），挂前面会记上一帧时段
+
+**验收**：护照探针 **10/10 绿**（R1-R9+R6，新增 R7 事件页白盒注入 evSeen→亮灰断言/R8 ppSample 直调落盘/R9 天时页 17 格两组自洽）；CI15a 按 flaky 挂账非阻塞；L3 截图三连人审 `passport-tab-scene/ev/wx.png`（三页签各自亮灰态）。L4 真机挂账：页签 chip 字号/天时页两组间距/事件 18 格 4 列换行。
+
+## 10.87 v523 HUD 收纳 右上时速退役+场景面板转正（2026-11-18，worktree-passport 轨）
+
+**触发**：用户指令 2026-11-17「右上角的实数不要了吧仪表盘已经有了.场景列表放到设置页面里面的场景 tab 吧。有几个模式选择：顺序的、随机的，还有无限生成的」+截图实锤右上角 coin 徽章(445)叠 speed(04427)。PLAN 见 `PLAN-scenetab.md`（探索结论：三模式机制全部已存在——sceneOrder 顺序/ride.setShuffle 随机/setInf ♾️ 纯生成，本切片=**入口收纳非新功能**）。
+
+**改动**（`index.html`）：
+- **#speed 右上时速退役**：DOM(:643)/CSS 三档(:191-192 基态+横屏矮档+竖屏档)/elSpeed 引用(:11229)/每帧写入(:12098)/SHOT_UI_IDS+tapHitsUI 名单同撤——仪表圈=唯一速度读数（v503「副读数弱化」语义的最终完成态），右上角只剩 gearBtn+coinHud，重叠根除
+- **#dbg 场景组件整块转正**：右上 fixed 悬浮件→设置面板 spList 静态折叠节（spPass 之后、chHistList 之前），原 id 原样搬=dbgTitle 场景▾ fold 机制/dbgList/自绘滚动条 dbgThumbBar/dbgJump 键盘跳段/自由骑专属 hidden 六处链（v459）**零 JS 改动**；竖屏 `#dbg{display:none}` 解除（debug 桌面工具→设置面板正式节=转正，手机竖屏同享）
+- **scMode 三 chip 单选**（ppTab 页签语系复用,作用域 `#setPanel .spGuideBody .ppTab`→`#setPanel .ppTab` 放宽）：顺 序/随 机/∞ 生 成——cur()=infMode?'inf':(shuffled?'shuf':'seq') 互斥三角（setInf 进时清 sceneOrder、退出回 SNAPSHOT=顺序态,语义既存）；rideorder 事件统一回同步（chip/控制台/URL 全入口）；inf toast 沿旧 infBtn 语义；旧 shufBtn/infBtn icon（SVG_SEQ/SVG_SHUF 播放器风格）+CSS 退役
+- CSS `#setPanel #dbg` 静态化(opacity:1/pointer-events:auto/spGuide 分隔线语系)+`#setPanel #dbgTitle` 暖金节头语系；`__PRW_FACTORY_VER` 522→523
+
+**坑实录**：
+1. **77 项假故障**：探针 R4 断言 `items==48` 连挂——dump 实证 rebuildDbgList 完整形态=48 场景+「＋ 随机场景」入口+重置+操作钮+**真机复测跳转行**（跳台/加速带/香蕉/弹簧链等 ≈77 项）,旧右上组件本来就 77 项=断言锚定错非产品 bug；修=编号场景项投影 `/^\d{2} /` 过滤（顺序 48/inf 10/恢复 48,首尾含名断言）
+2. **主探针 6c 入口同迁**：`#infBtn` click×2（toggle 语义）→scMode chip[2] 进+chip[0] 退（chip 非 toggle,重复点同 chip 是 no-op——`t.dataset.m===cur()` 守卫）
+3. **flaky 两处换脸**：12d（transit=water 转场时序,轮1/2 挂轮3 过）+CI15a 浮字空（轮3 挂=已挂账同脸）——两用例与 HUD 改动零交集（主探针无 HUD 区引用）,负载抖动换脸=flaky 非阻塞
+4. 探针 browser.close() 后 new_page 会 TargetClosed——新 viewport 用例放同 browser 生命期内（R7 page2）
+
+**验收**：专项探针 `prw_scenetab_probe.py` **8/8 绿**（R1 speed 退役零崩/R2 面板内场景节+展开/R3 三 chip 默认顺序/R4 切随机 48 恒在/R5 切无限 10 生成段/R6 回顺序恢复 48+首尾名/R7 竖屏转正可见/R8 截图）；主探针 73/74×3 轮（挂项 12d/CI15a 均 flaky 换脸非阻塞）；L3 截图 `shots/scenetab.png` 人审。L4 真机挂账：面板内列表高度 min(400px,50vh) 在小屏的手感/三 chip 字号/竖屏面板滚动链。
+
+### 10.87.a v524 顶排中线对齐（2026-11-18 用户截图追修）
+
+- **实测锚**：横屏档齿轮中线 28 vs 金币 24 vs 横幅 25（齿轮低 4px=用户「设置跟他们没对齐」实锤）；基态更歪（34/28/31 三元三线）
+- **修**：gearBtn top 基态 16→13/横屏 12→9，coinHud top 基态 10→13/横屏 10→11——中线全对齐横幅锚；coinHud right 100→70(基态)/58(横屏)=speed 退役遗孤值贴拢齿轮（gap 统一 6px；基态 first 版 right60 曾叠齿轮 -4px 实锤——齿轮基态 right26 比横屏 20 靠右，两档不能共用一个 right 值）
+- **验收**：三 viewport（1280×800/844×390/390×844）中线三元素完全同线+gap=6px；截图 `shots/hud-align.png`
