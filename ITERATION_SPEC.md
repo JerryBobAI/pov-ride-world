@@ -3466,3 +3466,23 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验收**（`/tmp/prw_v563_probe.py` 15/15 PASS，844×390 触屏仿真+桌面回归）：门页 3×2 保持；浮窗贴底 bottomPx=382(=390−8)/宽 542(520+pad22 非border-box)/icon 30/rgVal 14/rgSum 13；rgSum/rgHint/rgLuck 底边不超浮窗（不裁）；rgSum.on `rgb(255,215,94)` 两端生效；结算卡 534(480+54)/齿轮 display:none；jumpBtn 60(58+2) 可见、tap 后 jumpY 0→3.02 air=true；桌面 jumpBtn 隐藏/齿轮正常。截图 `shots/v563-{roll,result}-844x390.png`（不入库）。
 
 **坑**：① `getComputedStyle` 对 fixed 定位元素的 top/bottom 返回**used value（px）**而非 'auto'——断言贴底要用几何（bottomPx≈innerHeight−8）不能比字符串；② 项目非 border-box，getBoundingClientRect 含 padding+border（width:520 实测 542），断言上限要加 pad/bd；③ 轮盘选轴期 `challenge.hold` 冻结物理推进——tap jumpBtn 后 jumpY 恒 0 不是按钮坏了，探针要先解 hold；④ 主探针 14 录屏段 headless 下 `ride._dbg.rec` 返回 undefined（v562 版同样复现）=**既有环境问题与 v563 无关**（1~13 段全 PASS），挂账待查 MediaRecorder/share 在 headless 的行为变化。
+
+## 10.116 v564 轮盘四感升级+回门真暂停（2026-11-19 用户：「轮盘滚动的时候不够居中，下面空白太大，且轮盘选中后没有那种视角动效，最后3个都选中的时候没有那种爆彩花的仪式感。轮盘模式下（其他模式也可能）点击左上角标题显示游戏模式选择页面的时候，游戏没有暂停。」附 Mac 截屏）
+
+**判断与病灶**：
+- 「不够居中，下面空白太大」：横屏档 v563 贴底（bottom:8px）=浮窗整体沉底；桌面基类 top:34% 顶锚=浮窗偏上、下方留白一大条——两档都不是中心构图
+- 「没有视角动效」：停列/落档只有浮窗内视觉（rgIcHit 金光缩落/rgJackpot 脉冲），镜头零语言
+- 「没有爆彩花的仪式感」：落档高潮=金光脉冲+16 粒金屑，感知太弱，撑不起三停全中的奖励时刻
+- 「游戏没有暂停」：backToGate 只置 `modeGateHold=true` 冻逻辑帧（车/币/倒计时/宠物 tick 全在 11947 门内），但 `syncAudio` 只认 `state.paused` 才整颗 suspend（7649）——门页期 BGM 照放+`updateAudio(speedNorm)` 在门外照跑且车速冻结在骑行值=引擎声不断；听感上「没暂停」
+
+**改动**：
+- **浮窗居中**：横屏档 `top:48%`+`transform:translate(-50%,-50%)`（bottom:auto）；桌面基类 top:34% 保持（v534 顶锚+rgSum 占位=两态同高同位的历史裁决不动，用户 Mac 反馈主要指横屏贴底档）
+- **停轴视角动效**：`rgFovKick` 变量（3462 区声明）——rollStop 每停列 +7°、rollApply 落档 +11°；targetFov 加项（12791）+每帧衰减 20°/s（+7≈0.35s/+11≈0.55s 回落），fov lerp dt*3 平滑追=先广角冲再回落「咚」；非轮盘局恒 0 零成本
+- **爆彩花三件套**（jackFx 升级，与 rollApplySfx 硬币瀑布同帧同起点）：①全屏金色径向闪 `#rgFlash`（fixed inset-0 z-51，0.6s 淡出）②34 片多色彩纸 `.rgConf`（7×11px 矩形，金/橙/青/粉/米白五色轮转）从浮窗实际 rect 中心（桌面 34%/横屏 48% 两档都跟随）抛物线爆发——两段 keyframes：62% 外抛顶点→重力下坠 +130px+续旋 ×1.7=彩带质感；z-51=门页/结算之下，回门瞬间即被盖住 ③列容器 `.rgCols` scale punch 1.055（**挂内层不碰浮窗定位 transform**=横屏居中 translate(-50%,-50%) 不被 keyframes 覆盖）
+- **选轴期防叠**：`rgHold` 基础 `padding-top:15vh` 特异性（0,2,0）压过横屏档 22px（0,1,0）=大字底 123.5 叠居中浮窗顶 93.7——横屏档补 `#chSplash.rgHold{padding-top:14px}`（0,2,0 同级后者胜），大字底 79、缝 14.7px
+- **回门真暂停**：`backToGate` `state.paused = riding`（旧恒 false）——paused=true → syncAudio suspend=BGM/引擎声全停；`elPausefx` 收敛加 `&& !modeGateHold`（12880，门页本身是暂停界面，防播放钮透过门页 blur 背景显形）；**不碰 bgmDuck**（suspend 已全静，duck 残留会让恢复后 BGM 压在 0.10）；恢复链零改已接住（resumeRide 13853/startCommon 13700 均置 paused=false）；滚动中回门由 rollTick 3553 卫门（paused）→rollFall 兜底收窗；blur/visibilitychange 门页期幂等（已 paused）
+- ver 563→564（bump 脚本替换式，/tmp/prw_bump564.py）
+
+**验收**（`/tmp/prw_v564_probe.py` 18/18 PASS + FOV 直证 PASS + 复核 `/tmp/prw_v564_probe2.py` 9/9 PASS，844×390 触屏仿真+桌面回归）：浮窗垂直居中 cy=187.2(=0.48×390)/不叠 splash（缝 14.7px）/宽 542 档保持/rgSum·rgHint·rgLuck 不裁回归；彩纸 34 片生成→1.4s 清场、rgFlash.on、jackpot+rgSum.on；FOV 停列 60.8→63.0→回落（先冲后收曲线实拍）；回门 paused=true+pausefx 压掉、ESC 恢复 paused=false、续抽滚动中回门=暂停+浮窗兜底收走；桌面浮窗 top=272(34%)/cx=640/translateX(-50%) matrix 保持。截图 `shots/v564-jackpot-confetti-844x390.png`（爆彩瞬间彩纸在飞）+`shots/v564-roll-settled-844x390.png`（落定居中）+`shots/v564-roll-centered-844x390.png`（不入库）。
+
+**坑**：① 选轴期 `rgHold` 基础规则特异性压过媒体查询内单类选择器——媒体查询不提升特异性，横屏档覆盖要同特异性重写；② keyframes 里写 transform 会整帧覆盖元素定位 transform（居中 translate 会被打回）——scale punch 挂内层容器绕开；③ display:none 元素 `getComputedStyle().transform` 返回 'none'（Chrome 布局依赖）——transform 断言要在元素可见态做；④ heredoc 直接内联超长中文 ver 链行会被 shell 截断报 SyntaxError——长文本 bump 走脚本文件（Write+python3 执行）。
