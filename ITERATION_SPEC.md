@@ -3611,3 +3611,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录×2**：⑴ Edit 吞锚再犯——补 `deadNear` 声明时 old_string 含整个扫描循环而 new_string 只写声明行=循环整体被删；node --check 过但逻辑缺失，靠 grep deadNear 断言补回（**教训：new_string 必须逐行核对未被 old_string 波及的行**）。⑵ 远景可见性第一版不够——dc 线性 4.5 倍封顶在 320m 才 ~10px 白点（320m 处 1m≈0.96px），用户「很远就能看到」验收不达标；像素换算反推 scale 需要 ~17 才有 28px 目标→公式改陡增（80m 内原大零影响）。
 
 **验收**（`/tmp/prw_v573_probe.py` PASS，844×390）：远距 200m 投掷 ammo 3→2+即时 dead；dead 后再 F 不扣弹（skip 生效）+冲到塔前 50m 等 2s 恒 dead 不复活；远景 320m 塔进渲染账本+补给 3 发触发+目检半空信标光球醒目（对比修复前针尖白点）；回归 dist/time 困难石头 when 门仍 null；pageerror 0。截图 `shots/v573-far-tower-320m-844x390.png`（信标）/`v573-throw-200m-flight`（弹道）/`v573-dead-tower-gone`（塔消失）。ver 572→573。
+
+## 10.126 v574 性能专项——音频 automation 堆积治理+表盘圈层缓存（2026-11-21 用户：「完整审查下当前项目的性能问题」→「能修复的尽量修复了」）
+
+**审查结论先行**：桌面 headless(--use-angle=metal, 844×390@dsf2)四模式全 120Hz 满帧/316-375 drawCalls/1.67M 三角/heap 58-73MB/governor 未降档——渲染路径零瓶颈；真问题在**每帧 WebAudio automation 入队**。
+
+**① tset helper（核心修复）**：`tset(param, v, t, tc, eps)` 值稳态跳过 `setTargetAtTime`——WebAudio timeline 事件**永不回收**（后续事件插值依赖历史节点），每帧入队长跑 30min+ 渐进劣化 audio 线程+事件对象吃内存（无限模式受害）；巡航态 speed/rpm 恒定=原 ~20 次/帧里 99% 是重复写。eps 按量纲：gain 0.002 / 频率 1-20Hz / 播放率 1e-4，均听感无差。
+**② updateAudio 13 处→tset** + 虫洞频率摆动项 `×wormFx`（洞外无声期 `230±70Hz` 白摆每帧入队纯浪费，门控后恒 230 被挡）。
+**③ 漏网第三处 bombTick 引信增益（9708）**：无弹窗 `fg=0` 恒定每帧入队=巡航态残余主源（hook param 分布+调用栈定位：一个 param 独占 241/242 次）→tset 后恒 0 全挡；近弹 33Hz 嘶啦抖动幅度 0.019>eps 照常放行=火星噼啪设计意图保留。
+**④ updateAmbience 150ms 节流**：tc 0.8/1.2s 下 10Hz 更新=每步 ~20% 指数趋近听感一致，事件量 ÷8；场景定值期再叠 tset 全挡。
+**⑤ 表盘圈层缓存（P2）**：`dialFace` 三表圈样全同（C 恒 128）→共享 `dialRingCv`，呼吸相位步进 >0.03（≈120ms）或 glow 漂移 >0.05 才重绘，否则 `drawImage` 位拷贝——加速期省 3×/帧径向渐变+shadowBlur 光栅化；数字读数层照旧；呼吸冻结现状保留=零行为差（数字卫门挡住 drawGauge 时 ring 不消费，与旧行为一致）。
+
+**实测对照**：巡航 setTargetAtTime **20 次/帧 → 0.34 次/帧（÷34）**；加速 4.6 次/帧（变化参数合法放行=跟手保留）；四模式复测 120Hz 满帧保持、spiral worst 16.3→9.4ms、heap 73→58MB；表盘截图目检零视觉回归；v573 全量回归 PASS；pageerror 0。
+
+**未修项（记录）**：真机 iOS 带宽/热节流路径待真机 `?stats=1` 10min 观测 governor 轨迹；74 program 首帧编译（WebGPU 无预热 API，成本高收益低不动）。坑实录：探针 `audio` 模块内变量不挂 window（用 cruise/accel 计数差值证卫门生效）；speed 指数收敛 2.5s 时 engFilter 仍 ~2Hz/帧合法放行（收敛完成前采样会误判修复失效，等 6s）。ver 573→574。
