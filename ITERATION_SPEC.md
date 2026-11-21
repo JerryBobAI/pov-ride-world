@@ -3687,3 +3687,18 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录**:气球 CI_BALLOON `it.of` 为弹簧链锚垫覆写版(v 裁决「弹簧腾空必有可刺」),锚垫路径直接 return 不经壳级 when——首跑探针 dist/daily/spiral 各漏 4 锚(路牌/宠物走独立门全归零,唯气球绕过),覆写开头补 `if (!toyGate()) return null;` 后全绿;教训=**ciCreate 壳的 when 只管通用布点路径,家族覆写 of 的自定义路径要显式挡门**。
 
 **探针实据**(/tmp/prw_v581_probe.py 二裁版,四局×32s 真骑 1.76~2.86km):dist/daily/spiral balloon=0/piano=0+sign=4/pet=14~15/ramp=3(保留组有货);time balloon=7/sign=4/pet=14;pageerror 0。ver 580→581。
+
+## 10.134 v582 路牌牌面写字(2026-11-22 用户:「路牌好像离路边比较远,根本翻不过来。要不然路牌就显示一些好玩的文字或者表情包什么的,是不是更好?」+插队「toast 里有一个夸赞,但我不知道是不是经过那个路牌夸的。要不然就是可以看到字儿,但是他也可以给我夸夸,这个可以保留」)
+
+**方案**:牌面 CanvasTexture 写字(远远可见词=惊喜前置)+骑过浮字同词联动(因果闭环)+edgeOff 1.5→1.0 贴边。SAY=[emoji,夸词] 对×10(666/稳!/车神!/太酷了/满分/燃起来了/回头率200%/老司机认证/风一般的车速/这波漂亮),sayOf(i)=ihash(i,0x51e) 选词,牌面与浮字同锚恒同词。makeSignTex(wi)=1024×683 canvas 金调线性渐变(#c8a04e→#a8823a→#8c6c2e)+双描边框(亮 26px+暗 10px)+300px emoji+900 字重 150px 词(measureText>860 自动 118px 缩「回头率 200%」),CanvasTexture SRGB+anisotropy 4,signTexCache Map 惰性 10 词。文字薄板 it.txt×cap=独立 Mesh+PlaneGeometry+MeshBasicMaterial(不受光=夜景恒亮可读;InstancedMesh 共材质装不下每牌不同字=壳协议外第三件),matrixAutoUpdate=false 手动 updateMatrix,writeMatrix 牌面尾态同步位姿+惰性挂贴图(userData.wi 缓存),壳隐槽循环加 hideExtra 钩子(窗滑移残牌字不浮空)。tilt 0.9→0.35rad(52°→20°):0.9 时牌面侧对骑手侧棱见路(截图实锤),0.35=迎车微偏路侧牌前任何视角可读;翻转演出保留(easeOutBack 过冲回弹=「啪!亮牌」)。浮字 coinSay('👍 '+词,false,null,'sign')。
+
+**坑实录×3**(探针截图逐张目检驱动):
+1. **文字板被牌面盒挡死=纯黄板**:Plane 默认面 +z+沿 +z 推 0.06,而牌面是 BoxGeometry(1.5,1.0,0.08) 有厚度——文字板落盒远侧被盒体自身挡死,骑手见盒背面土黄无字。修=几何 rotateY(π) 预转(字面朝来车 -z)+_sv 推 -0.06(朝骑手侧,离盒 -z 面 0.02 防 z-fight)。
+2. **rotateY(π) 后不镜像,repeat.x=-1 反而镜像**:UV 属性不随几何变换走(rotateY 只动 position/normal),顶点互换位置后骑手(未动位)看到的恰是正像;直觉「纸转 180° 背面读字镜像」错在没分清墨水跟纸动 vs UV 绑顶点。加 repeat.x=-1「补偿」=折返采样(0→0.75→0.5→0.25→0 非单调)反而把「稳!」弄成镜像,撤掉即正。
+3. **needsUpdate 首挂 map**:材质 null→有图必须 material.needsUpdate=true 重编译(漏=按无贴图编译=纯色板)。
+
+**排障弯路**:_dbg.ci.sign 是手写代理壳{of,got,slots,rebuild,tick} 无 txt——第一轮读 it.txt=undefined 误判「构建段没跑」,实为调试口没暴露;加 txt: CI_SIGN.txt 入口后读到 visible=true+贴图 1024 挂好+位置正对锚=「该渲染了,问题是朝向」。另 COINS_OFF 下构建段整段跳过 txt=undefined,writeMatrix `it.txt &&` 判空守卫兜住(regression 骑 0.48km 0 error)。
+
+**抓拍协议升级**(四轮时序折腾终结):瞬移 setS 后车仍 34m/s,先 wait 再冻结=400ms 吞 15m(distA=327 假过冲实为牌前 5m);终版=setS 与 paused=true 同一 evaluate 立即冻结(窗 rebuild 走渲染循环不受 paused 影响,wait 350ms 刷窗后截)→distA=302/distB=320 零漂移。真骑过测浮字:牌前 25m 解冻跑 900ms,coinSay 读到「👍 稳!」+opacity≈1。
+
+**探针实据**(/tmp/prw_v582_sign.py):远景 30m 牌右 1/3 金亮可辨/近景 12m「🤙 稳!」字正向可读+双框+渐变/过牌后瞥角无穿模;coinSay 同词联动断言 PASS;pageerror 0。ver 581→582(582 含全部修复未拆版)。
