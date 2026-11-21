@@ -3646,3 +3646,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **⑥ 探针实据**（/tmp/prw_v576_probe.py，boot 轻触+点卡+ESC 真入口链）：点 mgFree 后 700ms 窗 **0 次非零入队**（闸续持=开场声不被盖）+800ms 后窗 10 次非零渐入+开场声 3 osc；挑战局（mgDist）骑行 ESC 回门：400ms 淡出窗 0 次非零+400ms 时未挂起（淡出曲线在跑）+1.3s `paused=true`（淡出完成后挂起）；门页 ESC resumeRide 恢复+渐入；v574（cruise 0.33/帧）+v573 塔防全量回归 PASS；pageerror 0。
 
 坑实录：探针首版用 free 局断言 `paused_at_1300=true` FAIL——riding 是 backToGate **局部 const**（challenge.on&&!hold&&!done），自由骑局恒 false=不挂起是 v511 正确语义（回门压 0 静音即可），挂起链只在挑战局成立（探针改用 mgDist 挑战局断言）；Edit 吞尾再犯：backToGate 原注释跨续行（「duck 残留…BGM 压在 0.10）;恢复链已接住…」），old_string 截断匹配后行尾残段拼进新行，靠 grep 回门区+行读发现清除——**长注释行必须先读完整原文再写 old_string**；诊断用 hook setTimeout/clearTimeout 记 set/fire/clear 三事件（回调体 try 包裹记 err）三分钟定位。ver 575→576。
+
+## 10.129 v577 轮盘局静音链+限时挑战二级浮窗（2026-11-21 用户：「像老虎机这种有选择的话，先不要有声音，等老虎机结束之后，游戏的声音再淡入。另外 120 秒挑战的时间和难度，要不要也像老虎机在游戏开始之前有个选择页面？不在最外面，要不然外面有个选择困难」）
+
+**① 轮盘局搓轴期全静**：`startRollMode` 里 `clearTimeout(gateFadeT)+gateSilent=true` 覆盖 startCommon 的 800ms 定时（浮窗弹出前就静）；`rollStart` 开滚行同样置闸=**续抽也静**（车跑中续抽车声压 0，世界安静聚焦老虎机）；`rollApply`（落档宣告）与 `rollFall`（打断兜底/3s 超时）两出口 `gateSilent=false`——落档琶音（rollApplySfx 走 accentGain 全程不受闸）当主角，车声怠速/BGM（duck 0.10 状态由每帧收敛自动读到）与琶音同步渐入=「世界回正」仪式感闭环。
+**② 限时挑战二级浮窗 #timeGate**（AskUser 裁决：独立浮窗仿 rollGate 语系+时长 60/120/300 三档）：门页 mgTime 点卡 `timeGate.hidden=false`（z-60 浮在门页层上，modeGate 保留底层=返回即回卡片）；`.tgSeg` 分段单选（data-t/data-d 行内互斥）+选段 gateHoverFx 轻 tick；`tgGo`=关浮窗+`gateOpenSfx('time')`+`history.replaceState(?m=time&t=T&d=D)`+`startTimeMode(T,D)` 直跑——**开场声挪到出发时刻**（点卡只是开浮窗，选择分两段声音跟「真出发」走）；tgBack/遮罩空白点击/ESC 三路关闭。**卡上 mgDiffs 三档直启退役**（CSS 6 行+HTML 块+JS 挂载行全清=「外面有个选择困难」根治）；数字键 2（?m=time&t=120 默认直跑）保留=快捷路径。
+**③ 横幅标签动态化（探针抓到的文案 bug）**：选 300s 出发横幅曾显「120 秒挑战 · 困难」——CH_TAG_BASE 硬编码锚；两处 replace 目标改 `challenge.tLimit + ' 秒挑战' + difTag`；门页卡名「120 秒挑战」→「限时挑战」对齐浮窗标题（卡名 120 但点开能选 300 自相矛盾）。
+**④ 守卫**：timeGate 显示期数字键 1~5 防穿透（capture 键会跳模式）；ESC 链头部先关浮窗（recPrev/setPanel 模态通用语义）。
+**⑤ 探针实据**（/tmp/prw_v577_probe.py）：roll 点卡琶音 11 osc+搓轴期 1s **0 非零入队**+三停落档后 10 非零渐入+arm 出发；mgTime 开浮窗+mgDiffs 已退役+选 300/困难出发=chTime 5:00+tag「300 秒挑战 · 困难」；ESC 关浮窗不开局；v573/v574/v576 三组回归 PASS；pageerror 0。
+
+设计确认记录：AskUserQuestion 两问——形式选「独立浮窗(仿老虎机)」（用户拒门页内切视图）、时长选「60/120/300」（拒 5 档细分=又造成选择困难，拒固定 120）。浮窗截图 shots/v577-timegate-open-844x390.png 目检金棕语系一致。ver 576→577。
