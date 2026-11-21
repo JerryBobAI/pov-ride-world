@@ -3663,3 +3663,7 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **② timeGate 动效声**：悬浮=`pointerover` 委托（60ms 全局限频+同钮 400ms 去重，门页滑卡同款；tgGo 特判跳过=点击有开场声不叠 hover）；点击=新原语 `gateTapFx()` 880→660 下滑 0.09s/0.16（**与 hover 上滑 1250→1680 反向可区分**，音量 0.16>hover 0.12=点击更重）；tgSeg/tgBack（退役前）点击挂 tap。
 **③ tgBack 返回按钮退役**（用户裁决：关闭与其他浮窗一致=ESC/点空白）：HTML 按钮+CSS 2 行+JS onclick 三删；遮罩空白点击关闭链 v577 已有、ESC 先关浮窗链已有=零新增代码，纯退役。
 **④ 探针实据**（/tmp/prw_v578_probe.py）：DOM 序 roll<free+kbd {roll:4,free:5}+数字键 4 开 rollGate/5 进 freeBanner；tg hover 1 osc+点击 tap 累计 2+遮罩点击关+tgGo 开场声；v577/v576 回归 PASS；pageerror 0。ver 577→578。
+
+## 10.131 v579 非轮盘局 F 键静默（2026-11-21 用户：「非老虎机模式按 F 会提示石头耗尽，但实际上那时候没有塔盘，F 按键不应该有任何提示」）
+
+**修**：`towerThrow` 开头加 `if (!towerGate()) return;` 静默 no-op——塔防/弹药系统随 v572 塔门收窄只在轮盘局有意义，time/dist/free 局按 F 原弹「弹药耗尽 · 路边拾取石头」+buzz 纯误导；轮盘局内提示保留（有塔没弹=拾取引导），v573「塔已炸毁」文案在其后不受影响；跳跃中 F=balloonStrike 气球路径另一入口不受守卫。探针（/tmp/prw_v579_probe.py）：dist/time 局按 F `#coinSay` 无「弹药/石头」浮字；v573 轮盘投掷链回归 PASS。ver 578→579。
