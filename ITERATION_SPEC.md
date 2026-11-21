@@ -3667,3 +3667,11 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 ## 10.131 v579 非轮盘局 F 键静默（2026-11-21 用户：「非老虎机模式按 F 会提示石头耗尽，但实际上那时候没有塔盘，F 按键不应该有任何提示」）
 
 **修**：`towerThrow` 开头加 `if (!towerGate()) return;` 静默 no-op——塔防/弹药系统随 v572 塔门收窄只在轮盘局有意义，time/dist/free 局按 F 原弹「弹药耗尽 · 路边拾取石头」+buzz 纯误导；轮盘局内提示保留（有塔没弹=拾取引导），v573「塔已炸毁」文案在其后不受影响；跳跃中 F=balloonStrike 气球路径另一入口不受守卫。探针（/tmp/prw_v579_probe.py）：dist/time 局按 F `#coinSay` 无「弹药/石头」浮字；v573 轮盘投掷链回归 PASS。ver 578→579。
+
+## 10.132 v580 门页 2/3 卡对调（2026-11-21 用户：「限时挑战和跑最远调一下顺序吧，2号和3号」）
+
+**改**：mgDist（跑最远）=2 号位、mgTime（限时挑战）=3 号位——DOM 顺序+kbd 数字+数字键 map/fx 三处同步（mgTime 卡整卡挪 mgDist 前，Digit2=?m=dist/Digit3=?m=time&t=120，fx 同步 gateOpenSfx 对调）；Digit1 每日/Digit4 轮盘/Digit5 自由骑/Digit6 螺旋全不动；v577 起卡名已是「限时挑战」（可选时长），副标「随机赛道 · 跑最远」区分 2 号「一条命 · 顺序赛道」。
+
+**探针实据**（/tmp/prw_v580_setprobe2.py，流程精确打点版）：A_dom=mgDist<mgTime+kbd{time:3,dist:2}+数字键链路（3→chBanner「120 秒挑战 · 标准」+5→freeBanner）；**顺带全绿验证场景 tab 三态**（用户同日问「设置场景 tab 怎么是空的」——v568 已修的旧话重提）：S1 门页/S2 限时挑战骑行中/S3 自由骑骑行中 spTabSc.hidden=true/true/false 全对+dbgHidden 同步（挑战局场景面板整块藏=v459 语义页内直跑路径也成立）；pageerror 0。
+
+坑实录：探针首版断言按对调前旧语义写反（dom_order 期待 mgTime<mgDist、k2 期待 timeGate）全 FAIL——对调类改动探针断言必须跟新序重写；首版流程错误（B2 在回门后才开设置面板）+读数错位还造出假 pageerror 信号——精确打点版（每步独立读数+pageerror 带 stack）一跑定位，首版「挑战局 tab 可见」读数实为门页态残留；教训=多步 UI 探针每步要带态快照（panelOn/modeGateHidden/chBannerUp 同读），不能只读目标元素。
