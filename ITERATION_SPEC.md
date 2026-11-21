@@ -3656,3 +3656,10 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **⑤ 探针实据**（/tmp/prw_v577_probe.py）：roll 点卡琶音 11 osc+搓轴期 1s **0 非零入队**+三停落档后 10 非零渐入+arm 出发；mgTime 开浮窗+mgDiffs 已退役+选 300/困难出发=chTime 5:00+tag「300 秒挑战 · 困难」；ESC 关浮窗不开局；v573/v574/v576 三组回归 PASS；pageerror 0。
 
 设计确认记录：AskUserQuestion 两问——形式选「独立浮窗(仿老虎机)」（用户拒门页内切视图）、时长选「60/120/300」（拒 5 档细分=又造成选择困难，拒固定 120）。浮窗截图 shots/v577-timegate-open-844x390.png 目检金棕语系一致。ver 576→577。
+
+## 10.130 v578 门页 4/5 卡对调+timeGate 动效声+返回按钮退役（2026-11-21 用户三连：「自由骑和轮盘局位置对调，4号5号」→「限时挑战的那个页面也得有动效的声音，包括悬浮的和点击后的」→「难度选择和时间选择不要有返回，直接开始就行，返回一般就是按 ESC 或者点空白，跟其他页面保持一致」）
+
+**① 4/5 对调**：mgRoll（轮盘局）=4 号位、mgFree（自由骑）=5 号位——DOM 顺序+kbd 数字+数字键 map/fx 三处同步替换（正则抽整卡 `.*?</button>` 一次替换保唯一，防手拆长卡 SVG 出错）；Digit6 螺旋卡不动；数字键 4→rollGate 浮窗、5→自由骑（探针 k4_rollgate/k5_free 实证）。
+**② timeGate 动效声**：悬浮=`pointerover` 委托（60ms 全局限频+同钮 400ms 去重，门页滑卡同款；tgGo 特判跳过=点击有开场声不叠 hover）；点击=新原语 `gateTapFx()` 880→660 下滑 0.09s/0.16（**与 hover 上滑 1250→1680 反向可区分**，音量 0.16>hover 0.12=点击更重）；tgSeg/tgBack（退役前）点击挂 tap。
+**③ tgBack 返回按钮退役**（用户裁决：关闭与其他浮窗一致=ESC/点空白）：HTML 按钮+CSS 2 行+JS onclick 三删；遮罩空白点击关闭链 v577 已有、ESC 先关浮窗链已有=零新增代码，纯退役。
+**④ 探针实据**（/tmp/prw_v578_probe.py）：DOM 序 roll<free+kbd {roll:4,free:5}+数字键 4 开 rollGate/5 进 freeBanner；tg hover 1 osc+点击 tap 累计 2+遮罩点击关+tgGo 开场声；v577/v576 回归 PASS；pageerror 0。ver 577→578。
