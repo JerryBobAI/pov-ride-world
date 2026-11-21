@@ -3583,3 +3583,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 - ver 570→571
 
 **验收**（`/tmp/prw_v571_probe.py` PASS，844×390）：`?m=time&t=120` 直入横幅=`120 秒挑战 · 标准`；`daily=1`=`每日挑战` 不回退；预埋 chHistory 开面板点行详情=`120 秒挑战`；`?m=roll` 横幅=`轮盘局` 不回归；pageerror 0。
+
+## 10.124 v572 塔防收归轮盘局+投掷演出三件套（2026-11-21 用户：「塔防是轮盘局才有吧。塔防如果被扎中了，是不是得有个爆炸效果，另外就是我看会提示没有石头了，这个先搞成看到塔防就有机会扔石头吧，石头扔出去也要很明显能看清扔的路线，且扎中有塔防爆炸效果」）
+
+**① 塔防身份收归轮盘局**：`towerGate` 收窄=仅 `challenge.mode === 'roulette'`（原轮盘恒出/time 困难档/dist 全程三档）——time 困难/dist 不再出塔；`CI_ROCK` layout 加 `when: () => towerGate()`（石头道具同门消失，布点纯函数组合先例=雨天水洼 weatherIndexAt）。补给账本跨局零残留：既有 13843 区局末 `towers.clear()+ammo=0` 兜底。
+
+**② 首见塔一次性补给**：towerTick 窗扫 `tw` 新建处 `if (!tw.supplied)` → ammo≤0 时补 3 发+HUD 显形+coinSay「发现塔防 · 石头×3 已装填」+buzz——「看到塔防就有机会扔石头」：弹药归零死路→见塔必给弹；已有弹药不打扰（supplied 置位一次）。
+
+**③ 投掷演出（纯视觉层，命中判定即时性不变）**：`towerThrowAt` 判定后挂 `towerThrowFx(k)`：黑弹身 SphereGeometry 0.34（塔弹炸弹同族 0x14141b 配方）+蓝白芯 emissive 0x9fd0ff（弹药 HUD 同色）+双色点纹理 sprite（中心深蓝靛 rgba(25,70,130)=雪原亮背景暗点强对比/外圈亮蓝白=夜路发光感）+4 颗点串（1.3/0.95/0.68/0.48m 大→小，缓冲取样第 3/6/9/12 点）+14 点深蓝 0x4a90c0 尾迹 Line（frustumCulled=false）；抛物线 `+3.0*p*(1-p)` 低平快弧，dur=clamp(0.28, 0.55, |b.s-camS|×0.009)；`throwRockTick` 挂 animate（towerRockTick 旁，paused 冻结同世界定格）；弹着=bombSmoke 五连发+bombBlast 三层爆音+`tw.boomT=0.45`。
+
+**④ 塔身爆闪**：全里程维护加 `tw.boomT` 衰减；dud 渲染分支 boomT>0 时 emissive 3.5+instanceColor 提亮 1.7+顶光晕 opacity min(1, boomT×2.4)/scale 2.6 渐灭，0.45s 后落回哑火灭。点串残留：弹着后 dotMat.opacity 0.4s 线性渐灭（dotMat 弹级 clone=互不牵连；Line 材质全局共享不可分弹渐隐=弹着即隐，点串接力路线）。
+
+**坑实录×3**：⑴ 演出配色三轮翻车——AdditiveBlending 橙光晕在雪原亮背景=白上加橙不可见（探针截图 0 橙像素）→纯橙 MeshBasicMaterial 被 tonemap 漂成浅杏 (238,187,94) 与雪地暖灰 (229,210,166) 融合→蓝白同样漂白；定稿=黑弹身（亮背景强对比）+双色点纹理（深核暗点/亮圈发光）两背景通吃。⑵ 探针时序三坑——v528 起首抽浮窗不自动 arm（用户裁决「文字描述出来之后不要直接倒计时开始」），探针须显式按键出发；自动挡反击（aim 后 0.6s towerThrowAt(false)）会抢在手动断言前扣弹+放演出弹（supply 断言须在 setS 后 250ms 内读）；「被塔锁定」教学 toast 恰遮弹道前半程（_dbg.teachAll() 预置避开）。⑶ Edit 插入吞锚——towerThrowAt 函数头行作 old_string 锚被 new_string 整体替换后未接回=函数体裸露 Illegal return statement 主脚本全炸；node --check 抽 module 块定位秒修（巨型行 grep 过滤惯例照旧）。
+
+**验收**（`/tmp/prw_v572_probe.py` PASS，844×390）：roll 局 rock.of(i) 非 null+dist/time 困难同格与全里程均 null；首见塔补给 3 发（250ms 窗）→自动反击 0.6s 后=2+尾迹线进场景；关自动挡塔 2 手动 F=1；石头拾取链骑到 ammo 0→1 PASS；回归 v569/v570/v571 全 PASS；连拍帧目检：离手近景蓝白光弹→中段黑弹+白斑+点串可读→弹着烟+后视镜爆光；pageerror 0。ver 571→572。
