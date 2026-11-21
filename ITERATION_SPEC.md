@@ -3625,3 +3625,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **实测对照**：巡航 setTargetAtTime **20 次/帧 → 0.34 次/帧（÷34）**；加速 4.6 次/帧（变化参数合法放行=跟手保留）；四模式复测 120Hz 满帧保持、spiral worst 16.3→9.4ms、heap 73→58MB；表盘截图目检零视觉回归；v573 全量回归 PASS；pageerror 0。
 
 **未修项（记录）**：真机 iOS 带宽/热节流路径待真机 `?stats=1` 10min 观测 governor 轨迹；74 program 首帧编译（WebGPU 无预热 API，成本高收益低不动）。坑实录：探针 `audio` 模块内变量不挂 window（用 cruise/accel 计数差值证卫门生效）；speed 指数收敛 2.5s 时 engFilter 仍 ~2Hz/帧合法放行（收敛完成前采样会误判修复失效，等 6s）。ver 573→574。
+
+## 10.127 v575 门页音频三件套——静默闸+滑卡动效声+选模式开场声（2026-11-21 用户：「在游戏模式选择页面时：1. 不要出现游戏画面里的背景音。2. 鼠标滑动时要有动效的声音。3. 选择了某个游戏模式时，要有该模式对应的开场声音（类似于选择时的动效声音）」）
+
+**① gateSilent 门页静默闸（需求 1）**：无参直入显门块置 `gateSilent = true`；`updateAudio` 开头卫门 `tset(carGain.gain, 0, t, 0.12)` 一闸全静（engGain/windGain/tyreGain/waterGain/wormGain/skidGain 全挂 carGain 下，v 音频接线图）→return；`updateAmbience` 闸内分支压 `bgmGain`+`ambGains` 全 0（150ms 节流保留=闸内也不堆积 automation）；`startCommon` 开头解除（`goFree` 开头即调它=自由骑同覆盖）→闸外每帧 tset 收敛自动渐入=「世界苏醒」开场感，零额外恢复代码。**骑行中回门（backToGate）不置位**：v564 链 `paused=true→syncAudio suspend` 全静已覆盖，双闸会打架（解除时机无法对齐 ctx 挂起态）。
+**② bgmDuck 状态化（附带治理）**：原实现 `cancelScheduledValues+setTargetAtTime` 直写 bgmGain，与①的闸内压 0/闸外恢复会打架（duck 写 0.10、闸解除写 0.32 谁后写谁赢）；改只置 `audio._duck`，写值统一 `updateAmbience` 闸外分支每帧 `tset(bgmGain, audio._duck ? 0.10 : 0.32, t, 0.5, 0.004)`——单源写值，轮盘浮窗 duck 语义不变（150ms 节流起点延后一拍+tc 0.25→0.5 略缓，听感无差）。
+**③ gateHoverFx 滑卡动效声（需求 2）**：`accTone(1250→1680Hz, 55ms, vol 0.05)` 轻 tick=UI 掠过语系；`gateEl` 上 `pointerover` 委托 `closest('button')`，全局 60ms 限频（快速划过多卡不炸成机关枪）+同卡 400ms 去重（卡内子元素切换不重响）；真机触屏无 hover 天然不响，门页 hidden 期无 pointerover 事件，ctx 守卫兜底（edgeBeep 惯例同款）。
+**④ gateOpenSfx(kind) 选模式开场声（需求 3）**：四音形——`free`=开阔上扬滑频 523→784+铃 1046 / `dist`=低沉推进 220→147+铃 440 / `time`=双滴答 1660+叮 1318.5 / `roll`=C5-E5-G5-C6-E6 五连琶音 523.25→1318.5（rollApplySfx 落档琶音同族=构筑仪式感前导）。挂载：六卡 onclick+数字键 fx+mgSp 螺旋页内分支；**SPGO 重载路径在其前 return=换世界整页重载不播**（播了也被导航掐掉）；mgDiffs 难度 span 不播（难度切换≠模式选择）；动效声走 accentGain 不受 gateSilent 闸（否则开场声被自己的闸吃掉）。ctx suspended 时静默（骑行中回门 suspend 期选模式=该场景本就全静，一致性合理）。
+**⑤ 探针实据**（/tmp/prw_v575_probe.py，boot 轻触真手势链）：门页收敛 1s **0 次非零入队**（闸+稳态全挡）；hover 1 osc；点 mgFree 开场声 3 osc（tone+bell 双泛音）；解除后 1.8s 窗 13 次入队其中 10 次非零（bgm 0.32/ambGains/怠速渐入）；v574 回归 cruise 0.333/帧+accel 4.56/帧+cache 关系 PASS；v573 塔防全量 PASS；pageerror 0。
+
+坑实录：探针 hook `window.__stc.push` 捕获创建时数组引用，evaluate 清零换新数组后 hook 仍推旧数组=恒读空（改 `(window.__stc = window.__stc || []).push` 每次读当前属性）；解除渐入的 tset 集中在 click 后首 300ms，采样清零会吞掉=改分段 `slice(L0)` 取增量；门页态 stc=0 不是「没验证到」而是**闸生效+值稳态全挡的正确表现**（v574 tset 的副产物=闸内连压 0 的入队也被挡）。ver 574→575。
