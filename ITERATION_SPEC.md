@@ -3675,3 +3675,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**（/tmp/prw_v580_setprobe2.py，流程精确打点版）：A_dom=mgDist<mgTime+kbd{time:3,dist:2}+数字键链路（3→chBanner「120 秒挑战 · 标准」+5→freeBanner）；**顺带全绿验证场景 tab 三态**（用户同日问「设置场景 tab 怎么是空的」——v568 已修的旧话重提）：S1 门页/S2 限时挑战骑行中/S3 自由骑骑行中 spTabSc.hidden=true/true/false 全对+dbgHidden 同步（挑战局场景面板整块藏=v459 语义页内直跑路径也成立）；pageerror 0。
 
 坑实录：探针首版断言按对调前旧语义写反（dom_order 期待 mgTime<mgDist、k2 期待 timeGate）全 FAIL——对调类改动探针断言必须跟新序重写；首版流程错误（B2 在回门后才开设置面板）+读数错位还造出假 pageerror 信号——精确打点版（每步独立读数+pageerror 带 stack）一跑定位，首版「挑战局 tab 可见」读数实为门页态残留；教训=多步 UI 探针每步要带态快照（panelOn/modeGateHidden/chBannerUp 同读），不能只读目标元素。
+
+## 10.133 v581 纯竞速局玩具门 toyGate(2026-11-21~22 用户:「跑最远是不是把那些道具都去掉,就只看谁跑得好」+「哪些游戏模式适合有道具,可以讨论下」)
+
+**裁决链**(AskUserQuestion 两轮+插队复查):①首轮四问=跑最远「只去玩具留金币」/每日「同规格」/限时「全道具」+我在分析中定轮盘(构筑轴核心)自由骑(道具乐园)必留;②用户插队「还有几个模式没讨论到」→补问=螺旋世界「也去玩具」;③用户复查「路障还在,宠物是不是可以保留,纯好玩不影响分数的那些」→查证分数落点后三选项多选=**宠物+路牌恢复,气球+音符路维持去**。
+
+**最终矩阵**:跑最远/每日/螺旋=去气球+音符路,留金币/超币/路牌(零分纯夸)/宠物(陪伴收币双倍)/障碍件(缺口/减速带/炸弹/香蕉/水洼)/移动件(加速带/坡道/弹簧);限时/轮盘/自由骑=全道具。关键事实:跑最远排行只看距离,气球+5/音符 2~20 分不影响「谁跑得好」的排名,去掉的理由是分心度(音符路占道几十米演出=最大分心件)。
+
+**实现**:`toyGate = () => !(challenge.mode==='dist' || challenge.daily || SPIRAL)`(towerGate 旁,towerGate=8459 区);气球 CI_BALLOON 壳级 layout when+音符路 pianoRoadOf type17 取数口 `|| !toyGate()` 窄改(不动事件表权重);水晶=场景装饰件(晶簇/晶帘/晶山 GIANT/props 亲和)非路面收集不适用;速查条「F 扎气球」通用文案不动(轮盘局 F 同为投石键本就不精确)。
+
+**坑实录**:气球 CI_BALLOON `it.of` 为弹簧链锚垫覆写版(v 裁决「弹簧腾空必有可刺」),锚垫路径直接 return 不经壳级 when——首跑探针 dist/daily/spiral 各漏 4 锚(路牌/宠物走独立门全归零,唯气球绕过),覆写开头补 `if (!toyGate()) return null;` 后全绿;教训=**ciCreate 壳的 when 只管通用布点路径,家族覆写 of 的自定义路径要显式挡门**。
+
+**探针实据**(/tmp/prw_v581_probe.py 二裁版,四局×32s 真骑 1.76~2.86km):dist/daily/spiral balloon=0/piano=0+sign=4/pet=14~15/ramp=3(保留组有货);time balloon=7/sign=4/pet=14;pageerror 0。ver 580→581。
