@@ -3635,3 +3635,14 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **⑤ 探针实据**（/tmp/prw_v575_probe.py，boot 轻触真手势链）：门页收敛 1s **0 次非零入队**（闸+稳态全挡）；hover 1 osc；点 mgFree 开场声 3 osc（tone+bell 双泛音）；解除后 1.8s 窗 13 次入队其中 10 次非零（bgm 0.32/ambGains/怠速渐入）；v574 回归 cruise 0.333/帧+accel 4.56/帧+cache 关系 PASS；v573 塔防全量 PASS；pageerror 0。
 
 坑实录：探针 hook `window.__stc.push` 捕获创建时数组引用，evaluate 清零换新数组后 hook 仍推旧数组=恒读空（改 `(window.__stc = window.__stc || []).push` 每次读当前属性）；解除渐入的 tset 集中在 click 后首 300ms，采样清零会吞掉=改分段 `slice(L0)` 取增量；门页态 stc=0 不是「没验证到」而是**闸生效+值稳态全挡的正确表现**（v574 tset 的副产物=闸内连压 0 的入队也被挡）。ver 574→575。
+
+## 10.128 v576 门页音频淡出淡入打磨——回门淡出+选模式延迟渐入+hover 提响（2026-11-21 用户：「1. 返回到游戏页面时，之前游戏的声音要淡出。2. 选择这个游戏模式刚到那个页面时声音要淡入，不要立马就有，否则动效声音就被盖住了。3. 鼠标悬浮动效声音太小」）
+
+**① backToGate 改静默闸淡出（需求 1）**：原 v564 链 `state.paused=riding` 两层毛病——挑战局 suspend 是**波形硬切**（无渐弱）；自由骑局 `riding=false`（riding=局部 const `challenge.on&&!hold&&!done`，goFree 不置 challenge.on）回门**本就不挂起**=怠速+BGM 照放根本不停。改：`clearTimeout 两柄+gateSilent=true`（闸内分支每帧压 carGain/bgmGain/ambGains→0，ctx 保持 running=真渐弱曲线）+`gateSusT=setTimeout(800ms)` 内 `if (riding) { paused=true; syncAudio(); }`（此时已无声=硬切不可闻）；`if (!riding) state.paused=false` 显式保留（防 finish 900ms paused 定时器迟到残留=回门后画面定格+音频挂起假死）。
+**② startCommon 延迟渐入（需求 2）**：`gateSilent=true` 续持+`gateFadeT=setTimeout(800ms)→gateSilent=false`——开场声（走 accentGain 不受闸）先播完，车声/BGM 800ms 后才 tset 收敛渐入=「世界苏醒」不抢开场声的拍。
+**③ resumeRide 立即解除**：恢复骑行=声音马上要回来，`clearTimeout 两柄+gateSilent=false` 闸外每帧收敛渐入，无延迟。
+**④ hover 提响（需求 3）**：gateHoverFx vol 0.05→0.12（×2.4）+55→70ms。
+**⑤ 三出口闭环（关键防炸）**：startCommon/resumeRide 均 `clearTimeout(gateSusT)`——回门后 800ms 内点卡/恢复，不定时器会在新局半途突然 `paused=true` 定格（探针 diag 链路实锤回调 set+fire 正常才定位到 riding 语义，此坑为防御性闭环未实际触发）。
+**⑥ 探针实据**（/tmp/prw_v576_probe.py，boot 轻触+点卡+ESC 真入口链）：点 mgFree 后 700ms 窗 **0 次非零入队**（闸续持=开场声不被盖）+800ms 后窗 10 次非零渐入+开场声 3 osc；挑战局（mgDist）骑行 ESC 回门：400ms 淡出窗 0 次非零+400ms 时未挂起（淡出曲线在跑）+1.3s `paused=true`（淡出完成后挂起）；门页 ESC resumeRide 恢复+渐入；v574（cruise 0.33/帧）+v573 塔防全量回归 PASS；pageerror 0。
+
+坑实录：探针首版用 free 局断言 `paused_at_1300=true` FAIL——riding 是 backToGate **局部 const**（challenge.on&&!hold&&!done），自由骑局恒 false=不挂起是 v511 正确语义（回门压 0 静音即可），挂起链只在挑战局成立（探针改用 mgDist 挑战局断言）；Edit 吞尾再犯：backToGate 原注释跨续行（「duck 残留…BGM 压在 0.10）;恢复链已接住…」），old_string 截断匹配后行尾残段拼进新行，靠 grep 回门区+行读发现清除——**长注释行必须先读完整原文再写 old_string**；诊断用 hook setTimeout/clearTimeout 记 set/fire/clear 三事件（回调体 try 包裹记 err）三分钟定位。ver 575→576。
