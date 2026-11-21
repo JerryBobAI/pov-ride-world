@@ -3722,3 +3722,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**(/tmp/prw_v584_gatepause.py,三局骑 3s→ESC→1.1s 断言→1s 冻结核查→ESC 恢复):spiral/free/time 回门后 paused=true+gateShown=true+camS 零漂移(101/164/101),恢复后 paused=false 续骑(+21m),v576 挑战局语义不破;pageerror 0。ver 583→584。
 
 **探针写法坑**:resumed 字段 json.loads 过存 dict 后又 loads 二次=TypeError——数据已全输出手核即判,断言语句小疵不重跑。
+
+## 10.137 v585 竞速局去时空门(2026-11-22 用户:「话说那个时空门是不是有的地方也不适合有啊?」+AskUser 裁决「竞速局去除(推荐)」)
+
+**背景**:v581 道具×模式表格漏列件——时空门(横断装置类)与水帘当时未进表,用户直觉补课。
+
+**论据**:门=白光瞬移直达前方 500m(PORTAL_JUMP)≈一局 2~3km 的 20% 距离——跑最远排行只看距离=遇门运气直接决定成绩(公平性核弹,比气球/音符「分心」问题大一个量级);每日「考今天的路」瞬移=跳考;螺旋环绕上升节奏被瞬移打破(500m 螺旋弧瞬间跳过)。限时/轮盘/自由骑=时间管理技巧/构筑娱乐/乐园,v581「限时全道具」裁决已覆盖保留。
+
+**水帘辨析**:curtain 不动——不瞬移,幕后币堆只加分不改距离,跑最远无公平性问题(币分仅展示)。
+
+**实现**:portalOf 裸纯函数开头 `if (!toyGate()) return null;`——portal 非 ciCreate 壳家族=裸函数,布点窗(portalTick)/弹簧互斥枚举/curtain 让位反查/调试口/JUMP_DEFS 快跳全走此口=开头一挡全挡;「恒同可断言」口径收窄为同局恒同(v581 气球覆写 of 挡门同款)。cRaw 让位(11456)用纯掷重算不调 portalOf=竞速局保守避开假想锚无害不动。
+
+**探针实据**(六局 of 扫描 12 格):dist/daily/spiral=0;time/roll/free=3;pageerror 0。ver 584→585。
+
+**工具坑**:heredoc 内联 python 长字符串拼接又引号口误(括号未闭合,parse 阶段崩=文件未动),落盘 /tmp/prw_bump_585.py 再跑=零口误——heredoc 手打产物必落盘机检(long-css-paste-selfcheck 同款精神迁移)。
