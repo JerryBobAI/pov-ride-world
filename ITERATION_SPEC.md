@@ -3534,3 +3534,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验收**（`/tmp/prw_v567_probe.py` PASS，844×390）：预埋脏存档 `localStorage pov.coins='210.27999999999997'` 复刻用户设备→加载→`ride._dbg.ci.scoreDelta(0/2.4)` 触发 HUD 写→全程无小数点（脏库 216/注入 218/重载 212=加载清洗+显示兜底双链生效）→重载后依然整数；pageerror 0。断言口径=「HUD 无小数点不变量」而非期望值钉死（探针期世界在跑，捡币/扣罚让绝对值漂移）。
 
 **坑**：① 调试门面路径三层深——`scoreDelta` 不在 `window.ride` 顶层也不在 `_dbg` 一层，真实路径 `window.ride._dbg.ci.scoreDelta`（道具 CI 子门面），运行时递归翻 keys 才定位；② 机检「coinTotal += val 残留 1 处」是版本指纹注释里的文字引用（假阳）——计数机检的 pattern 要排除自己刚写的注释。
+
+## 10.120 v568 设置场景 tab 随开随刷——页内切换后空 tab 修复（2026-11-21 用户：「设置里面的场景tab怎么是空的，是不是只有自由骑才能看到？如果是的话，那那个tab就不应该展示吧」）
+
+**判断与病灶**：场景 tab 内容（`#dbg` 场景列表）确实是自由骑专属（v459 用户原裁决「其他模式下右上角的场景入口都不显示=自由骑专属调试/自定义」），但 tab 本身的隐藏判定漏了三条路径。v555 分 tab 时 `if (challenge.on) spTabSc.hidden = true` 写在**模块级初始化块里只跑一次**；v460 门页页内切换（`mg* onclick` 直调 `startTimeMode/startRollMode` 不 reload）+ v511 暂停回门后该判定过期残留——挑战/轮盘局中开设置，tab 可见但 `#dbg` 已被 v459 六处链藏掉=空 tab。挑战 URL 直入（`?m=roll` 带参 reload）路径 init 期 `challenge.on` 已置位能正确藏=历史未暴露；门态 `modeGate` z-58 > 齿轮 z-55 开不了面板=不在触发面。
+
+**改动**（两处）：
+- 真源 `challenge.on` → `!freeOn`（v459「场景=自由骑专属」同语义：门态/待发门/挑战局 freeOn 全 false 全藏，自由骑 true；挑战直入路径判定等价）
+- 新增 `spTabSync()` 挂 `setPanel(true)` 随开对账（与 renderHist/dexRender 同列）；tab 被藏还挂着 `.on` 时借既有 delegation `click()` 挪回首 tab=空 pane 不常驻
+- init 行同步换真源保留=直入路径首帧同判，双保险冗余
+- ver 567→568
+
+**验收**（`/tmp/prw_v568_probe.py` PASS，844×390）：A=bug 主路径全复刻（`?nogate=1` 自由骑→场景 tab 选中 49 行列表→`biomeWrap` 点回门→门页点轮盘卡页内切换→开面板：tab hidden=true、无残留 on、首 tab 自动选中、spPaneCh 显示、spPaneSc 藏、dbg 保持藏）；B=自由骑 5 tab+列表 49 行；C=`?m=roll&gseed=7` 直入回归 4 tab 藏场景；pageerror 0。截图 `shots/v568-roll-settings-844x390.png`（轮盘局 4 tab 无空页）+ `shots/v568-free-scene-tab-844x390.png`（自由骑场景列表完好）。
