@@ -3712,3 +3712,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录**:首版 `if (toyGate())` 方向写反——误记 toyGate()=true 为竞速局,实际 **toyGate=玩具放行门:true=非竞速局(限时/轮盘/自由骑),false=竞速局**(v581 气球 `when: () => toyGate()` 同语义:竞速局 false→不放)。探针 dist/daily/spiral=24 垫/time/roll/free=0 全反向实锤;修 `!` 后全绿。语义口诀:**toyGate「true=放行玩具」**。排障弯路:evaluate 直接读 challenge/toyGate 报 ReferenceError(模块作用域变量不在 window)=探针只能经 _dbg 口或行为反推。
 
 **探针实据**(/tmp/prw_v583_spring.py,of 纯函数扫描 120 格×6 局):dist/daily/spiral pads=0;time/roll/free pads=24/chains≈6;pageerror 0。ver 582→583。
+
+## 10.136 v584 回门全模式挂起(2026-11-22 用户:「螺旋模式现在按 ESC,游戏还会继续,但这个时候已经在游戏模式选择界面了……在游戏选择页面时,游戏是要暂停的,声音也是要淡出的,就相当于进了这个页面之后,全世界都暂停了。其他的游戏模式下是不是也有这个问题?你需要确认」)
+
+**bug 根因**:backToGate 挂起链(v576)`gateSusT = setTimeout(() => { if (riding) {...} }, 800)` 的 riding 门=`challenge.on && !hold && !done`——自由骑/螺旋局 challenge.on 恒 false→riding=false→**挂起永不发生**:静默闸只压声音到 0,画面照跑(用户所见「游戏还会继续」);挑战局 riding=true 挂起正常。另有帮凶:v564 的 `if (!riding) state.paused = false` 主动解暂停(本意防 finish 900ms paused 定时器迟到残留)。
+
+**修复**:①riding 门去掉改无条件挂起;②v564 解暂停行退役。安全性论证:恢复三出口 resumeRide(14144)/startCommon(8361)/选模式(13987)全显式 paused=false=无挂起残留「假死」;finish 900ms 定时器迟到置 paused 与挂起同向无害;淡出期(0~800ms)ctx 保持 running=渐弱曲线保留,800ms 后挂起硬切不可闻。
+
+**探针实据**(/tmp/prw_v584_gatepause.py,三局骑 3s→ESC→1.1s 断言→1s 冻结核查→ESC 恢复):spiral/free/time 回门后 paused=true+gateShown=true+camS 零漂移(101/164/101),恢复后 paused=false 续骑(+21m),v576 挑战局语义不破;pageerror 0。ver 583→584。
+
+**探针写法坑**:resumed 字段 json.loads 过存 dict 后又 loads 二次=TypeError——数据已全输出手核即判,断言语句小疵不重跑。
