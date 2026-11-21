@@ -3702,3 +3702,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **抓拍协议升级**(四轮时序折腾终结):瞬移 setS 后车仍 34m/s,先 wait 再冻结=400ms 吞 15m(distA=327 假过冲实为牌前 5m);终版=setS 与 paused=true 同一 evaluate 立即冻结(窗 rebuild 走渲染循环不受 paused 影响,wait 350ms 刷窗后截)→distA=302/distB=320 零漂移。真骑过测浮字:牌前 25m 解冻跑 900ms,coinSay 读到「👍 稳!」+opacity≈1。
 
 **探针实据**(/tmp/prw_v582_sign.py):远景 30m 牌右 1/3 金亮可辨/近景 12m「🤙 稳!」字正向可读+双框+渐变/过牌后瞥角无穿模;coinSay 同词联动断言 PASS;pageerror 0。ver 581→582(582 含全部修复未拆版)。
+
+## 10.135 v583 竞速局去弹簧(2026-11-22 用户:「弹簧在竞速里面就不要了吧,其他的可以要。包括哪些模式你确认下再改」)
+
+**模式确认**:去除=跑最远/每日/螺旋(纯竞速局),保留=限时/轮盘/自由骑——与 toyGate 玩具门同范围。区别件澄清:坡道 ramp(路面橙色弧线自然起跳)保留在竞速局=「冲高台」;弹簧(弹射装置 vy10 大腾空+链演出)单切去除。竞速局气球锚垫已随 v581 同门断链,弹簧去除无残留依赖。
+
+**实现**:CI_SPRING 链级同命门 when 开头一句 `if (!toyGate()) return false;`——链级门=4 垫同命,一链不剩,比垫级门干净(of 内逐垫门 trapNear/piano 不动,同判冗余无害)。
+
+**坑实录**:首版 `if (toyGate())` 方向写反——误记 toyGate()=true 为竞速局,实际 **toyGate=玩具放行门:true=非竞速局(限时/轮盘/自由骑),false=竞速局**(v581 气球 `when: () => toyGate()` 同语义:竞速局 false→不放)。探针 dist/daily/spiral=24 垫/time/roll/free=0 全反向实锤;修 `!` 后全绿。语义口诀:**toyGate「true=放行玩具」**。排障弯路:evaluate 直接读 challenge/toyGate 报 ReferenceError(模块作用域变量不在 window)=探针只能经 _dbg 口或行为反推。
+
+**探针实据**(/tmp/prw_v583_spring.py,of 纯函数扫描 120 格×6 局):dist/daily/spiral pads=0;time/roll/free pads=24/chains≈6;pageerror 0。ver 582→583。
