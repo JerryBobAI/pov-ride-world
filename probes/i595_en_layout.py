@@ -130,7 +130,7 @@ with sync_playwright() as p:
     pg.screenshot(path='shots/i595_roll.png')
 
     # 断言:全态无中文(白名单「中 文」)
-    zh_all = [z for z in (zh_gate + zh_ride + zh_result + zh_dbg + zh_roll) if z != '中 文']
+    zh_all = [z for z in (zh_gate + zh_ride + zh_result + zh_dbg + zh_roll) if z not in ('中 文', '简体中文')]
     check('en: 全 12 态中文残留=0 (' + (str(len(zh_all)) + ' 条' if zh_all else 'clean') + ')', not zh_all)
     for z in zh_all[:16]:
         print('  zh 残留:', z[:70])

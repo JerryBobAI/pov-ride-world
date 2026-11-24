@@ -3847,6 +3847,16 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 
 **方法沉淀**:①同名写点坑三犯(rgVal 三处/chTag 三处/dist splash 两处)——**改一处必 rg 全量列出再逐个迁,rg 零残留才算完**,replace_all 遇缩进不同会静默漏;②真机字体反馈按 iOS 字体族清单核查(SF Pro SC/PingFang SC 哪级真存在),桌面渲染同栈不同结果不能代表真机;③语法机检脚本形态=importmap 跳过+module 块 `node --check`(.mjs 后缀)+普通块 `new Function`(大块走临时文件,argv 直传会 E2BIG)。
 
+## 10.148 v596 i18n 浮层/字体/呼吸感三修+语言档名换序(2026-11-24 用户真机反馈×4)
+
+**反馈**:①「Toast在英文下是不是太大了」(截图:coinSay 浮字 Waterfall cave 占视口 ~86%);②「locked during a challenged run 的字体是不是也不对,会有类似的字体,都一起改了吧」;③「几个分组要有呼吸感,现在太密了」+「其他tab设置,tab同理」;④「设置的语言第一个叫 English,第二个叫简体中文」。
+
+**根因+修**:①#coinSay 22px/#toast 15px+.3em 是 zh 汉字海报档,密度媒体档 `max-height:500px` 在 iPad 类高视口(iPad 横屏高 768/820>500)**永不命中**=用户真机看基础档,桌面 844×390 探针(高 390<500)一直在密度档=问题从未暴露——`html[lang="en"]` 全局档 coinSay 22→13px/.05em、toast 15→12px/.1em、gold/bad2/bad 收 14px,+两浮层 `white-space:normal; max-width:min(540px,76vw)` 折行护栏(en 句长可折,zh 保持 nowrap);②#toast 无 .ui 类=font-family 缺失落 body 默认,#coinSay 有 .ui 类但 .ui 栈无 -apple-system=iOS 拉丁落 PingFang 发糊(v594 只修了 #biome 单点)——**body+.ui 根类一次统一** `-apple-system` 栈首(汉字仍 PingFang=zh 零扰动);③.gGroup 组标题上距 9px 比组内行距(4px)还小=组间无分隔——margin 9/3→22/8+`:first-child` 收头 4px+ppGrid gap 4→6+ppStamp pad 4→6+媒体档 6/2→14/5,**全局改不分语言**(用户「其他tab同理」授权,gGroup 被徽章/护照/图鉴/HELP 四页签共用);④语言段 `中 文/ENGLISH`→`English/简体中文` 换序(高亮按 data-l 查=顺序无关)。
+
+**验证**:`probes/i596_floats_breath.py` 23/23——en 844×390(13px/12px/折行/限宽/字体栈/langSeg)+toast 实宽 179px(视口 21%)+徽章页正值组间距 171px(≥90)+zh iPad 类 1180×800(22px/15px+.3em/nowrap 海报档不被扰动)+zh 密度档 844×390(12px/11px 不被扰动)+双态 langSeg=[English|en, 简体中文|zh];七探针回归中 audit/layout 各 1 FAIL=「简体中文」档名本身含汉字被白名单外抓到(合法中文例外,语言选择器母语自称惯例)→两探针白名单 `not in ('中 文','简体中文')` 后 2/2×2;全链 8 探针 66 断言全绿;语法机检全过。ver 595→596。
+
+**方法沉淀**:①**媒体密度断点是 en 修正盲区**——max-height 断点在 iPad/桌面类高视口不命中,浮层类修正必须走 en 全局选择器档不依赖断点,验收要加 iPad 类视口(1180×800);②修「类似的字体」找**共性根类**(.ui 是全部 HUD 根,body 是无类元素根)一次统一,不做单点补丁;③语言选择器档名=审计白名单合法中文例外(母语自称),新增档名要同步白名单,python 比较式改元组用 `not in`。
+
 ## 10.147 v595 i18n 全量中文复查+en 布局扫描——12 组漏网清零+模式门等高(2026-11-24 用户「整体中文有没有遗漏」「所有行不能单行太长」)
 
 **复查方法**:①静态全量扫描——抽全部含中文字符串字面量,反排除 t()/tp() 参数+EN 字典行+行尾注释,再剔除数据表定义(label/tip/name 字段=渲染点策略)/console 诊断串,154→人工逐行判别 92 行疑点;②运行时 12 态扫描 probes/i595_en_layout.py——门页/五模式 splash/自由骑(toast+tips+coinSay)/限时超时结算屏(脚本注入 main world 改 challenge.t0,isolated world 摸不到闭包)/面板六页签+护照三子页+调试子页/轮盘真跑,每态 TreeWalker 中文采样+溢出元素 dump(右出视口/nowrap 撑爆,试金自证检测器有效)。

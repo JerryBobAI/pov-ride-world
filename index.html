@@ -110,7 +110,7 @@ window.PRW_EN = {
   '<b>石头已装填</b> · 按 F 砸塔 / 触屏点塔 · 砸中=哑火': '<b>Rock loaded</b> · press F / tap the tower · a hit jams it',
   ' <b>+5 分</b> · 啵噗！': ' <b>+5 pts</b> · Pop!',
   '↻ 源码已更新 · <b>v': '↻ Code updated · <b>v',
-  '挑战中 · 跳场景已锁定': 'Locked during a challenge run',
+  '挑战中 · 跳场景已锁定': 'Locked in challenges',
   '<b>?tf 测试口</b> · 0.8s 后冲出路缘触发坠落翻页': '<b>?tf test hook</b> · drives off the edge in 0.8s to trigger the fall page',
   '已退出无限模式 · 回到手写场景': 'Left infinite mode · back to handcrafted scenes',
   '已进入 · <b>♾️ 无限生成模式</b>': 'Entered · <b>♾️ INFINITE MODE</b>',
@@ -257,8 +257,8 @@ window.PRW_EN = {
   '<b>宠物们</b>挥手告辞，后会有期': '<b>Both pets</b> wave goodbye, see you soon',
   '</b> 挥手告辞，后会有期': '</b> waves goodbye, see you soon',
   '传送门穿越！<b>直达前方 500m</b>': 'Warp portal! <b>500m ahead</b>',
-  '水帘洞！<b>帘后左右藏着…？</b>': 'Waterfall cave! <b>something hides on both sides…?</b>',
-  '水帘洞！<b>帘后藏着…</b>': 'Waterfall cave! <b>something hides behind…</b>',
+  '水帘洞！<b>帘后左右藏着…？</b>': 'Waterfall cave! <b>hides on both sides…?</b>',
+  '水帘洞！<b>帘后藏着…</b>': 'Waterfall cave! <b>hides behind…</b>',
   '帘后藏宝 ': 'Treasure behind the veil ',
   '<b>−2 分</b> · 撞上土堆': '<b>−2 pts</b> · mud bump',
   '🎹 演奏结束 ': '🎹 Performance over ',
@@ -448,7 +448,7 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
     const h3 = document.querySelector('#setPanel .spCard h3');
     if (!h3 || document.getElementById('langSeg')) return;
     const seg = document.createElement('div'); seg.id = 'langSeg';
-    seg.innerHTML = '<button data-l="zh">中 文</button><button data-l="en">ENGLISH</button>';
+    seg.innerHTML = '<button data-l="en">English</button><button data-l="zh">简体中文</button>';
     seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.dataset.l === window.PRW_LANG) return;
       try { localStorage.setItem('pov.lang', b.dataset.l); } catch (err) {}
@@ -474,10 +474,10 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
 })();
 </script>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* v513 禁 iOS 文本自动放大（用户真机「设置文字还是大了」两轮收字号无感根因：WebKit text autosizing 按文本簇 boost ~1.8x——宽文本块（金币行/玩法正文）放大、窄标签列/大字距标题不放大=同容器 3 倍字号差实锤；IMG_1864 正文 32px 物理 vs 标签列 20px 同容器同 9px 字号；禁后 px 所见即所设，全页 HUD/门页/结算字号回归设计原值） */
+  html, body { margin: 0; height: 100%; background: #000; font-family: -apple-system, "SF Pro SC", "PingFang SC", sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* v513 禁 iOS 文本自动放大（用户真机「设置文字还是大了」两轮收字号无感根因：WebKit text autosizing 按文本簇 boost ~1.8x——宽文本块（金币行/玩法正文）放大、窄标签列/大字距标题不放大=同容器 3 倍字号差实锤；IMG_1864 正文 32px 物理 vs 标签列 20px 同容器同 9px 字号；禁后 px 所见即所设，全页 HUD/门页/结算字号回归设计原值） */
   html { overflow: hidden; }   /* 只 html 裂滚动：body overflow:hidden 会裁掉 canvas#view 的 scale(1.1) 视觉出血=晃动照样露底（红背景注入实验复证实锤）；橡皮筋真源=布局溢出（v421 width/height 110% 实溢 128px 已被 transform 方案消除——scale 不进 scrollWidth=无可滚距离=无弹量），body visible 不 reintroduce 弹跳 */
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; transform: scale(1.1); touch-action: none; }   /* 四边出血 5%（transform scale=不占布局！真机「画面跟喇叭震动一样」实锤：width/height 110% 版本 DOM 真实溢出 80px+body overflow 放开=iPhone 橡皮筋每次触摸滑动微弹=高频颤感；scale 溢出纯视觉不进滚动区=弹跳源头消除，body overflow 回 hidden 挡死；出血视觉等价——shake 位移 ±26px+rotate .9deg 仍全吃进余量（红背景注入实验口径不变），被 html 裁掉的只是视口外看不见的部分。晃动 keyframes 一字不动观感保留；渲染 buffer 仍 innerW/H（setSize false 不跟 CSS）=零渲染成本，代价全程 FOV 边缘裁 5% 几乎无感；touch-action none：缺省时浏览器把触摸手势拿去做页面滚动/回弹→pointercancel 打断 move 流=移动端上下滑调速全断（用户实锤 2026-11-12）；#dbg 面板不受影响（独立元素保留默认 pan 滚动） */
-  .ui { position: fixed; font-family: "SF Pro SC", "PingFang SC", sans-serif; color: rgba(255,255,255,.85);
+  .ui { position: fixed; font-family: -apple-system, "SF Pro SC", "PingFang SC", sans-serif;   /* v596 栈首 -apple-system:iOS 无 SF Pro SC 族=拉丁落 PingFang 发糊(用户「会有类似的字体,都一起改了吧」),.ui 是全部 HUD 根类=一次统一(#biome v594 单点修正同语义) */ color: rgba(255,255,255,.85);
         text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; user-select: none; z-index: 10; }
   #waterfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; overflow: hidden; }   /* 水膜滤镜/入溅白：opacity+背景渐变由每帧 JS 直写（罩色垂直渐变;焦散网纹拆子元素 .cau——多层 url+多值 background-blend-mode 实锤 Chrome 合成 bug 整层变暗褐,f_2 原样贴干净页复现/bt 单层亮,退役） */
   #wormfx { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 49; transition: none; }   /* 虫洞隧道覆层（v433 第二转场）：真 canvas 2D（星流拉丝+透视环+亮核自绘）——非 CSS 罩所以录屏 recFrame 直接 drawImage 镜像（比水效 fillRect 还顺）;opacity 由 wormFx 驱动行直写,z-49 与水膜同层互斥（transitMode 切换） */
@@ -544,7 +544,12 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   #chSplash small { display: block; font-size: .4em; font-weight: 600; opacity: .85; letter-spacing: .3em; margin-top: 10px; }
   html[lang="en"] #chSplash small { font-size: .22em; letter-spacing: .12em; }   /* v593 en 副标题 66 字符×.4em+.3em=行超视口(用户真机截图);.22em 单行 ~570px 恒入常规横屏 */
   html[lang="en"] #modeGate .mgBtns button b { font-size: 15px; letter-spacing: .14em; text-indent: .14em; }   /* v595 en 模式卡标题 20px×.22em 折两行不齐(DISTANCE RUN/ROULETTE RUN/SPIRAL WORLD,用户「布局是合理的」);15px 三词标题恒单行,zh 汉字短标不受影响 */
-  html[lang="en"] #modeGate .mgBtns button small { min-height: 2.7em; }   /* v595 en 副标行数不一(1~2 行)=卡高参差(v593 rgTip 同法):恒 2 行占位,同行等高(grid-auto-rows:1fr)+跨行等高 */
+  html[lang="en"] #modeGate .mgBtns button small { min-height: 2.7em; }   /* v595 en 副标行数不一(1~2 行)=卡高参差(v593 rgTip 同法):恒 2 行占位,同行等高(grid-auto-rows:1fr)+跨行等高 */html[lang="en"] #modeGate .mgBtns button small { min-height: 2.7em; }   /* v595 en 副标行数不一(1~2 行)=卡高参差(v593 rgTip 同法):恒 2 行占位,同行等高(grid-auto-rows:1fr)+跨行等高 */
+
+  html[lang="en"] #coinSay { font-size: 13px; padding: 3px 14px; border-radius: 17px; letter-spacing: .05em; font-weight: 400; }   /* v596 en 浮字 22px 海报档(为 zh 计分短句设计)用户真机截图占视口 86%;13px+轻字距,iPad 无 max-height 密度断点=必须全局 en 档不靠媒体查询 */
+  html[lang="en"] #coinSay.gold, html[lang="en"] #coinSay.bad2, html[lang="en"] #coinSay.bad { font-size: 14px; }   /* 四档级差收平:en 长句容忍 1px 级差 */
+  html[lang="en"] #toast { font-size: 12px; padding: 7px 18px; border-radius: 17px; letter-spacing: .1em; margin-right: -.1em; }   /* v596 en toast 15px+.3em 同为 zh 汉字海报档;12px 同 v507 移动档口径 */
+  html[lang="en"] #toast, html[lang="en"] #coinSay { white-space: normal; max-width: min(540px, 76vw); text-align: center; }   /* v596 护栏:en 句长可折行,zh 保持 nowrap 原样 */
   @keyframes chSplashIn { 0% { transform: scale(.6); opacity: 0; } 16% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 76% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) translateY(-16px); } }
   #chSplash.hold b { animation: chSplashHoldIn 1.7s cubic-bezier(.2,.9,.3,1) forwards; }   /* v408 待发门：默认 chSplashIn forwards 终态 opacity 0=待发常驻字隐形实锤；hold 版弹入停在可见即静止（v412 用户「点按开始不动」） */
   #chSplash.hold small { animation: chBreath 2s ease-in-out infinite; }   /* v412 呼吸挪到下方提示语（用户「下面的提示语才会一呼一吸，更明显的提示」） */
@@ -580,7 +585,8 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   #setPanel .spTab.on { color: #ffd75e; background: rgba(255,184,96,.13); border-color: rgba(255,217,160,.55); }
   #setPanel .spTab[hidden], #setPanel .spPane[hidden] { display: none; }
   #setPanel .spGuideBody { font-size: 11px; line-height: 1.55; color: rgba(255,255,255,.68); padding: 0 6px 8px; }
-  #setPanel .spGuideBody .gGroup { font-size: 10px; letter-spacing: .4em; color: rgba(255,217,160,.55); margin: 9px 0 3px; }
+  #setPanel .spGuideBody .gGroup { font-size: 10px; letter-spacing: .4em; color: rgba(255,217,160,.55); margin: 22px 0 8px; }   /* v596 呼吸感(用户「几个分组要有呼吸感,现在太密了」+「其他tab同理」):9px 上距比组内行距还小=组间无分隔;22/8 双放大+首组收头 */
+  #setPanel .spGuideBody .gGroup:first-child { margin-top: 4px; }
   #setPanel .spGuideBody .gRow { display: flex; gap: 10px; padding: 2.5px 0; align-items: center; }
   #setPanel .spGuideBody .gRow b { flex: 0 0 5.8em; font-weight: 400; color: rgba(255,232,178,.85); white-space: nowrap; }
   #setPanel .spGuideBody .gRow span { flex: 1; }
@@ -714,8 +720,8 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   #setPanel .spGuideBody .gRow.dexTwo b { color: #ffd75e; }
   #setPanel .spGuideBody .gGroup.dexAll { color: #ffd75e; text-shadow: 0 0 12px rgba(255,215,94,.4); }
   /* 切片A 骑行护照节（spGuide/dexNo 同语系复用）：ppStamp 已到邮戳/ppNo 未抵灰暗虚线格 */
-  #setPanel .spGuideBody .ppGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 2px; }
-  #setPanel .spGuideBody .ppStamp { border: 1px solid rgba(255,217,160,.32); border-radius: 5px; padding: 4px 3px; text-align: center; background: rgba(255,217,160,.07); }
+  #setPanel .spGuideBody .ppGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+  #setPanel .spGuideBody .ppStamp { border: 1px solid rgba(255,217,160,.32); border-radius: 5px; padding: 6px 4px; text-align: center; background: rgba(255,217,160,.07); }
   #setPanel .spGuideBody .ppStamp b { display: block; font-size: 10.5px; font-weight: 400; color: rgba(255,232,178,.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #setPanel .spGuideBody .ppStamp small { display: block; font-size: 9px; color: rgba(255,217,160,.55); letter-spacing: .06em; }
   #setPanel .spGuideBody .ppStamp.ppNo { opacity: .32; border-style: dashed; background: none; }
@@ -874,7 +880,7 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
     #setPanel .bankL { font-size: 9px; }
     #setPanel .spTab { font-size: 9.5px; padding: 5px 0; }
     #setPanel .spGuideBody { font-size: 9.5px; line-height: 1.45; }   /* v513 9→9.5：text-size-adjust 禁 boost 后真实渲染，微抬防骤小（此前「还是大了」是 iOS boost 1.8x 假象，非 CSS 值） */
-    #setPanel .spGuideBody .gGroup { font-size: 9px; margin: 6px 0 2px; }
+    #setPanel .spGuideBody .gGroup { font-size: 9px; margin: 14px 0 5px; }
     #setPanel .chDate, #setPanel .chdDate, #setPanel .chdTag { font-size: 10px; }
     #setPanel .chDist { font-size: 14px; }
     #setPanel .chDist small { font-size: 9px; }
@@ -6392,7 +6398,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 595;   // 595=i18n 全量复查+en 布局扫描(用户「整体中文有没有遗漏」「所有行不能单行太长」)——①静态全量中文写点扫描(排除字典/注释/数据表/内部串)揪出 12 组漏网:canvas 表盘「自动/手动」fillText(TreeWalker 不可达)+TIPS_INFO 动态 title(boot 只跑一次)+点塔投掷/F 砸塔×2+petTag「宠物双倍」tp 语序+「N 连断了」×2+prw 转场录制 share title+录屏下载提示两分支+啵噗 coinSay 通道(toast 通道 B2 迁了 coinSay 漏)+statsBox 币串/密度/perf 三行 tp 模板+mgSub 初始态「挑 战 或 自 由 骑」+freeTag SVG 尾「螺旋世界」+14359 zh 比对失效(按钮 label 已包 t);②genBiomes 程序化地名英文化:GIANT_EN 36 名+SUF1_EN 池+nameEn 字段(seed 派生独立流不吃主 R()=gseed 复现不被语言分支扰动;内部键恒 zh,渲染点 nameEn||t(name)),无限续段/➕生成场景 en 态不再出中文名;③en 布局扫描 probes/i595_en_layout.py(12 态溢出/nowrap 检测,844×390+1200×800 双比例 0 溢出;试金自证)+模式门 en 修(标题 15px/.14em 恒单行+副标 min-height 2.7em 恒两行=六卡等高 94px,SPIRAL 副标词条精简 'Enabled · tap to enter');词条 +14;594 继承i18n 真机反馈双修——模式开局 splash 收尾(dist 两处+freeStartHTML 两分支+mgSpiralSub 包 t,词条+3)+#biome 加 -apple-system(iOS 无 SF Pro SC,拉丁落 PingFang Light 发糊);593 继承真机排版三修(splash 副标题 en 字距/轮盘浮窗恒高/mgSub ESC 回门);B5 继承运行时审计清零+chTag HUD 标签;B4 继承图鉴/护照/轮盘真跑链;B3 继承设置面板六页签动态渲染;B2 继承主流程全迁;B1 继承双语内核+语言段(zh 态全链路直通=行为零变化)
+window.__PRW_FACTORY_VER = 596;   // 596=i18n 浮层/字体/呼吸感三修(用户「Toast在英文下是不是太大了」「locked…的字体是不是也不对,都一起改了吧」「几个分组要有呼吸感」「设置的语言第一个叫 English,第二个叫简体中文」)——①body 加 -apple-system 字体栈(#toast 无 .ui 类=拉丁落 PingFang 发糊根因,全局统一)②en 态 coinSay 22→13px+toast 15→12px(22/15 是 zh 汉字海报档;iPad 横屏高>500 不命中密度断点=必须 en 全局档不靠媒体查询)+白空间护栏折行 ③词条精简 3(Locked in challenges/hides on both sides/hides behind)④gGroup 组间距 9/3→22/8+ppGrid gap 4→6+ppStamp pad 4→6+首组收头(全局 zh 同调=用户「其他tab同理」)⑤语言档名换序:English 第一/简体中文 第二(高亮按 data-l 查顺序无关)
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
