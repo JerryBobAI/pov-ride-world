@@ -3815,3 +3815,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:`probes/i18n_b4.py` 5/5 PASS——轮盘 headless 真跑(mgRoll→splash 暂避→开滚→三波点击停轴→rollApply),rollGate 全量(列 label 英文 Standard run/Pet boost+幸运行 ✦ Luck 0+rgHint)无中文;图鉴/护照三页签无中文;pageerror 0。大奖横幅本局未抽中(稀有档),写点+词条已覆盖,B5 审计再撞。B1 18/18+B2 6/6+B3 5/5 回归。zh 轮盘截图原样(shots/i18n_b4_roll_zh.png)。ver 590→591。
 
 **后续**:B5 扫尾+运行时审计探针(全面板+全流程可见中文断言=0)+长尾(截图文件名/调试水印 biomeNow.name 不包 t 13539/13597 行 debug 用途留观)。
+
+## 10.144 v592 i18n B5 运行时审计探针+长尾清零——五批全收官(2026-11-24,承 10.143)
+
+**审计探针**(`probes/i18n_audit.py`,SPEC §5.1 交付):en 态真流程采样——自由骑 4s 骑行(V/B toast 窗)→设置面板六页签+护照三子页+场景调试子页+挑战详情(有历史行)→轮盘真跑(mgRoll→开滚→三波停轴→rollApply)+hold 提示;每采样点 TreeWalker 收集全 body 中文文本节点(script/style 排除),白名单仅「中 文」语言段。首跑兜出 4 条长尾,全清后 clean。
+
+**长尾三件**:①chTag HUD 模式标签 3 处——「跑最远」「轮盘局」藏在 `<svg…/></svg>跑最远'` 拼接串尾部(视觉像 icon 串),改 `</svg>' + window.t('跑最远')` ;②收币连击后缀「N 连中」2 处(coinSettle comboSuffix/comboSuffixSp,词条「 连中」: ' streak');③jumpBtn「跳 / 扎」静态 HTML 词条缺失(boot 替换覆盖但 t() miss 回落原文)。
+
+**坑实录×2**:①串尾部字面量替换引号配平——`</svg>跑最远';`→`...+ window.t('跑最远') + ';` 产生未闭合串(三处同批),`new Function` 全 script 块语法机检兜出;正确形态收尾不补 `+ '`。②HUD 标签藏 SVG 尾=「改词条行会掩盖字面量行」,grep 不可靠,运行时审计唯一兜底。权威位置:SPEC-i18n §6 第 7/8 坑。
+
+**探针实据**:i18n_audit 2/2 PASS(残留=0 clean+pageerror 0)+B1 18+B2 6+B3 5+B4 5=全链 34/34 回归。ver 591→592。i18n 五批(B1 v588 基建/B2 v589 主流程/B3 v590 面板/B4 v591 图鉴护照轮盘/B5 v592 审计)全收官,字典累计 ~615 词条,SPEC-i18n §4 全勾。
+
+**留观**(不迁,SPEC §7 不做清单邻域):截图文件名/调试水印 biomeNow.name(两处 debug 用途);zh 态直通路径行为零变化已全链回归背书。
