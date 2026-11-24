@@ -3847,6 +3847,16 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 
 **方法沉淀**:①同名写点坑三犯(rgVal 三处/chTag 三处/dist splash 两处)——**改一处必 rg 全量列出再逐个迁,rg 零残留才算完**,replace_all 遇缩进不同会静默漏;②真机字体反馈按 iOS 字体族清单核查(SF Pro SC/PingFang SC 哪级真存在),桌面渲染同栈不同结果不能代表真机;③语法机检脚本形态=importmap 跳过+module 块 `node --check`(.mjs 后缀)+普通块 `new Function`(大块走临时文件,argv 直传会 E2BIG)。
 
+## 10.149 v599 真机反馈四修+CSS 注释垃圾救活(2026-11-24 用户真机反馈×4+网页端)
+
+**反馈**:①右上角「总金币有时候突然跳一下,几千几万突然跳到十几万再跳回来」;②截图「Ink Jiangnan(场景名)字体还是不对」;③「英文的 toast 是不是又太小了?比刚才小,比现在大中间一点。你这个改小了,中文的会变小吗?是不是也同样要稍微小一点点」;④截图「FREE RIDE 1:16——这个数字应该跟左边一样高吧,大小没必要不一样」。前置:v597 摇杆(网页端两轮盘叠左下=resize 重锚 v561 换边漏网,独立提交 61af5e2)。
+
+**根因+修**:①**金币跳变=HUD 双口径打架**:elCoinN 是本局 coinRun 口径(v445 裁决),但 scoreDelta 内 10401 裸写 `Math.round(coinTotal)`(总库几万)上 HUD→下一收币帧 9745 写回 coinRun=闪现总额即「跳到十几万再跳回」;且道具奖分(连环/弹簧/琴键/帘后)只进 coinTotal 不进 coinRun=两账本永不同步——修=scoreDelta 内 `coinRun = Math.max(0, coinRun + d)` 同步+HUD 恒写 coinRun;调用点外部手拷 coinRun±(9122 塔击/10590 奖励)删行防双倍(10178 手拷链不走 scoreDelta 自洽不动)②#biome en 300 Light 20px 深底细糊(v594 只修了字体族没修字重)——en 档 400+字距 .3em(zh 汉字 300/.5em 海报档保持)③toast en 12→13.5px(15 原档/12 v596 档取中)+zh 基础档 15→14px(用户「中文也同样稍微小一点点」)+**密度档 en 例外**:v596 的 html[lang=en] 全局档特异性 (0,2,0) 压过密度媒体档 (0,1,0)=844×390 小屏被抬到 13px 恒不收——密度块内补 `html[lang=en] #coinSay/#toast { font-size: 12px }`(同特异性源序后赢)④#chTime/#freeTime 26→14px 与 #chTag 同字号(密度档 17→11 同步);**顺手救活历史悬案**:521 行 `*/（用户…+字加大 */` 注释垃圾(第二段无 /* 开头+悬空 */)被 CSS error recovery 连坐吞掉 522 `#chTag { font-size: 14px }` 规则=**模式标签 14px 从未生效过**(恒继承 #chBanner 容器 16px),styleSheets 规则链 dump 实锤(只有密度档 11px 一条命中),补 /* 包住两段裸文本后 14px 复活(规则链 dump 出 `#chTag → 14px`)。
+
+**验证**:probes/i598_hud_polish.py 14/14——金币链(ride._dbg.ci.scoreDelta(20) 后 HUD=before+20 不闪总额+localStorage 同步+20)+三视口 CSS(en 密度 12px/iPad类 en toast 13.5+chTag=chTime=14px+biome 400/6px+zh 14px/300/10px 双态对照)+规则链 dump #chTag 14px 复活;九探针全链回归 72 断言(i596 两断言随 v599 口径更新);语法机检过。调试口路径=window.ride._dbg.ci.scoreDelta(module 顶层 const 不挂 window,ride._dbg.ci 13967 显式注册;script 标签注入对 module 无效)。ver 598→599。
+
+**方法沉淀**:①**HUD 显示口径变更时「裸写总额」的旧代码是跳变地雷**——scoreDelta 统一计分口内写显示层,口径必须与 HUD 语义一致,调用点外部手拷行同步删(rg 全量防双倍);②**注释垃圾吞规则**:`*/（用户…` 第二段无 /* 开头的裸文本会被 CSS error recovery 连坐吞掉下一条规则,且被吞规则静默失效(computed 值=继承)永不报错——styleSheets 规则链 dump 是唯一可靠检测;③**html[lang=en] 全局档会压过密度媒体档**(特异性 0,2,0>0,1,0),密度敏感属性(字号)在 en 档定值后必须补密度块内 en 例外。
+
 ## 10.148 v596 i18n 浮层/字体/呼吸感三修+语言档名换序(2026-11-24 用户真机反馈×4)
 
 **反馈**:①「Toast在英文下是不是太大了」(截图:coinSay 浮字 Waterfall cave 占视口 ~86%);②「locked during a challenged run 的字体是不是也不对,会有类似的字体,都一起改了吧」;③「几个分组要有呼吸感,现在太密了」+「其他tab设置,tab同理」;④「设置的语言第一个叫 English,第二个叫简体中文」。

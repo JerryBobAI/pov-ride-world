@@ -49,7 +49,7 @@ with sync_playwright() as p:
     print('en coinSay:', d['coinSay'])
     print('en toast  :', d['toast'])
     print('langSeg   :', d['langBtns'])
-    check('en: coinSay 13px + .05em 字距(0.65px)', d['coinSay'] and d['coinSay']['fs'] == '13px' and d['coinSay']['ls'] == '0.65px', str(d['coinSay']))
+    check('en 密度档: coinSay 12px(v599 密度例外)', d['coinSay'] and d['coinSay']['fs'] == '12px' and d['coinSay']['ls'] == '0.6px', str(d['coinSay']))
     check('en: coinSay 可折行+限宽', d['coinSay'] and d['coinSay']['ws'] == 'normal' and d['coinSay']['mw'] != 'none', str(d['coinSay']))
     check('en: toast 12px + .1em 字距(1.2px)', d['toast'] and d['toast']['fs'] == '12px' and d['toast']['ls'] == '1.2px', str(d['toast']))
     check('en: toast 可折行+限宽', d['toast'] and d['toast']['ws'] == 'normal', str(d['toast']))
@@ -116,7 +116,7 @@ with sync_playwright() as p:
         if tag == 'iPad 类':
             check('zh: coinSay 仍 22px 海报档(iPad 类视口)', d['coinSay'] and d['coinSay']['fs'] == '22px', str(d['coinSay']))
             check('zh: coinSay 仍 nowrap', d['coinSay'] and d['coinSay']['ws'] == 'nowrap', str(d['coinSay']))
-            check('zh: toast 仍 15px + .3em(4.5px)', d['toast'] and d['toast']['fs'] == '15px' and d['toast']['ls'] == '4.5px', str(d['toast']))
+            check('zh: toast 14px(v599 轻收一档) + .3em(4.2px)', d['toast'] and d['toast']['fs'] == '14px' and d['toast']['ls'] == '4.2px', str(d['toast']))
             check('zh: toast 仍 nowrap', d['toast'] and d['toast']['ws'] == 'nowrap', str(d['toast']))
             check('zh: coinSay 字体栈继承 body(-apple-system 首)', 'apple-system' in d['coinSay']['ff'], str(d['coinSay']['ff']))
             pg.screenshot(path='shots/i596_zh_ipad.png')
