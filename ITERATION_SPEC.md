@@ -3836,3 +3836,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:复现 1200×800 en——splash 副标题 355px 单行;浮窗高滚动中 229=落档后 229 **差 0**;mgSub='ESC / tap blank to return to your ride'。审计探针补 ESC 回门采样(gateBack),全链 en clean+B1~B4 回归 34/34。语法机检(new Function 全 script 块)过。ver 592→593。
 
 **方法沉淀**:en 排版修正一律 `html[lang="en"]` 选择器(zh 物理不可达=零回归面);审计采样链要覆盖用户实际会走到的全部态(回门/暂停/结算),静态区+单流程采样必漏。
+
+## 10.146 v594 i18n 真机反馈双修——模式开局 splash 中文残留+场景名字体(2026-11-24 用户真机反馈)
+
+**反馈**:①「每个游戏模式开始的提示还是中文啊」——en 态 dist/free/spiral 三模式开局 chSplash 全中文;②「第二行的字体不对吧」——HUD 左上场景名「Sea of Isles」拉丁字形发糊。
+
+**根因+修**:①dist splash 字面量 `'<b>点 按 开 始<small>跑 最 远 · 一 条 命</small></b>'` 在 **14578(模式门入口)+14694(另一入口)两处逐字相同**(replace_all 一次覆盖;B4 rgVal/B5 chTag 后同型坑第三次,rg 零残留才算迁完)+freeStartHTML 两分支(14585/14586,螺旋「螺 旋 世 界 · 环 绕 上 升 · 每 圈 换 场 景」/自由骑「自 由 骑 · 收 币 看 风 景 无 限 次 掉 落」)+mgSpiralSub 回门副标(14764「已开启 · 点此进入螺旋世界」)全漏包 t——词条 +3,术语对齐现有 FREE RIDE/SPIRAL WORLD,游戏化短句(ever upward / endless drops);②#biome 字体栈继承 `"SF Pro SC","PingFang SC"`,**iOS 无 SF Pro SC 字体族**→en 拉丁落 PingFang Light Latin(20px+font-weight:300 放大发糊;桌面 macOS 有 SF Pro SC 从不暴露)——栈首加 `-apple-system`(iOS/macOS=系统 SF,汉字仍 PingFang,zh 零扰动)。
+
+**验证**:`probes/i18n_modes.py` 固化(en 五模式 splash 全英文+spiral 回门副标英文+zh dist 仍中文对照,5/5);字体验证=computed fontFamily 含 -apple-system+「Sea of Isles」SF 字形截图;B1~B4+审计全链回归 36/36;语法机检 5 块全过(module 块 `node --check` .mjs,普通块 new Function;importmap 跳过)。ver 593→594。
+
+**方法沉淀**:①同名写点坑三犯(rgVal 三处/chTag 三处/dist splash 两处)——**改一处必 rg 全量列出再逐个迁,rg 零残留才算完**,replace_all 遇缩进不同会静默漏;②真机字体反馈按 iOS 字体族清单核查(SF Pro SC/PingFang SC 哪级真存在),桌面渲染同栈不同结果不能代表真机;③语法机检脚本形态=importmap 跳过+module 块 `node --check`(.mjs 后缀)+普通块 `new Function`(大块走临时文件,argv 直传会 E2BIG)。
