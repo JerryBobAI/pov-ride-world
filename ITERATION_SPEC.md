@@ -3805,3 +3805,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:`probes/i18n_b3.py` 5/5 PASS——en 态开面板逐页签采集(挑战/徽章/场景/说明)textContent 中文残留=0;B1 18/18+B2 6/6 回归;zh 面板截图原样零扰动(shots/i18n_b3_panel_zh.png)。en 截图 shots/i18n_b3_panel_en.png。ver 589→590。
 
 **后续**:B4 图鉴/护照/轮盘(spDexBody/spPassBody/rgHintEl/rgLuckEl/rgSumEl/大奖横幅)→B5 运行时审计全面板清零。
+
+## 10.143 v591 i18n B4 图鉴/护照/轮盘真跑链全迁(2026-11-24,承 10.142)
+
+**范围**:图鉴宫格 dexTile/dexTilePair(未相遇/二阶 · 陪伴 ×3/碎片 {n}/3 tp+PET_NAMES/PET_SYNERGY label 渲染点)+三组名(全集达成/种类/组合技)+护照 passportRender(ppStamps **函数内**统一包 t=场景/事件/天时五调用点一次覆盖,3841 外层双包化一;tabs 三条/✦全集·全见达成/天气·时段组名)+轮盘域(静态列头 金币/宠物/道具+rgHint boot 替换;rgVal 三写点=rollStart 初值/rollStop 停轴/滚筒翻格;rgTip 落档;幸运行「✦ 幸运 {n}」+「 · 高档权重 ×{m}」tp;「✦ 大 奖 ✦」JACKPOT;「✦ 本局构筑 · 」+「 项稀有」;「任 意 键 / 点 按 · 出 发」;停轴 splash 两段)。B4 计划项「giants bn 核查」结案:字段不存在(12801 行=雷光逻辑),无写点。字典累计 ~610 词条。
+
+**坑实录**:rgVal 同名写点有三处(初值/停轴/翻格),只迁 rollStart 一处=停轴列回中文——同名元素写点必须 rg 全量列出再逐个包,「改了一处就跑探针」在多写点域会漏(权威位置:SPEC-i18n §6)。
+
+**探针实据**:`probes/i18n_b4.py` 5/5 PASS——轮盘 headless 真跑(mgRoll→splash 暂避→开滚→三波点击停轴→rollApply),rollGate 全量(列 label 英文 Standard run/Pet boost+幸运行 ✦ Luck 0+rgHint)无中文;图鉴/护照三页签无中文;pageerror 0。大奖横幅本局未抽中(稀有档),写点+词条已覆盖,B5 审计再撞。B1 18/18+B2 6/6+B3 5/5 回归。zh 轮盘截图原样(shots/i18n_b4_roll_zh.png)。ver 590→591。
+
+**后续**:B5 扫尾+运行时审计探针(全面板+全流程可见中文断言=0)+长尾(截图文件名/调试水印 biomeNow.name 不包 t 13539/13597 行 debug 用途留观)。

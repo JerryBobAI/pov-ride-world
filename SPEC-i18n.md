@@ -86,7 +86,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 | **B1 基建** ✅(2026-11-24,v588) | LANG 检测+EN 字典+t()/tp()+boot 静态替换+设置面板语言档+reload+`<html lang>`/title 同步;通路词条 60 条(等待页/模式门/设置面板骨架/结算屏/横屏/录屏/限时门/HUD 档位);探针 18/18 PASS(`probes/i18n_b1.py`) | 60 |
 | **B2 主流程** ✅(2026-11-24,v589) | toast 28+tipsFlash/Set 17+coinSay 53+挑战域 20(容错徽章/chTag/待发门/难度名)+结算屏 rTag/rBest+触屏两行+tipsQuick 速查条(拆条包 t)+tipsDetail 说明面板+zoneGuide+BIOME 名+天气·光照名(biomeSub 渲染点);探针 6/6(`probes/i18n_b2.py`)+B1 回归 18/18 | ~160 |
 | **B3 设置面板+挑战** ✅(2026-11-24,v590) | 六页签动态渲染:挑战历史/详情(chdTag 四支/chdRec)+PLAY_GUIDE 四组 44 词条+徽章宫格(15 名+组名+RUN_TABLE label 渲染点)+spBank 双卡+场景列表 48 名+4 chip+调试区 26 项(真机复测/宠物选种器/性能档案);探针 5/5(`probes/i18n_b3.py`)+B1/B2 回归 24/24 | ~110 |
-| **B4 宠物+轮盘** | 图鉴/组合技/PET_NAMES 渲染点/RUN_TABLE label·tip 渲染点/轮盘全流程文案 | ~150 |
+| **B4 宠物+轮盘** ✅(2026-11-24,v591) | 图鉴宫格(dexTile/dexTilePair:未相遇/二阶/碎片 tp/PET_NAMES+PET_SYNERGY label 渲染点)+护照三页签(ppStamps **函数内**统一包 t=五调用点一次覆盖/tabs 三/全集·全见达成/天气·时段组名)+轮盘真跑链(静态列头/rgVal 三写点/rgTip/幸运行 tp×2/JACKPOT 横幅/构筑行/任意键出发/停轴 splash);探针 5/5(`probes/i18n_b4.py`,轮盘 headless 真停轴)+B1~B3 回归 29/29 | ~40 |
 | **B5 扫尾+审计** | 长尾扫尾+运行时审计探针(见 §5)清零残留 | 余量 |
 
 每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
