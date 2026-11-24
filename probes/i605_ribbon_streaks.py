@@ -15,7 +15,7 @@ def check(name, cond, detail=''):
     fail += 0 if cond else 1
 
 src = open('index.html', encoding='utf-8').read()
-check('源码: VER=606', 'window.__PRW_FACTORY_VER = 606' in src)
+check('源码: VER≥606(顺延口径)', (lambda m: m and int(m.group(1)) >= 606)(__import__('re').search(r'window\.__PRW_FACTORY_VER = (\d+)', src)))
 check('源码: 条带池 Mesh(非 LineSegments)', 'const speedLines = new THREE.Mesh(slGeo, slMat);' in src and 'THREE.LineSegments(slGeo, slMat)' not in src)
 check('源码: 钟形绒毛贴图(峰 0.85 无死白,双柔 stop)', "gx.addColorStop(0.5, 'rgba(0,0,0,.85)')" in src and "gy.addColorStop(1, 'rgba(255,255,255,0)')" in src)
 check('源码: 纵向两端柔淡出(头 0.9/中 0.5/尾 0)', "gy.addColorStop(0, 'rgba(255,255,255,.9)'); gy.addColorStop(0.45, 'rgba(255,255,255,.5)');" in src)
