@@ -3795,3 +3795,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:`probes/i18n_b2.py` 6/6 PASS——en 态 `?nogate=1` 自由骑真跑 4s+V/B 键触发 toast,13 个 HUD 区 textContent 中文残留=0(白名单:语言段「中 文」语言本名);feelBtn=PHYSICS;V 键 toast 英文(ARCADE FEEL · easy steering at any speed);pageerror 0。B1 回归 18/18。截图 shots/i18n_b2_hud_en.png(844×390:Sea of Isles/FREE RIDE/速查条全英文,零中文)。ver 588→589。
 
 **后续**:B3 设置面板六页签动态渲染(spBank/chHistList/chdDetail/spBdgBody/spGuideBody/spDexBody)→B4 宠物图鉴/组合技/轮盘全流程(rgHintEl/rgLuckEl/rgSumEl/大奖横幅)+RUN_TABLE/PET_NAMES 渲染点→B5 运行时审计探针全面板清零。
+
+## 10.142 v590 i18n B3 设置面板六页签动态渲染全迁(2026-11-24,承 10.141)
+
+**范围**:挑战历史(renderHist 空态/标签三支)+详情(chdTag 四支含「跑最远 · 用时 {n}」tp/chdRec 三态)+PLAY_GUIDE 四组 44 词条(g/行名/描述渲染点全包)+徽章宫格(bdg 两态/组名三/徽章名 15 渲染点/RUN_TABLE label)+spBank 双卡(金币收藏/超级币)+场景列表(48 名渲染点/＋随机场景/↺清除生成场景/dbgBufEcho)+4 chip(顺 序/随 机/∞ 生 成/调 试)+调试区 26 项(分享/截图/⏱性能档案 tp/真机复测 cap/tests 25 label+宠物选种器随机+九种钮/「{n}」无实例 tp 变量同步翻)。字典累计 ~560 词条。
+
+**坑实录×2**:①模板串内 JS 拼接是字面量——`\`分享（L）\`` 改 `' + window.t() + '` 形态不报错但渲染原文,必须 `${}` 插值;②批量脚本词条追加写条件分支(「随机」依赖「宠物=随机掷」不在字典)被 B2 已录词条短路吞掉→残留。权威位置:SPEC-i18n §6 第 5/6 坑。
+
+**探针实据**:`probes/i18n_b3.py` 5/5 PASS——en 态开面板逐页签采集(挑战/徽章/场景/说明)textContent 中文残留=0;B1 18/18+B2 6/6 回归;zh 面板截图原样零扰动(shots/i18n_b3_panel_zh.png)。en 截图 shots/i18n_b3_panel_en.png。ver 589→590。
+
+**后续**:B4 图鉴/护照/轮盘(spDexBody/spPassBody/rgHintEl/rgLuckEl/rgSumEl/大奖横幅)→B5 运行时审计全面板清零。
