@@ -92,6 +92,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 | **真机反馈双修** ✅(2026-11-24,v594) | 用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」:①模式开局 splash 收尾——dist「跑 最 远 · 一 条 命」**两处**写点+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,词条 +3(术语对齐 FREE RIDE/SPIRAL WORLD)②#biome 加 `-apple-system` 前缀(iOS 无 SF Pro SC 字体族,en 拉丁落 PingFang Light Latin 发糊;汉字仍 PingFang=zh 零扰动);`probes/i18n_modes.py` 固化逐模式双语复验 5 断言;B1~B4+审计回归 36/36 | +3 |
 | **全量复查+布局扫描** ✅(2026-11-24,v595) | 用户「整体中文有没有遗漏」+「所有行不能单行太长」:①静态全量中文写点扫描(排除字典/注释/数据表/内部串)揪出 **12 组漏网**——canvas fillText 表盘「自动/手动」(TreeWalker 不可达)/TIPS_INFO 动态 title(boot 只跑一次)/点塔投掷×2/petTag「宠物双倍」tp 语序/「N 连断了」×2/share title/录屏下载提示/啵噗 coinSay 通道(toast 通道已迁)/statsBox 三行 tp/mgSub 初始态/freeTag SVG 尾/zh 比对失效,词条 +14 ②genBiomes 程序化地名英文化(GIANT_EN 36 名+SUF1_EN,生成=纯会话态单存 nameEn,渲染点 nameEn‖t(name))③`probes/i595_en_layout.py` 12 态溢出/nowrap 检测(844×390+1200×800 双比例 0 溢出)+模式门 en 修(标题 15px 恒单行+副标恒两行=六卡等高);七探针回归 43/43 | +14 |
 | **真机浮层/字体/呼吸感三修** ✅(2026-11-24,v596) | 用户「Toast在英文下是不是太大了」「会有类似的字体,都一起改了吧」「几个分组要有呼吸感」「语言第一个叫 English 第二个叫简体中文」:①en 全局档 coinSay 22→13px+toast 15→12px(22/15 是 zh 海报档,密度断点 max-height:500 在 iPad 类高视口不命中=en 必须全局档)+折行护栏(white-space:normal+max-width)②body+.ui 根类字体栈统一 -apple-system 首(#toast 无 .ui 类株连+#coinSay 走 .ui 老栈)③gGroup 组间距 9/3→22/8+ppGrid/媒体档同步(全局 zh 同调)④语言档名换序 English/简体中文;`probes/i596_floats_breath.py` 23/23+全链 8 探针 66 断言(审计白名单加「简体中文」合法中文例外) | 0(词条精简 −2 处措辞) |
+| **toast 大屏占比校正** ✅(2026-11-24,v601) | 用户 iPad 截图「现在toast会太小吗」:量测实锤同文案占屏高 iPhone 密度档 8.5% vs iPad 类 4.3%=大屏相对缩水——基础档 en 13.5→14.5+zh 14→14.5 两语言拉齐(消 0.5px 特例),密度档 12px 不动;probes/i596(23/23)+i598(14/14) 断言随口径更新 | 0 |
 | **真机四修+注释垃圾救活** ✅(2026-11-24,v599) | 用户「总金币跳到十几万再跳回」「Ink Jiangnan 字体还是不对」「toast 比刚才小比现在大中间一点/中文也同样小一点点」「数字应该跟左边一样高」:①金币跳变根除(scoreDelta 内同步 coinRun+HUD 恒本局口径,外部手拷删行防双倍)②#biome en 档字重 400+字距 .3em(SF Light 细糊)③toast en 13.5px/zh 基础档 14px+密度块内 en 例外(html[lang=en] 特异性压过媒体档的补法)④#chTime/#freeTime 14px 与模式标签同高+521 注释垃圾吞规则救活(#chTag 14px 从未生效的历史悬案,styleSheets 规则链 dump 实锤);`probes/i598_hud_polish.py` 14/14+九探针 72 断言 | 0 |
 
 每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
@@ -129,6 +130,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 - **【v596 实录】语言档名=审计白名单合法中文例外**:语言选择器惯例是每档用母语自称(简体中文),运行时审计的中文残留检测必须豁免;换档名(中 文→简体中文)要同步白名单,python 比较式改元组用 `not in`(`!= 'a', 'b'` 是语法错)。
 - **【v599 实录】注释垃圾吞规则是静默失效**:`*/（用户…` 第二段无 `/*` 开头的裸文本+悬空 `*/` 会被 CSS error recovery 连坐吞掉**下一条规则**(computed 值=继承值,永不报错)——#chTag 14px 从未生效过(恒继承容器 16px)直到用户「数字跟左边一样高」裁决才暴露;检测唯一可靠路=styleSheets 规则链 dump(matches 逐条),静态看 CSS 源码看不出来。
 - **【v599 实录】html[lang="en"] 全局档特异性 (0,2,0) 恒压过密度媒体档 (0,1,0)**:en 档定值的字号在手机密度视口照样生效=小屏不收;密度敏感属性必须在密度块内补 `html[lang=en]` 同值例外(同特异性源序后赢)。
+- **【v601 实录】px 恒定的浮层在多尺寸设备上占比随视口缩水**:13.5px 在 iPhone 密度档占屏高 8.5%、iPad 类只有 4.3%——「合适」的字号不是绝对值,调浮层必须量占屏比跨 844×390/1180×820/1280×800 三档对照;用户在两值间反复(15 嫌大→12 嫌小→13.5→?)时,反馈截图占比 vs 已知满意档定标,不猜。
 - **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
 - **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
 - **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。
