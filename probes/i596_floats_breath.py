@@ -116,7 +116,7 @@ with sync_playwright() as p:
         if tag == 'iPad 类':
             check('zh: coinSay 仍 22px 海报档(iPad 类视口)', d['coinSay'] and d['coinSay']['fs'] == '22px', str(d['coinSay']))
             check('zh: coinSay 仍 nowrap', d['coinSay'] and d['coinSay']['ws'] == 'nowrap', str(d['coinSay']))
-            check('zh: toast 14px(v599 轻收一档) + .3em(4.2px)', d['toast'] and d['toast']['fs'] == '14px' and d['toast']['ls'] == '4.2px', str(d['toast']))
+            check('zh: toast 14.5px(v601 与 en 拉齐) + .3em(4.35px)', d['toast'] and d['toast']['fs'] == '14.5px' and d['toast']['ls'] == '4.35px', str(d['toast']))
             check('zh: toast 仍 nowrap', d['toast'] and d['toast']['ws'] == 'nowrap', str(d['toast']))
             check('zh: coinSay 字体栈继承 body(-apple-system 首)', 'apple-system' in d['coinSay']['ff'], str(d['coinSay']['ff']))
             pg.screenshot(path='shots/i596_zh_ipad.png')

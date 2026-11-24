@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# probes/i598_hud_polish.py — v598 四修复验:金币跳变根除/biome en 字重/toast 中间值/计时同高
+# probes/i598_hud_polish.py — v598 四修+ v601 toast 14.5 口径复验:金币跳变根除/biome en 字重/toast 中间值/计时同高
 # 背景:用户「总金币突然跳到十几万再跳回」(scoreDelta 裸写总额上 HUD)+「Ink Jiangnan 字体还是不对」
 #       (300 Light 细糊)+「toast 比刚才小,比现在大中间一点」(en 13.5/zh 14)+「数字应该跟左边一样高」(chTime 26→14)
 import re
@@ -71,7 +71,7 @@ with sync_playwright() as p:
             check('en 密度: chTime/chTag 同 11px', d['chTimeFs'] == '11px' and d['chTagFs'] == '11px', str(d))
             check('en 密度: biome 字重 400', d['biomeW'] == '400', d['biomeW'])
         else:
-            check('en iPad类: toast 13.5px(中间值)', d['toastFs'] == '13.5px', d['toastFs'])
+            check('en iPad类: toast 14.5px(v601 与 zh 拉齐,iPad 大屏占比校正)', d['toastFs'] == '14.5px', d['toastFs'])
             check('en iPad类: chTime 14px 与 chTag 同高(521 注释垃圾修后 #chTag 14px 复活)', d['chTimeFs'] == '14px' and d['chTagFs'] == '14px', str(d))
             check('en iPad类: freeTime 14px', d['freeTimeFs'] == '14px', d['freeTimeFs'])
             check('en iPad类: biome 字重 400+字距 .3em(6px)', d['biomeW'] == '400' and d['biomeLs'] == '6px', str(d))   # 20px×.3em=6px;浏览器返回 px
@@ -103,7 +103,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const b = document.getElementById('boot'); if (b) b.remove(); }")
     d = pg.evaluate(CSS_PROBE)
     print('zh[iPad类]', d)
-    check('zh: toast 14px(15→14 轻收一档)', d['toastFs'] == '14px', d['toastFs'])
+    check('zh: toast 14.5px(v601 与 en 拉齐)', d['toastFs'] == '14.5px', d['toastFs'])
     check('zh: biome 字重 300 保持(zh 海报档)', d['biomeW'] == '300', d['biomeW'])
     check('zh: chTime 14px 同高裁决双语言生效', d['chTimeFs'] == '14px', d['chTimeFs'])
     ctx.close()
