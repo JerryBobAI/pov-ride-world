@@ -85,7 +85,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 |---|---|---|
 | **B1 基建** ✅(2026-11-24,v588) | LANG 检测+EN 字典+t()/tp()+boot 静态替换+设置面板语言档+reload+`<html lang>`/title 同步;通路词条 60 条(等待页/模式门/设置面板骨架/结算屏/横屏/录屏/限时门/HUD 档位);探针 18/18 PASS(`probes/i18n_b1.py`) | 60 |
 | **B2 主流程** ✅(2026-11-24,v589) | toast 28+tipsFlash/Set 17+coinSay 53+挑战域 20(容错徽章/chTag/待发门/难度名)+结算屏 rTag/rBest+触屏两行+tipsQuick 速查条(拆条包 t)+tipsDetail 说明面板+zoneGuide+BIOME 名+天气·光照名(biomeSub 渲染点);探针 6/6(`probes/i18n_b2.py`)+B1 回归 18/18 | ~160 |
-| **B3 设置面板+挑战** | 六页签静态文案+挑战横幅/历史/详情/徽章页/说明页 | ~150 |
+| **B3 设置面板+挑战** ✅(2026-11-24,v590) | 六页签动态渲染:挑战历史/详情(chdTag 四支/chdRec)+PLAY_GUIDE 四组 44 词条+徽章宫格(15 名+组名+RUN_TABLE label 渲染点)+spBank 双卡+场景列表 48 名+4 chip+调试区 26 项(真机复测/宠物选种器/性能档案);探针 5/5(`probes/i18n_b3.py`)+B1/B2 回归 24/24 | ~110 |
 | **B4 宠物+轮盘** | 图鉴/组合技/PET_NAMES 渲染点/RUN_TABLE label·tip 渲染点/轮盘全流程文案 | ~150 |
 | **B5 扫尾+审计** | 长尾扫尾+运行时审计探针(见 §5)清零残留 | 余量 |
 
@@ -106,6 +106,8 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 - **【B1 实录】setPanel 关闭态 visibility:hidden**(v535)使 `innerText` 返回空串——探针取文案一律 `textContent`;`hidden` 属性(display:none)反而 fallback textContent,两者行为相反。
 - **【B1 实录】HUD 局部变量 `t` 遮蔽全局 `t()`**(syncHints 两处 `const t = ...`)——动态写点包翻译用 `window.t()` 显式调用,不重命名局部变量。
 - **【B2 实录】字典 key 必须按 TreeWalker 实测节点形态写,不能按 HTML 源码视觉形态手打**:tipsDetail 首批 20 条 key 手打带前导空格/漏尾部「·」,全部 miss(HTML 里 `<b>x</b> 文案` 的空格在元素间隙,文本节点 trim 后无前导空格;尾「·」是独立节点)。修正流程:en 态跑一遍 dump 残留 textContent→逐字照抄做 key。
+- **【B3 实录】模板串内不能用 JS 拼接**:`\`...分享（L）\`` 改成 `\`...' + window.t() + '\`` 是字面量不求值——模板串内必须 `${window.t()}` 插值;反引号串与单引号串的翻译包法不同。
+- **【B3 实录】词条追加脚本条件分支会吞词条**:「随机」词条依赖「宠物 = 随机掷」不存在的分支,后者 B2 已录=分支跳过、「随机」没落字典→残留。批量脚本追加词条一律无条件插入(重复 key 靠前置 count 查重),不写条件分支。
 - **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
 - **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
 - **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。
