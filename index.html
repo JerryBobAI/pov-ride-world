@@ -518,10 +518,10 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   #topLine { position: fixed; top: 10px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 8px; z-index: 30; pointer-events: none; }
   #topLine > * { position: static; }   /* v509 压过 .ui 公共类的 position:fixed（fixed 子元素脱离 flex 流=容器高 0+各自静态位置乱浮实锤） */   /* v509 顶部一行容器（用户「顶部的2个提示放到一行吧，空间有限」）：横幅+金币同排 flex 自适应居中=横幅宽度动态也稳（transform 偏移方案被 chBreathS 动画帧覆盖实锤 FAIL）；容器穿透=手势照走 canvas（tapHitsUI 靠子元素 bbox 拦） */
   #chBanner[hidden], #chSplash[hidden] { display: none; }   /* v405 修：hidden 属性被下方 display:flex 作者样式覆盖（specificity 输给 [hidden] UA 规则）——v404 起结算后横幅视觉不消失（探针读属性假阴性，截图实锤） */
-  #chBanner { height: 42px; padding: 0 18px; border-radius: 21px; display: flex; align-items: center; gap: 11px; border: 1px solid rgba(255,217,160,.5); background: rgba(8,10,16,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 30; font-size: 16px; animation: chBreathS 2.8s ease-in-out infinite; }   /* v411 呼吸缩放（用户「每日挑战跑最远要有稍微明显的呼吸缩放感」；warn 类 specificity 更高=最后10s 红闪接管动画让位呼吸 */（用户「时间随主题色变有时标红还以为是那个啥了」：场景红调时 --padTint=红=与 warn 混淆；常态恒暖金、<10s warn 红闪保留=主动紧迫信号语义清晰）+贴顶 coinHud 上方（用户「放到采集金币上边，最高优先级」）+字加大 */
+  #chBanner { height: 42px; padding: 0 18px; border-radius: 21px; display: flex; align-items: center; gap: 11px; border: 1px solid rgba(255,217,160,.5); background: rgba(8,10,16,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 30; font-size: 16px; animation: chBreathS 2.8s ease-in-out infinite; }   /* v411 呼吸缩放（用户「每日挑战跑最远要有稍微明显的呼吸缩放感」；warn 类 specificity 更高=最后10s 红闪接管动画让位呼吸 */   /* v599 补注释开头（此前（用户… 裸文本无 /* 开头，CSS error recovery 把下一条 #chTag 14px 规则连坐吞掉=模式标签恒继承容器 16px，14px 从未生效） */ /* 用户「时间随主题色变有时标红还以为是那个啥了」：场景红调时 --padTint=红=与 warn 混淆；常态恒暖金、<10s warn 红闪保留=主动紧迫信号语义清晰）+贴顶 coinHud 上方（用户「放到采集金币上边，最高优先级」）+字加大 */
   #chTag { font-weight: 600; opacity: .85; font-size: 14px; letter-spacing: .2em; }
   #chTag svg { vertical-align: -2.5px; margin-right: 5px; }   /* v407 icon 与文字基线协调（用户截图：icon 很小+对齐不对） */
-  #chTime { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd9a0; }
+  #chTime { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd9a0; }   /* v598 26→14 与 #chTag 同高(用户「这个数字应该跟左边一样高吧,大小没必要不一样」;tabular-nums 数字 cap=大写 cap 同字号恒同高) */
   #chCount { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; pointer-events: none; font-size: clamp(180px, 42vw, 380px); font-weight: 800; color: #fff; opacity: 0; font-variant-numeric: tabular-nums; text-shadow: 0 0 60px rgba(255,217,160,.3); }   /* v406 最后10s 全屏淡淡大数字（用户「9876 在整个大屏幕后面淡淡倒计时的感觉」）：z6=暗角(5)上 HUD(10)下=背景水印层 */
   #chCount.on { animation: chCountIn 1s cubic-bezier(.2,.8,.3,1) forwards; }
   @keyframes chCountIn { 0% { opacity: 0; transform: scale(1.12); } 14% { opacity: .17; transform: scale(1); } 72% { opacity: .13; } 100% { opacity: 0; transform: scale(.985); } }
@@ -535,7 +535,7 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   #freeBanner[hidden] { display: none; }   /* v405 同款防坑：hidden 属性被 display:flex 作者样式覆盖的专项 */
   #freeTag { font-weight: 600; opacity: .85; font-size: 14px; letter-spacing: .2em; color: rgba(255,255,255,.8); }
   #freeTag svg { vertical-align: -2.5px; margin-right: 5px; }   /* v407 同款 icon 基线协调 */
-  #freeTime { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.92); }   /* 本局时长（对称挑战倒计时位；暂停=state.time 停走=时长停走） */
+  #freeTime { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.92); }   /* v598 26→14 同 #chTime(chTag 同高裁决) */   /* 本局时长（对称挑战倒计时位；暂停=state.time 停走=时长停走） */
   #dbg[hidden] { display: none !important; }   /* v459 挑战态藏场景调试入口（用户「其他模式下右上角的场景入口都不显示」=自由骑专属调试/自定义；v405 教训防未来作者 display 覆盖 hidden） */
   @keyframes chPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }   /* v509 topLine 接管定位=纯 scale */
   /* v404 开局大字演出（仪式感）：弹入→定格→上飘淡出，一次性 */
@@ -546,9 +546,10 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   html[lang="en"] #modeGate .mgBtns button b { font-size: 15px; letter-spacing: .14em; text-indent: .14em; }   /* v595 en 模式卡标题 20px×.22em 折两行不齐(DISTANCE RUN/ROULETTE RUN/SPIRAL WORLD,用户「布局是合理的」);15px 三词标题恒单行,zh 汉字短标不受影响 */
   html[lang="en"] #modeGate .mgBtns button small { min-height: 2.7em; }   /* v595 en 副标行数不一(1~2 行)=卡高参差(v593 rgTip 同法):恒 2 行占位,同行等高(grid-auto-rows:1fr)+跨行等高 */html[lang="en"] #modeGate .mgBtns button small { min-height: 2.7em; }   /* v595 en 副标行数不一(1~2 行)=卡高参差(v593 rgTip 同法):恒 2 行占位,同行等高(grid-auto-rows:1fr)+跨行等高 */
 
+  html[lang="en"] #biome { font-weight: 400; letter-spacing: .3em; margin-right: -.3em; }   /* v598 en 场景名 300 Light 细糊(用户截图「Ink Jiangnan 字体还是不对」:SF Light 20px 深底发虚)+字距 .5em→.3em 拉丁收拢;zh 汉字 300/.5em 海报档保持 */
   html[lang="en"] #coinSay { font-size: 13px; padding: 3px 14px; border-radius: 17px; letter-spacing: .05em; font-weight: 400; }   /* v596 en 浮字 22px 海报档(为 zh 计分短句设计)用户真机截图占视口 86%;13px+轻字距,iPad 无 max-height 密度断点=必须全局 en 档不靠媒体查询 */
   html[lang="en"] #coinSay.gold, html[lang="en"] #coinSay.bad2, html[lang="en"] #coinSay.bad { font-size: 14px; }   /* 四档级差收平:en 长句容忍 1px 级差 */
-  html[lang="en"] #toast { font-size: 12px; padding: 7px 18px; border-radius: 17px; letter-spacing: .1em; margin-right: -.1em; }   /* v596 en toast 15px+.3em 同为 zh 汉字海报档;12px 同 v507 移动档口径 */
+  html[lang="en"] #toast { font-size: 13.5px; padding: 7px 18px; border-radius: 17px; letter-spacing: .1em; margin-right: -.1em; }   /* v598 12→13.5(用户「比刚才小,比现在大中间一点」:15 原档/12 v596 档取中) */   /* v596 en toast 15px+.3em 同为 zh 汉字海报档;12px 同 v507 移动档口径 */
   html[lang="en"] #toast, html[lang="en"] #coinSay { white-space: normal; max-width: min(540px, 76vw); text-align: center; }   /* v596 护栏:en 句长可折行,zh 保持 nowrap 原样 */
   @keyframes chSplashIn { 0% { transform: scale(.6); opacity: 0; } 16% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 76% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) translateY(-16px); } }
   #chSplash.hold b { animation: chSplashHoldIn 1.7s cubic-bezier(.2,.9,.3,1) forwards; }   /* v408 待发门：默认 chSplashIn forwards 终态 opacity 0=待发常驻字隐形实锤；hold 版弹入停在可见即静止（v412 用户「点按开始不动」） */
@@ -798,7 +799,7 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
   body.touch .dbgItem .hm.hed { opacity: 1; }   /* 触屏已收藏实红不淡 */
   #statsBox { position: fixed; left: 10px; bottom: 10px; font: 10px/1.5 ui-monospace, monospace; color: #9fe; opacity: 0.75; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 5; }   /* ?stats=1 自适应画质观测：当前档+fps+档位轨迹 */
   #tips { bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.45); }   /* 常显档 alpha 走 color 不走 opacity——.hint.lit 要亮过此档，容器 opacity 会封顶子元素 */
-  #toast { position: fixed; top: 52%; left: 50%; transform: translate(-50%,-50%) translateY(10px); z-index: 46; padding: 13px 30px; border-radius: 26px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 15px; letter-spacing: .3em; margin-right: -.3em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; transition: opacity .24s, transform .24s; white-space: nowrap; }   /* 模式切换 toast（安卓 toast 语义=居中浮层短暂确认）：top 52%=v386 用户裁决「与金币浮字（63%）打架→驾驶模式类 toast 单独抬高」：52% 与 coinSay 63%+上浮动画区间分离 ~30px；原 64%（2026-11-12 裁决「骑车最自然角度可见」）与 coinSay 同位=收币连击时两板叠罗汉；液态玻璃同语言（半透深底+白描边+blur+内高光=轮盘 pTrack 同款配方），字距/负 margin 同 #biome 惯例；上浮 10px 淡入=入场方向感；z-46 在暂停遮罩(48)/暗角(47)之下不抢镜；金色亮档词走 b 子元素 */
+  #toast { position: fixed; top: 52%; left: 50%; transform: translate(-50%,-50%) translateY(10px); z-index: 46; padding: 13px 30px; border-radius: 26px; background: rgba(10,14,22,.58); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.38), inset 0 1px 5px rgba(255,255,255,.09); font-size: 14px; letter-spacing: .3em; margin-right: -.3em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; transition: opacity .24s, transform .24s; white-space: nowrap; }   /* 模式切换 toast（安卓 toast 语义=居中浮层短暂确认）：top 52%=v386 用户裁决「与金币浮字（63%）打架→驾驶模式类 toast 单独抬高」：52% 与 coinSay 63%+上浮动画区间分离 ~30px；原 64%（2026-11-12 裁决「骑车最自然角度可见」）与 coinSay 同位=收币连击时两板叠罗汉；液态玻璃同语言（半透深底+白描边+blur+内高光=轮盘 pTrack 同款配方），字距/负 margin 同 #biome 惯例；上浮 10px 淡入=入场方向感；z-46 在暂停遮罩(48)/暗角(47)之下不抢镜；金色亮档词走 b 子元素 */
   #toast.on { opacity: 1; transform: translate(-50%,-50%) translateY(0); }
   #toast.low { top: 30%; transition: opacity .24s, transform .24s, top .24s; }   /* 腾空上位（2026-11-16 真机「toast 别挡住扎气球的手」二轮定档）：后拉视角手臂区=画面 50~74%（肩 74% 伸向气球 50~60%）——52% 原位挡臂中段、68% 一轮档实锤仍落在臂下缘/身体上缘（手机横屏下半屏被手臂+骑手+触控钮三重占用，往下无空间 75%+盖 balloonBtn）；30%=气球上方天空区整段避开手臂区+顶 HUD（18~60px）下方+与 coinSay 63% 远分离；toast() 按 state.jumpAir 置类 */
   #toast b { color: #ffd9a0; font-weight: 500; }   /* 模式名亮档=padLit 箭头同金 */
@@ -846,7 +847,7 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
     #chBanner, #freeBanner { height: 28px; padding: 0 10px; font-size: 11px; border-radius: 14px; }
     #chTag { font-size: 11px; letter-spacing: .12em; }
     #chTag svg, #chBanner svg, #freeBanner svg { width: 11px; height: 11px; vertical-align: -1.5px; }
-    #chTime, #freeTime { font-size: 17px; }   /* v507 计时数字 26→17（真机「顶部的2个按钮也大」：横档漏收项×2——用户玩自由骑，实为 #freeTime；chTime 同款对称收） */
+    #chTime, #freeTime { font-size: 11px; }   /* v598 17→11 与密度档 #chTag 11px 同高(基础档 26→14 裁决同步) */   /* v507 计时数字 26→17（真机「顶部的2个按钮也大」：横档漏收项×2——用户玩自由骑，实为 #freeTime；chTime 同款对称收） */
     #coinHud { top: 11px; right: 58px; height: 26px; padding: 0 9px 0 7px; border-radius: 13px; gap: 5px; font-size: 12px; }   /* v523 顶排中线对齐（横幅 cy24=锚:金币 11+13=24/齿轮 9+15=24）+right 100→58 贴拢齿轮（speed 退役遗孤值,与齿轮空 48px 实锤） */
     #coinHud svg { width: 11px; height: 11px; }
     #coinHud .sep { height: 11px; }
@@ -881,6 +882,8 @@ window.tp = (tpl, vars) => window.t(tpl).replace(/\{(\w+)\}/g, (m, k) => vars &&
     #setPanel .spTab { font-size: 9.5px; padding: 5px 0; }
     #setPanel .spGuideBody { font-size: 9.5px; line-height: 1.45; }   /* v513 9→9.5：text-size-adjust 禁 boost 后真实渲染，微抬防骤小（此前「还是大了」是 iOS boost 1.8x 假象，非 CSS 值） */
     #setPanel .spGuideBody .gGroup { font-size: 9px; margin: 14px 0 5px; }
+    html[lang="en"] #coinSay { font-size: 12px; }   /* v599 en 全局档 13px 特异性 (0,2,0) 压过本密度档 (0,1,0)=小屏不收；块内补档恢复密度口径（源序后赢） */
+    html[lang="en"] #toast { font-size: 12px; }
     #setPanel .chDate, #setPanel .chdDate, #setPanel .chdTag { font-size: 10px; }
     #setPanel .chDist { font-size: 14px; }
     #setPanel .chDist small { font-size: 9px; }
@@ -6398,7 +6401,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 597;   // 597=桌面驾驶轮盘 resize 重锚补 v561 换边漏网(用户网页端截图「这两个怎么冲在一起了」)——resize() 8950/8951 重锚常量还是换边前旧位(speedPad 左 44/steerPad 右下),窗口 resize 后 speedPad 被搬回左下与 steerPad 左下 84px 叠死;同步 v561 新位(speedPad 右下 innerWidth-44/steerPad 左下 84),6 处锚点写点 rg 全量对齐
+window.__PRW_FACTORY_VER = 599;   // 599=真机反馈四修+CSS 注释垃圾救活（用户截图×3+「总金币突然跳到十几万再跳回」「toast 中间一点」「中文也同样稍微小一点点」「数字应该跟左边一样高」）——①金币跳变根除：scoreDelta 内同步 coinRun 本局口径+HUD 恒写 coinRun（道具奖分只进 coinTotal，裸写总额上 HUD=跳变根因），调用点外部 coinRun± 手拷行删防双倍 ②en 场景名 #biome 字重 300→400+字距 .3em（SF Light 细糊） ③toast en 13.5px/zh 基础档 15→14px+密度档 en 例外 ④#chTime/#freeTime 26→14px 与模式标签同高 ⑤521 行注释垃圾（（用户… 无 /* 开头）吞掉 #chTag 14px 规则=恒继承 16px 历史悬案，补 /* 救活
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
@@ -9119,9 +9122,7 @@ const towerHit = k => {   // 开火命中:掉血=消耗当前模式威胁容错�
     if (challenge[pool] > 0) { challenge[pool]--; const cf = document.getElementById('chFalls'); cf.textContent = window.tp('容错×{n}', { n: challenge[pool] }); if (challenge[pool] <= 2) cf.classList.add('low'); }
     else { challenge.finish(); return; }
   }
-  coinRun = Math.max(0, coinRun - 10);
-  scoreDelta(-10);   // 统一计分口单路径（批次六纪律①：total 持久化+HUD+popLoss 全在内,与 bombBoom 同走）
-  elCoinN.textContent = coinRun;   // 头部=本局计数(v445 语义,scoreDelta 写的是 total 口径,本局口径此处覆写)
+  scoreDelta(-10);   // 统一计分口单路径（批次六纪律①：total 持久化+HUD+popLoss 全在内,与 bombBoom 同走；v598 起本局 coinRun−10 也由 scoreDelta 内同步,外部手拷行删=防双倍扣）
   const left = challenge.on ? (challenge.mode === 'dist' ? challenge.bombs : challenge.falls) : -1;   // 扣后剩余(v519 血量池可感知)
   coinSay(window.t('✦ <b>−10 分</b> · 被塔击中！') + (left >= 0 ? window.tp('容错剩 {n}', { n: left }) : ''), true, 'bad');
   if (!teachSeen.has('towerhit') && challenge.on) { teachSeen.add('towerhit'); toast(window.tp('容错剩 {n} · <b>塔击/坠落都扣</b> · 归零即终局', { n: left }), 5000); }   // v519 血量池教学一次性(用户「血条多少啊?怎么被打几次就挂了」——容错池语义零说明实锤)
@@ -10397,8 +10398,9 @@ function ciCreate(cfg) {
 const ciTickAll = dt => { for (const c of ciRegistry) c.tick(dt); _cs.set(1, 1, 1); };   // 壳层收尾复位共享缩放（真机「路肩牙签」实锤根因：sign 柱/puddle 横向掷点 set 后残留，下一帧 coinTick 普通币/香蕉裸用 _cs 全吃残留=币变 0.09×1.4 牙签沿币串排布；gapBumpTick 复位救不了——它在 ciTickAll 之后下帧 coinTick 之前隔了 ciTickAll 自身）
 const scoreDelta = d => {   // 统一计分口（批次六纪律①：新道具一切分数变动走此单路径；币/陷阱批次八迁壳后同路——probe lastVal 对账链不断；钳 0=小孩向总分不为负惯例）
   coinTotal = Math.max(0, coinTotal + d);
+  coinRun = Math.max(0, coinRun + d);   // v598 本局口径同步（用户「总金币突然跳到十几万再跳回」实锤：HUD=coinRun 本局口径，道具奖分/罚分此前只进 coinTotal，10401 裸写总额上 HUD=收币链 9745 写回本局前闪现总额=跳变根因；调用点外部 coinRun± 随此行删除防双倍）
   try { localStorage.setItem('pov.coins', String(coinTotal)); } catch (e) {}
-  elCoinN.textContent = Math.round(coinTotal);   // v567 显示层兜底 round(scoreDelta 是唯一裸写 coinTotal 上 HUD 的口;历史脏存档已加载清洗,此行防御存档外来源)
+  elCoinN.textContent = Math.round(coinRun);   // v598 恒本局口径（v567 round 兜底保留；v445 头部=本局语义自 scoreDelta 内贯彻）
   if (d < 0) { elCoinHud.classList.remove('popLoss'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popLoss'); }
 };
 
@@ -10587,7 +10589,7 @@ const balloonStrike = side => {   // 刺针统一入口（v505 F 键/触屏腾�
   CI_BALLOON.winBook.delete(p.i);
   coinFx(p.x, p.y, p.z, true); coinFx(p.x, p.y + 0.3, p.z, true);   // 爆裂泼花（主题色 sup 档）
   popSfx(); buzz(14);
-  scoreDelta(5); coinRun += 5; coinSession++; coinLastVal = 5;   // +5 独立奖励（统一计分口+coinRun 头部同步=v445 本局语义；scoreDelta 写 coinTotal 后同块覆写=零渲染帧跳变）
+  scoreDelta(5); coinSession++; coinLastVal = 5;   // +5 独立奖励（统一计分口；v598 coinRun+=5 外部行删=scoreDelta 内同步防双倍加）
   elCoinN.textContent = coinRun;
   elCoinHud.classList.remove('popBig'); void elCoinHud.offsetWidth; elCoinHud.classList.add('popBig');
   coinSay(coinIcoBalloon + window.t(' <b>+5 分</b> · 啵噗！'), false, 'gold');   // v595 同行为双通道写点(coinSay+toast)——B2 只迁了 toast 通道,同名写点再现
