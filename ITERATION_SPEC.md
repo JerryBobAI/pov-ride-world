@@ -3771,3 +3771,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:三段(10218/7168/15169)giants 表可见巨物距相机恒=dist(2803/2404/2608)=天体锚生效;风暴段(雷暴·阴天)画面干净无糊脸;vortexSpire 15 采样圈路心距塔轴全 1012~1020(余 425+);pageerror 0。ver 586→587。
 
 **遗留观察**:山锥压屏的构图压迫感若用户再报,候选=props 山体 dist 拉远或螺旋 biome 山密度降档(未裁决不动)。
+
+## 10.140 v588 i18n 基建——双语化(中/英)内核+语言段(2026-11-24 用户:「游戏需要做英文版」)
+
+**决策**(AskUser 三拍板):双语可切换(非纯英文替换)· 全量玩家可见文案 · 游戏化本地化(非逐字直译)。方案全册 SPEC-i18n.md。
+
+**架构**:「原文即 key」——EN 单字典,zh 零搬运(原文即显示),`window.t()` miss 回落原文=分批渐进覆盖不破功能;语言档 `pov.lang`→`navigator.language` 检测;设置面板 h3 下「中 文/ENGLISH」段(两语言恒显=zh 态也有入口)切档写 localStorage→reload 生效(世界态全持久化零损失);en 态 boot TreeWalker 替换静态文本节点+`[title]` 属性+`<html lang>`/`document.title` 同步(等待页遮罩挡首帧=零中文闪现);zh 态全链路直通零开销。
+
+**B1 词条 60 条**:等待页(HINTS 轮播/世界就绪/轻触进入/倒悬之城)· 模式门全 6 按钮+副文本 · 设置面板骨架(标题/六页签/返回列表/gear title)· 结算屏 · 横屏遮罩 · 录屏预览 · 限时挑战门(时长/难度/秒数/档位)· HUD 档位(物理/街机/自动/手动+切换 toast+手感 toast)。动态写点同源:等待页 HINTS 数组 `.map(window.t)`、世界就绪、feelSync/syncHints/toggleDrive/toggleFeel。
+
+**坑实录×3**:①`.btLogo`「异界骑行」是 4 个单字 span(`--i` 逐字延迟动画),整词 key 永不命中 TreeWalker——内核 boot 加逐字容器特例,en 态按词重拆 span 同动画;②setPanel 关闭态 `visibility:hidden`(v535)使 `innerText` 返回空串而 `hidden` 属性(display:none)反而 fallback textContent——探针取文案一律 textContent,两者行为相反易踩;③syncHints 局部 `const t` 遮蔽全局 `t()`——动态写点包翻译用 `window.t()` 显式调用。
+
+**探针实据**:`probes/i18n_b1.py` 18/18 PASS——en 态(locale 检测):PRW_LANG/html.lang/title/等待页全区无中文/静态区(modeGate+resultMask+rotateMask+recPrev+timeGate+setPanel 骨架,排除动态渲染容器)中文残留=0/TAP TO ENTER;zh 态:直通原样+语言段已装+zh 档高亮;切换链:点 ENGLISH→pov.lang 持久化→reload→PRW_LANG=en+模式门英文+en 档高亮;pageerror 0 全程。截图 844×390 三张(shots/i18n_b1_*,en 等待页/en 设置面板/zh 对照)。
+
+**后续**:B2 主流程(toast/tips/飘字/暂停)→B3 设置面板六页签+挑战系统→B4 宠物图鉴/组合技+轮盘+数据表渲染点→B5 扫尾+运行时审计探针(可见中文残留断言=0)。
