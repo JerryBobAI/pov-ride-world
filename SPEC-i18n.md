@@ -90,6 +90,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 | **B5 扫尾+审计** ✅(2026-11-24,v592) | 运行时审计探针 `probes/i18n_audit.py`(自由骑真跑→面板六页签+护照三子页+调试子页→轮盘真跑落档,TreeWalker 全 body 中文文本断言=0 白名单制)clean;长尾清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击「N 连中」2 处+jumpBtn「跳 / 扎」词条;B1~B4 回归 34/34 | ~5 |
 | **真机排版三修** ✅(2026-11-24,v593) | 用户真机截图两轮:①splash 副标题 en 档字距(.22em/.12em,zh 海报档 .4em+.3em 拉丁 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum nowrap+rgTip 恒占位)③mgSub ESC 回门提示包 t(审计补回门态采样);全链回归+审计 clean | +2 |
 | **真机反馈双修** ✅(2026-11-24,v594) | 用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」:①模式开局 splash 收尾——dist「跑 最 远 · 一 条 命」**两处**写点+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,词条 +3(术语对齐 FREE RIDE/SPIRAL WORLD)②#biome 加 `-apple-system` 前缀(iOS 无 SF Pro SC 字体族,en 拉丁落 PingFang Light Latin 发糊;汉字仍 PingFang=zh 零扰动);`probes/i18n_modes.py` 固化逐模式双语复验 5 断言;B1~B4+审计回归 36/36 | +3 |
+| **全量复查+布局扫描** ✅(2026-11-24,v595) | 用户「整体中文有没有遗漏」+「所有行不能单行太长」:①静态全量中文写点扫描(排除字典/注释/数据表/内部串)揪出 **12 组漏网**——canvas fillText 表盘「自动/手动」(TreeWalker 不可达)/TIPS_INFO 动态 title(boot 只跑一次)/点塔投掷×2/petTag「宠物双倍」tp 语序/「N 连断了」×2/share title/录屏下载提示/啵噗 coinSay 通道(toast 通道已迁)/statsBox 三行 tp/mgSub 初始态/freeTag SVG 尾/zh 比对失效,词条 +14 ②genBiomes 程序化地名英文化(GIANT_EN 36 名+SUF1_EN,生成=纯会话态单存 nameEn,渲染点 nameEn‖t(name))③`probes/i595_en_layout.py` 12 态溢出/nowrap 检测(844×390+1200×800 双比例 0 溢出)+模式门 en 修(标题 15px 恒单行+副标恒两行=六卡等高);七探针回归 43/43 | +14 |
 
 每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
 
@@ -116,6 +117,11 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 - **【v593 实录】审计采样必须覆盖「回门态」**:mgSub 的 ESC 回门提示只在骑行中 ESC 才渲染,首次门页没有——运行时审计的流程链要对着「用户实际会走到」的态清单设计,静态 HTML+单次流程采样都会漏。
 - **【v594 实录】同名写点跨函数域再现,rg 全量是唯一防线**:dist splash「跑 最 远 · 一 条 命」字面量在 14578(模式门入口)与 14694(另一入口)两处**逐字相同**——Edit replace_all 一次覆盖,但若两处缩进不同 replace_all 会静默漏一处;rg 确认零残留才算迁完。B4 rgVal 三写点、B5 chTag 三处的同型坑第三次出现。
 - **【v594 实录】iOS 无 `SF Pro SC` 字体族,拉丁落 PingFang 观感发糊**:字体栈 `"SF Pro SC","PingFang SC"` 在 macOS 有前者(拉丁=SF)而 iOS 两级全靠 PingFang 扛——**字重越大越不显、Light(300) 最糊**(用户截图 #biome 20px Light 场景名)。修法=栈首加 `-apple-system`(iOS/macOS 解析为系统 SF,汉字仍落 PingFang,zh 零扰动);桌面 Chrome 因 macOS 有 SF Pro SC 从不暴露这类问题,**真机字体反馈必须按 iOS 字体族清单核查**,不能只看桌面渲染。
+- **【v595 实录】TreeWalker/boot 替换覆盖不到的三类盲区**:①canvas fillText(表盘「自动/手动」、路牌贴图)②**动态插入**的 title 属性(TIPS_INFO 每次 innerHTML 重写都带 zh,boot 只跑 DOMContentLoaded 一次)③canvas 2D 贴图文字——静态扫描(t() 参数反排除法)比运行时审计先暴露这类,两者互补。
+- **【v595 实录】程序化生成内容名没有词条可言**:genBiomes 36 巨物×17 后缀动态组合,字典永远追不上——解法=生成时按 LANG 单存(nameEn),种子流隔离(后缀选坑用 seed 派生 hash 不吃主 R(),同 gseed 主随机流逐位一致=跨语言复现不互扰);渲染点 `nameEn || t(name)` 模式,内部键(used Set/撞名重采/zh 比对)恒 zh 零改动。
+- **【v595 实录】「同行为双通道写点」**:气球币戳破同一次事件 coinSay+toast 各写一份,B2 只迁 toast——同名写点坑的变体,**迁一个写点前先 rg 该文案的全部通道**(coinSay/toast/tipsFlash/tipsDetail)。
+- **【v595 实录】en 卡片布局等高两板斧**(v593 rgTip 同法复用):标题类缩字号/字距压回单行(20px×.22em→15px×.14em);说明类接受折行但 min-height 恒行数占位(2.7em)——行数一致=卡高一致,配合 grid-auto-rows:1fr 全栅等高。
+- **【v595 实录】Playwright evaluate 在 isolated world 摸不到页面闭包**(经典 script 顶层 const 也一样)——需操作页面变量时注入 `<script>` 标签进 main world;DOM 共享所以 TreeWalker 采样不受影响。
 - **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
 - **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
 - **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。

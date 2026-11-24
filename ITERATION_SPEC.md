@@ -3846,3 +3846,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:`probes/i18n_modes.py` 固化(en 五模式 splash 全英文+spiral 回门副标英文+zh dist 仍中文对照,5/5);字体验证=computed fontFamily 含 -apple-system+「Sea of Isles」SF 字形截图;B1~B4+审计全链回归 36/36;语法机检 5 块全过(module 块 `node --check` .mjs,普通块 new Function;importmap 跳过)。ver 593→594。
 
 **方法沉淀**:①同名写点坑三犯(rgVal 三处/chTag 三处/dist splash 两处)——**改一处必 rg 全量列出再逐个迁,rg 零残留才算完**,replace_all 遇缩进不同会静默漏;②真机字体反馈按 iOS 字体族清单核查(SF Pro SC/PingFang SC 哪级真存在),桌面渲染同栈不同结果不能代表真机;③语法机检脚本形态=importmap 跳过+module 块 `node --check`(.mjs 后缀)+普通块 `new Function`(大块走临时文件,argv 直传会 E2BIG)。
+
+## 10.147 v595 i18n 全量中文复查+en 布局扫描——12 组漏网清零+模式门等高(2026-11-24 用户「整体中文有没有遗漏」「所有行不能单行太长」)
+
+**复查方法**:①静态全量扫描——抽全部含中文字符串字面量,反排除 t()/tp() 参数+EN 字典行+行尾注释,再剔除数据表定义(label/tip/name 字段=渲染点策略)/console 诊断串,154→人工逐行判别 92 行疑点;②运行时 12 态扫描 probes/i595_en_layout.py——门页/五模式 splash/自由骑(toast+tips+coinSay)/限时超时结算屏(脚本注入 main world 改 challenge.t0,isolated world 摸不到闭包)/面板六页签+护照三子页+调试子页/轮盘真跑,每态 TreeWalker 中文采样+溢出元素 dump(右出视口/nowrap 撑爆,试金自证检测器有效)。
+
+**揪出 12 组漏网(全修)**:canvas 表盘 fillText「自动/手动」(TreeWalker 盲区)/TIPS_INFO 动态 title(boot 只跑一次,innerHTML 每次重写都带 zh)/「点塔投掷·F 砸塔」×2/petTag「宠物双倍」(en 语序 2× 前置走 tp)/「N 连断了」×2(B2 迁「连中」漏它)/share title「prw 转场录制」/录屏下载提示两分支/啵噗 coinSay 通道(同行为双通道,B2 只迁 toast)/statsBox 币串·密度·perf 三行(整句 tp 模板)/mgSub 初始态「挑 战 或 自 由 骑」/freeTag SVG 尾「螺旋世界」(B5 chTag 同型)/14359 zh 比对失效(调试按钮 label 已包 t,en 态宠物行插错位)。词条 +14。
+
+**程序化地名英文化**:无限续段/➕生成场景 en 态原出 zh 名(字典追不上动态组合)——GIANT_EN 36 名+SUF1_EN 8 后缀+generateBiome 单存 nameEn(后缀选坑=seed 派生 hash **不吃主 R()**,同 gseed 主随机流逐位一致,跨语言复现不互扰);内部键恒 zh(used Set/撞名重采/14267 比对零改动),渲染点 6 处 `nameEn || t(name)`(#biome/护照页/场景列表/收藏·重骑 tips/statsBox/perf 记录)。真跑验证:gen(4) 列表+HUD 大字全英文。
+
+**en 布局扫描**:12 态×844×390+1200×800 双比例溢出/nowrap=0;模式门 en 实测六卡标题折两行不齐+副标行数不一(SPIRAL 卡最高)——修:html[lang=en] 标题 20px×.22em→15px×.14em 恒单行+副标 min-height 2.7em 恒两行=六卡等高 94px(zh 截图对照零扰动);SPIRAL on 态副标词条精简 'Enabled · tap to enter'(标题已是 SPIRAL WORLD 不丢语义)。设置面板页签实测 6 个等宽单行无问题。
+
+**验证**:七探针回归 43/43(B1 18+B2 6+B3 5+B4 5+审计 2+modes 5+layout 2);语法机检 5 块全过;zh 模式门对照截图原样。ver 594→595。
+
+**方法沉淀**:静态扫描(字符串字面量反排除)与运行时审计互补——前者抓 canvas/title 动态注入盲区,后者抓数据表渲染链;「同行为双通道写点」是同名写点坑变体,迁前先 rg 文案的全部通道;Playwright evaluate=isolated world,操作页面变量须注入 `<script>` 标签。
