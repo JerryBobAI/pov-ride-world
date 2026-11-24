@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const b = document.getElementById('boot'); if (b) b.remove(); }")
 
     ver = pg.evaluate("() => window.__PRW_FACTORY_VER")
-    check('VER=602', ver == 602, str(ver))
+    check('VER≥602(v603 后顺延)', ver >= 602, str(ver))
 
     d = pg.evaluate(STATS)
     print('真值:', d)
