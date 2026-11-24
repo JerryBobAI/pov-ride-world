@@ -1,0 +1,117 @@
+# SPEC-i18n — 双语化(中/英)全量改造
+
+日期:2026-11-24 · 用户需求:「游戏需要做英文版」
+状态:已拍板三项决策 → 双语可切换 / 全量覆盖 / 游戏化本地化
+
+## 0. 侦查底账(2026-11-24 实测)
+
+| 项 | 数值 | 说明 |
+|---|---|---|
+| index.html 总行数 | 14653 | 单文件架构,无 SW 无外链 JS |
+| HTML 静态中文文本节点 | 252 处 | 模式门/结算屏/设置面板六页签/限时门/横屏遮罩/录屏预览等 |
+| title/aria 属性中文 | 2 处 | `<title>` + gearBtn title |
+| JS 含中文字符串行 | 1209 行 | 含尾注释;真实动态写点估计 300~500 条 |
+| 数据表文案字段 | 100 处 | label/tip/name/desc(RUN_TABLE、PET_SYNERGY、BIOMES、CH_DIFFS 等) |
+| 字体栈 | `"SF Pro SC","PingFang SC",sans-serif` | 拉丁字符渲染无碍,无需换栈 |
+| localStorage 前缀 | `pov.*` | 语言档 → `pov.lang` |
+| 语音合成 | 无 | 纯文本 UI,不涉及音频重制 |
+
+## 1. 已拍板决策
+
+1. **双语可切换**:字典 + 设置面板语言档,默认跟随浏览器语言,手动切换持久化。
+2. **全量玩家可见文案**:UI + toast/tips + 挑战 + 图鉴/组合技 + 轮盘 + 教学 + 录屏提示,不留中文残留(en 态)。
+3. **游戏化本地化**:英文按游戏惯例重写(短句、大写强调),不逐字直译。
+
+## 2. 架构设计
+
+### 2.1 「原文即 key」字典(核心决策)
+
+```js
+const LANG = (() => {  // 'zh' | 'en'
+  try { const v = localStorage.getItem('pov.lang'); if (v === 'en' || v === 'zh') return v; } catch (e) {}
+  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+})();
+const EN = { '选 择 模 式': 'CHOOSE MODE', '已切换': 'Switched to', /* …600+ 词条… */ };
+const t = zh => LANG === 'en' ? (EN[zh] || zh) : zh;          // miss 回落原文=渐进覆盖不崩
+const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // 参数化:'已录制 {n}s'
+```
+
+**取舍**:key 化(zh/en 双字典+语义 key)更正规,但 600 条 key 起名+zh 全量搬运成本巨大;
+「原文即 key」zh 零维护(原文即显示),只有一本 EN 字典,miss 回落=分批交付期间中英混排但不破功能。
+代价:未来改中文文案须同步 EN 字典 key(单人项目可接受);同形异义词条靠微调原文区分。
+
+### 2.2 三类写点的接入方式
+
+| 写点类型 | 接入方式 |
+|---|---|
+| HTML 静态文本(252 处) | boot 时 TreeWalker 遍历 `document.body` 文本节点,整节点 trim 后查 `EN` 命中即替换;仅 en 态执行,zh 态零开销 |
+| JS 动态字符串(toast/tips/图鉴/轮盘…) | 写点包 `t('…')`;拼接文案拆成片段级 t()(`t('已切换 · ') + '<b>' + t(state.auto ? '自动巡航' : '手动驾驶') + '</b>'`),HTML 标签留在 t() 外 |
+| 数据表字段(label/tip/name) | 表内中文原样不动,**渲染点**包 t()(每处渲染查字典);避免动 100 处数据定义 |
+
+### 2.3 语言切换
+
+- 入口:设置面板标题区加语言段(`中 文 / ENGLISH` 两档 segment,复用 `.tgSegs` 样式语言)。
+- 行为:写 `pov.lang` → `location.reload()`(**刷新生效**,不做运行时热切——单文件内数百动态写点实时替换成本高且易漏;世界状态全持久化,reload 无损)。
+- `<html lang>` 与 `document.title` 按 LANG 同步(en 态 title 纯英文 `OTHERWORLD RIDE`)。
+
+### 2.4 排版规范
+
+- 中文文案原样保留(含「点 按 开 始」字间空格排版——那是中文排版习惯)。
+- 英文:大写+自然空格,**不复制字间空格**;现有 CSS `letter-spacing` 对大写英文天然成立,无需改样式。
+- 富文本(`<b>`/`<small>`/`✦`/`★` 符号)保留符号语言,en 只换汉字部分。
+
+## 3. 文案基调示例(游戏化本地化对标)
+
+| 中文(原文) | English |
+|---|---|
+| 选 择 模 式 | CHOOSE MODE |
+| 点 按 开 始 | TAP TO START |
+| 每日挑战 | Daily Run |
+| 固定赛道 · 每天全网同款 | Fixed track · same for everyone today |
+| 跑最远 | Distance Run |
+| 一条命 · 顺序赛道 | One life · tracks in order |
+| 物理 / 街机 | PHYSICS / ARCADE |
+| 已切换 · 自动巡航 | Switched to · <b>AUTO CRUISE</b> |
+| ✦ 大 奖 ✦ | ✦ JACKPOT ✦ |
+| 请横屏体验 | Please rotate to landscape |
+| 再来一局 | Run Again |
+| 复制挑战 | Copy Challenge |
+
+原则:短句、常用游戏术语(One life / Daily Run / Combo / Jackpot)、数字与符号位不变。
+
+## 4. 分批交付计划(v588 起,一批一提交一 bump)
+
+| 批次 | 范围 | 词条量级 |
+|---|---|---|
+| **B1 基建** ✅(2026-11-24,v588) | LANG 检测+EN 字典+t()/tp()+boot 静态替换+设置面板语言档+reload+`<html lang>`/title 同步;通路词条 60 条(等待页/模式门/设置面板骨架/结算屏/横屏/录屏/限时门/HUD 档位);探针 18/18 PASS(`probes/i18n_b1.py`) | 60 |
+| **B2 主流程** | 模式门/待发门/结算屏/暂停/横屏遮罩/HUD(coinSay 飘字)/toast/tips 速查条/录屏流程 | ~150 |
+| **B3 设置面板+挑战** | 六页签静态文案+挑战横幅/历史/详情/徽章页/说明页 | ~150 |
+| **B4 宠物+轮盘** | 图鉴/组合技/PET_NAMES 渲染点/RUN_TABLE label·tip 渲染点/轮盘全流程文案 | ~150 |
+| **B5 扫尾+审计** | 长尾扫尾+运行时审计探针(见 §5)清零残留 | 余量 |
+
+每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
+
+## 5. 验收标准
+
+1. **运行时审计探针**(`probes/i18n_audit.py`):en 态 headless 跑真流程(开局骑行→开设置→切各页签→抽轮盘→结算),收集可见文本节点含 `一-鿿` 者,断言 = 0(白名单制豁免)。这比 grep 可靠——覆盖动态拼接与数据表渲染。
+2. zh 态回归:主探针照常全绿,zh 态视觉零变化(zh 走原路径,t() 直通)。
+3. 切语言 reload 后:存档/挑战历史/图鉴/徽章全保留(`pov.*` key 不含文案)。
+4. 双态截图对照:模式门/结算屏/设置面板/轮盘,zh/en 各一套。
+5. grep 兜底:en 态源码审计=所有用户可见写点(排除注释)已包 t() 或在 boot 替换覆盖内。
+
+## 6. 风险与坑(预登记+实录)
+
+- **漏网写点**:1209 行含中文 JS 行里注释与文案混排,肉眼迁移必漏——兜底靠 §5.1 运行时审计,不靠 grep 逐行核。
+- **【B1 实录】逐字标题拆 span**:`.btLogo`「异界骑行」是 4 个单字 span(`--i` 延迟动画),整词 key 永不命中 TreeWalker 替换——内核 boot 加逐字容器特例:en 态按词重拆 span 同动画(zh 原样)。同类结构再现时照此办理。
+- **【B1 实录】setPanel 关闭态 visibility:hidden**(v535)使 `innerText` 返回空串——探针取文案一律 `textContent`;`hidden` 属性(display:none)反而 fallback textContent,两者行为相反。
+- **【B1 实录】HUD 局部变量 `t` 遮蔽全局 `t()`**(syncHints 两处 `const t = ...`)——动态写点包翻译用 `window.t()` 显式调用,不重命名局部变量。
+- **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
+- **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
+- **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。
+- **竖屏遮罩 rotateMask**:静态 HTML,boot 替换覆盖。
+- **`letter-spacing: .5em` 对英文标题**:大写英文+宽字距视觉偏稀,可接受(游戏惯例),不为此改样式。
+
+## 7. 明确不做
+
+- 不做 zh/en 之外的第三语言;不做运行时热切换;不做服务端 i18n;
+- 不动注释(全部保留中文);不动数据表字段定义原文;不动音频;不动文件名/存储 key。
