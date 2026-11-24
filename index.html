@@ -6402,7 +6402,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 605;   // 605=速度拉丝穿越时空形态(用户「拉丝越改越差…要没那么细+边缘模糊+穿越时空的模糊感」)——1px LineSegments 硬线救不回柔边,260 条改宽幅 quad 条带(横向渐变中亮脊+两侧羽化+Additive,屏幕切向 billboard),宽 0.45→2.35m/opacity 0.06+0.30t 帽0.34 随 blurT 抬升,v603 线退场公式随形态一并移除;604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
+window.__PRW_FACTORY_VER = 606;   // 606=拉丝绒毛光丝形态(用户真机亮场景截图「太粗+很假」+补充「像雪花柔柔的绒毛拉丝」)——宽度减半 0.22→0.92m+钟形高斯贴图(峰 0.85 无死白,纵横双柔淡出)+锥形尾端收 40%+条带随机亮度 0.4~1.0+opacity 帽 0.34→0.22;605=速度拉丝穿越时空形态(用户「拉丝越改越差…要没那么细+边缘模糊+穿越时空的模糊感」)——1px LineSegments 硬线救不回柔边,260 条改宽幅 quad 条带(横向渐变中亮脊+两侧羽化+Additive,屏幕切向 billboard),宽 0.45→2.35m/opacity 0.06+0.30t 帽0.34 随 blurT 抬升,v603 线退场公式随形态一并移除;604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
@@ -6954,18 +6954,24 @@ slGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SL_COU
   slGeo.setIndex(new THREE.BufferAttribute(idx, 1));
   slGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
-const slMat = (() => {   // 横向渐变：中亮脊+两侧对称羽化=宽条带仍有「光」的锐度核、边缘模糊过渡（片状拉丝的离散版）
-  const c = document.createElement('canvas'); c.width = 64; c.height = 8;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 64, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.26, 'rgba(255,255,255,.55)');
-  g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(0.74, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 8);
+const slMat = (() => {   // 2D 渐变：纵向头亮尾淡（光痕语义，v=0=头）×横向窄亮核+长羽化（v606 用户「太粗+很假」实锤 v605 亮带占 70%=死白纸条块——光丝=亮核窄、边缘长渐变、永不实心）
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const gy = x.createLinearGradient(0, 0, 0, 64);   // 纵向：两端都柔淡出（头 0.9 → 中 0.5 → 尾 0——无硬头无硬尾=绒毛沿长度也「柔柔的」）
+  gy.addColorStop(0, 'rgba(255,255,255,.9)'); gy.addColorStop(0.45, 'rgba(255,255,255,.5)'); gy.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gy; x.fillRect(0, 0, 64, 64);
+  const gx = x.createLinearGradient(0, 0, 64, 0);   // 横向：钟形高斯衰减（v606 用户「像雪花柔柔的、绒毛柔柔的」——峰值只 0.85 不死白，衰减无拐点=绒毛边缘）
+  gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.2, 'rgba(0,0,0,.12)');
+  gx.addColorStop(0.35, 'rgba(0,0,0,.4)'); gx.addColorStop(0.5, 'rgba(0,0,0,.85)');
+  gx.addColorStop(0.65, 'rgba(0,0,0,.4)'); gx.addColorStop(0.8, 'rgba(0,0,0,.12)'); gx.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = gx; x.fillRect(0, 0, 64, 64);   // 2D 乘积=纵向柔淡×横向绒毛
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0,
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, vertexColors: true,
     blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
   m.toneMapped = false;   // 演出物跳 tone mapping（rainbow/键路同款教训）
   return m;
 })();
+slGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SL_COUNT * 12), 3));   // 条带间随机亮度（v605 全部同亮度=机械感；错落=自然光丝群）
 const speedLines = new THREE.Mesh(slGeo, slMat);
 speedLines.frustumCulled = false;
 scene.add(speedLines);
@@ -6973,10 +6979,11 @@ const slData = [];
 let slRand = mulberry32(SEED ^ 0x5eed);
 function respawnLine(k, aheadS) {
   const a = slRand() * Math.PI * 2, r = 6 + slRand() * 42;
-  slData[k * 4] = laneX(aheadS) + Math.cos(a) * r;
-  slData[k * 4 + 1] = laneY(aheadS) + 1 + Math.sin(a) * r * 0.6;
-  slData[k * 4 + 2] = aheadS;
-  slData[k * 4 + 3] = 2 + slRand() * 3;              // 线长基数
+  slData[k * 5] = laneX(aheadS) + Math.cos(a) * r;
+  slData[k * 5 + 1] = laneY(aheadS) + 1 + Math.sin(a) * r * 0.6;
+  slData[k * 5 + 2] = aheadS;
+  slData[k * 5 + 3] = 2 + slRand() * 3;              // 线长基数
+  slData[k * 5 + 4] = 0.4 + slRand() * 0.6;          // 条带随机亮度（v606 错落=自然绒毛光丝群,全同亮度=机械感）
 }
 for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
 
@@ -13017,16 +13024,16 @@ function animate() {
   }
   sky.position.copy(camera.position);   // 天空球跟相机（半径 2600 钉死原点时，里程 >2600m 相机出球=视野大半露黑背景——「潘多拉/泰坦黑天顶」的真凶；黑幕还把 hill/岩柱衬成黑剪影）
 
-  /* 速度拉丝：身后回收 → 前方重生，条带长/宽随速度抬升（低速细条≈旧 1px 线的速度感，高速长成宽光带=穿越时空模糊） */
+  /* 速度拉丝：身后回收 → 前方重生，条带长/宽随速度抬升（v606 绒毛光丝：宽度减半+锥形+随机亮度，用户「太粗+很假→像雪花柔柔的绒毛拉丝」） */
   {
-    const p = slGeo.attributes.position.array;
-    const half = (0.45 + blurT * 1.9) * 0.5;   // 条带半宽随 blurT 抬升（全宽 0.45m 细条→2.35m 宽光带）
+    const p = slGeo.attributes.position.array, pc = slGeo.attributes.color.array;
+    const half = (0.22 + blurT * 0.96) * 0.5;   // 条带半宽随 blurT（全宽 0.22→0.92m,v605 1.84m 太粗实锤减半;亮核贴图只占中央 1/3=视觉主体更细）
     const cx = camera.position.x, cz = camera.position.z;
     for (let k = 0; k < SL_COUNT; k++) {
-      const lz = slData[k * 4 + 2];
+      const lz = slData[k * 5 + 2];
       if (lz < s - 10 || lz > s + 620)                                     // 掉出视野前后皆回收
         respawnLine(k, s + 60 + slRand() * 480);                           // 永远重生在视觉前方（车头朝 +s，与行进方向无关）
-      const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 5);
+      const x = slData[k * 5], y = slData[k * 5 + 1], z = slData[k * 5 + 2], L = slData[k * 5 + 3] * (1 + speedNorm * 5), lum = slData[k * 5 + 4];
       let hx = x, hz = z, tx = x, tz = z - L;
       if (SPIRAL) {   // 两端各自按里程落点（螺旋里世界 −z 不是路的走向）
         const th0 = spTheta(z), th1 = spTheta(z - L);
@@ -13038,14 +13045,17 @@ function animate() {
       let sx = hz - cz, sz = -(hx - cx);   // 屏幕切向横移：cylindrical billboard 横向=cross(up,视线) 水平归一（条带永远侧对相机=柔边可见、长轴顺着视线）
       const slN = Math.hypot(sx, sz) || 1;
       sx = sx / slN * half; sz = sz / slN * half;
+      const txw = sx * 0.4, tzw = sz * 0.4;   // 尾端收窄 40%=锥形光痕（矩形=纸条假感主源之一,掠过光迹远端细近端粗）
       const j = k * 12;
       p[j] = hx - sx; p[j + 1] = y; p[j + 2] = hz - sz;
       p[j + 3] = hx + sx; p[j + 4] = y; p[j + 5] = hz + sz;
-      p[j + 6] = tx - sx; p[j + 7] = y; p[j + 8] = tz - sz;
-      p[j + 9] = tx + sx; p[j + 10] = y; p[j + 11] = tz + sz;
+      p[j + 6] = tx - txw; p[j + 7] = y; p[j + 8] = tz - tzw;
+      p[j + 9] = tx + txw; p[j + 10] = y; p[j + 11] = tz + tzw;
+      pc[j] = lum; pc[j + 3] = lum; pc[j + 6] = lum * 0.7; pc[j + 9] = lum * 0.7;   // 头亮尾淡再叠条带亮度（贴图纵渐变×顶点色双乘）
     }
     slGeo.attributes.position.needsUpdate = true;
-    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.06 + blurT * 0.30, 0.34);   // v605 条带接管（v603 线高速退场公式作废——条带本体就是高速主角，柔边+宽幅与片状拉丝协同不再互抢视觉；低速 0.06 起步继承旧线的速度感补充角色）;v603 退辅 0.07+0.16t/帽0.16×(1-smooth) 已随 LineSegments 一并移除
+    slGeo.attributes.color.needsUpdate = true;
+    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.05 + blurT * 0.20, 0.22);   // v606 绒毛压低（v605 帽 0.34 亮场景 additive=死白块「假」实锤;×贴图峰 0.85×随机亮度≈0.19 实际最亮=柔）;v605 0.06+0.30t 帽 0.34;v603 线高速退场公式已随 LineSegments 形态移除（条带本体=高速主角）
   }
 
   /* 氛围粒子：每帧漂移 + 里程向回收（700 粒 CPU 更新 + quad 角点重写，开销可忽略） */
