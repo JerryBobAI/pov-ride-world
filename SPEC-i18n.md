@@ -88,6 +88,8 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 | **B3 设置面板+挑战** ✅(2026-11-24,v590) | 六页签动态渲染:挑战历史/详情(chdTag 四支/chdRec)+PLAY_GUIDE 四组 44 词条+徽章宫格(15 名+组名+RUN_TABLE label 渲染点)+spBank 双卡+场景列表 48 名+4 chip+调试区 26 项(真机复测/宠物选种器/性能档案);探针 5/5(`probes/i18n_b3.py`)+B1/B2 回归 24/24 | ~110 |
 | **B4 宠物+轮盘** ✅(2026-11-24,v591) | 图鉴宫格(dexTile/dexTilePair:未相遇/二阶/碎片 tp/PET_NAMES+PET_SYNERGY label 渲染点)+护照三页签(ppStamps **函数内**统一包 t=五调用点一次覆盖/tabs 三/全集·全见达成/天气·时段组名)+轮盘真跑链(静态列头/rgVal 三写点/rgTip/幸运行 tp×2/JACKPOT 横幅/构筑行/任意键出发/停轴 splash);探针 5/5(`probes/i18n_b4.py`,轮盘 headless 真停轴)+B1~B3 回归 29/29 | ~40 |
 | **B5 扫尾+审计** ✅(2026-11-24,v592) | 运行时审计探针 `probes/i18n_audit.py`(自由骑真跑→面板六页签+护照三子页+调试子页→轮盘真跑落档,TreeWalker 全 body 中文文本断言=0 白名单制)clean;长尾清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击「N 连中」2 处+jumpBtn「跳 / 扎」词条;B1~B4 回归 34/34 | ~5 |
+| **真机排版三修** ✅(2026-11-24,v593) | 用户真机截图两轮:①splash 副标题 en 档字距(.22em/.12em,zh 海报档 .4em+.3em 拉丁 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum nowrap+rgTip 恒占位)③mgSub ESC 回门提示包 t(审计补回门态采样);全链回归+审计 clean | +2 |
+| **真机反馈双修** ✅(2026-11-24,v594) | 用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」:①模式开局 splash 收尾——dist「跑 最 远 · 一 条 命」**两处**写点+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,词条 +3(术语对齐 FREE RIDE/SPIRAL WORLD)②#biome 加 `-apple-system` 前缀(iOS 无 SF Pro SC 字体族,en 拉丁落 PingFang Light Latin 发糊;汉字仍 PingFang=zh 零扰动);`probes/i18n_modes.py` 固化逐模式双语复验 5 断言;B1~B4+审计回归 36/36 | +3 |
 
 每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
 
@@ -112,6 +114,8 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 - **【B5 实录】HUD 模式标签藏在 SVG 拼接串尾部**(chTag 三处 `...svg/>跑最远`)——视觉上像 icon 串不像文案,grep「跑最远」命中的词条行会掩盖字面量行;运行时审计(SPEC §5.1)是唯一可靠兜底。
 - **【v593 实录】en 态排版修正一律走 `html[lang="en"]` 选择器**:zh 的字号/字距(如 splash 副标题 .4em+.3em 汉字海报档)是为汉字设计的,en 66 字符同档=行超视口;只在 en 分支改值,zh 物理不可达=零回归面。轮盘浮窗同法(rgSum nowrap 单行+rgTip 恒占位)。
 - **【v593 实录】审计采样必须覆盖「回门态」**:mgSub 的 ESC 回门提示只在骑行中 ESC 才渲染,首次门页没有——运行时审计的流程链要对着「用户实际会走到」的态清单设计,静态 HTML+单次流程采样都会漏。
+- **【v594 实录】同名写点跨函数域再现,rg 全量是唯一防线**:dist splash「跑 最 远 · 一 条 命」字面量在 14578(模式门入口)与 14694(另一入口)两处**逐字相同**——Edit replace_all 一次覆盖,但若两处缩进不同 replace_all 会静默漏一处;rg 确认零残留才算迁完。B4 rgVal 三写点、B5 chTag 三处的同型坑第三次出现。
+- **【v594 实录】iOS 无 `SF Pro SC` 字体族,拉丁落 PingFang 观感发糊**:字体栈 `"SF Pro SC","PingFang SC"` 在 macOS 有前者(拉丁=SF)而 iOS 两级全靠 PingFang 扛——**字重越大越不显、Light(300) 最糊**(用户截图 #biome 20px Light 场景名)。修法=栈首加 `-apple-system`(iOS/macOS 解析为系统 SF,汉字仍落 PingFang,zh 零扰动);桌面 Chrome 因 macOS 有 SF Pro SC 从不暴露这类问题,**真机字体反馈必须按 iOS 字体族清单核查**,不能只看桌面渲染。
 - **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
 - **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
 - **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。
