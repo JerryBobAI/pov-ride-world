@@ -3785,3 +3785,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:`probes/i18n_b1.py` 18/18 PASS——en 态(locale 检测):PRW_LANG/html.lang/title/等待页全区无中文/静态区(modeGate+resultMask+rotateMask+recPrev+timeGate+setPanel 骨架,排除动态渲染容器)中文残留=0/TAP TO ENTER;zh 态:直通原样+语言段已装+zh 档高亮;切换链:点 ENGLISH→pov.lang 持久化→reload→PRW_LANG=en+模式门英文+en 档高亮;pageerror 0 全程。截图 844×390 三张(shots/i18n_b1_*,en 等待页/en 设置面板/zh 对照)。
 
 **后续**:B2 主流程(toast/tips/飘字/暂停)→B3 设置面板六页签+挑战系统→B4 宠物图鉴/组合技+轮盘+数据表渲染点→B5 扫尾+运行时审计探针(可见中文残留断言=0)。
+
+## 10.141 v589 i18n B2 主流程——toast/tips/飘字/挑战域/结算/BIOME+天气全迁(2026-11-24,承 10.140)
+
+**范围(全量动态写点,boot 静态替换之外的第二层)**:toast 28 条+proxCoin/tollGate 等提示 · tipsFlash/tipsSet 17 · coinSay 飘字 53(批量脚本逐条断言命中)· 挑战域 20(容错徽章 `容错×{n}` 升级 tp 模板/chTag/chSplash/待发门 sp·spR innerHTML 拆条/难度名 轻松·标准·困难)· 结算屏 rTag/rBest(「新纪录!(原 X km)」tp 模板)· 触屏说明两行 · tipsQuick 桌面速查条(拆条包 t,保留 `<b>` 高亮)· tipsDetail 完整操作说明 20 节点 · zoneGuide · BIOME 48 场景名(elBiome/ppStamps 渲染点包 t)· biomeSub 天气·光照行(`name.split('·').map(window.t)`,倒骑/已暂停态词同迁)。字典累计 ~460 词条。
+
+**坑实录**:tipsDetail 首批 20 条 key 按 HTML 源码视觉形态手打,带前导空格/漏尾「·」全部 miss——**文本节点 trim 后无前导空格(`<b>x</b> 文案` 的空格属元素间隙),尾「·」前空格保留尾空格无**;字典 key 必须按 TreeWalker dump 残留 textContent 逐字照抄(权威位置:SPEC-i18n §6 第 4 坑)。
+
+**探针实据**:`probes/i18n_b2.py` 6/6 PASS——en 态 `?nogate=1` 自由骑真跑 4s+V/B 键触发 toast,13 个 HUD 区 textContent 中文残留=0(白名单:语言段「中 文」语言本名);feelBtn=PHYSICS;V 键 toast 英文(ARCADE FEEL · easy steering at any speed);pageerror 0。B1 回归 18/18。截图 shots/i18n_b2_hud_en.png(844×390:Sea of Isles/FREE RIDE/速查条全英文,零中文)。ver 588→589。
+
+**后续**:B3 设置面板六页签动态渲染(spBank/chHistList/chdDetail/spBdgBody/spGuideBody/spDexBody)→B4 宠物图鉴/组合技/轮盘全流程(rgHintEl/rgLuckEl/rgSumEl/大奖横幅)+RUN_TABLE/PET_NAMES 渲染点→B5 运行时审计探针全面板清零。
