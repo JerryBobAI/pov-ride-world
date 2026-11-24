@@ -95,7 +95,7 @@ with sync_playwright() as p:
         for v in lst:
             zh_all.append(name + ':' + v)
     # 白名单:「中 文」语言段按钮(语言本名惯例不翻,SPEC §2)
-    zh_all = [z for z in zh_all if z.split(':', 1)[1] != '中 文']
+    zh_all = [z for z in zh_all if z.split(':', 1)[1] not in ('中 文', '简体中文')]
     check('en: 全流程审计残留=' + (str(len(zh_all)) + ' 条残留' if zh_all else '0 (clean)'), not zh_all)
     check('pageerror=0 (全程)', not errs)
     if zh_all:

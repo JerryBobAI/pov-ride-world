@@ -91,6 +91,7 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 | **真机排版三修** ✅(2026-11-24,v593) | 用户真机截图两轮:①splash 副标题 en 档字距(.22em/.12em,zh 海报档 .4em+.3em 拉丁 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum nowrap+rgTip 恒占位)③mgSub ESC 回门提示包 t(审计补回门态采样);全链回归+审计 clean | +2 |
 | **真机反馈双修** ✅(2026-11-24,v594) | 用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」:①模式开局 splash 收尾——dist「跑 最 远 · 一 条 命」**两处**写点+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,词条 +3(术语对齐 FREE RIDE/SPIRAL WORLD)②#biome 加 `-apple-system` 前缀(iOS 无 SF Pro SC 字体族,en 拉丁落 PingFang Light Latin 发糊;汉字仍 PingFang=zh 零扰动);`probes/i18n_modes.py` 固化逐模式双语复验 5 断言;B1~B4+审计回归 36/36 | +3 |
 | **全量复查+布局扫描** ✅(2026-11-24,v595) | 用户「整体中文有没有遗漏」+「所有行不能单行太长」:①静态全量中文写点扫描(排除字典/注释/数据表/内部串)揪出 **12 组漏网**——canvas fillText 表盘「自动/手动」(TreeWalker 不可达)/TIPS_INFO 动态 title(boot 只跑一次)/点塔投掷×2/petTag「宠物双倍」tp 语序/「N 连断了」×2/share title/录屏下载提示/啵噗 coinSay 通道(toast 通道已迁)/statsBox 三行 tp/mgSub 初始态/freeTag SVG 尾/zh 比对失效,词条 +14 ②genBiomes 程序化地名英文化(GIANT_EN 36 名+SUF1_EN,生成=纯会话态单存 nameEn,渲染点 nameEn‖t(name))③`probes/i595_en_layout.py` 12 态溢出/nowrap 检测(844×390+1200×800 双比例 0 溢出)+模式门 en 修(标题 15px 恒单行+副标恒两行=六卡等高);七探针回归 43/43 | +14 |
+| **真机浮层/字体/呼吸感三修** ✅(2026-11-24,v596) | 用户「Toast在英文下是不是太大了」「会有类似的字体,都一起改了吧」「几个分组要有呼吸感」「语言第一个叫 English 第二个叫简体中文」:①en 全局档 coinSay 22→13px+toast 15→12px(22/15 是 zh 海报档,密度断点 max-height:500 在 iPad 类高视口不命中=en 必须全局档)+折行护栏(white-space:normal+max-width)②body+.ui 根类字体栈统一 -apple-system 首(#toast 无 .ui 类株连+#coinSay 走 .ui 老栈)③gGroup 组间距 9/3→22/8+ppGrid/媒体档同步(全局 zh 同调)④语言档名换序 English/简体中文;`probes/i596_floats_breath.py` 23/23+全链 8 探针 66 断言(审计白名单加「简体中文」合法中文例外) | 0(词条精简 −2 处措辞) |
 
 每批收尾:主探针回归 + 该批次截图(844×390 手机比例,zh/en 双态)。
 
@@ -122,6 +123,9 @@ const tp = (tpl, vars) => t(tpl).replace(/\{(\w+)\}/g, (_, k) => vars[k]);  // �
 - **【v595 实录】「同行为双通道写点」**:气球币戳破同一次事件 coinSay+toast 各写一份,B2 只迁 toast——同名写点坑的变体,**迁一个写点前先 rg 该文案的全部通道**(coinSay/toast/tipsFlash/tipsDetail)。
 - **【v595 实录】en 卡片布局等高两板斧**(v593 rgTip 同法复用):标题类缩字号/字距压回单行(20px×.22em→15px×.14em);说明类接受折行但 min-height 恒行数占位(2.7em)——行数一致=卡高一致,配合 grid-auto-rows:1fr 全栅等高。
 - **【v595 实录】Playwright evaluate 在 isolated world 摸不到页面闭包**(经典 script 顶层 const 也一样)——需操作页面变量时注入 `<script>` 标签进 main world;DOM 共享所以 TreeWalker 采样不受影响。
+- **【v596 实录】媒体密度断点是 en 修正盲区**:浮层字号收在 `max-height:500px` 断点内,iPad 类高视口(768/820>500)**永不命中**=用户真机恒看基础海报档;而 844×390 探针(390<500)一直在密度档=问题在桌面探针里从未暴露。浮层类 en 修正必须走 `html[lang="en"]` 全局档不依赖断点;验收要加 iPad 类视口(1180×800)看基础档,844×390 只代表手机密度档。
+- **【v596 实录】修「类似的字体」找共性根类,不做单点补丁**:v594 只给 #biome 单点加 -apple-system,用户「都一起改了吧」暴露同类受害者全家族——#toast(无 .ui 类=继承 body)与 #coinSay(.ui 类但栈无前缀)通道不同根因不同;解法=body+.ui 两个根一次统一,单点修正留原处无害。
+- **【v596 实录】语言档名=审计白名单合法中文例外**:语言选择器惯例是每档用母语自称(简体中文),运行时审计的中文残留检测必须豁免;换档名(中 文→简体中文)要同步白名单,python 比较式改元组用 `not in`(`!= 'a', 'b'` 是语法错)。
 - **拼接文案里的变量语序**:en 语序与 zh 不同(`'幸运 ' + n` → `Luck {n}`),片段级拼接若语序不兼容,该条升级为 tp() 模板整句处理。
 - **coinSay 飘字宠物名拼接**:`PET_NAMES[petKind]` 是数据表渲染点,拼进词条时按 §2.2 数据表策略(渲染点包 t)。
 - **分享剪贴板文案**(rShare 复制挑战):纯文本,同样走 t()。
