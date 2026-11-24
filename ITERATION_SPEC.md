@@ -3827,3 +3827,12 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针实据**:i18n_audit 2/2 PASS(残留=0 clean+pageerror 0)+B1 18+B2 6+B3 5+B4 5=全链 34/34 回归。ver 591→592。i18n 五批(B1 v588 基建/B2 v589 主流程/B3 v590 面板/B4 v591 图鉴护照轮盘/B5 v592 审计)全收官,字典累计 ~615 词条,SPEC-i18n §4 全勾。
 
 **留观**(不迁,SPEC §7 不做清单邻域):截图文件名/调试水印 biomeNow.name(两处 debug 用途);zh 态直通路径行为零变化已全链回归背书。
+
+## 10.145 v593 i18n 真机排版三修——splash 超宽/浮窗抖动/ESC 回门残留(2026-11-24 用户真机截图×2)
+
+**反馈**:①「英文单行过长」=轮盘 splash 副标题(「Tap the three reels to stop · any key to start · tap outside to begin now」)超视口左右裁切;②「老虎机高度会忽高忽低」=轮盘浮窗滚动态/落档态高度跳变;③补图「还有漏的」=模式门副标题「按 ESC / 点空白处返回刚才骑行」中文残留。
+
+**根因+修**:①splash 副标题桌面档 `.4em×64px+.3em` 是 zh 汉字海报档(30 字符单行优雅),en 66 字符同档=行 ~1350px 超视口——`html[lang="en"] #chSplash small { font-size:.22em; letter-spacing:.12em }` 单行 ~570px 恒入常规横屏;②抖动双源=rgSum 构筑行 en 长文案 17px 折两行+rgTip 空/非空列高差(v565 出流)——en 态 rgSum 13px nowrap 单行+rgTip 字号 11px 恒占 30px(禁 :empty 出流),zh 保持原构图;③mgSub 动态写点(14641,riding 两分支)漏包 t——B2~B5 全漏=该文案只在「骑行中 ESC 回门」态渲染,审计流程没采这态。
+**验证**:复现 1200×800 en——splash 副标题 355px 单行;浮窗高滚动中 229=落档后 229 **差 0**;mgSub='ESC / tap blank to return to your ride'。审计探针补 ESC 回门采样(gateBack),全链 en clean+B1~B4 回归 34/34。语法机检(new Function 全 script 块)过。ver 592→593。
+
+**方法沉淀**:en 排版修正一律 `html[lang="en"]` 选择器(zh 物理不可达=零回归面);审计采样链要覆盖用户实际会走到的全部态(回门/暂停/结算),静态区+单流程采样必漏。
