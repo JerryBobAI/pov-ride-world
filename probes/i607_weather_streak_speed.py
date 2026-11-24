@@ -16,7 +16,7 @@ def check(name, cond, detail=''):
     fail += 0 if cond else 1
 
 src = open('index.html', encoding='utf-8').read()
-check('源码: VER=607', 'window.__PRW_FACTORY_VER = 607' in src)
+check('源码: VER≥607(顺延口径)', (lambda m: m and int(m.group(1)) >= 607)(__import__('re').search(r'window\.__PRW_FACTORY_VER = (\d+)', open('index.html', encoding='utf-8').read())))
 check('源码: 主层随速拉伸 (1+8·speedNorm)', 'weatherNow.streak * (1 + speedNorm * 8)' in src)
 check('源码: 副层随速拉伸 (1+8·speedNorm)', 'weather2Now.streak * (1 + speedNorm * 8)' in src)
 check('源码: 旧系数 K=4 已移除', '(1 + speedNorm * 4)' not in src)

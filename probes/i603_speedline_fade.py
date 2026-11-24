@@ -15,7 +15,7 @@ def check(name, cond, detail=''):
     fail += 0 if cond else 1
 
 src = open('index.html', encoding='utf-8').read()
-check('源码: v606 绒毛光丝公式存在(退场公式已随形态演进移除)', 'Math.min(0.05 + blurT * 0.20, 0.22)' in src)
+check('源码: v609 羽毛条带公式存在(退场公式已随形态演进移除)', 'Math.min(0.05 + blurT * 0.20, 0.22)' in src)
 check('源码: VER≥603(顺延口径)', (lambda m: m and int(m.group(1)) >= 603)(__import__('re').search(r'window\.__PRW_FACTORY_VER = (\d+)', open('index.html', encoding='utf-8').read())))
 
 # 数学复算:v605 条带 opacity 曲线关键点(线性+帽)
