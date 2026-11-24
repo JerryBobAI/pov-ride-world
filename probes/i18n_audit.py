@@ -85,6 +85,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     samples['roll'] = pg.evaluate(COLLECT)
     samples['rollHold'] = [v for v in pg.evaluate("() => { const h = document.getElementById('rgHint'); return h && !h.hidden ? [h.textContent] : []; }") if re.search(r'[一-鿿]', v)]
+    # ESC 回门(v593 补路径:用户真机截图残留「按 ESC / 点空白处返回刚才骑行」就在这态)
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(700)
+    samples['gateBack'] = pg.evaluate(COLLECT)
 
     zh_all = []
     for name, lst in samples.items():
