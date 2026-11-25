@@ -46,7 +46,7 @@ SDK init 后按 environment 分流:itch.io 域非 crazygames 域 → `disabled` 
 | AI disclosure | Yes |
 | App store links / Custom noun | 留空 |
 | Community | Disable |
-| Visibility & access | **保持 Draft** → 草稿链接过真机清单 → 再切 Published |
+| Visibility & access | **保持 Draft** → 草稿链接过真机清单 → 再切 Published。**「Disable new downloads & purchases」必不勾**(语义=禁用下载/购买暂停销售,非「无购买」声明;browser play 有被连禁风险,免费游戏零收益——2026-11-25 用户填表实锤误勾)。「Unlisted in search & browse」不勾=要被搜到 |
 
 - 定价区:免费分发(No payments)起步,donation 后议。
 
