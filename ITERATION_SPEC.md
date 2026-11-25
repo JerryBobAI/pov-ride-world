@@ -4001,3 +4001,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **实测观察**:localhost:8123 headless 实测 `sdkLoaded:True, on:False`——SDK 判 localhost 为 disabled 而非文档所称 local(判定疑依赖 referrer/parent iframe,不影响提交:disabled=零调用=安全行为,真环境 crazygames/preview 域才放行);自查渠道=Preview tool 里看环境态。
 
 **验证**:probes/i611_cg_sdk.py 11/11 PASS(源码 5+桥状态/加载态合法/arm 开骑 122km/h+pageerror=0+zip 产出 636KB 只含 index.html);留档 shots/i611_cg_arm_844x390.png(122km/h 开骑态与 v610 观感一致,不入库);提交包 release/pov-ride-crazygames-v611.zip(gitignore 不入库,tools/pack-crazygames.mjs 随时重出);元数据底账 SUBMISSION-crazygames.md 入库(适配判定表/SDK 桥设计/表单英文草稿/提交流程)。ver 610→611。
+
+## 10.162 v612 分享到 X 三入口+og 卡片——分享能力收口(2026-11-25 用户「当前游戏还有个很明显的没有分享的问题,包括截图、录屏和分享到X等。截图和录屏可以参考 ghibli-ride里面的实现,分享到X我理解就是一个URL链接的事情,但web游戏的分享是不是还有别的坑,可以先搞定电脑端,再考虑手机端」)
+
+**现状盘点先行(避免重复造轮子)**:P 截图(v398 同帧抓帧+UI 白名单手绘)/K 录屏(v416 合成录制 720p+MP4 优先 mime 链+WebAudio 内录+触屏分享面板/桌面预览叠层)/L 复制落位链接(三级降级)三件套全在且经 v392~v595 多轮实战打磨,headless 实测全正常(PNG 880KB/mp4 1.3MB/剪贴板)。**真缺口两条**:①X 分享不存在(L 只是复制);②入口可发现性=全靠键盘快捷键+设置面板「场景」Tab 操作区(#dbgTools),玩家基本不可达——「明显的没有分享」实锤是可发现性而非能力缺失。
+
+**v612 改动五点**:①`shareUrl()` 从 shareLink 抽出(落位链接构造共用:♾️/挑战带种子同串复现,顺序 ?s= 落位);②`shareX(res)` =X intent 推文窗(`twitter.com/intent/tweet?text=&url=` 零 API 零密钥),`window.open` 弹 600×520 小窗+noopener——游戏窗失焦自动暂停(v392 blur 款),发布回来 ENTER 继续;文本双语义:骑行版「骑到了「{biome}」来追我」/结算版(res=true)「跑了 X km·极速 N km/h 来超越我」(rDist/rSpd 直读=零数据链耦合);③入口三个:**X 键**(键名=功能名,结算屏态自动切成绩版)+**结算屏 rBtns「𝕏 分享」按钮**(rShare/rExit 之间,分享欲黄金点)+**设置面板场景 Tab 操作区按钮**(dbgTools ops 数组首位);④head og 卡片 meta 三件(og:title/og:description=商店 short description 同源/twitter:card=summary)——X/微信/Discord 分享链接出文字预览卡;⑤PRW_EN 词条+X 形线框图标(面板单色风格)。
+
+**web 游戏分享坑清单(用户问题正面回答,桌面端已处理/挂账标注)**:①X 网页 intent **不支持图片附件**(要带图只能手机 navigator.share files=手机端挂账);②**分享 URL 用 location.href**——本地/局域网地址分享出去别人打不开,itch 上线后自然正确(零处理);③无 og 标签=分享出去是**裸链接**无预览卡(本轮补 og:title/description;**og:image 挂账**=itch 上线后指 itch 封面 CDN,单文件本地无绝对图址);④window.open 必须**用户手势同步链内**否则 popup 被拦(X 键/按钮 click 均合规);⑤文本+URL 超 280 字符被 X 截断(模板已短);⑥参考 ghibli-ride 沉淀的下载坑(本轮录屏链已免疫):Chrome 多次自动下载保护静默丢文件/同名下载去重丢弃/Safari 只认裸 video/mp4 才带音轨/手势上下文丢失静默吞下载。
+
+**坑实录×3**:①biome 名链=`nameEn || window.t(name)`(与 #biome 主行 13713 同链:生成段 nameEn 优先,手写段走 t 词条)——首版写 `biomeNow.name` 英文推文里泄漏中文「浮岛之海」;②pov 面板嵌套结构:#dbg(含 #dbgList 场景列表+#dbgTools 操作区)整个嵌在**设置面板「场景」Tab**(spPaneSc)里——查错容器(#dbgList)白转两轮才实证 ops 按钮真身在 #dbgTools;③playwright `press("i")` 两次间隔>200ms 双击窗=降级成两次单击(调试面板开不出来),同步 dispatchEvent 两连发才触发 iKeyToggle 双击分支。
+
+**验证**:probes/i612_share_x.py 7/7 PASS(结算屏 rX 成绩版文本「Just rode 2.34 km (top 187 km/h) — can you beat it?」/门页态 X 键被 v480 锁不误触/自由骑 X 键世界版文本「Riding through Sea of Isles — can you catch up?」/设置面板按钮出 intent URL/og 三件/L 回归剪贴板/骑行冒烟 122km/h+暂停恢复)+pageerror=0。ver 611→612。手机端挂账:navigator.share files 带图分享(截图/录屏出 iOS 分享面板直达 X App)+X 键无键盘=i 面板/触屏入口补。
