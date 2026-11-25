@@ -4071,3 +4071,19 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 ③「场景放到挑战右边的tab(第二个tab)」——spTabs DOM 里徽章/场景交换=挑战/场景/徽章/图鉴/护照/说明(pane 顺序无谓,hidden 单显)。
 
 **验证**:四合一探针全绿——zh 档列表 01 浮岛之海/02 倒悬之城/03 晶簇荒原+tab2=场景+ops 三键常驻;DBG_OK 正则分域单测(itch/crazygames False,本机/局域网/mDNS True);en 档英文名回归;844×390 截图人工确认(顶层 6 tab 场景第二位+子 tab 四 chip+中文列表)。**探针坑**:手动 `classList.add('on')` 强开设置面板不走 spTabSync→spTabSc.hidden 不刷新=截图顶层 tab 场景缺席 artifact(真机流程开面板自动恢复),补 `hidden=false` 重截。
+
+## 10.169 v619 支付墙发布态——PAYATHON Vibe Pay 即刻收直连买断全链路(2026-11-25)
+
+**背景**:PAYATHON 2026(截止 12.09)Vibe Pay 赛道,即刻收 nowpay 直连买断白名单已过(商品 DIRECT_76115bbbd2c73d19a50edc23209dfb6a/APPID 2021007124649170)。¥1 真实支付全链路已通(consult→alipays:// 收银台→付款→权益 allow)。
+
+**架构**:①三层开关——`PAY_ENABLED=true`(发布态主开关,v619 翻 true)/`?pay=0` 临时关/fail-open(/access 超时·出错·非 JSON→全放行)。②access 协议——`GET {api}/access?buyer=<uuid>`→`{"state":"allow"}`|`{"state":"locked","purchase_url":"…"}`,前端不感知通道;api 缺省同源(部署后零配置),本地联调 `?payapi=http://localhost:8124`(相对路径打 8123 静态服 404→fail-open,不误锁)。③免费墙——`mapSeg` 免费态模数 6(前 6 播放位循环)/`dbgJumpPos` 跳段拦截节流 toast/面板行 🔒/图鉴提示;`onSegChange` 挂 `PAYW.onSeg(vi)` 首过界弹购买门(state.paused 定格+audio 随动)。④调试态零注入守卫(?s/?stats/?nogate/?m/?boot=0 双保险,PAYW 不存在=零行为)。
+
+**坑实录×4**:①**GBK 响应编码**——网关 charset=utf-8 请求下仍回 GBK,`buf+=c` 逐 chunk 按 UTF-8 拼串把中文损坏成 U+FFFD 不可逆(GBK 再解出「锟斤拷」=铁证);修=Buffer 收集+`TextDecoder('utf-8',{fatal:true})` 失败回落 GBK。②**$' replace 大坑**——node `String.replace(字符串, 库源码)` 时库内 `case '$'` 触发 `$'`(匹配后文全部展开)特殊语义,PAYW 模块被复制一份、库断在 `case '` 处;修复=手术重组(head+完整库+原模块尾),**教训=注入代码必须 split/join 拼接,永远不用 replace 第二参数装动态内容**。③**alipays:// 深链桌面无响应**——purchase_url 是支付宝 App 深链,Mac 无客户端=location.href 静默失败;修=桌面(pointer:coarse 取反)门内出二维码(内嵌 qrcode-generator 1.4.4 MIT 57KB,审计无网络调用),手机保留直跳。④**callback_url 回跳本地永不通**——手机支付宝打开 localhost 指向手机自己;自动解锁**靠轮询不靠回跳**(购买后 3s 间隔查 /access,allow→unlockNow 四连:解锁+关门+恢复 paused+toast;验签失败区分 fail-closed locked,网络故障才 fail-open——伪造响应「故意失败」骗放行被堵死)。
+
+**验签**(10.169 补齐):网关响应 `{"<respKey>":{...},"sign":…}`——待验串=respKey 的 JSON **原文**(重序列化键序变=必失败),extractRaw 大括号配对扫描器(跳字符串字面量+转义);单测含 `}`/转义引号最难 case+篡改路径 false。`ALIPAY_PUBLIC_KEY` 未配=跳过+启动 warn(本地联调);**正式收费必须配**(开放平台加签页复制支付宝公钥填 .env)。
+
+**购买状态入口**:护照 pane 顶部 gGroup「购 买」节(PAYW 不存在不渲染=纯免费形态零行为)——unlocked=「已买断·48 景全部畅玩」/locked=「免费版·前 6 景畅玩」+暖金小按钮→`PAYW.openGate()`(locked 才弹门);unlockNow 里补 passportRender() 同步刷新(设置面板开着时)。**headless 验证边界**:pay 态主脚本 init 在 headless 必卡(boot 88% 挂,WebGPU 环境产物,?webgl=1 不解)→gearBtn/passportRender 不可达,pay 功能验证只能走 PAYW 模块块级(文件尾独立 script)+CDP 断言;护照节真实浏览器目检。
+
+**验证**:¥1 真实支付(用户支付宝扫码,buyer b_kt8uxh… allow 确认);CDP 断言矩阵——默认态(无参数)payw=true+unlocked=true+blockJump(10)=false(新发布态 fail-open)/?s=11 payw=false(零注入)/pay 态 locked→onSeg(6) 弹门→点购买→QR dataURL 7622B+截图目检/已付 buyer 刷新 unlocked=true 不弹门/护照节双态+入口弹门(直达 passportRender 路径受 headless 卡点限制,静态断言+语法过,真实浏览器待目检);双态 dump-dom 0 JS 错误。中文 toast zh 态 13px+.18em(v619 内,用户「中文toast也过大」)。
+
+**生产部署 TODO(用户)**:①游戏 index.html+pay-server 同域公网 HTTPS(nginx/Caddy:`/`=静态,`/access`/`/product` 反代 node:8124;前端 payapi 缺省同源零配置)②`.env` `PAY_CALLBACK_URL` 改公网(纯 UX 回跳)③`ALIPAY_PUBLIC_KEY` 配置启用验签④验签路径真实响应回归一次。
