@@ -20,7 +20,7 @@ with sync_playwright() as p:
         page.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
         ver = page.evaluate("window.__PRW_FACTORY_VER")
         print("VER:", ver)
-        ok_all.append(ver == 612)
+        ok_all.append(ver >= 612)   # 版本断言放宽=探针跨版本回归可用(v613 起带图增强)
         page.wait_for_timeout(2500)
         page.evaluate("window.open = (u) => { window.__xurl = u; return null; }")
 
