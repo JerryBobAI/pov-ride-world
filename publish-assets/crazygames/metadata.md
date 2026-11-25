@@ -10,7 +10,7 @@
 
 ## Short description / tagline(CrazyGames one-liner)
 
-> A chill endless motorcycle ride through surreal floating worlds — steer, jump and collect, with pets, piano roads and 40+ scenes.
+> A chill endless motorcycle ride through 40+ surreal floating worlds — steer, jump, collect, unlock pets.   <!-- itch 120 字符限实锤后统一压缩版(104) -->
 
 ## Description(CrazyGames 详细描述)
 
