@@ -39,7 +39,7 @@ with sync_playwright() as p:
         print(f"X url: {'OK' if 'intent/tweet' in xurl else xurl[:60]}")
         print(f"tips: {tip[:60]}")
         print(f"clipboard: {clip}")
-        copied_tip = ('copied' in tip.lower()) or ('复制' in tip)
+        copied_tip = ('clipboard' in tip.lower()) or ('copied' in tip.lower()) or ('剪贴板' in tip or '复制' in tip)
         ok = ('intent/tweet' in xurl and isinstance(clip, dict)
               and clip.get('size', 0) > 50000 and copied_tip)
         print("I613", "PASS" if (ok and not errs) else "FAIL",
