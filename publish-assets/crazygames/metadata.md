@@ -10,13 +10,13 @@
 
 ## Short description / tagline(CrazyGames one-liner)
 
-> A chill endless motorcycle ride through surreal floating worlds — auto-cruise or steer yourself, with pets, piano roads and 40+ scenes.
+> A chill endless motorcycle ride through surreal floating worlds — steer, jump and collect, with pets, piano roads and 40+ scenes.
 
 ## Description(CrazyGames 详细描述)
 
 > OTHERWORLD RIDE is a chill endless motorcycle ride through 40+ surreal floating worlds — clock-tower towns, coral shallows, sea-of-clouds sunrises and a world that spirals upward forever.
 >
-> - Ride in auto-cruise and just enjoy the view, or grab the handles and steer yourself
+> - Grab the handles and steer — the road unrolls forever, you decide how to ride it
 > - Collect coins and note coins on piano roads, ride rainbow roads, thread ring chains
 > - Dodge bombs, banana peels and bee swarms — or jump them
 > - Unlock pets that ride with you; pairs unlock combo skills
@@ -26,7 +26,7 @@
 
 ## Controls
 
-- **Mobile**: drag left 2/3 of the screen to steer (or look around in auto-cruise) · slide right 1/3 up/down to change speed
+- **Mobile**: drag left 2/3 of the screen to steer · slide right 1/3 up/down to change speed
 - **Desktop**: arrow keys / WASD to steer and change speed · mouse wheel also works
 
 ## 提交包
