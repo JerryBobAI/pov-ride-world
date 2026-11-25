@@ -3988,3 +3988,16 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **探针悬置**:i603(v606 退场口径)/i605(v609 羽毛口径)/i607(v607 拉伸口径)断言的形态已不存在,跑必 FAIL——按 10.158 先例挂历史档不重跑,等用户对 v599 观感有新裁决再随新方向重建口径。i604(琴键路)不受影响。
 
 **验证**:/tmp/i608_smoke.py 同款 smoke:VER=610+极速 403km/h blur=0.18(v599 帽值精确复现)+pageerror=0;极速留档 shots/i610_revert_599_404.png(不入库)。提交见 git log。ver 609→610(回退)。
+## 10.161 v611 CrazyGames SDK 桥+提交包链——上架准备第一笔(2026-11-25 用户「好,基于这个修改一版,但是注意同步在修改xhs版本的"翻车日记"别混一起」)
+
+**背景**:Tipalti 收款设置完成(payment 四步走完,税务表向导未出=不阻塞),游戏提交门槛解除。对 Basic Launch 要求逐条核对:初始下载 1.63MB<<50MB/文件数 1/无外链资源/无外部登录/无外部广告/PEGI12 全绿;英文 UI v588~v596 五批收官 en 残留=0+默认跟随浏览器语言=国际玩家打开即英文。代码侧唯一缺口=SDK——Basic 可选但 Full 字面硬点「SDK & GameplayStart」,提前接最小桥。
+
+**v611 改动三段**:①head async 注入 `crazygames-sdk-v3.js`(加载失败/无网/被墙静默零副作用)+init+environment 分流(`disabled` 域=自有站点/真机自托管恒零调用);②`__CG.call` 队列桥(SDK 未 init 决议入队/已决 disabled 置 null 恒丢);③`challenge.arm` 待发门咽喉挂 `gameplayStart`(v408 起待发门语义,挑战/自由骑/螺旋/轮盘+Shift+R 重开全模式同源)。`loadingStart/Stop` 未挂(Basic 不强制,QA 反馈再补)。
+
+**xhs「翻车日记」隔离确认**:用户提示别与 xhs 版翻车日记混淆——全仓 grep「翻车日记/xhs/小红书」零命中(index.html/ITERATION_SPEC/NOW/SPEC-i18n 均无),本仓无此内容,改动只触 index.html head/arm/VER 三点+新增 SUBMISSION/tools/探针,天然隔离。
+
+**坑实录×2**:①探针源码断言字符串写 `window.CrazyGames.SDK.environment` 而源码是 `window.__CG.sdk.environment`(init 后经桥对象取)=断言照设计写不照实现猜;②pack 脚本 `ls -l` regex 提取大小首中权限串→`stat -f%z`。
+
+**实测观察**:localhost:8123 headless 实测 `sdkLoaded:True, on:False`——SDK 判 localhost 为 disabled 而非文档所称 local(判定疑依赖 referrer/parent iframe,不影响提交:disabled=零调用=安全行为,真环境 crazygames/preview 域才放行);自查渠道=Preview tool 里看环境态。
+
+**验证**:probes/i611_cg_sdk.py 11/11 PASS(源码 5+桥状态/加载态合法/arm 开骑 122km/h+pageerror=0+zip 产出 636KB 只含 index.html);留档 shots/i611_cg_arm_844x390.png(122km/h 开骑态与 v610 观感一致,不入库);提交包 release/pov-ride-crazygames-v611.zip(gitignore 不入库,tools/pack-crazygames.mjs 随时重出);元数据底账 SUBMISSION-crazygames.md 入库(适配判定表/SDK 桥设计/表单英文草稿/提交流程)。ver 610→611。
