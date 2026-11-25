@@ -8,8 +8,8 @@
 
 | 材料 | 位置 | 状态 |
 |---|---|---|
-| 游戏 zip(636KB,单 index.html) | `release/pov-ride-crazygames-v611.zip`;归档副本本仓 `publish-assets/itch/pov-ride-world/game-v611.zip` | ✓ 根目录 index.html |
-| 封面 630×500 | 本仓 `publish-assets/itch/pov-ride-world/cover-630x500.png` | ✓ Crystal Wastes 帧+标题带合成 |
+| 游戏 zip(636KB,单 index.html) | `release/pov-ride-crazygames-v611.zip`;归档副本本仓 `publish-assets/itch/game-v611.zip` | ✓ 根目录 index.html |
+| 封面 630×500 | 本仓 `publish-assets/itch/cover-630x500.png` | ✓ Crystal Wastes 帧+标题带合成 |
 | 缩略图 315×250(自测可读性用) | 同目录 `cover-thumb-315x250.png` | ✓ RIDE 大字缩略下可读 |
 | 商店截图 ×13 | 同目录 `screenshots/`(3200×1800 全帧 POV):场景 5(crystal-wastes / mega-arch-sunset / skybridge-aloft / ring-rain-sanctuary 暗夜雨 / sakura-night-plain)+ 玩法 4(pet-ducky-cockpit / piano-road-belltown / rainbow-road / sky-whale)+ 天气 4(aurora-moonlit / thunderstorm-rain / petal-vale / crystal-snow) | ✓ |
 | metadata | 本文 §2(与 SUBMISSION-crazygames.md §2 同源) | ✓ |
