@@ -4013,3 +4013,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录×3**:①biome 名链=`nameEn || window.t(name)`(与 #biome 主行 13713 同链:生成段 nameEn 优先,手写段走 t 词条)——首版写 `biomeNow.name` 英文推文里泄漏中文「浮岛之海」;②pov 面板嵌套结构:#dbg(含 #dbgList 场景列表+#dbgTools 操作区)整个嵌在**设置面板「场景」Tab**(spPaneSc)里——查错容器(#dbgList)白转两轮才实证 ops 按钮真身在 #dbgTools;③playwright `press("i")` 两次间隔>200ms 双击窗=降级成两次单击(调试面板开不出来),同步 dispatchEvent 两连发才触发 iKeyToggle 双击分支。
 
 **验证**:probes/i612_share_x.py 7/7 PASS(结算屏 rX 成绩版文本「Just rode 2.34 km (top 187 km/h) — can you beat it?」/门页态 X 键被 v480 锁不误触/自由骑 X 键世界版文本「Riding through Sea of Isles — can you catch up?」/设置面板按钮出 intent URL/og 三件/L 回归剪贴板/骑行冒烟 122km/h+暂停恢复)+pageerror=0。ver 611→612。手机端挂账:navigator.share files 带图分享(截图/录屏出 iOS 分享面板直达 X App)+X 键无键盘=i 面板/触屏入口补。
+
+## 10.163 v613 分享带图——剪贴板粘贴路径(2026-11-25 用户真机「可以分享过去，但是没有带出截图」)
+
+**背景**:v612 X 分享真机首验通过(推文窗弹出+文本链接带入),但**没带图**——X 网页 intent 平台限制不支持图片附件(URL 参数只有 text/url 等,无图参)。桌面带图唯一标准路径=**剪贴板粘贴**:抓当前帧写进剪贴板(image/png),推文窗里 Ctrl+V/⌘V 贴图。
+
+**v613 改动三点**:①`composeShot()` 从 doShot 抽出(同帧抓帧+UI 白名单叠加合成,下载/剪贴板两路共用);②`shotClipPending` 待消费位(与 shotPending 同坑同解=跨帧取 WebGL buffer 空帧,shareX 置位→animate 渲染帧内同帧消费);③`copyShotClip()`:ClipboardItem **收 Promise blob**(手势激活窗内构造,write 权限检查在激活窗内过)+write 失败/浏览器不支持→**savePng 自动下载兜底**(提示手动添加)。shareX 文案改「推文窗已打开:Ctrl+V 粘贴截图…」。
+
+**真机体验闭环**:按 X →推文窗弹+文本链接就位→剪贴板已有当前画面→推文窗 Ctrl+V→图贴上→发布。分享欲不断链(不离开流程去手动截图)。
+
+**坑实录×1**:i612 探针版本断言硬编码 `ver == 612`——v613 后恒 False 假报 FAIL(功能项全过);跨版本回归探针版本断言一律 `>=` 放宽。
+
+**验证**:probes/i613_share_clip.py PASS(X 键→intent URL ✓+剪贴板 read() 真读回 image/png 895KB≈合成帧尺寸 ✓+write 成功路径文案 ✓);i612 回归 8/8 PASS(放宽后)。ver 612→613。手机端不变挂账:navigator.share files 直接带图出分享面板(比桌面粘贴更顺,iOS 直达 X App)。

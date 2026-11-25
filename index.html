@@ -449,7 +449,7 @@ window.PRW_EN = {
   '⏱ 性能档案 {n} 段': '⏱ Perf log · {n} segs',
   '顺 序': 'SEQ', '随 机': 'SHUF', '∞ 生 成': '∞ GEN', '调 试': 'DEBUG',
   '↺ 清除生成场景': '↺ Clear generated',
-  '分享（L）': 'Share (L)', '截图（P）': 'Screenshot (P)', '分享到 X（X）': 'Share to X (X)', '𝕏 推文窗已打开，发布完回来按 ENTER 继续骑': '𝕏 compose window opened — post it, come back and press ENTER to resume', '𝕏 分享': '𝕏 Share',
+  '分享（L）': 'Share (L)', '截图（P）': 'Screenshot (P)', '分享到 X（X）': 'Share to X (X)', '𝕏 推文窗已打开：Ctrl+V 粘贴截图，发布完回来按 ENTER 继续骑': '𝕏 compose window opened — press Ctrl+V to attach the shot, post it, come back and press ENTER to resume', '📸 截图已复制，去推文窗按 Ctrl+V / ⌘V 粘贴': '📸 Shot copied — press Ctrl+V / ⌘V in the compose window to attach', '⚠️ 剪贴板不可用，截图已下载，请手动添加到推文': '⚠️ Clipboard unavailable — screenshot saved to downloads, attach it manually', '𝕏 分享': '𝕏 Share',
   '真机复测': 'RETEST',
   '缺口跳跃': 'Gap jumps', '币串': 'Coin strings',
   '急弯（发卡）': 'Hairpin turn', '月夜暗景': 'Moonlit darkness', '贴边（路缘币）': 'Edge (kerb coins)',
@@ -6420,7 +6420,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 612;   // 612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
+window.__PRW_FACTORY_VER = 613;   // 613=分享带图（X intent 不支持图片附件→shareX 置 shotClipPending 渲染帧内同帧合成进剪贴板：composeShot 从 doShot 抽出共用+ClipboardItem 收 Promise blob=手势激活窗内构造+write 失败/不支持自动下载兜底，推文窗 Ctrl+V/⌘V 粘贴=桌面带图唯一路径）;612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
@@ -12763,6 +12763,7 @@ const biomeNow = biomeAt(0);
 const elBiome = document.querySelector('#biome'), elBiomeSub = document.querySelector('#biomeSub'), elPausefx = document.querySelector('#pausefx');
 let lastDom = 0, lastVp = -1, lastGauge = 0, roadHead = -100, dispKmh = 0, dispRpm = 0.8, gaugeDrawnKmh = -1, tachoDrawnRpm = -1, gaugeModeDrawn = null;   // gaugeModeDrawn=上次绘制的驾驶模式（v370：变化才重绘模式字，防静止切换不刷新）
 let shotPending = false;   // 截图待消费位：P 键/相机按钮置位（v396 P 接管截图，v398 不暂停=画面继续跑；Shift+P 同效兼容），animate 末尾 pipeline.render() 后同帧消费（异步/跨帧取 WebGL buffer=空帧；setAnimationLoop 暂停态也 render=暂停中截图正常取帧）
+let shotClipPending = false;   // v613 分享带图待消费位：shareX 置位，渲染帧内同帧合成→剪贴板（与 shotPending 同坑同解=跨帧取 buffer 空帧）
 
 /* ---------- 坠落翻页转场（批次九 spike 实测裁决 2026-11-14）----------
    掉落=水世界三段转场（用户「掉到水里→水里镜头切换→经历水世界→从另一场景天上掉下来到路上」裁决 2026-11-14）：坠落 0~0.55s 低头坠落→入水（蓝绿滤镜+浓雾 far46=水世界,水下感）→1.05s 雾内换世界（setS=N 键同款下一场景段中央,浓雾=转场遮罩）→1.65s 出水（白闪波光+从下一场景天上 17m 掉落 dt*3≈1.2s 落到路上+落地抬头）=无缝衔接。退役留档:黑幕版/窗起点零色跳版（贴地滑+浮起+镜头没变三实锤）。挂账:水花音/气泡粒子/BGM 低通。
@@ -13764,19 +13765,35 @@ function animate() {
     shotPending = false;
     doShot();
   }
+  if (shotClipPending) {   // v613 分享带图：同帧合成→剪贴板（X intent 不支持图片附件，推文窗粘贴是唯一带图路径）
+    shotClipPending = false;
+    copyShotClip();
+  }
 }
 for (const f of fields) f.seedAll(-40);
 renderer.setAnimationLoop(animate);
 
 /* ---------- 截图（Shift+P / dbgTitle 相机按钮）：同帧抓帧 3D+UI 合成图（v398 不暂停=画面继续跑） ---------- */
 const SHOT_UI_IDS = ['title', 'biomeWrap', 'biomeSub', 'coinHud', 'coinSay', 'bombFlash', 'tips', 'toast', 'resultMask'];   // v523 'speed' 退役出名单   // +resultMask=挑战结算屏入图（批次十用户拍板「P 可截图入结算」）；v505 四钮退役出名单   // 游戏 UI 白名单（v392 用户裁决「保留游戏界面原来的文字和按钮，包括顶部的得分和正在显示的 toast；左下/右下单独加的水印文字不要」）；白名单外一概不入图——dbg 场景面板/statsBox 性能观测/tipsDetail 说明页/pausefx 暂停层即使正开着也不入（用户问「debug 时截图含 stats 吗」：不含）；首版 foreignObject 合成被 taint 规范否决→改手绘
-function doShot() {   // 同帧抓 canvas→UI 白名单手绘叠加→PNG 下载；渲染循环暂停态照常 render=暂停中取帧正常
+function composeShot() {   // 同帧合成：canvas 抓帧+UI 白名单手绘叠加（v613 从 doShot 抽出=剪贴板路共用）；渲染循环暂停态照常 render=暂停中取帧正常
   const src = renderer.domElement;
   const shot = document.createElement('canvas');
   shot.width = src.width; shot.height = src.height;
   shot.getContext('2d').drawImage(src, 0, 0);   // 同帧取 buffer（render 后同一 JS task 内有效）
   try { drawUiOverlay(shot.getContext('2d'), src.width / innerWidth); } catch (e) {}   // UI 手绘异常→纯画面兜底（3D 帧已在=保底可交付）
-  savePng(shot);
+  return shot;
+}
+function doShot() { savePng(composeShot()); }
+function copyShotClip() {   // v613 合成帧→剪贴板 image/png（X 分享带图唯一路径=推文窗粘贴）；ClipboardItem 收 Promise blob=激活窗内构造，write 失败/浏览器不支持→自动下载兜底
+  const shot = composeShot();
+  const fallback = () => { savePng(shot); tipsFlash(window.t('⚠️ 剪贴板不可用，截图已下载，请手动添加到推文'), 3600); };
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw 0;
+    const item = new ClipboardItem({ 'image/png': new Promise(res => shot.toBlob(res, 'image/png')) });
+    navigator.clipboard.write([item]).then(() => {
+      tipsFlash(window.t('📸 截图已复制，去推文窗按 Ctrl+V / ⌘V 粘贴'), 3600);
+    }, fallback);
+  } catch (e) { fallback(); }
 }
 const shotSfx = () => {   // 快门「咔嚓」（v400 用户实锤 v399 太小声「要的是相机的咔擦声」）：真快门=宽带撞击瞬态为主——噪声 burst 0.5/0.34（旧版 0.08/0.05 的 6 倍）+peaking 共振峰 +10dB=金属脆芯+低频 body knock 210→90Hz=机械实体感；两声前重后轻（帘幕开/落 75ms）；toBlob 成功点=与「已截图」提示同帧
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
@@ -15157,7 +15174,8 @@ const shareX = (res) => {   // v612 分享到 X（X 键/结算屏/面板三入�
     : (resTxt ? `我在 OTHERWORLD RIDE 挑战跑了 ${resTxt.km} km · 极速 ${resTxt.spd} km/h，来超越我 →`
               : `我在 OTHERWORLD RIDE 骑到了「${bio}」，来追我 →`);
   window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, 'xshare', 'noopener,width=600,height=520');
-  tipsFlash(window.t('𝕏 推文窗已打开，发布完回来按 ENTER 继续骑'), 3200);
+  shotClipPending = true;   // v613 当前帧进剪贴板（渲染帧内同帧消费）=推文窗 Ctrl+V 贴图（X intent 不支持图片附件）
+  tipsFlash(window.t('𝕏 推文窗已打开：Ctrl+V 粘贴截图，发布完回来按 ENTER 继续骑'), 3600);
 };
 {   // v505 boot 等待页收口：全部 init 完成=ready 置位（boot 假进度见真冲 100%）；「轻触进入」点击消费=unlockAudio（手势内=iOS 自动播放合规，「带声音的等待页」进入瞬间开声）+全屏尝试（Android 生效/iOS 静默）+淡出移除露出 modeGate（竖屏时露 rotateMask=先进入再横屏引导）
   window.__PRW_BOOT_READY = true;
