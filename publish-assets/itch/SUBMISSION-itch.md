@@ -11,10 +11,11 @@
 | 游戏 zip(636KB,单 index.html) | `release/pov-ride-crazygames-v611.zip`;归档副本本仓 `publish-assets/itch/game-v611.zip` | ✓ 根目录 index.html |
 | 封面 630×500 | 本仓 `publish-assets/itch/cover-630x500.png` | ✓ Crystal Wastes 帧+标题带合成 |
 | 缩略图 315×250(自测可读性用) | 同目录 `cover-thumb-315x250.png` | ✓ RIDE 大字缩略下可读 |
-| 商店截图 ×13 | 同目录 `screenshots/`(3200×1800 全帧 POV):场景 5(crystal-wastes / mega-arch-sunset / skybridge-aloft / ring-rain-sanctuary 暗夜雨 / sakura-night-plain)+ 玩法 4(pet-ducky-cockpit / piano-road-belltown / rainbow-road / sky-whale)+ 天气 4(aurora-moonlit / thunderstorm-rain / petal-vale / crystal-snow) | ✓ |
+| 商店截图 ×16 | 同目录 `screenshots/`(3200×1800 全帧 POV):场景 5(crystal-wastes / mega-arch-sunset / skybridge-aloft / ring-rain-sanctuary 暗夜雨 / sakura-night-plain)+ 玩法 7(pet-ducky-cockpit / piano-road-belltown / rainbow-road / sky-whale / banana-peel 7m 香蕉皮 / bomb-trap 10m 炸弹+引信火花+警示光圈 / coin-rain-sakura 绯樱夜原金币雨)+ 天气 4(aurora-moonlit / thunderstorm-rain / petal-vale / crystal-snow) | ✓ |
 | metadata | 本文 §2(与 `../crazygames/SUBMISSION-crazygames.md` §2 同源) | ✓ |
 
 - 封面/截图抓帧管线(2026-11-25 定型):playwright headless `--use-gl=angle`,viewport 1600×900 dsf2,URL 带 `?coins=0`(关全部路币+塔防=零收币 toast)+ `s=N` 选段;PARK 冻结探针(`d.state.paused=true` + `speed=34` + `d.chaseSet(0)` **POV 视角**——0.94 是起跳追尾镜,背影小人读不出骑车感,用户裁决 POV 仪表盘版);HIDE 隐藏 `#pausefx`(35% 暗罩)+`#biomeSub`(paused 字样)+`#chSplash`,冻结后等 2~3s 截图。**天气帧**:天气层在 tick 的 `!paused` 门内,须先解暂停低速跑 ~4s 让 setWeather 收敛 → `setS` 回落位 → 再冻结。API 位置:`window.ride` 根对象(setS/setWeather/setLight/biome/weather),`window.ride._dbg`(state/keys/padSync/chaseSet/teachAll)。封面另加 PIL 合成(脚本 `/tmp/prw_make_cover_pov.py`,未入库;POV 版裁窗 y[130,1720] 切顶部 HUD 与底部操作条,标题+tagline 全收顶部带)。坑:骑行态相机不可控(13988 行注释),POV 必须冻结定格;`?ev=N` 事件速达(1whale/2aurora/16rainbow/17piano),`?pet=1`/`?piano=1` 同理。
+- **道具帧管线(2026-11-25 补)**:`?banana=1`/`?bomb=1` 道具帧**禁带 `coins=0`**——COINS_OFF 时 CI 道具 mesh 不创建(`if (!COINS_OFF) it.mesh=…`,10428 行),全部道具挂空壳出不了镜;带币参数则收币 toast 冻结后等 6s 自然清(setTimeout 不受暂停影响)。带 `?s=N` 的 URL 自动进游戏(待发门自动收),进入瞬间 `setS(锚-N)` 拉回防自动巡航消耗道具(已消耗格窗滑回不复活);锚值种子固定:banana 锚 697、bomb 锚 222。PARK 免骑定格:进入→setS(锚-13~15)→直接 PARK,距锚 7~13m 出镜最佳(6m 内道具糊成特写,15m 外太小)。
 - 重打 zip:`node tools/pack-crazygames.mjs`(VER 自动从指纹行提取;rm 旧 zip 再打,itch 侧重传同理)。
 
 ## 1. v611 SDK 桥在 itch 的行为(无需改包)
