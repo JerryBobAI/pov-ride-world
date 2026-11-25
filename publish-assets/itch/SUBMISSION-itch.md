@@ -27,7 +27,7 @@ SDK init 后按 environment 分流:itch.io 域非 crazygames 域 → `disabled` 
 
 - **Title**: OTHERWORLD RIDE
 - **URL slug**: `otherworld-ride`
-- **Short description**: A chill endless motorcycle ride through surreal floating worlds — steer, jump and collect, with pets, piano roads and 40+ scenes to discover.
+- **Short description**: A chill endless motorcycle ride through 40+ surreal floating worlds — steer, jump, collect, unlock pets.   <!-- itch 限 120 字符:原 141 超限(2026-11-25 表单校验实锤),压缩到 104 保 40+/pets 核心卖点 -->
 - **Description**: 见 `../crazygames/SUBMISSION-crazygames.md` §2 长描述(逐字复用)
 - **Genre**: Racing(核心玩法驾驶;备选 Action)
 - **Tags**: endless / relaxing / surreal / motorcycle / 3d(5 个,可加 arcade)
