@@ -21,13 +21,14 @@
 > - Dodge bombs, banana peels and bee swarms — or jump them
 > - Unlock pets that ride with you; pairs unlock combo skills
 > - Spin the roulette for wild runs; hardcore one-life challenge if you want it
+> - Share your ride in one key — screenshot, record with sound, or post to X with the shot attached
 >
 > No fail pressure — falling just bounces you back.
 
 ## Controls
 
 - **Mobile**: drag left 2/3 of the screen to steer · slide right 1/3 up/down to change speed
-- **Desktop**: arrow keys / WASD to steer and change speed · mouse wheel also works
+- **Desktop**: arrow keys / WASD to steer and change speed · mouse wheel also works · X share to X with screenshot / P screenshot / K record with sound
 
 ## 提交包
 

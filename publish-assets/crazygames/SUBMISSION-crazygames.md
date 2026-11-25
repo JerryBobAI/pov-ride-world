@@ -32,8 +32,8 @@
 - **Category**: Driving
 - **Controls(表单「controls description」)**:
   - Mobile: drag left 2/3 of the screen to steer · slide right 1/3 up/down to change speed
-  - Desktop: arrow keys / WASD to steer and change speed · mouse wheel also works
-- **Description(长描述)**: OTHERWORLD RIDE is a chill endless motorcycle ride through 40+ surreal floating worlds — clock-tower towns, coral shallows, sea-of-clouds sunrises and a world that spirals upward forever. Grab the handles and steer — the road unrolls forever, you decide how to ride it. Collect coins and note coins on piano roads, dodge bombs and banana peels, thread ring chains, ride rainbow roads, unlock pets that ride with you (and unlock combo skills in pairs), spin the roulette for wild runs. No fail pressure — falling just bounces you back. One life plus ordered tracks if you want the hardcore challenge mode.
+  - Desktop: arrow keys / WASD to steer and change speed · mouse wheel also works · X share to X with screenshot / P screenshot / K record with sound
+- **Description(长描述)**: OTHERWORLD RIDE is a chill endless motorcycle ride through 40+ surreal floating worlds — clock-tower towns, coral shallows, sea-of-clouds sunrises and a world that spirals upward forever. Grab the handles and steer — the road unrolls forever, you decide how to ride it. Collect coins and note coins on piano roads, dodge bombs and banana peels, thread ring chains, ride rainbow roads, unlock pets that ride with you (and unlock combo skills in pairs), spin the roulette for wild runs. Share your ride in one key — screenshot, record with sound, or post to X with the shot attached. No fail pressure — falling just bounces you back. One life plus ordered tracks if you want the hardcore challenge mode.
 
 ## 3. 提交流程底账(Developer Portal)
 
