@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// tools/pack-crazygames.mjs — CrazyGames 提交包(zip 单 index.html,SUBMISSION-crazygames §3)
+// tools/pack-crazygames.mjs — CrazyGames/itch 提交包(index.html + vendor/,SUBMISSION-crazygames §3)
 // 用法: node tools/pack-crazygames.mjs   → release/pov-ride-crazygames-v<VER>.zip
 // VER 自动从 index.html 指纹行提取;release/ 不入库(zip 产物,呼应「截图不入库」纪律)
+// v615 起 module 主脚本 import 'three'(importmap → ./vendor/three/...)——zip 必须带 vendor/
+// 目录结构(曾只打 index.html 单文件,itch 上 vendor 404 → 主脚本不执行 → boot 卡 88% 实锤)
 import { execSync } from 'node:child_process';
 import { mkdirSync, existsSync } from 'node:fs';
 
@@ -12,6 +14,7 @@ if (!ver) { console.error('VER 提取失败'); process.exit(1); }
 mkdirSync('release', { recursive: true });
 const out = `release/pov-ride-crazygames-v${ver}.zip`;
 if (existsSync(out)) execSync(`rm '${out}'`);
-execSync(`zip -j -q '${out}' index.html`);
+execSync(`zip -q '${out}' index.html`);            // 根:不带 -j,保住后续条目相对路径
+execSync(`zip -rq '${out}' vendor -x '*.DS_Store'`); // vendor/three/... 相对路径原样
 const size = parseInt(execSync(`stat -f%z '${out}'`).toString().trim(), 10);
 console.log(`${out}  (${(size / 1024).toFixed(0)} KB)`);

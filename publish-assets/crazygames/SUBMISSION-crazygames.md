@@ -7,7 +7,7 @@
 
 | 要求 | 本作现状 | 判定 |
 |---|---|---|
-| 初始下载 ≤50MB | 单 index.html ≈1.63MB | ✓ 富余 |
+| 初始下载 ≤50MB | index.html + vendor/ ≈1.4MB zip(v615;v611 起有 vendor/) | ✓ 富余 |
 | 总文件 ≤250MB / 文件数 ≤1500 | 1 文件 | ✓ |
 | 无外部登录 | 无 | ✓ |
 | 无外部广告 | 无 | ✓ |
@@ -38,7 +38,7 @@
 ## 3. 提交流程底账(Developer Portal)
 
 1. **Submit a game** → 新建游戏,填 §2 元数据
-2. **上传游戏文件**:**Portal 上传区不收 zip**(2026-11-25 die-daily 实测)——把包内容全选拖入(`index.html` 必须在根;本作单文件=拖 index.html 一个)。本地包照旧 `tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(存档+itch 复用,上传时解压)
+2. **上传游戏文件**:**Portal 上传区不收 zip**(2026-11-25 die-daily 实测)——把包内容全选拖入(`index.html` 必须在根;v615 起 = 拖 `index.html` + `vendor/` 整个文件夹)。本地包照旧 `tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(存档+itch 复用,上传时解压)
 3. **Preview tool**(`crazygames.com/preview`):QA 环境里先预览,SDK local 环境自动模拟(localhost 同效),核查游戏在 CrazyGames 框架内表现
 4. **Covers**:Portal 提交引导内制作/上传(图+视频;Portal 有 A/B Testing Your Covers 工具)
 5. **提交 → QA 审核**(技术与质量要求)→ **Basic Launch**(≥7 天且 ≥500 plays;三项指标:平均游玩时长/进入玩法转化/留存 vs 全站基准)→ 达标邀请 **Full Launch**(届时补齐 loadingStart/Stop、广告位等 Full Implementation)

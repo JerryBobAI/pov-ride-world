@@ -32,8 +32,8 @@
 
 ## 提交包
 
-- `pov-ride-crazygames-v611.zip`(单 index.html,636KB;VER 更新后随 `tools/pack-crazygames.mjs` 重出重拷)
-- 技术指标:初始下载 1.63MB << 50MB 限 / 文件数 1 / 无外链资源 / PEGI12
+- `pov-ride-crazygames-v615.zip`(index.html + vendor/,1.4MB;VER 更新后随 `tools/pack-crazygames.mjs` 重出重拷)
+- 技术指标:初始下载 1.4MB << 50MB 限 / 无包外资源(module import 全走包内 vendor/ 相对路径) / PEGI12
 
 ## Covers(待出)
 
