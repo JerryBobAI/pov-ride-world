@@ -1,0 +1,63 @@
+# SUBMISSION-itch — itch.io 提交材料与表单填法底账
+
+创建:2026-11-25 · v611 · 承会话「准备下跟 diedaily 类似先发布 itch.io」
+流程权威:`~/Skills/ship-html-game/`(SKILL.md 流程 + platform-reqs.md「新建项目表单清单」)
+先行策略:itch 无审核即时上线,当天拿稳定链接做真人试玩 → 再走 CrazyGames(见 SUBMISSION-crazygames.md)
+
+## 0. 材料清单(已备齐)
+
+| 材料 | 位置 | 状态 |
+|---|---|---|
+| 游戏 zip(636KB,单 index.html) | `release/pov-ride-crazygames-v611.zip`;归档副本本仓 `publish-assets/itch/pov-ride-world/game-v611.zip` | ✓ 根目录 index.html |
+| 封面 630×500 | 本仓 `publish-assets/itch/pov-ride-world/cover-630x500.png` | ✓ Crystal Wastes 帧+标题带合成 |
+| 缩略图 315×250(自测可读性用) | 同目录 `cover-thumb-315x250.png` | ✓ RIDE 大字缩略下可读 |
+| 商店截图 ×13 | 同目录 `screenshots/`(3200×1800 全帧 POV):场景 5(crystal-wastes / mega-arch-sunset / skybridge-aloft / ring-rain-sanctuary 暗夜雨 / sakura-night-plain)+ 玩法 4(pet-ducky-cockpit / piano-road-belltown / rainbow-road / sky-whale)+ 天气 4(aurora-moonlit / thunderstorm-rain / petal-vale / crystal-snow) | ✓ |
+| metadata | 本文 §2(与 SUBMISSION-crazygames.md §2 同源) | ✓ |
+
+- 封面/截图抓帧管线(2026-11-25 定型):playwright headless `--use-gl=angle`,viewport 1600×900 dsf2,URL 带 `?coins=0`(关全部路币+塔防=零收币 toast)+ `s=N` 选段;PARK 冻结探针(`d.state.paused=true` + `speed=34` + `d.chaseSet(0)` **POV 视角**——0.94 是起跳追尾镜,背影小人读不出骑车感,用户裁决 POV 仪表盘版);HIDE 隐藏 `#pausefx`(35% 暗罩)+`#biomeSub`(paused 字样)+`#chSplash`,冻结后等 2~3s 截图。**天气帧**:天气层在 tick 的 `!paused` 门内,须先解暂停低速跑 ~4s 让 setWeather 收敛 → `setS` 回落位 → 再冻结。API 位置:`window.ride` 根对象(setS/setWeather/setLight/biome/weather),`window.ride._dbg`(state/keys/padSync/chaseSet/teachAll)。封面另加 PIL 合成(脚本 `/tmp/prw_make_cover_pov.py`,未入库;POV 版裁窗 y[130,1720] 切顶部 HUD 与底部操作条,标题+tagline 全收顶部带)。坑:骑行态相机不可控(13988 行注释),POV 必须冻结定格;`?ev=N` 事件速达(1whale/2aurora/16rainbow/17piano),`?pet=1`/`?piano=1` 同理。
+- 重打 zip:`node tools/pack-crazygames.mjs`(VER 自动从指纹行提取;rm 旧 zip 再打,itch 侧重传同理)。
+
+## 1. v611 SDK 桥在 itch 的行为(无需改包)
+
+SDK init 后按 environment 分流:itch.io 域非 crazygames 域 → `disabled` → `__CG.on=false` 全调用恒丢,async 注入加载失败也无副作用。itch 上行为与 v610 纯净版一致,zip 直接复用 CrazyGames 包。
+
+## 2. 商店页 metadata(英文,与 CrazyGames 复用)
+
+- **Title**: OTHERWORLD RIDE
+- **URL slug**: `otherworld-ride`
+- **Short description**: A chill endless motorcycle ride through surreal floating worlds — auto-cruise or manual steering, coins, pets, piano roads and 40+ scenes to discover.
+- **Description**: 见 SUBMISSION-crazygames.md §2 长描述(逐字复用)
+- **Genre**: Racing(核心玩法驾驶;备选 Action)
+- **Tags**: endless / relaxing / surreal / motorcycle / 3d(5 个,可加 arcade)
+- **AI disclosure**: Yes(LLM 产出代码,诚信声明)
+
+## 3. 新建项目表单逐区填法(照 platform-reqs DieDaily 沉淀适配)
+
+| 表单区 | 填法 |
+|---|---|
+| Kind of project | **HTML**(默认可能停在 Downloadable,必改) |
+| Cover image | 传 `cover-630x500.png` |
+| Uploads | 传 zip;勾 **This file will be played in the browser**;不勾 Hide |
+| Embed options | **Mobile Friendly 必勾**;Viewport **1280×720**;Fullscreen button 勾;**Auto start 不勾**(首击=启动+音频手势解锁) |
+| Description | §2 short + long |
+| Genre / Tags | §2 |
+| AI disclosure | Yes |
+| App store links / Custom noun | 留空 |
+| Community | Disable |
+| Visibility & access | **保持 Draft** → 草稿链接过真机清单 → 再切 Published |
+
+- 定价区:免费分发(No payments)起步,donation 后议。
+
+## 4. Draft 后真机清单(切 Published 前)
+
+1. 桌面 Chrome 草稿页完整加载到可玩、无 CORS/403(itch 子目录托管=相对路径已满足,单文件无外部资源)
+2. 手机(同 WiFi 或蜂窝)草稿页进游戏:横屏触控转向/调速、全屏按钮可用
+3. 音频有首击手势后正常出声(Auto start 未勾即为此设)
+4. iPhone 主屏外场景:itch iframe 内 PWA 持久化不指望,localStorage 可丢——进度语义「游客态可接受」再上线
+5. 加载时长:636KB zip 秒级,远低于 20s 红线
+
+## 5. 流程位置与挂账
+
+- 2026-11-25 材料备齐(本文档),**待用户 itch 网页操作**:新建项目 → 按本文 §3 逐区填 → 传 zip/封面 → Draft → 真机过 §4 → Published
+- Published 后:稳定链接记回本文,并作为 CrazyGames 提交的真人试玩链接(技能流程步骤 7)
+- 封面若用户不满意:Cystal Wastes 帧可换(候选帧 `/tmp/prw-cover/` 还有 9 个 biome,归档 screenshots 里有 3 张备选主视觉)
