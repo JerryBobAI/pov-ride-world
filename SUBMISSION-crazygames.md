@@ -45,7 +45,8 @@
 
 ## 4. 挂账
 
-- Covers 未制作:Portal 引导内补(或下轮出图)
+- Covers 未制作:规格实锤(同 die-daily 三件套)**1920×1080 / 800×1200 / 800×800**,可复用 `die-daily/publish-assets/make_covers.py` 管线出图;素材归档在 `die-daily/publish-assets/crazygames/pov-ride-world/`
 - loadingStart/Stop 未挂:Basic 无强制,Full Launch 前补
 - 手机访问 `https://jerrybobs-m5.local:8443` 为 disabled 环境:SDK 恒静默,行为与 v610 完全一致,不影响既有真机测试
 - **localhost 实测观察(v611)**:headless 实测 `sdkLoaded:True, on:False`——SDK 判 localhost 为 `disabled` 而非文档所称 `local`(判定疑依赖 referrer/parent iframe)。不影响提交:`disabled`=零调用=安全行为;真环境判定自查走 **Preview tool**,进去一眼可见环境态
+- **归档位置**:zip+商店页 metadata 副本落 `die-daily/publish-assets/crazygames/pov-ride-world/`(die-daily 仓 `2823224`);VER 更新后随 `tools/pack-crazygames.mjs` 重出重拷
