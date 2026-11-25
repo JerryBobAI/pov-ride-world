@@ -38,7 +38,7 @@
 ## 3. 提交流程底账(Developer Portal)
 
 1. **Submit a game** → 新建游戏,填 §2 元数据
-2. **上传 zip**:`tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(单 index.html)
+2. **上传游戏文件**:**Portal 上传区不收 zip**(2026-11-25 die-daily 实测)——把包内容全选拖入(`index.html` 必须在根;本作单文件=拖 index.html 一个)。本地包照旧 `tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(存档+itch 复用,上传时解压)
 3. **Preview tool**(`crazygames.com/preview`):QA 环境里先预览,SDK local 环境自动模拟(localhost 同效),核查游戏在 CrazyGames 框架内表现
 4. **Covers**:Portal 提交引导内制作/上传(图+视频;Portal 有 A/B Testing Your Covers 工具)
 5. **提交 → QA 审核**(技术与质量要求)→ **Basic Launch**(≥7 天且 ≥500 plays;三项指标:平均游玩时长/进入玩法转化/留存 vs 全站基准)→ 达标邀请 **Full Launch**(届时补齐 loadingStart/Stop、广告位等 Full Implementation)
@@ -50,3 +50,4 @@
 - 手机访问 `https://jerrybobs-m5.local:8443` 为 disabled 环境:SDK 恒静默,行为与 v610 完全一致,不影响既有真机测试
 - **localhost 实测观察(v611)**:headless 实测 `sdkLoaded:True, on:False`——SDK 判 localhost 为 `disabled` 而非文档所称 `local`(判定疑依赖 referrer/parent iframe)。不影响提交:`disabled`=零调用=安全行为;真环境判定自查走 **Preview tool**,进去一眼可见环境态
 - **归档位置**:zip+商店页 metadata 副本落**本仓** `publish-assets/crazygames/`(2026-11-25 用户裁决自 die-daily 仓 `2823224` 迁回,素材跟项目走;项目名不嵌套,平台名一层够);VER 更新后随 `tools/pack-crazygames.mjs` 重出重拷
+- **上传形式坑(2026-11-25 用户上午实测)**:CrazyGames Portal 传 zip 被拒,传解压目录下所有文件可以——已回写技能 `~/Skills/ship-html-game/platform-reqs.md` CrazyGames 节;itch 侧无此问题(itch 只支持 zip)
