@@ -9,3 +9,6 @@ certs/
 
 # 验收截图(本地产物不入库)
 shots/
+
+# CrazyGames 提交 zip(打包产物不入库,tools/pack-crazygames.mjs 随时可重出)
+release/
