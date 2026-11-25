@@ -4047,3 +4047,11 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **v615 修复**:pack 脚本改 `zip index.html` + `zip -rq vendor -x '*.DS_Store'`(保相对路径);指纹 614→615;文档三份对账(itch SUBMISSION §0/§4、crazygames SUBMISSION §0/§3、metadata.md 提交包节)。
 
 **验证**:v615 包解包 8199 服务 headless 探针 `ver:615/ready:True/canvasW:844/vendor 7 fetch 全 200/零 pageerror`,`?boot=0` 直入 `speed:122km/h` 真开骑+门页截图正常。**教训:打包产物必须「解包→本地伺服→探针」全链验证后再上传**(v611 zip 从未本地解包验证过,探针都跑在工作区 8123 上=验的是仓库不是包)。
+
+## 10.166 v616 录制分辨率平台分流——720 固定不适配 X 分享(2026-11-25 用户「itch 上面录制的分辨率为啥这么低」,实帧 prw-rec-19.mp4=720×452)
+
+**现象**:itch 草稿页 K 键录制输出 720×452。非 bug=v416 设计:`comp.width=720` 固定(注释「手机文件小」)+码率 6Mbps——当时录制=手机分享面板场景,文件小优先。**场景已迁移**:v612 起 X 分享键=桌面主链路,720p 桌面观感不足,「手机文件小」约束不再适用桌面档。
+
+**v616 改动**(recStart,8467 区):分辨率平台分流——桌面 `min(1920, max(1280, cw×dpr))`(源像素 dpr 计入,上限 1920/下限 1280 超采),触屏保留 720 宽=v416 原语义;码率桌面 12Mbps/触屏 6Mbps。画幅比照开始时定格不变(横竖屏中转仍按开录时比例)。
+
+**验证**:headless 探针(dpr1/canvasCW1600)门页点 Free Ride 出锁键后 K 录 2.5s → 输出 1600×900 mp4(avc1+opus)695KB,零 pageerror。**探针两坑**:①8848 门页锁键——`?boot=0` 直入停在模式门页,K/全键位被锁,须先 `mgFree.click()` 出门;②hook `URL.createObjectURL` 抓 blob 判断录制产物,首跑 `got:False`=recFinish 时序,等 1.5s 后即达。
