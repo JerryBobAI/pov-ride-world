@@ -4035,3 +4035,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **v614 改动**:`pasteKey()` 平台检测(mac=⌘V/其余=Ctrl+V)+文案改模板 `{k}` 并补**聚焦步骤**——「点推文输入框按 {k} 贴图」(tp 变量插值,词条单键不含键位词)。操作指引三步:点输入框→⌘V→发布。
 
 **验证**:i613 探针 PASS(VER 614/tips 出「press ⌘V」平台键/剪贴板 901KB PNG)。ver 613→614。若用户按 ⌘V 仍贴不上=X 推文窗粘贴兼容问题,plan B=剪贴板成功后同步 savePng 落下载目录+提示从 picker 选刚下的文件(双通道保险,待用户反馈再上)。
+
+## 10.165 v615 发布包带 vendor/——itch 卡 88% 根因修复(2026-11-25 用户「怎么一直加载中」「卡在88%」)
+
+**现象**:itch 草稿页游戏 boot 加载页假进度走到 88%(「唤醒路上生灵……」)永不动。boot 机制(v505)=假进度 88% 停等真信号 `__PRW_BOOT_READY`(module 主脚本尾置位)→卡 88% = 主脚本没跑完。
+
+**排查链(六步排除法)**:①跨源 iframe 复现(file:// wrapper)→正常,iframe 因素排除;②Permissions-Policy `webgpu=()` HTTP wrapper→正常,WebGPU 被禁排除;③localStorage 裸调用扫描→全有 try/catch,排除;④**解包 itch 实际 zip(game-v611.zip)本地 127.0.0.1:8199 跑→复现卡死**(ready=False/ver='none'/canvas 300×150 默认尺寸/零 pageerror=卡住非异常)实锤包本身有病;⑤zip 内容 vs `git show f9c8c14:index.html` cmp 逐字节一致=打包无损坏;⑥列 script 标签→**8 个标签含 `type="importmap"` + `type="module"` 主脚本**,importmap 映射 `three` → `./vendor/three/build/three.webgpu.js` **相对路径**。
+
+**根因**:v611 起 WebGPU 迁移后主脚本 6 条 import(`three`/`three/tsl`/4 个 addons)全走 importmap → `./vendor/three/...`;而 `tools/pack-crazygames.mjs` 用 `zip -j` **只打 index.html 单文件**(v610 前单文件假设时代的脚本)→ itch 上 vendor/ 全 404 → module 依赖解析失败主脚本永不执行 → `__PRW_BOOT_READY` 永不置位 → 88% 永卡。本地 8123 能跑=仓库根有 vendor/(3.9M);fetch 零个=音频全程序合成,`assets/icon-180.png`/`manifest.webmanifest` 404 无害不挡加载。**「单 index.html 无外部资源」的包假设自 v611 起已破产,文档三份未对账**。
+
+**v615 修复**:pack 脚本改 `zip index.html` + `zip -rq vendor -x '*.DS_Store'`(保相对路径);指纹 614→615;文档三份对账(itch SUBMISSION §0/§4、crazygames SUBMISSION §0/§3、metadata.md 提交包节)。
+
+**验证**:v615 包解包 8199 服务 headless 探针 `ver:615/ready:True/canvasW:844/vendor 7 fetch 全 200/零 pageerror`,`?boot=0` 直入 `speed:122km/h` 真开骑+门页截图正常。**教训:打包产物必须「解包→本地伺服→探针」全链验证后再上传**(v611 zip 从未本地解包验证过,探针都跑在工作区 8123 上=验的是仓库不是包)。
