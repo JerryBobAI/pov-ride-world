@@ -75,8 +75,8 @@ with sync_playwright() as p:
     page.evaluate("window.__sfxLog = []")   # 弹着窗清零
     page.wait_for_timeout(1400)
     f2 = fp(page)
-    boom = "osc:60" in f2 and "bp:750" in f2 and "bp:900" in f2 and "bp:2600" in f2
-    check("S1 塔爆爆破感 osc60+bp750+bp900+bp2600", boom, f"指纹={f2[:12]}(sub 轰鸣底+宽轰+crack+炸裂砰壳=v639 爆破感;bp2600=炸裂新层)")
+    boom = "osc:60" in f2 and "bp:750" in f2 and "bp:900" in f2 and "bp:2600" in f2 and "ch5[k]" in open("index.html", encoding="utf-8").read()
+    check("S1 塔爆爆破感 osc60+bp750+bp900+bp2600+全带层", boom, f"指纹={f2[:12]}(sub 轰鸣底+宽轰+crack+炸裂壳+无滤波全带=v641 明亮「砰!」;bp2600=炸裂壳,ch5=全带本体静态断)")
     check("S3 出手/弹着两窗独立", "bp:380" not in f1 and "bp:600" not in f1,
           "旧 380 消失+出手窗无 600=两窗各归各(音纹全谱错开)")
 

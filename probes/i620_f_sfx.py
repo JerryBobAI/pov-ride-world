@@ -117,9 +117,9 @@ with sync_playwright() as p:
 
     # ---- S4: 两音指纹不同 + v637 提亮静态断言 ----
     src = open("index.html", encoding="utf-8").read()
-    lit = "g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)" in src and "hp.frequency.value = 2500" in src and "towerThreat" in src
+    lit = "g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)" in src and "hp.frequency.value = 2500" in src and "towerThreat" in src and "wo.frequency.setValueAtTime(1750, t)" in src
     check("S4a 动效音两极650≠1500+v639嗖提亮/分流在源", lit,
-          "S1 断 650(砸)/S2 断 1500(刺)=同日志异指纹;v639 gain 0.45+hp2500 刺芯+towerThreat 反塔分流在源")
+          "S1 断 650(砸)/S2 断 1500(刺)=同日志异指纹;v639/v642 gain 0.45+刺芯+分流+香蕉滑哨 1750 阶梯在源")
 
 
     # ---- S5: v639 腾空反塔分流（塔威胁在=F 反打而非扎气球） ----
