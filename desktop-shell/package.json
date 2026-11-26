@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke",
+    "padtest": "electron . --padtest",
     "pack:mac": "electron-builder --dir --mac",
     "pack:win": "electron-builder --dir --win",
     "pack:linux": "electron-builder --dir --linux"
