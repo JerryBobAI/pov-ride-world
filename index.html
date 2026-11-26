@@ -6443,7 +6443,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 620;   // 620=F 动作动效音补齐(用户「F扎刀或者扔石头是不是没有动效音(得不一样的)」)——①扎刀嗖 stabMissSfx→stabSwingSfx 每次出手都播(旧只挂刺空=出针动画命中/刺空都播而嗖声只刺空有声画不对称,命中=嗖+啵叠层「嗖的是手啵的是球」)②扔石头新增 rockThrowSfx 出手音(带通噪声 650→160Hz 0.3s 低沉气流+正弦 130→55Hz 发力闷响,旧出手零音效石头静默飞最长 1.05s;towerThrowFx 起手播=F 贴地/点塔/自动反击三路同覆盖,拦截飞弹 popSfx 另路不受扰)③两音刻意两极=刺 1500→500Hz 高频短尖 0.15s/砸 650→160Hz 低频长沉 0.3s;probes/i620_f_sfx.py(WebAudio 原型打点断言 bp 频率指纹 650≠1500 两音确不同)；619=支付墙发布态(漏 bump 指纹实锤=618 同号两提交,本条起恢复每提交一 bump)；618=发布观感三修(用户 itch 截图反馈)——①场景名语言感知 window.bioName(zh=t 中文名/en=nameEn 优先,旧 nameEn 无条件优先=中文模式生成段列表/HUD/分享出英文名实锤「随机的语言跟选择的没对上」,渲染点 8 处替换)②调试页签仅开发环境(DBG_OK 白名单 localhost/127./192.168./10.192./.local,发布平台隐藏;分享/截图操作区同步从 #dbgTools 分离常驻场景列表页尾=触屏唯一面板入口不随调试藏)③设置面板「场景」tab 挪到挑战右侧第二位(用户「场景放到挑战右边的tab」,原第三位徽章与场景交换);617=触屏录制 720→max(720,画面宽)+码率 6→8Mbps(用户「触屏为啥720宽,不能1280宽吗」「或者max(720,画面宽)」——比固定 1280 更优:小屏 844/iPad 横屏 1366 自动跟上);616=录制分辨率平台分流(桌面=X 分享素材高清档 comp 宽 1280~1920 夹取源像素×dpr+码率 6→12Mbps,触屏保留 720 宽/6Mbps=v416 手机小文件原语义——用户 itch 录制 720×452「为啥分辨率这么低」实锤 720 固定是 v416 设计已不适配分享场景);615=发布包带 vendor/(pack-crazygames 从只打 index.html 改为 index.html+vendor/ 目录——v611 起 module 主脚本 import 'three' 走 importmap ./vendor/three/...,zip 缺 vendor=itch 上 404 主脚本不执行 boot 卡 88% 实锤,本地能跑因仓库根有 vendor/);614=分享贴图提示平台化（pasteKey:mac=⌘V/其余=Ctrl+V,文案改「点推文输入框按 {k} 贴图」=聚焦步骤补全——用户真机「得自己从 picker 里面选」实锤粘贴没走通,嫌疑=按了字面 Ctrl+V(mac 上是 Emacs 光标键无效)或输入框未聚焦）;613=分享带图（X intent 不支持图片附件→shareX 置 shotClipPending 渲染帧内同帧合成进剪贴板：composeShot 从 doShot 抽出共用+ClipboardItem 收 Promise blob=手势激活窗内构造+write 失败/不支持自动下载兜底，推文窗 Ctrl+V/⌘V 粘贴=桌面带图唯一路径）;612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
+window.__PRW_FACTORY_VER = 621;   // 621=塔爆声画同步+爆音独立(用户「声音不应该跟视觉同步?塔塌声同到」+「爆音不复用」)——①塔塌陷演出压到弹着:towerThrowAt 判定仍出手即生效(st=dead 不动=防重投/停瞄准)但 boomHold=true 挡 towerTick 倒计时(塔带 charged 光感立着等弹),throwRockTick 弹着解除+重置 1.1s 窗=towerBoomSfx/塌陷/双波烟同帧到(旧 v573 塔先塌弹着才响=远塔爆音迟 ~1s 实锤);②新增 towerBoomSfx 独立塔爆音(不共用 bombBlast=炸塔与炸弹砸脸同声实锤):sub 深闷 60→22Hz 0.5s+带通宽轰 380→85Hz 低Q+碎屑白噪错峰 80ms=「轰隆塌」vs bombBlast「砰」,音纹 osc60/bp380 与 osc90/130 全谱错开;③rockThrowSfx 发力闷响 130→110Hz=与 bombBlast saw 起音错频;④towerThrowFx 池满兜底=boomHold 解除原地起爆(防压住永不解除塔永不塌);_dbg.towers() +boomT/hold 探针口;probes/i621_boom_sync.py；620=F 动作动效音补齐(用户「F扎刀或者扔石头是不是没有动效音(得不一样的)」)——①扎刀嗖 stabMissSfx→stabSwingSfx 每次出手都播(旧只挂刺空=出针动画命中/刺空都播而嗖声只刺空有声画不对称,命中=嗖+啵叠层「嗖的是手啵的是球」)②扔石头新增 rockThrowSfx 出手音(带通噪声 650→160Hz 0.3s 低沉气流+正弦 130→55Hz 发力闷响,旧出手零音效石头静默飞最长 1.05s;towerThrowFx 起手播=F 贴地/点塔/自动反击三路同覆盖,拦截飞弹 popSfx 另路不受扰)③两音刻意两极=刺 1500→500Hz 高频短尖 0.15s/砸 650→160Hz 低频长沉 0.3s;probes/i620_f_sfx.py(WebAudio 原型打点断言 bp 频率指纹 650≠1500 两音确不同)；619=支付墙发布态(漏 bump 指纹实锤=618 同号两提交,本条起恢复每提交一 bump)；618=发布观感三修(用户 itch 截图反馈)——①场景名语言感知 window.bioName(zh=t 中文名/en=nameEn 优先,旧 nameEn 无条件优先=中文模式生成段列表/HUD/分享出英文名实锤「随机的语言跟选择的没对上」,渲染点 8 处替换)②调试页签仅开发环境(DBG_OK 白名单 localhost/127./192.168./10.192./.local,发布平台隐藏;分享/截图操作区同步从 #dbgTools 分离常驻场景列表页尾=触屏唯一面板入口不随调试藏)③设置面板「场景」tab 挪到挑战右侧第二位(用户「场景放到挑战右边的tab」,原第三位徽章与场景交换);617=触屏录制 720→max(720,画面宽)+码率 6→8Mbps(用户「触屏为啥720宽,不能1280宽吗」「或者max(720,画面宽)」——比固定 1280 更优:小屏 844/iPad 横屏 1366 自动跟上);616=录制分辨率平台分流(桌面=X 分享素材高清档 comp 宽 1280~1920 夹取源像素×dpr+码率 6→12Mbps,触屏保留 720 宽/6Mbps=v416 手机小文件原语义——用户 itch 录制 720×452「为啥分辨率这么低」实锤 720 固定是 v416 设计已不适配分享场景);615=发布包带 vendor/(pack-crazygames 从只打 index.html 改为 index.html+vendor/ 目录——v611 起 module 主脚本 import 'three' 走 importmap ./vendor/three/...,zip 缺 vendor=itch 上 404 主脚本不执行 boot 卡 88% 实锤,本地能跑因仓库根有 vendor/);614=分享贴图提示平台化（pasteKey:mac=⌘V/其余=Ctrl+V,文案改「点推文输入框按 {k} 贴图」=聚焦步骤补全——用户真机「得自己从 picker 里面选」实锤粘贴没走通,嫌疑=按了字面 Ctrl+V(mac 上是 Emacs 光标键无效)或输入框未聚焦）;613=分享带图（X intent 不支持图片附件→shareX 置 shotClipPending 渲染帧内同帧合成进剪贴板：composeShot 从 doShot 抽出共用+ClipboardItem 收 Promise blob=手势激活窗内构造+write 失败/不支持自动下载兜底，推文窗 Ctrl+V/⌘V 粘贴=桌面带图唯一路径）;612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
@@ -9193,7 +9193,7 @@ const towerThrowFx = k => {   // v572 投掷演出起手:车头→塔身抛物�
   rockThrowSfx();   // v620 出手音（towerThrowFx=三路汇合口:F 贴地/触屏点塔/自动反击都走这;拦截飞弹走 popSfx 另路不受扰）
   let r = playerRocks.find(x => !x.live && x.dead <= 0);
   if (!r) {
-    if (playerRocks.length >= 4) return;   // 池上限(同帧双投极罕见,丢弃不影响判定)
+    if (playerRocks.length >= 4) { const tw2 = towers.get(k); if (tw2) tw2.boomHold = false; towerBoomSfx(); return; }   // v621 池满兜底=压住解除原地起爆(不改=boomHold 永不解除塔永不塌;同帧四弹极罕见,判定早已生效不回滚)
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), playerRockMat);
     const glow = new THREE.Sprite(playerRockGlowMat); glow.scale.setScalar(3.0); m.add(glow);
     const lg = new THREE.BufferGeometry();
@@ -9252,8 +9252,8 @@ const throwRockTick = dt => {   // v572 玩家弹推进:插值抛物线+尾迹�
       r.live = false; r.dead = 0.4; r.mesh.visible = false; r.line.visible = false;
       bombSmoke(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z);
       const bb = towerAt(r.k); if (bb) { const tb = towerPos(bb.s, bb.side, bb.d, 1.5, _spB); bombSmoke(tb.x, tb.y, tb.z); }   // v573 塔身第二波烟(弹着点+塔基=爆炸体量感)
-      bombBlast();
-      const tw = towers.get(r.k); if (tw && tw.st !== 'dead') tw.boomT = 1.1;
+      towerBoomSfx();   // v621 塔爆独立音(用户「爆音不复用」:旧共用 bombBlast=与炸弹砸脸同声实锤)
+      const tw = towers.get(r.k); if (tw && tw.boomHold) { tw.boomHold = false; tw.boomT = 1.1; }   // v621 压住解除+起爆闪窗=塌陷演出与轰声同帧起(旧 st!=='dead' 守卫=即时爆闪设计已随 boomHold 退役)
     }
   }
 };
@@ -9264,7 +9264,7 @@ const towerThrowAt = (k, manual) => {   // 投掷命中(时机决策:塔进 240m
   ammo--;
   const slot = document.getElementById('ammoSlot');
   if (slot) { slot.querySelector('b').textContent = ammo; slot.hidden = ammo <= 0; }
-  tw.st = 'dead'; tw.t = 0; tw.autoT = 0; tw.boomT = 1.1;   // v573 爆闪/缩沉演出窗 1.1s(弹道演出在飞,弹着时烟+爆音接续=塔没了)
+  tw.st = 'dead'; tw.t = 0; tw.autoT = 0; tw.boomT = 1.1; tw.boomHold = true;   // v621 判定仍出手即生效(防重复投掷/停瞄准/停反击=v573 即时裁决哲学不动),但爆闪窗压住(boomHold 挡 towerTick 倒计时=塔带 charged 光感立着等弹)到弹着解除+重置 1.1s=轰声/塌陷/烟声画同帧(用户「声音不应该跟视觉同步?塔塌声同到」;旧 v573 塔先塌弹着才爆音=远塔声迟 ~1s 实锤)
   towerThrowFx(k);
   coinSay(manual ? window.t('✦ <b>命中！</b> 塔炸毁报废') : window.t('✦ 反击成功 · 塔炸毁报废'), false, 'gold');
   buzz(14);
@@ -9316,7 +9316,7 @@ const towerTick = dt => {   // 每帧:±1 格窗扫塔位→状态机(IDLE/AIM/F
   const s = state.camS, gi = Math.floor(s / TOWER_TABLE.step);
   for (const [k, tw] of towers) {   // 全里程状态维护(衰减/瞄空不限窗=玩家跑远后 dud 照常到期,读回不冻结;Map 只含曾进窗条目=开销可忽略)
     if (tw.st === 'dud' || tw.st === 'cd') { tw.t -= dt; if (tw.t <= 0) tw.st = 'idle'; }
-    if (tw.boomT > 0) tw.boomT -= dt;   // v572 命中爆闪余量(0.45s 渐灭,全里程衰减=跑远也走完)
+    if (tw.boomT > 0 && !tw.boomHold) tw.boomT -= dt;   // v572 命中爆闪余量(0.45s 渐灭,全里程衰减=跑远也走完);v621 boomHold=弹在飞塔不倒计时(压到弹着声画同步)
     else if (tw.st === 'aim') {
       const b = towerAt(k);
       if (!b || Math.abs(s - b.s) > TOWER_TABLE.range) { tw.st = 'idle'; tw.t = 0; }   // 出射程=瞄空释放(全里程,与窗内 !inRange 同语义);fire 态不在此=弹已出手照飞(结算在弹体自计时)
@@ -10144,6 +10144,32 @@ const bombBlast = () => {   // 爆音三层（六轮加强：sub thump 胸口闷
   ns.connect(nf); nf.connect(ng); ng.connect(audio.accentGain);
   ns.start(t);
 };
+const towerBoomSfx = () => {   // v621 塔爆独立音(用户「爆音不复用」:旧共用 bombBlast=炸塔与炸弹砸脸同声实锤)：石塔炸毁=结构塌毁感「轰隆塌」vs bombBlast「砰」——sub 深闷 60→22Hz 0.5s+带通宽轰 380→85Hz 0.45s(低 Q=塌体共鸣非尖啸)+碎屑白噪错峰 80ms(轰底先到碎屑后洒=体积感二拍);音纹指纹 osc60/bp380 与 bombBlast osc90/130 全谱错开=探针可断言
+  if (!audio || audioMuted || audio.ctx.state !== 'running') return;
+  const t = audio.ctx.currentTime;
+  const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(60, t); o.frequency.exponentialRampToValueAtTime(22, t + 0.5);
+  g.gain.setValueAtTime(0.78, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+  o.connect(g); g.connect(audio.accentGain);
+  o.start(t); o.stop(t + 0.55);
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate * 0.45 | 0, audio.ctx.sampleRate);
+  const ch = nb.getChannelData(0);
+  for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / ch.length, 0.8);
+  const ns = audio.ctx.createBufferSource(), bp = audio.ctx.createBiquadFilter(), ng = audio.ctx.createGain();
+  ns.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 1.1;
+  bp.frequency.setValueAtTime(380, t); bp.frequency.exponentialRampToValueAtTime(85, t + 0.45);
+  ng.gain.setValueAtTime(0.42, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+  ns.connect(bp); bp.connect(ng); ng.connect(audio.accentGain);
+  ns.start(t);
+  const nb2 = audio.ctx.createBuffer(1, audio.ctx.sampleRate * 0.22 | 0, audio.ctx.sampleRate);
+  const ch2 = nb2.getChannelData(0);
+  for (let k = 0; k < ch2.length; k++) ch2[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / ch2.length, 1.4);
+  const ns2 = audio.ctx.createBufferSource(), hp = audio.ctx.createBiquadFilter(), g2 = audio.ctx.createGain();
+  ns2.buffer = nb2; hp.type = 'highpass'; hp.frequency.value = 1000;
+  g2.gain.setValueAtTime(0.001, t); g2.gain.setValueAtTime(0.26, t + 0.08); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  ns2.connect(hp); hp.connect(g2); g2.connect(audio.accentGain);
+  ns2.start(t + 0.08);
+};
 const bombLand = () => {   // 落地闷响（六轮飞行演出：整机砸地=低频 thud+悬挂哐当）
   if (!audio || audioMuted || audio.ctx.state !== 'running') return;
   const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
@@ -10635,7 +10661,7 @@ const rockThrowSfx = () => {   // v620 投掷出手音：带通噪声 650→160H
   ns.connect(bp); bp.connect(g); g.connect(audio.accentGain);
   ns.start(t);
   const o = audio.ctx.createOscillator(), g2 = audio.ctx.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+  o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);   // v621 130→110=与 bombBlast saw 起音 130 错开(音纹独立=探针 osc 频谱断言不串)
   g2.gain.setValueAtTime(0.16, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
   o.connect(g2); g2.connect(audio.accentGain);
   o.start(t); o.stop(t + 0.14);
@@ -14043,7 +14069,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   get runMods() { return runMods; },   // 切片1 轮盘局断言口（R1 同 seed 同构筑/runMods 数据链读回）
   get luck() { return luck; }, luckSet: v => { luck = v; },   // 切片2 幸运值断言口（R8-R11 蓄/变现/保留链读回；luckSet=置数测试口——comboFeed 同惯例,构造偏置值测 rollPick 权重链）
   dex: () => JSON.parse(JSON.stringify(petDex)), dexSet: p => { petDex = { lv: p.lv || {}, frag: p.frag || {}, seen: p.seen || {}, syn: p.syn || {} }; savePetDex(); }, dexReload: () => loadPetDex(), synNow: () => { const e = synEff(); return e ? synKey() : null; }, dexRender, passport: () => { const c = passportCount(); return { total: c.total, seen: c.seen }; }, passportRender, ppTab: t => { ppTabCur = t; }, ppwx: () => ppwx, ppSample: () => passportSample(),   // 切片A/B 护照口（对称 dex/dexRender;ppTab 切页/ppwx 天时账本读/ppSample 记账直调）（dex 读回快照/dexSet 注入+落盘/dexReload 重读盘=simulate 驱逐/synNow 当前生效组合/dexRender 图鉴重刷）
-  towers: () => [...towers.entries()].map(([k, t]) => { const b = towerAt(k); return { i: k, s: b ? +b.s.toFixed(1) : null, st: t.st, t: +t.t.toFixed(2) }; }),   // 切片3 R13/R15 塔态读回（布点确定性=同加载两次全等）
+  towers: () => [...towers.entries()].map(([k, t]) => { const b = towerAt(k); return { i: k, s: b ? +b.s.toFixed(1) : null, st: t.st, t: +t.t.toFixed(2), boomT: +(t.boomT || 0).toFixed(2), hold: !!t.boomHold }; }),   // 切片3 R13/R15 塔态读回（布点确定性=同加载两次全等）;v621 +boomT/hold=声画同步探针口(i621 弹在飞 hold=true 弹着 false)
   towerForce: (i, st) => { let tw = towers.get(i); if (!tw) { tw = { st: 'idle', t: 0, autoTried: false, autoT: 0 }; towers.set(i, tw); } tw.st = st; tw.t = st === 'dud' ? TOWER_TABLE.dudT : 0; },   // 切片3 置状态测试口
   ammoGet: () => ammo, ammoSet: n => { ammo = n; const s = document.getElementById('ammoSlot'); if (s) { s.querySelector('b').textContent = ammo; s.hidden = ammo <= 0; } },   // 切片3 弹药池读回/置数（HUD 同步=拾取链同款）
   towerNdc: i => { const b = towerAt(i); if (!b) return null; const v = towerPos(b.s, b.side, b.d, 2.2, new THREE.Vector3()); v.project(camera); return [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]; },   // 切片3 R17 触屏点塔断言口（塔身中部屏幕投影=塔门同款投影路径）
