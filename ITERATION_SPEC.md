@@ -4202,3 +4202,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:四环境 computed 对账脚本 `same` 字段(全值集合 size=1)——**四环境全部 True**(桌面 zh 16×5/en 14×5/手机 zh 12×5/en 12×5)。L0 全绿。shots/toast-16px-v626.png(桌面 zh bad2+toast 同帧 16px)。v625 密度包补的三档 12px 行在本笔桌面抬 16 时**正好防住同一继承链穿透**(10.175 坑实录的修复首次实战生效)。
 
 **字号演进史一条线**(对账用):v601 toast 14.5 嫌大→v619 13→v622 12+胶囊收薄→v623 coinSay 22/24/26/28→12 全平→v625 全抬 14(太小)→v626 toast 向 coinSay 对齐+zh 16=「每环境一个值,分级靠颜色」终态。
+
+## 10.177 v627 轮盘大奖可读性四修——HUD 弹跳平移根治+rgBig 暗衬+浮字提亮+构筑行 4.5s(2026-11-26 用户「大奖出来容易重叠看不清」+「下面的奖励描述消失太快…且太暗」+截图「右上角这个时不时会跳位置,就是会不紧挨设置」)
+
+**定位×3**:①右上角 HUD「时不时跳位置」=**四个弹跳 keyframes(coinPop/ammoPop/coinPopBig/coinPopLoss)的 translateX(-50%) 基是 v511 改 right 锚定前的居中锚遗留**——动画瞬间 transform 生效=HUD 整体左跳自身宽度一半(104px HUD≈52px)再弹回,触发点=收币(pop)/拾石头(popAm)/超级币(popBig)/扣分(popLoss),与齿轮脱开又贴回;v511 注释「数字增长向左伸展永不与左侧元素接触」只改了锚,keyframes 漏改。②「大奖容易重叠看不清」=rgBig 金渐变字(clip:text)直接叠浮窗金符号/金描边=金叠金,横幅压浮窗中心是真老虎机语义(v565 故意)。③「奖励描述消失太快且太暗」=rollApply 落档 coinSay gold 档「★ 构筑 · …」长句 2.2s 读不完+深金棕底 alpha .68 在亮场景衬不出字。
+
+**改动**:①四 keyframes 删 translateX(-50%)(scale 以中心为原点=中心对称弹跳,right 锚不位移);②rgBig filter 单金晕→三重(暗棕硬衬 0 1px 2px .95+暗晕 0 0 6px .85+金晕 0 0 18px .55)=clip:text 不能换胶囊底,drop-shadow 压亮窗也读得清;③coinSay 四档 alpha .66/.68/.68/.55→.78/.82/.80/.68+toast .58→.70(手机密度包无 background 覆盖=继承同亮);④coinSay 第 6 参 dur 条目级时长(coinSayPump 设 style.animationDuration+animationend 重置空=回 CSS 档零残留),rollApply 构筑行传 4.5s。
+
+**坑实录**:探针 S2 首 FAIL(cls=ui go 无 gold)=**调试口调 coinSay 时队列已有条目在播(sayBusy)**——新条目入队等 animationend 才 pump,量到的是旧条目;用 M7-0 口 `q.length=0+flush()` 清队停当前再调=sayBusy 必空闲出队必中(探针前置态清理惯例,CI5 同教训)。
+
+**验证**:L0 全绿+四断言探针——S1 popAm 动画 35% 帧 HUD 右缘偏移 +5.8/左缘 −5.8px(中心对称=旧 bug 左右缘同步 −52px 整体平移)S2b 清队后 `ui gold go`+inline/computed 均 4.5s S3 say .78/gold .82/toast .7 computed 实测 S4 rgBig filter 三重 drop-shadow+手机横屏截图(shots/rgbig-dark-v627.png)。
