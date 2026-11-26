@@ -164,18 +164,19 @@ with sync_playwright() as p:
     falls_after = page.evaluate("window.ride._dbg.challenge.falls")
     check("R18b 无弹药吃命中", falls_after == falls_before - 1, f"falls {falls_before}→{falls_after}")
 
-    # ---- R19: 石头拾取链（CI_ROCK） ----
+    # ---- R19: 弹药保底补给链（v648 路边石头拾取退役=弹源统一见塔保底 3） ----
     load(page, "m=time&t=120&d=3"); arm_settle(page)
-    rock = page.evaluate("(() => { const c = window.ride._dbg.ci.rock; if (!c) return null; for (let i = Math.floor(window.ride._dbg.state.camS / 97); i < Math.floor(window.ride._dbg.state.camS / 97) + 400; i++) { const r = c.of(i); if (r) return { i, s: r.s, off: r.off }; } return null; })()")
-    if rock:
-        lat = max(-19, min(19, rock['off']))
-        page.evaluate(f"window.ride._dbg.ammoSet(0); window.ride.setS({rock['s'] - 3}); window.ride._dbg.state.lat = {lat}")   # 石头 off 为米且在路缘(lateral 0.55),setLat 贴边=|lat-off|<=1.0 触发窗
+    rock_gone = page.evaluate("(() => { const c = window.ride._dbg.ci.rock; return !c; })()")
+    tw0 = page.evaluate("(() => { const t = window.ride._dbg.towers().filter(t => t.s !== null && t.s > 500); return t.length ? t[0].s : null; })()")   // s>500=远塔过滤(近塔 s-380 负 setS 无效=补给不触发,v648 直验实锤)
+    if tw0:
+        page.evaluate(f"window.ride._dbg.ammoSet(1); window.ride.setS({tw0 - 380})")   # 1<3=v648 新补给条件（旧 ≤0 才补）;塔进渲染窗 386m 首见触发 supplied
         page.wait_for_timeout(900)
         ammo_now = page.evaluate("window.ride._dbg.ammoGet()")
         pill_hidden = page.evaluate("document.getElementById('ammoSlot').hidden")
-        check("R19a 石头拾取→弹药", ammo_now == 1 and pill_hidden is False, f"ammo={ammo_now} pillHidden={pill_hidden}")
+        check("R19 v648 塔防保底补给(<3 补到 3)+拾取件退役", rock_gone and ammo_now == 3 and pill_hidden is False,
+              f"rock口已拆={rock_gone} ammo 1→{ammo_now}(见塔保底 3) pillHidden={pill_hidden}")
     else:
-        check("R19a 石头拾取→弹药", True, "扫描窗无石头（6% 稀疏,记录跳过）")
+        check("R19 v648 塔防保底补给", rock_gone, f"无塔窗(跳过补给断言) rock口已拆={rock_gone}")
 
     browser.close()
 

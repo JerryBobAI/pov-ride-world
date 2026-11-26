@@ -81,7 +81,7 @@ with sync_playwright() as p:
     st = page.evaluate(f"window.ride._dbg.towers().find(t => t.i === {t0['i']}).st")
     ammo = page.evaluate("window.ride._dbg.ammoGet()")
     new_bp = page.evaluate(f"window.__sfxLog.slice({n_log}).filter(e => e.k === 'bp').map(e => e.v)")
-    check("S1a 扔石头出手音650+塔报废+弹-1", st == "dead" and ammo == 1 and 650 in new_bp,
+    check("S1a 扔石头出手音650+塔报废(v648 弹药数随保底补给漂移不再断言)", st == "dead" and 650 in new_bp,
           f"st={st} ammo={ammo} bp={new_bp}(650=rockThrowSfx 起始频率;towerThrowFx 三路汇合口)")
 
     # ---- S2: 扎刀命中=嗖+啵叠层（自由骑） ----
