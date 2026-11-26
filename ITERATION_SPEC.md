@@ -4103,3 +4103,17 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:开发态 smoke PASS(ver618/canvas/webgpu/gamepad 全真+致命 0+exit0,截图 shots/electron-smoke-2026-11-26T04-31-57.png 标题屏全渲染)+打包态 `.app --smoke` PASS(同四项,零噪音,shots/packaged-mac-smoke.png)+三平台 dir 结构盘点(resources/game 四件齐+exe/chrome-sandbox/二进制落位)。win/linux 运行时验证挂账(需对应系统或 CI,SteamPipe 上传时 Valve 侧也会扫)。
 
 **TODO(后续)**:①手柄真机+Steam Input 映射验证(需用户真手柄)②Steamworks 后台建 app+depot 上传(steamworks.js 成就/云存档待接)③应用图标 icns/ico(现默认 Electron 图标)④electron-builder 完整发布目标(dmg/NSIS/AppImage)+版本号对齐 ⑤支付墙 Steam 换轨(用户产品决策)。
+
+## 10.171 desktop-shell 手柄桥+ESP32 遥控器方案——Gamepad API→合成键盘事件(2026-11-26 用户裁决布局「左手摇杆控制左右方向,右手摇杆控制上下加速,左右单击跳跃/扔东西」)
+
+**背景**:ESP32 遥控器/Mac 上 Steam 线的输入层方案。实锤前提:游戏本体 getGamepads 计数=0(零 Gamepad API 支持),但键盘链路完整(8865 裸 addEventListener=window 挂 keydown→keys 状态表,WASD 已归一箭头键名)且**全库零 isTrusted 检查**→合成 KeyboardEvent 与真键同管道=壳级桥零改游戏。
+
+**布局(用户裁决)**:左摇杆 X=←/→转向 | 右摇杆 Y=↑加速/↓减速 | A/左键=Space 跳 | B/右键=KeyF 扔石/空中刺(8890 双语义:贴地 towerThrow/腾空 balloonStrike) | Y 键=KeyG 切换(可选)。**追加:左摇杆 Y 也作油门别名**(与右 Y 取幅值大者)=Xbox 单摇杆习惯直通,家里 Xbox 手柄零配置即插即用(用户「那我家里的xbox手柄是不是也可以直接连上用」=是)。
+
+**桥实现**(main.mjs PAD_BRIDGE_JS,did-finish-load 注入+幂等,语言切档 reload 自动重注入):rAF 轮询 getGamepads,三值迟滞死区(进 0.35/出 0.25=防抖不粘滞)→差分派发 keydown/keyup(仅状态翻转时发,按住=游戏 keys 表持续语义,保留 0.4s 渐满舵手感);拔线=全松防卡键;gamepadconnected/disconnected console 日志=联调可见。standard mapping 手柄(Xbox/PS/ESP32)通用。
+
+**padtest 探针**(--padtest,隐藏窗口 game://localhost=DBG_OK):假手柄注入(navigator.getGamepads 覆盖)+window 级 keydown spy,三阶段断言——p1 按住(axes[-0.8,-,-,-0.7]+两键)=左转/加速/跳/扔四真+spy 收到 d:ArrowLeft;p2 翻转(axes[0.8,...0]+全松)=右转真/其余全 false/ups=7;p3 拔线=全 false。**PASS(exit 0)**,验证帧延迟实测 ~1.5s 窗口内状态翻转全部落地。无需真硬件=桥逻辑全链路可回归,接 ESP32 时只换真数据源。
+
+**ESP32 固件草稿**(desktop-shell/firmware/esp32s3-pad/esp32s3-pad.ino,未编译挂账):ESP32-S3+T-vK ESP32-BLE-Gamepad;**关键约定=轴序 X/Y=左摇杆 Z/Rz=右摇杆**→Chromium 归一 standard mapping(桥端 mapping==='standard');开机 64 帧中值校准+SPAN 1800/DZ 120(≈7%)+30ms 防抖+未连接休眠;方向反转开关 FLIP_*;烧录后 Mac「蓝牙→OWR Pad」配对一次即用。配对即用结论(用户「蓝牙配对电脑后就可以使用?」)=**是**,无驱动无系统配置;壳端 console 会打「[pad桥] 已连接: …mapping=standard」。
+
+**注意**:smoke 回归 PASS(桥注入零副作用);旧打包 .app 无桥——手柄测试须重跑 pack:mac 或 npm start(开发态)。
