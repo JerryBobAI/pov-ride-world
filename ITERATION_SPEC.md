@@ -4142,3 +4142,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录×2**:①**暂停=整颗 ctx suspend**(`syncAudio` 每帧收敛,12894 注释「暂停时整颗 ctx suspend,BGM 车声全停」)——探针「paused 冻结世界再 strike」的老思路让所有音效卫兵(`ctx.state!=='running'`)全哑=0 节点假阴性;解法=单次 evaluate 内同步落位+出手(零帧间隙零漂移,不需要冻结)。②塔门 v572 已收窄仅轮盘局(`towerGate=challenge.on&&mode==='roulette'`),旧塔探针的 `m=time&t=120&d=3` 出塔路径已失效,新探针走 `m=roll&gseed`+arm。
 
 **存量坏账登记(非本笔引入,待挂账处理)**:①`prw_probe.py` check 14 录屏冒烟引用 `ride._dbg.rec`,该调试口在当前代码不存在(探针比代码旧),每次跑必 TypeError 崩在 1309 行,后续 check 全部跳过;②check 6a/6b/6c toast 断言失败(G 切换/平稳/无限,断言文案与实际 i18n 漂移)。③**v619 漏 bump 指纹实锤**:v619 提交(79b3225)未动 `__PRW_FACTORY_VER`(留 618)=618 同号两提交,违反版本 bump 纪律;v620 本笔起恢复,指纹链 620 条目内已注明 619 缺口。
+
+## 10.171 v621 塔爆声画同步+爆音独立(2026-11-26 用户「声音不应该跟视觉同步?塔塌声同到」+「爆音不复用」)
+
+**问题×2**(v620 真机听感复核引出):①声画错位——v573 塔塌演出出手即起(boomT=1.1 立即倒数)而爆音等弹着才响=远塔(弹飞 1.05s)先看到塌、约 1s 后才「轰」;②爆音复用——炸塔弹着与「炸弹砸脸 −10 分」共用同一 `bombBlast`,「我炸塔」与「我被炸」同声。
+
+**改动**:①**判定/演出分离**——`towerThrowAt` 判定仍出手即生效(st='dead' 不动=防重复投掷/停瞄准/停反击,v573 即时裁决哲学保留),但新增 `tw.boomHold=true` 挡 `towerTick` 的 boomT 倒计时(塔带 dead 系 charged 光感立着等弹=「命中待爆」telegraph),`throwRockTick` 弹着解除+重置 1.1s 窗=`towerBoomSfx`/塌陷/双波烟**同帧到**;②新增 `towerBoomSfx` 独立塔爆音:sub 深闷 60→22Hz 0.5s+带通宽轰 380→85Hz(低 Q=塌体共鸣非尖啸)+碎屑白噪错峰 80ms(轰底先到碎屑后洒=体积感二拍)=「轰隆塌」vs bombBlast「砰」;③`rockThrowSfx` 发力闷响 130→110Hz=与 bombBlast saw 起音 130 错频(音纹全谱独立);④池满兜底——`towerThrowFx` 同帧四弹丢弃分支改为 boomHold 解除+原地起爆(不改=hold 永不解除塔永不塌,极罕见但后果不可逆)。
+
+**验证**:L0 全绿+新探针 `probes/i621_boom_sync.py` **2/2 绿**(WebAudio 双频谱打点 bp+osc)——S1 出手窗:只 rockThrowSfx 指纹 bp650/osc110,塔爆指纹 osc60/bp380 缺席,读回 st=dead+hold=true+boomT=1.1;S2 弹着窗(120m 弹飞 1.05s 后):塔爆指纹 osc60/bp380 出现,bombBlast 指纹 osc90/130 **缺席=不复用断言**,hold=false+boomT=0.48<1.1=塌陷已随轰声起。i620 探针回跑 4/4(v620 行为零扰动)+L1 存量 72 绿(FAIL/崩点=10.170 已登记的存量三件,持平)。
+
+**坑实录×1**:指纹撞频——`rockThrowSfx` 发力闷响原起音 130Hz 与 `bombBlast` saw 起音 130 撞频,osc 频谱断言会把出手嗖误判成炸弹爆音;独立音效设计时**全项目 osc/bp 起音频率对表**(现役:110 出手嗖闷响/90+130 炸弹爆/60 塔爆/1500→500 刺嗖/650→160 投嗖)=探针指纹互斥的前提。
