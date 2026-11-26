@@ -4152,3 +4152,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:L0 全绿+新探针 `probes/i621_boom_sync.py` **2/2 绿**(WebAudio 双频谱打点 bp+osc)——S1 出手窗:只 rockThrowSfx 指纹 bp650/osc110,塔爆指纹 osc60/bp380 缺席,读回 st=dead+hold=true+boomT=1.1;S2 弹着窗(120m 弹飞 1.05s 后):塔爆指纹 osc60/bp380 出现,bombBlast 指纹 osc90/130 **缺席=不复用断言**,hold=false+boomT=0.48<1.1=塌陷已随轰声起。i620 探针回跑 4/4(v620 行为零扰动)+L1 存量 72 绿(FAIL/崩点=10.170 已登记的存量三件,持平)。
 
 **坑实录×1**:指纹撞频——`rockThrowSfx` 发力闷响原起音 130Hz 与 `bombBlast` saw 起音 130 撞频,osc 频谱断言会把出手嗖误判成炸弹爆音;独立音效设计时**全项目 osc/bp 起音频率对表**(现役:110 出手嗖闷响/90+130 炸弹爆/60 塔爆/1500→500 刺嗖/650→160 投嗖)=探针指纹互斥的前提。
+
+## 10.172 v622 zh toast 桌面档二轮收(2026-11-26 用户「中文下toast有点大了」+「我说的是桌面档太大,手机可能修改过了」)
+
+**定位**:v619 已收过一轮(14.5→13px+字距 .3em→.18em)但只动了字——**胶囊厚没动**(padding 13px 30px/radius 26px,对比 en 桌面档 7px 18px/17px 厚一圈)=视觉大剩下一半来源;手机密度包 v509 已是 11px 用户裁决档不动。
+
+**改动**(`index.html:835` 桌面基础档,全在 zh 口径):padding 13px 30px→8px 20px+radius 26→18px+字号 13→12px+字距 .18em→.14em(margin-right 同步负值)。手机档 899/903 与 en 585 均为全字段覆盖,不受扰。
+
+**验证**:844×390 实测截图协议扩展**双 viewport 对账**——桌面 1280×800 zh 档 192×46→157×35(高 −24%/宽 −18%,shots/toast-zh-desktop-{before,after}-v622.png 目验=胶囊收薄与顶排 HUD 体量协调);手机 844×390 密度包 140×28/11px **before/after 全等=零扰动实锤**(stash 法取改前基线)。
+
+**坑实录×2**:①headless 截图默认 **lang=en**——`<html lang="zh-CN">` 是文档默认,但 i18n 内核按 navigator.language 判档(39-41 行)把 html[lang] 切成 en,截图量到 en 覆盖档(14.5px)假象;脚本须显式 `document.documentElement.setAttribute('lang','zh-CN')` 再量(「中文下」断言的前提)。②835 桌面基础档同时是密度包基线——直接以 844×390 截图量档=命中 `max-height:500px` 密度包量错对象(首轮 148×33 实锤),桌面档断言必须桌面 viewport。
