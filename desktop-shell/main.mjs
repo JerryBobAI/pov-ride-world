@@ -233,7 +233,9 @@ async function padtest() {
 
   const png = await win.webContents.capturePage();
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const shot = path.join(path.resolve(ROOT, 'shots'), `padtest-${stamp}.png`);
+  // 与 smoke 同规则:开发态落仓库 shots/,打包态落 userData(包内只读)
+  const shotDir = app.isPackaged ? app.getPath('userData') : path.resolve(ROOT, 'shots');
+  const shot = path.join(shotDir, `padtest-${stamp}.png`);
   await writeFile(shot, png.toPNG());
 
   const ok = !!p1.sent
@@ -252,7 +254,10 @@ async function padtest() {
 app.whenReady().then(async () => {
   protocol.handle('game', handleGameRequest);
   if (SMOKE) return smoke();
-  if (PADTEST) return padtest();
+  if (PADTEST) return padtest().catch(e => {   // 探针永不挂死:任何异常=FAIL 退出
+    console.error('[padtest] FAIL', e?.message ?? e);
+    app.exit(1);
+  });
   const win = makeWindow({ show: true });
   win.on('closed', () => app.quit());
 });
