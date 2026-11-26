@@ -4427,3 +4427,15 @@ ver 链：v634→v635
 坑实录×1:探针 CI30 判定值同名不同变量——grep「cE + 5」零残留后 CI30b 仍 FAIL,实为 1174 行 hitOK 用「c0 + 5」(变量名 c0 非 cE)=**改数值断言先 grep 判定式所有写法变体再动**(c0/cE 同语义不同名)。
 
 验证:主探针 CI30a~e 全绿(+10 判定 True);check14+6a/6b/6c 为存量坏账(挂账清单)非本轮引入。爆炸粉碎特效归 v647。
+
+## 10.197 v647 气球爆炸粉碎特效 shredPool(2026-11-26 用户「气球难中+10分吧,另外要有气球爆炸后的粉碎特效」后半)
+
+**池**:InstancedMesh 32 枚循环(8 枚/爆,峰值 4 爆并发),窄长 plane 0.12×0.21+DoubleSide;物理=球面随机方向外抛 2.0~3.4m/s+vy 上抛偏置 ≥1.5+重力 −9.8+三轴随机翻滚 ±12rad/s;消散=0.7s 缩放收零(0.45s 前全尺寸;共享材质无逐实例 opacity);色=被爆气球主题色(colorOf 纯函数段缓存派生)——同爆 8 枚同色=与本体同色瞬间,burst 内裸 {r,g,b}/css 串防御转 Color(setColorAt 要 .toArray)。
+
+**headless 方法论红利(本轮验证方法学突破)**:碎片=非 additive MeshStandardMaterial+InstancedMesh——**headless 正常渲染**(v645 缺陷类边界实锤:「additive 贴图类」才隐身,普通材质 InstancedMesh 不隐身=coinFx 老池+碎片池都可见)。验收法=定格三连拍:真扎 strike(0)(非 burst 直调——直调不移除气球本体=碎片全被挡,三帧全白验)→wait 160/300/460ms→paused 定格→截图。实锤:碎片渲染+条片形态+0.7s 生命周期+「🎈 +10 pts · Pop!」浮字同框(v646 真扎链路全通)。残限:paused 播放键图标挡爆点正中央(爆点恒投影画面中央)+单帧无动态=量感终判归真机。
+
+**坑实录×3**:①burst 直调不移除气球本体=碎片被本体挡(验收必须走真扎路径=所见即玩家);②Color.toArray 探针裸对象炸(setColorAt 要真 Color);③f-string 双层转义 JS 花括号+python 插值混写 `{gap}` 漏 $=ReferenceError(f-string 里 python 插值与 JS {{}} 边界要逐个数)。
+
+**量感调参**:首版 0.09×0.16/散速 2.5~4.5 实拍只辨 2~3 枚→+33% 面积+散速收 2.0~3.4(簇密度「一坨碎」读感)+vy 1.2→1.5。
+
+**验证**:主探针 CI30a~e 全绿+CI 全段无回归(6a/6b/6c/check14 存量坏账不变);量感双帧定格验收(/tmp/prw_shred/v2a|v2b)。
