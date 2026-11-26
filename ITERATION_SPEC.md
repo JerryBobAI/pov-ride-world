@@ -4162,3 +4162,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:844×390 实测截图协议扩展**双 viewport 对账**——桌面 1280×800 zh 档 192×46→157×35(高 −24%/宽 −18%,shots/toast-zh-desktop-{before,after}-v622.png 目验=胶囊收薄与顶排 HUD 体量协调);手机 844×390 密度包 140×28/11px **before/after 全等=零扰动实锤**(stash 法取改前基线)。
 
 **坑实录×2**:①headless 截图默认 **lang=en**——`<html lang="zh-CN">` 是文档默认,但 i18n 内核按 navigator.language 判档(39-41 行)把 html[lang] 切成 en,截图量到 en 覆盖档(14.5px)假象;脚本须显式 `document.documentElement.setAttribute('lang','zh-CN')` 再量(「中文下」断言的前提)。②835 桌面基础档同时是密度包基线——直接以 844×390 截图量档=命中 `max-height:500px` 密度包量错对象(首轮 148×33 实锤),桌面档断言必须桌面 viewport。
+
+## 10.173 v623 桌面 zh 浮字海报档退役——coinSay 四档与 toast 全平(2026-11-26 用户「好像警告的toast更大,确定中文的toast都统一调小,且一致吗」)
+
+**定位**:「警告的 toast」不是 #toast 是 **coinSay 警告档**——弹药耗尽/容错警告走 `coinSay(..., 'bad2'/'bad')` 浮字链,桌面 zh 档还挂着 v362 时代的计分海报字号:**基础 22/gold 24/bad2 26/bad 28px**=警告浮字是 toast(12px)的 2.3 倍。手机密度包 v507/v509 已收(12~17px)、en 桌面 v596 已收(13/14px),唯桌面 zh 漏网。
+
+**改动**(`index.html:775-780` 桌面基础档):四档字号全平 **12px**(与 #toast 一致)+padding 7px 20px→8px 20px+radius 22→18px+字重 500→400(手机 v509「文字太粗」同教训)。语义分级保留=靠底色/描边/警示三角(bad2 ::before '⚠')不靠字号。en 583/584 与密度包 895-898 全字段覆盖不受扰。
+
+**验证**:三环境 computed 对账——桌面 zh say/bad2/toast=**12/12/12 全平**;桌面 en 13/13/14.5(v596 裁决档不受扰);手机 zh 12/12/11(v509 裁决档不受扰)。真触发口截图(`_dbg.ci.say.say`,shots/toast-zh-bad2-v623.png)=警告浮字小胶囊与 toast 同量级,橙红描边+警示三角语义可辨。
+
+**坑实录×2**:①DOM 直驱触发 coinSay 会破坏运行时布局(className 重置/动画未触发=opacity 0 拍空照+元素框全宽假象)——**浮字类断言必须走真触发口** `_dbg.ci.say.say()`(M7-0 暴露的 coinSay 本尊),视觉宽度用 Range 选文本盒量。②本笔前排查「新开浏览器还是大」实锤根因=**孤儿老服务**:localhost:8199 伺服 /tmp/prw_v615_test(v615,toast 还是 14.5px 海报档)+8175 伺服 /tmp/prw-old,均无 dtl 登记跑了 1 天+;`dtl` 全表巡检+逐口 curl 指纹=清场,教训=**旧测试服务用完即拆**,收藏夹/历史记录里的测试端口地址是「改了没生效」假象的惯犯。
