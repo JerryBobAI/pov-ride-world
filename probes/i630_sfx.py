@@ -75,8 +75,8 @@ with sync_playwright() as p:
     page.evaluate("window.__sfxLog = []")   # 弹着窗清零
     page.wait_for_timeout(1400)
     f2 = fp(page)
-    boom = "osc:60" in f2 and "bp:600" in f2
-    check("S1 塔爆提亮 osc60+bp600", boom, f"指纹={f2[:8]}(sub 保留+中频轰亮 600=旧 380 提亮实锤)")
+    boom = "osc:60" in f2 and "bp:750" in f2
+    check("S1 塔爆提亮 osc60+bp750", boom, f"指纹={f2[:8]}(sub 保留+中频轰亮 750=v630 600→v635 750 时间轮廓拉长)")
     check("S3 出手/弹着两窗独立", "bp:380" not in f1 and "bp:600" not in f1,
           "旧 380 消失+出手窗无 600=两窗各归各(音纹全谱错开)")
 
@@ -90,8 +90,8 @@ with sync_playwright() as p:
     page.wait_for_function("!window.ride._dbg.state.jumpAir", timeout=4000)   # 落地
     page.wait_for_timeout(200)
     f3 = fp(page)
-    land = "osc:82" in f3 and "bp:250" in f3 and "bp:900" in f3
-    check("S4 落地拍地 osc82+bp250+click900", land, f"指纹={f3[:10]}(tri+沙层新起音+高频拍地「啪」=「太闷」修订)")
+    land = "osc:82" in f3 and "bp:250" in f3 and "bp:1500" in f3
+    check("S4 落地拍地 osc82+bp250+click1500", land, f"指纹={f3[:10]}(tri+沙层+高频「啪嗒」脆响=v635 再提亮)")
 
     browser.close()
 
