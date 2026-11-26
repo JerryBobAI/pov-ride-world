@@ -4087,3 +4087,19 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **验证**:¥1 真实支付(用户支付宝扫码,buyer b_kt8uxh… allow 确认);CDP 断言矩阵——默认态(无参数)payw=true+unlocked=true+blockJump(10)=false(新发布态 fail-open)/?s=11 payw=false(零注入)/pay 态 locked→onSeg(6) 弹门→点购买→QR dataURL 7622B+截图目检/已付 buyer 刷新 unlocked=true 不弹门/护照节双态+入口弹门(直达 passportRender 路径受 headless 卡点限制,静态断言+语法过,真实浏览器待目检);双态 dump-dom 0 JS 错误。中文 toast zh 态 13px+.18em(v619 内,用户「中文toast也过大」)。
 
 **生产部署 TODO(用户)**:①游戏 index.html+pay-server 同域公网 HTTPS(nginx/Caddy:`/`=静态,`/access`/`/product` 反代 node:8124;前端 payapi 缺省同源零配置)②`.env` `PAY_CALLBACK_URL` 改公网(纯 UX 回跳)③`ALIPAY_PUBLIC_KEY` 配置启用验签④验签路径真实响应回归一次。
+
+## 10.170 desktop-shell Electron 桌面最小壳——Steam 发行候选落地(2026-11-26 用户「试试 Electron 最小壳」+「你帮我执行」)
+
+**背景**:Mac app 包装方案评估(nsh/Tauri/Electron 对比)→用户问 Steam 发行→裁定 **Electron**(三平台一致 Chromium+HTML 游戏 Steam 先例+Gamepad API 原生+`steamworks.js` 生态;Tauri 的 WebView2/webkitgtk 性能参差,nsh 零先例)。`desktop-shell/` 新目录,**游戏本体零改动**(`__PRW_FACTORY_VER` 保持 618,页面 ver 未变=真机对账不受影响,壳是旁路组件不 bump)。
+
+**架构**:①`game://local` 特权协议(`standard+secure+supportFetchAPI+stream+codeCache`,app.ready 前注册)——游戏是 inline module+importmap,`file://` 下 ES modules 被 CORS 拦死必须自定义协议;handler 伺服仓库根,吞 query(`?vcheck=` 自检 fetch 不 404)、Range 206 兜底(音频元素)、MIME 全谱(html/js/json/webmanifest/ogg/glb/ktx2/wasm…)。②ROOT 双态:开发态=仓库根,打包态=`Resources/game`(electron-builder extraResources 四件:index.html+manifest+vendor/+assets/)。③最小壳三无:无 preload、无 node 集成、**无 updater**(Steam 管更新);`backgroundThrottling:false`(失焦不降帧)+`autoplayPolicy:no-user-gesture-required`。④smoke 探针(`--smoke`):隐藏窗口永不弹窗,轮询断言 `__PRW_FACTORY_VER`/canvas/WebGPU/Gamepad API 四件+console 错误审计(catchPage 落 `shots/`,打包态落 userData 验证命令拷回)+exit code。
+
+**打包**:electron-builder 26.18.0,`build.target=dir` 三平台(depot 目录形态验证;dmg/NSIS/AppImage 发布轮后置)。产物:mac-arm64 `.app` 288M/win-unpacked 353M/linux-unpacked 305M(Electron 运行时 ~250M+游戏 16.6M,Steam depot 压缩后下载体积正常)。无 Developer ID 证书跳签名——Steam 渠道分发不经 Gatekeeper/SmartScreen,不需公证(自分发才要)。
+
+**支付墙联动(重要)**:10.169 的 `api` 缺省同源→壳内同源=`game://local`→`/access` 404→**fail-open 全放行=壳内默认全解锁**(不误锁语义的意外红利)。与「Steam 版摘直连支付」方向一致:正式上 Steam 时换 Steam 微交易/按拷贝售卖,壳内现有行为即安全默认。
+
+**坑实录×4**:①npm allow-scripts 拦 electron postinstall(二进制没下)→`npm approve-scripts electron`+手动 `node node_modules/electron/install.js`;②install.js exit 0 但缓存 zip 解压断半截(dist/ 只出 LICENSES.chromium.html,path.txt 缺)→`unzip -oq <缓存zip> -d dist/` 手解+手写 path.txt=本机 electron 安装通用解法;③win 打包默认 arm64(本机 Apple Silicon 惯性)——**Steam Windows depot 主力 x64,必须显式 `--x64`**(arm64 变体已删);④Electron 开发态 CSP 安全警告混进 smoke fatal 审计→噪音过滤补 `Electron Security Warning`(打包态消失)。另:linux 打包「no node modules found」warning=无原生依赖可重建,良性。
+
+**验证**:开发态 smoke PASS(ver618/canvas/webgpu/gamepad 全真+致命 0+exit0,截图 shots/electron-smoke-2026-11-26T04-31-57.png 标题屏全渲染)+打包态 `.app --smoke` PASS(同四项,零噪音,shots/packaged-mac-smoke.png)+三平台 dir 结构盘点(resources/game 四件齐+exe/chrome-sandbox/二进制落位)。win/linux 运行时验证挂账(需对应系统或 CI,SteamPipe 上传时 Valve 侧也会扫)。
+
+**TODO(后续)**:①手柄真机+Steam Input 映射验证(需用户真手柄)②Steamworks 后台建 app+depot 上传(steamworks.js 成就/云存档待接)③应用图标 icns/ico(现默认 Electron 图标)④electron-builder 完整发布目标(dmg/NSIS/AppImage)+版本号对齐 ⑤支付墙 Steam 换轨(用户产品决策)。

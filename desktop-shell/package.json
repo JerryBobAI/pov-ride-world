@@ -1,0 +1,64 @@
+{
+  "name": "otherworld-ride-desktop-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OTHERWORLD RIDE 桌面壳（Steam 候选方案：Electron 三平台一致 Chromium）",
+  "type": "module",
+  "main": "main.mjs",
+  "author": "baoxiehao",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "pack:mac": "electron-builder --dir --mac",
+    "pack:win": "electron-builder --dir --win",
+    "pack:linux": "electron-builder --dir --linux"
+  },
+  "devDependencies": {
+    "electron": "^38",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@38.8.6": true
+  },
+  "build": {
+    "appId": "com.baoxiehao.otherworld-ride",
+    "productName": "OTHERWORLD RIDE",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "files": [
+      "main.mjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../index.html",
+        "to": "game/index.html"
+      },
+      {
+        "from": "../manifest.webmanifest",
+        "to": "game/manifest.webmanifest"
+      },
+      {
+        "from": "../vendor",
+        "to": "game/vendor"
+      },
+      {
+        "from": "../assets",
+        "to": "game/assets"
+      }
+    ],
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.games"
+    },
+    "win": {
+      "target": "dir"
+    },
+    "linux": {
+      "target": "dir",
+      "category": "Game"
+    }
+  }
+}
