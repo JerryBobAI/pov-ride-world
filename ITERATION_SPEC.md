@@ -4212,3 +4212,11 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录**:探针 S2 首 FAIL(cls=ui go 无 gold)=**调试口调 coinSay 时队列已有条目在播(sayBusy)**——新条目入队等 animationend 才 pump,量到的是旧条目;用 M7-0 口 `q.length=0+flush()` 清队停当前再调=sayBusy 必空闲出队必中(探针前置态清理惯例,CI5 同教训)。
 
 **验证**:L0 全绿+四断言探针——S1 popAm 动画 35% 帧 HUD 右缘偏移 +5.8/左缘 −5.8px(中心对称=旧 bug 左右缘同步 −52px 整体平移)S2b 清队后 `ui gold go`+inline/computed 均 4.5s S3 say .78/gold .82/toast .7 computed 实测 S4 rgBig filter 三重 drop-shadow+手机横屏截图(shots/rgbig-dark-v627.png)。
+
+## 10.178 v628 轮盘交互五修——构筑行退役+大奖挪窗下+空格停轴(含 grabSwitch 兜底连环 bug 根治)+落地音可闻化(2026-11-26 用户「抽完之后的toast是不是多余了,轮盘上已经有描述了」+「把大奖挪下去放到下面,这样就不重叠了」+「轮盘机可以用空格键抽取吧,不需要非要单击」+「不论何原因腾空后落地没有音效啊」)
+
+**改动×4**:①rollApply coinSay 构筑行删除(rgSum「✦ 本局构筑」宣告行同内容双宣告冗余;rollFall 兜底「构筑保底」coinSay 保留=兜底路径唯一告知;v627 4.5s dur 机制保留=通用能力)②rgBig 挪浮窗下方(桌面 top 50%→66%/手机 46%→74%=压中心老虎机构图退役,窗底实算:桌面 34%+230px≈63%/手机 48% 中心+187px≈71.5%,横幅落窗下缘下方,手机底部中央无触控钮)③Space 滚动期=停轴(依次停未停列=「点哪列停哪列」键盘版;**grabSwitch 连环 bug 根治**:轮盘局 arm 后扭头态 grabSwitch=true,Space 命中 v390「任意驾驶键拉手动」→state.auto=false→下一帧 rollTick 卫门 !state.auto→rollFall 兜底=**空格停轴必被没收成保底**——滚动期 Space 豁免 grabSwitch 行;落档后空格恢复跳跃语义)④landThud 重做:旧 58→28Hz 纯 sub=普通扬声器物理放不出(<80Hz 不可闻)=「落地没有音效」实锤;tri95→38Hz+带通噪声 bp260→70 中频瞬态+hard 重落分级(tri82→30/gain .44/0.24s;traps().jump 弹簧跳=重落路径实测 osc82/bp210),音纹与 gapThud72/嗖110/炸弹90,130/塔爆60,bp380 全谱错开。
+
+**坑实录×3**:①**探针只停 1 列→hook 破案**:DOM 属性 `Object.defineProperty(rg,'hidden')` setter 里 `new Error().stack` 抓赋值栈=3ms 内 rollFall 收窗实锤,链上溯 grabSwitch→toggleDrive→rollTick 卫门(纸上推演四轮不出,hook 一击)②诊断读 roll 状态无口=模块 const 只能 DOM class 旁证,补 `_dbg.ci.roll()` 读口(st/stop[]/hold=停轴与兜底链断言面;注意层级:ci 子对象非顶层,towers/challenge 才是顶层)③探针 S2 首断言 osc95/bp260 FAIL=traps().jump() 是弹簧跳 vy 大=**hard 档 osc82/bp210=产品正确断言写错**;S3b 288.594px=亚像素,断言 float 比较。
+
+**验证**:L0 全绿+五断言——S1 空格三连 stop=[T,T,T]+rgSum.on+**auto=True**(兜底连环 bug 修复实锤)S4 队列无 'roll' 条目(兜底不入队=停轴成功才不进 rollFall)S2 落地指纹 osc82/bp210(弹簧跳=hard 档)S3a 桌面 528px=66%/S3b 手机 288.6px=74%。
