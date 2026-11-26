@@ -33,13 +33,13 @@ with sync_playwright() as p:
     page.evaluate("window.ride.setS(8000)")
     page.wait_for_timeout(500)
     slot = page.evaluate("(() => { const s = document.getElementById('luckSlot'); return { hidden: s.hidden, n: s.querySelector('b').textContent }; })()")
-    check("S1 轮盘局顶排常显★★☆☆☆", not slot["hidden"] and slot["n"] == "★★☆☆☆",
-          f"hidden={slot['hidden']} n={slot['n']}(挑战 tick 每帧同步+luckSet 断言口;v636 星级化 37/20=1.85→round 2 星)")
+    check("S1 轮盘局顶排常显★★☆☆☆ 37", not slot["hidden"] and slot["n"] == "★★☆☆☆ 37",
+          f"hidden={slot['hidden']} n={slot['n']}(挑战 tick 每帧同步+luckSet 断言口;v636 星级化+v638 星+数并存)")
     page.evaluate("window.ride._dbg.luckSet(0)")
     page.wait_for_timeout(400)
     slot2 = page.evaluate("(() => { const s = document.getElementById('luckSlot'); return { hidden: s.hidden, n: s.querySelector('b').textContent }; })()")
-    check("S2 零值也常显☆☆☆☆☆", not slot2["hidden"] and slot2["n"] == "☆☆☆☆☆",
-          f"hidden={slot2['hidden']} n={slot2['n']}(0 也显=满分概念;缓存键变化 '★★☆☆☆'→'☆☆☆☆☆'=值变才写)")
+    check("S2 零值也常显☆☆☆☆☆ 0", not slot2["hidden"] and slot2["n"] == "☆☆☆☆☆ 0",
+          f"hidden={slot2['hidden']} n={slot2['n']}(0 也显=满分概念;缓存键变化 '★★☆☆☆ 37'→'☆☆☆☆☆ 0'=值变才写)")
 
     # ---- S3: 自由骑局外隐藏 ----
     load(page, "nogate=1")
