@@ -4117,3 +4117,16 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **ESP32 固件草稿**(desktop-shell/firmware/esp32s3-pad/esp32s3-pad.ino,未编译挂账):ESP32-S3+T-vK ESP32-BLE-Gamepad;**关键约定=轴序 X/Y=左摇杆 Z/Rz=右摇杆**→Chromium 归一 standard mapping(桥端 mapping==='standard');开机 64 帧中值校准+SPAN 1800/DZ 120(≈7%)+30ms 防抖+未连接休眠;方向反转开关 FLIP_*;烧录后 Mac「蓝牙→OWR Pad」配对一次即用。配对即用结论(用户「蓝牙配对电脑后就可以使用?」)=**是**,无驱动无系统配置;壳端 console 会打「[pad桥] 已连接: …mapping=standard」。
 
 **注意**:smoke 回归 PASS(桥注入零副作用);旧打包 .app 无桥——手柄测试须重跑 pack:mac 或 npm start(开发态)。
+
+## 10.172 desktop-shell 应用图标——游戏美术 DNA 三稿+squircle 装配(2026-11-26 用户「APP ICON 是不是也给我设计一个最符合游戏的美感的」)
+
+**美术 DNA 提取**:assets/icon.svg 启动页同源(v508 注释「暮空+暖金月+倒悬之城+透视路」)——暮空四段渐变 `#070312→#2a1650→#8a4a58→#e8a878`+暖金月 `#ffd9a0`+金边倒悬城剪影 `#0a0518`。三稿经 nano-banana(Gemini 3 Pro Image,1:1)出图,prompt 全量注入该调色板:
+- **稿 B(推荐已装机)**:POV 车把+双手+透视虚线+半落金月+顶部倒悬城=完整骑行叙事,最贴游戏身份;
+- 稿 A:倒悬城挂顶+金月地平线+大路经典构图(模型自绘内嵌圆角框,装配时裁切 150,135→874,859);
+- 稿 C:极简徽章(金月内倒悬城剪影),小尺寸辨识度最高但游戏专属感弱。
+
+**装配管线**(PIL 12.3):1024 归一→squircle 蒙版(圆角率 22.37%=Apple 图标网格)→iconset 16~1024+@2x→`iconutil -c icns`。electron-builder `build/` 约定自动拾取:icon.icns(mac)/icon.ico(win,PIL 直出 7 档尺寸)/icon.png(linux),**零配置改动**。三稿 icns+master 留 `desktop-shell/build/alternatives/` 供换装(换=cp 覆盖 build/icon.icns 后重 pack:mac)。
+
+**顺带修坑**:打包态 padtest 挂死实锤——padtest 截图路径未随 smoke 双态化(打包落 `Resources/game/shots` 不存在→ENOENT→未处理 rejection→app.exit 不达=进程永不退);修=shotDir 双态(打包态 userData)+`padtest().catch` 兜底 FAIL 退出(探针永不挂死纪律)。修复后打包态 padtest PASS(exit 0,shots/packaged-padtest.png)。
+
+**验证**:三稿人工目检(B 入选);重打包后 packaged padtest PASS;图标落 Dock 待用户真机目检。
