@@ -4220,3 +4220,13 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **坑实录×3**:①**探针只停 1 列→hook 破案**:DOM 属性 `Object.defineProperty(rg,'hidden')` setter 里 `new Error().stack` 抓赋值栈=3ms 内 rollFall 收窗实锤,链上溯 grabSwitch→toggleDrive→rollTick 卫门(纸上推演四轮不出,hook 一击)②诊断读 roll 状态无口=模块 const 只能 DOM class 旁证,补 `_dbg.ci.roll()` 读口(st/stop[]/hold=停轴与兜底链断言面;注意层级:ci 子对象非顶层,towers/challenge 才是顶层)③探针 S2 首断言 osc95/bp260 FAIL=traps().jump() 是弹簧跳 vy 大=**hard 档 osc82/bp210=产品正确断言写错**;S3b 288.594px=亚像素,断言 float 比较。
 
 **验证**:L0 全绿+五断言——S1 空格三连 stop=[T,T,T]+rgSum.on+**auto=True**(兜底连环 bug 修复实锤)S4 队列无 'roll' 条目(兜底不入队=停轴成功才不进 rollFall)S2 落地指纹 osc82/bp210(弹簧跳=hard 档)S3a 桌面 528px=66%/S3b 手机 288.6px=74%。
+
+## 10.179 v629 幸运可感知三修——满分口径+涨值浮字+轮盘局顶排常显(2026-11-26 用户「那个幸运值为啥一直是0从没见过不是0的,不应该给个大概的幸运值推导吗,满分多少,我现在是多少,要有概念?」)
+
+**根因诊断**:切片2 D6 设计=「隐藏累积零 HUD」——蓄运三点(贴边+3/极速+2/连收里程碑+4)全 gate `!state.auto` 手动挡限定(双挡循环「手动蓄→自动抽」)+唯一揭示点在轮盘浮窗弹出瞬间(rgLuck 11px 小字,luck=0 灰暗空文案)=自动挡骑手全程恒 0+即使手动蓄了也零感知通道。「一直是 0」=两个设计叠加的必然。
+
+**改动×4**:①rgLuck 满分口径 `✦ 幸运 n/100 · 高档权重 ×m`+零值引导行 `✦ 幸运 0/100 · 手动骑蓄运:贴边+3 极速+2 连收+4`(0 也显=满分概念+怎么涨一次给全;词条 4 条新/改 en 同步)②三涨值浮字带实际增量 `· ✦运+3`(涨值先算后拼浮字,实涨才缀=上限 100 满时不虚报;synergy 共鸣 frog+rabbit ×1.5 round 后真值)③coinHud 轮盘局顶排常显幸运段 `✦ n/100`(四尖闪星 svg 暖金=rgLuck .on 同身份色;挂点×2=挑战 tick `challenge.on&&!done` 分支每帧+rollStart 快照行[选轴期挑战 tick 被 hold 冻结需手动刷];值变才写 DOM=luckHudCache 键缓存 chLastTxt 同纪律;非轮盘局 hidden=D6 局外隐藏哲学保留)④luckHudSyncTick+`#luckSlot` CSS 桌面/密度包双档(密度包显式覆盖行=v625 继承链教训防穿透)。
+
+**设计权衡**:为何不放开自动挡蓄值——双挡循环是切片2 核心玩法闭环(手动表现蓄→轮盘变现),放开=自动挡白拿加成+手动挡动机消失;改为「局内可见+引导」=感知问题在展示层解决,机制层保持。
+
+**验证**:L0 6 blocks 全绿+探针 probes/i629_luck.py 4/4——S1 轮盘局 luckSet(37) 顶排显 '37/100'(tick 同步链实锤)S2 luckSet(0) 显 '0/100'(零值常显+缓存键变)S3 自由骑 hidden(局外隐藏)S4 静态四件齐(满分口径/引导/后缀词条/同步函数)。已知弱断言:S3 走 HTML 初始 hidden 兜底(自由骑挑战 tick 不走=sync 不触发,行为正确但非主动隐藏实锤)。
