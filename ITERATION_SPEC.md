@@ -4130,3 +4130,15 @@ L4 真机挂账：方形段的四个回头弯（最急 33~48m）在手机竖握�
 **顺带修坑**:打包态 padtest 挂死实锤——padtest 截图路径未随 smoke 双态化(打包落 `Resources/game/shots` 不存在→ENOENT→未处理 rejection→app.exit 不达=进程永不退);修=shotDir 双态(打包态 userData)+`padtest().catch` 兜底 FAIL 退出(探针永不挂死纪律)。修复后打包态 padtest PASS(exit 0,shots/packaged-padtest.png)。
 
 **验证**:三稿人工目检(B 入选);重打包后 packaged padtest PASS;图标落 Dock 待用户真机目检。
+
+## 10.170 v620 F 动作动效音补齐——扎刀出手嗖全程播+扔石头低沉出手音(2026-11-26 用户「F扎刀或者扔石头是不是没有动效音(得不一样的)」)
+
+**现状审计**:①扎刀(腾空 F):出针动画 v481 命中/刺空都播,但嗖声(旧 `stabMissSfx`)只挂两个刺空分支=**命中路径动画在嗖声不在**,声画不对称;②扔石头(贴地 F/点塔/自动反击):v572 起有抛物线弹+尾迹点串,但**出手瞬间零音效**——石头静默飞最长 1.05s,直到弹着才有 `bombBlast`。
+
+**改动**:①`stabMissSfx`→`stabSwingSfx`(改名=语义从「刺空专用」变「出针通用」),调用点从两个刺空分支提到 `balloonStrike` 动画触发处=每次出手都播,命中=嗖+啵叠层(「嗖的是手、啵的是球」),刺空行为不变;②新增 `rockThrowSfx`(带通噪声 650→160Hz 0.3s 低沉气流+正弦 130→55Hz 0.12s 发力闷响=抡砸的分量感),挂 `towerThrowFx` 起手=**三路汇合口一次覆盖**(F 贴地/触屏点塔/自动反击都走 towerThrowAt→towerThrowFx;拦截飞弹走 popSfx 另路不受扰);③两音刻意两极=刺 1500→500Hz 高频短尖 0.15s / 砸 650→160Hz 低频长沉 0.3s,听感可辨(用户「得不一样的」)。均为 WebAudio 程序合成零新资产(accentGain 点缀总线=edgeBeep 族惯例)。
+
+**验证**:L0 node --check 8 块全绿(importmap JSON 非 JS 预期内)+L2 新探针 `probes/i620_f_sfx.py` **4/4 绿**——S1 贴地 F 投掷=bp 频率指纹 650 出现+塔 dead+弹药-1;S2 腾空 strike(0) 命中=指纹 1500 出现(新行为)+气球消耗+节点数 5(嗖+啵叠层);S3 刺空=只有 1500 节点数 2(纯嗖);S4 同日志异指纹 650≠1500=动效音区分成立。探针工艺=**WebAudio 原型打点**(add_init_script 包 createBufferSource/createOscillator 计数+BiquadFilter.frequency.setValueAtTime 记频率值)——headless 零成本声学断言,不发声不付费。L1 存量回归 72 绿,FAIL 3 条(6a/6b/6c toast i18n 断言)+崩溃 1 处(check 14 `_dbg.rec` 调试口已不存在)**经 stash 基线对照确认全部存量**,与本改动无关。
+
+**坑实录×2**:①**暂停=整颗 ctx suspend**(`syncAudio` 每帧收敛,12894 注释「暂停时整颗 ctx suspend,BGM 车声全停」)——探针「paused 冻结世界再 strike」的老思路让所有音效卫兵(`ctx.state!=='running'`)全哑=0 节点假阴性;解法=单次 evaluate 内同步落位+出手(零帧间隙零漂移,不需要冻结)。②塔门 v572 已收窄仅轮盘局(`towerGate=challenge.on&&mode==='roulette'`),旧塔探针的 `m=time&t=120&d=3` 出塔路径已失效,新探针走 `m=roll&gseed`+arm。
+
+**存量坏账登记(非本笔引入,待挂账处理)**:①`prw_probe.py` check 14 录屏冒烟引用 `ride._dbg.rec`,该调试口在当前代码不存在(探针比代码旧),每次跑必 TypeError 崩在 1309 行,后续 check 全部跳过;②check 6a/6b/6c toast 断言失败(G 切换/平稳/无限,断言文案与实际 i18n 漂移)。③**v619 漏 bump 指纹实锤**:v619 提交(79b3225)未动 `__PRW_FACTORY_VER`(留 618)=618 同号两提交,违反版本 bump 纪律;v620 本笔起恢复,指纹链 620 条目内已注明 619 缺口。
