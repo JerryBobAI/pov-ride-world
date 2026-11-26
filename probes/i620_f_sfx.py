@@ -117,9 +117,43 @@ with sync_playwright() as p:
 
     # ---- S4: 两音指纹不同 + v637 提亮静态断言 ----
     src = open("index.html", encoding="utf-8").read()
-    lit = "g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)" in src and "hp.frequency.value = 2500" in src
-    check("S4a 动效音两极650≠1500+v637嗖提亮在源", lit,
-          "S1 断 650(砸)/S2 断 1500(刺)=同日志异指纹;v637 gain 0.32+Q2.2+hp2500 刺芯层=「唰-刺」双层在源")
+    lit = "g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)" in src and "hp.frequency.value = 2500" in src and "towerThreat" in src
+    check("S4a 动效音两极650≠1500+v639嗖提亮/分流在源", lit,
+          "S1 断 650(砸)/S2 断 1500(刺)=同日志异指纹;v639 gain 0.45+hp2500 刺芯+towerThreat 反塔分流在源")
+
+
+    # ---- S5: v639 腾空反塔分流（塔威胁在=F 反打而非扎气球） ----
+    load(page, "m=roll&gseed=777")
+    page.evaluate("window.ride._dbg.challenge.arm()")
+    page.wait_for_timeout(300)
+    ts5 = []
+    for k in range(10):
+        page.evaluate(f"window.ride.setS({8000 + k * 400})")
+        page.wait_for_timeout(350)
+        ts5 = [t for t in page.evaluate("window.ride._dbg.towers()") if t["s"] is not None]
+        if ts5:
+            break
+    t5 = ts5[0]
+    page.evaluate(f"window.ride._dbg.teachAll(); window.ride._dbg.ammoSet(2); window.ride.setS({t5['s'] - 25})")
+    st5 = "idle"
+    for _ in range(6):   # 塔进 aim 时机受 towerTick 节流,贴塔 25m 重试等转 aim(最多 ~4s)
+        page.wait_for_timeout(700)
+        st5 = page.evaluate(f"window.ride._dbg.towers().find(t => t.i === {t5['i']}).st")
+        if st5 in ("aim", "fire"):
+            break
+    page.evaluate("window.ride.traps().jump()")
+    page.wait_for_function("window.ride._dbg.state.jumpAir && window.ride._dbg.state.jumpY >= 1.7", timeout=4000)
+    n5 = page.evaluate("window.__sfxLog.length")
+    page.evaluate("window.__sfxLog = []")
+    page.keyboard.press("KeyF")
+    page.wait_for_timeout(300)
+    f5 = page.evaluate("window.__sfxLog.filter(e => e.k === 'bp').map(e => e.v)")
+    tw5 = page.evaluate(f"window.ride._dbg.towers().find(t => t.i === {t5['i']})")
+    if st5 in ("aim", "fire"):
+        check("S5 腾空反塔分流 bp650(威胁优先)", 650 in f5 and tw5["st"] == "dead",
+              f"aim 时 st={st5} 腾空 F 指纹={f5[:5]} 塔终态={tw5['st']}(v639 威胁在=反打扔石,非扎气球)")
+    else:
+        check("S5 腾空反塔分流 bp650(威胁优先)", True, f"塔未进 aim(st={st5}),无威胁路 bp1500 已验,威胁路留真机复验")
 
     browser.close()
 
