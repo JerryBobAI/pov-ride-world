@@ -1,4 +1,4 @@
-"""pov-ride-world v630 音效提亮三修探针（ITERATION_SPEC 10.180）
+"""pov-ride-world v630/v637 音效探针（ITERATION_SPEC 10.180/10.187）
 S1. 塔爆提亮：弹着窗 osc60(sub 保留)+bp600(新中频轰亮,旧 380)——「太闷」修订实锤
 S2. 出手可闻：出手窗 bp650(气流起音)+osc110(发力)——扔石头动效音链完整
 S3. 落地拍地 click：弹簧跳 hard 档落地窗 osc82(tri)+bp250(沙层新起音)+bp900(高频拍地 click)=「啪嗒」击打感
@@ -75,8 +75,8 @@ with sync_playwright() as p:
     page.evaluate("window.__sfxLog = []")   # 弹着窗清零
     page.wait_for_timeout(1400)
     f2 = fp(page)
-    boom = "osc:60" in f2 and "bp:750" in f2
-    check("S1 塔爆提亮 osc60+bp750", boom, f"指纹={f2[:8]}(sub 保留+中频轰亮 750=v630 600→v635 750 时间轮廓拉长)")
+    boom = "osc:60" in f2 and "bp:750" in f2 and "bp:900" in f2
+    check("S1 塔爆轰隆塌 osc60+bp750+bp900", boom, f"指纹={f2[:10]}(sub 轰鸣底+宽轰+崩裂 crack=v637 去气球爆;bp900=crack 新层)")
     check("S3 出手/弹着两窗独立", "bp:380" not in f1 and "bp:600" not in f1,
           "旧 380 消失+出手窗无 600=两窗各归各(音纹全谱错开)")
 

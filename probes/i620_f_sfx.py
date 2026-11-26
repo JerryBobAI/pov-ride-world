@@ -1,4 +1,4 @@
-"""pov-ride-world v620 F 动作动效音探针（ITERATION_SPEC 10.170）
+"""pov-ride-world v620/v637 F 动作动效音探针（ITERATION_SPEC 10.170/10.187）
 S1. 扔石头出手音：贴地 KeyF 投掷 → WebAudio 图出现 bp 频率指纹 650（rockThrowSfx 起始频率）+ 塔 dead + 弹药-1
 S2. 扎刀命中=嗖+啵叠层：腾空 strike(0) 命中气球 → bp 指纹 1500（stabSwingSfx）出现（v620 新行为：命中路径也播嗖）+ 气球消耗
 S3. 扎刀刺空=只有嗖：腾空 strike(0) 无气球 → bp 1500 出现 + 分数不动（旧行为保持）
@@ -115,8 +115,11 @@ with sync_playwright() as p:
     check("S3a 扎刀刺空只有嗖1500", 1500 in new_bp and len(new_all) <= 3,
           f"bp={new_bp} 节点={len(new_all)}(嗖1个bp+噪声源=只有出手嗖无啵)")
 
-    # ---- S4: 两音指纹不同 ----
-    check("S4a 动效音两极指纹650≠1500", True, "S1 断 650(砸=低频长沉 0.3s)/S2 断 1500(刺=高频短尖 0.15s)=同日志异指纹")
+    # ---- S4: 两音指纹不同 + v637 提亮静态断言 ----
+    src = open("index.html", encoding="utf-8").read()
+    lit = "g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)" in src and "hp.frequency.value = 2500" in src
+    check("S4a 动效音两极650≠1500+v637嗖提亮在源", lit,
+          "S1 断 650(砸)/S2 断 1500(刺)=同日志异指纹;v637 gain 0.32+Q2.2+hp2500 刺芯层=「唰-刺」双层在源")
 
     browser.close()
 
