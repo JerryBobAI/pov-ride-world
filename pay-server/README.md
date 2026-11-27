@@ -7,7 +7,9 @@
 
 1. `index.html` 内 `PAY_ENABLED = false` —— 源码级主开关。`false` = 无请求无 UI，
    与接入前逐字节同体验；**接入验证通过后改 `true` 重新发布**
-2. URL `?pay=1` —— 运行时开关（主开关为 true 时才生效），测试/演示用
+   v652 起主开关只在本地/局域网主机名生效（localhost、127.x、`*.local`、10.x/172.16-31.x/192.168.x），
+   itch/CrazyGames 等公网域名零注入（用户裁决「支付墙只是本地测试才加」）
+2. URL `?pay=1` —— 任意主机强制启用，`?pay=0` —— 强制关闭，测试/演示用
 3. **fail-open** —— `/access` 超时/出错/非 JSON 一律全放行不弹 UI；
    服务端 `.env` 设 `PAY_ALLOW_ALL=1` 可整体退回免费（mock 下参赛兜底）
 
