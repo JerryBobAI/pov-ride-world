@@ -75,6 +75,18 @@ with sync_playwright() as p:
         ag = pg.evaluate("()=>({on:ride._dbg.ci.pm.st().on, done:ride._dbg.ci.pm.st().done, mi:ride._dbg.ci.pm.st().mi, hold:!document.getElementById('chSplash').hidden})")
         check('结算屏 R=再弹同一首（待发门）', ag['on'] and not ag['done'] and ag['mi'] == 0 and ag['hold'], ag)
         pg.close()
+        # 4. 可完美：纯方向键走线（与玩家同一套横移物理，无瞬移）@最慢原速 150km/h=横移最慢的最坏情况，最难一首全中
+        pg = page("m=piano&pm=3&pmv=150")
+        pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
+        pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=150/3.6; window.__pmc=ride._dbg.ci.pm.coins();}")
+        pg.evaluate("""()=>{const d=ride._dbg, st=d.state, K=d.keys; const f=()=>{ if(d.ci.pm.st().done){K.ArrowLeft=K.ArrowRight=false; return;}
+          const C=window.__pmc; let k=0; while(k<C.length && C[k].s<=st.camS) k++;
+          if(k<C.length){ const pred=C[k].x-st.lat-st.latVel*0.16; K.ArrowLeft=pred>0.18; K.ArrowRight=pred<-0.18; }
+          requestAnimationFrame(f)}; requestAnimationFrame(f)}""")
+        pg.wait_for_function("ride._dbg.ci.pm.st().done", timeout=600000); pg.wait_for_timeout(800)
+        kb = pg.evaluate("()=>ride._dbg.ci.pm.last()")
+        check('方向键走线@150km/h（横移最慢）The Entertainer 全中', kb['C'] == 1, round(kb['C'], 3))
+        pg.close()
     check('pageerror=0', not errs, errs[:3])
     b.close()
 print(f"\n{sum(res)} PASS / {len(res) - sum(res)} FAIL")
