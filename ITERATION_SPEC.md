@@ -4495,3 +4495,46 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **支付墙限本地**(同版,用户「支付墙只是本地测试才加」):核对发现 v619 起 `PAY_ENABLED=true` 无主机判断,只有调试参数跳过,下次打包会带进平台包(平台上 /access 404→fail-open 不弹门,但请求与代码都在)。改为 `PAY_ENABLED && PAY_LOCAL` 才启用,PAY_LOCAL=localhost/127.x/[::1]/`*.local`(含 jerrybobs-m5.local 真机 HTTPS)/10.x/172.16-31.x/192.168.x;`?pay=1` 任意主机强开,`?pay=0` 强关(此前注释写了「?pay=0 可临时关」但代码里 '0' 是真值=不生效,一并修正)。验证:主机判定单测 16/16(含 itch.zone/hwcdn/crazygames 子域=关);headless 127.0.0.1/jerrybobs-m5.local 启用+发 /access、?pay=0 关。公网主机名实页加载受本机系统代理拦截未能 headless 实测,逻辑由单测覆盖。
 
 **验证**:verify.py 13/13;主探针 72/75,3 项 FAIL(6a/6b/6c 中文 toast 文案断言撞 en 态)HEAD 上同样 FAIL=既有,非本轮引入。真机(iPhone/中端 Android)帧率待复测。
+
+## 10.203 v653 光照试点 LIT2——天空 IBL+路面低反射+雾日向散射,三场景(2026-11-27 用户「先低多边形,把光照做好,先做前面 3 个场景试试看」)
+
+**范围**:BIOMES 2 Crystal Wastes / 9 Titan Works / 20 Sakura Night Plain(`LIT_PILOT`)。试点权重按过渡窗 t 插值;试点外强度恒 0=与 v652 同输出(环境贴图与雾节点首帧常驻=着色器只编一次,进出试点不卡)。URL:`?lit=0` 整体关(v652 基线)/`?lit=1` 全 48 景强开/`?tm=agx|neutral` 色调映射 A/B(缺省 ACES)。
+
+**改动**:
+- 天空 IBL:天球五色(顶/低空/地平线雾/地面/日盘×6 HDR)烘 PMREM(size 32,sigma 0.04),`scene.environmentIntensity`=0.9×权重;半球光让位 ×(1−0.5×权重)
+- 路面单独挂 envMap+`envMapIntensity` 0.12×权重:整体同强会把沥青洗成灰米色(原型实锤,Titan Works 最明显)
+- 雾:`scene.fogNode` 接管,scene.fog 保留作数据源(全文件 color/near/far 写入照旧);朝太阳方向雾偏日色(pow6×0.55,日色向雾色 lerp 0.35 防过饱和)
+- 高处去雾节点保留但关(LIT_FOG_H=0):高于骑手 8m/30m 两版都把雾本该藏住的远景异色高塔露出来=破坏场景边界
+- `_dbg.litEnv` 探针口
+
+**坑实录×2**:①three 每遇 `scene.environmentIntensity` 变化就把所有 renderObject 标脏(three.tsl NodeMaterialObserver 26796 行),过渡窗逐帧插值=每帧全量刷新,4× 降速 p95 25→33ms;修=强度 8 档量化。②每次 PMREM 烘焙 bump 纹理版本同样全量刷新;修=≤1Hz+色差阈 0.05+档位变化才强制重烘。单次烘焙 CPU 提交 1.5ms(4× 降速 6.5ms)。
+
+**实测**:路面区域均值亮度 +8~12%(三景);4× 降速过渡窗 30s×3 轮:p95 25.4~26.0 vs 关 25.0~25.5ms,>50ms 帧 1~2 vs 0;同段巡航无差异。目检对比图 `shots/lighting-v653/compare.png`(原状/IBL+日向雾/+Neutral)。
+
+**验证**:verify 13/13;主探针 72/75(3 项既有);试点外场景冻结帧仅动画元素差异(风车叶/雨丝/虚线相位)。真机观感与帧率待用户。
+
+**GPU 开销**(无帧率上限 headless,2560×1440,3 轮中位):关 2.86ms/帧 → lit 3.09ms(+0.23ms ≈+8%)→ lit+tm 3.10ms(色调映射换 Neutral ≈0)。
+
+**同版附:抗锯齿 A/B 口 `?aa=`**(用户「场景里面物体的锯齿还有什么优化空间吗」):fxaa(缺省不变)/msaa(4x,不叠 FXAA)/ss(1.5 倍超采样+FXAA)/none。复测 MSAA:WebGPU 与 WebGL2 两后端均正常出画——「多采样 RTT 实测黑屏」(v~400 期)在 r187 已不复现。SMAA(r187 SMAANode)两后端均出黑帧,未纳入、未入 vendor。1280×720 无上限帧时:fxaa 2.54/none 2.58/msaa 2.65/ss 2.68ms(M 系列桌面差异小;手机端待真机)。对比图 `~/Downloads/pov-ride-aa/`。
+
+**同版附:拉丝两修**(2026-11-27 用户截图「加速这个细长条的线是怎么回事,还有断连的雨滴能不能一起优化掉,你看雪加速后的那种效果比较真实」):
+- **断连雨滴根因**:径向模糊 8 个等距 tap,屏缘 tap 间距≈14px(blurStrength 帽 0.18×d²),2~4px 的雨滴被复制成 8 个分离亮点=虚线串;雪花粒大,8 个副本相互重叠=连续片状。v600~v609 改的是强度/条带/贴图/丝长,没碰采样方式。修=tap 起点逐像素抖动(interleaved gradient noise,`t=(i+jit)/8`),同 tap 数零额外采样,相邻像素取不同偏移=连续拖影
+- **细长条线**:260 条 1px LineSegments 速度线。首版直接退役,用户「直接去掉速度感好像不够明显,没有那种穿越时空的速度感」→ 改彗尾形态(缺省 `warp`):顶点色渐隐(近端亮/来路 0)+每线随机亮度 0.3~1.0(独立随机源,不扰动 slRand 序列)+贴身 6~11m 的线纵向外推(近距线横跨半屏=「细长条」主源)+峰值 opacity 0.28→0.55 补回渐隐损失的能量。`warp2`=光痕染场景主题色 55%
+- **羽化彗尾条带**(缺省 `feather`,用户「用彗星还可以,稍微好点,不过是不是可以粗一点朦胧一点,有点羽毛感」):每线一张面向相机的 quad,端点沿用 slGeo 计算(螺旋同源);**宽度按屏高比例**(SLF_W 0.009=1080p 约 10px,不随距离变粗)——避开 v605「1.84m 世界宽=近处白纸条」;横截面双高斯(窄亮芯 0.6+宽柔晕 0.4,×(1−t²) 边缘归零);尾宽 35% 锥形;宽度随机 0.6~1.4;顶点色彗尾渐隐沿用;opacity `min(0.20+blurT, 0.95)`(首版 0.40 峰值实测几乎不可见)。灭点附近线正对相机时 cross 退化→取相机右向
+- `?streak=` A/B 口:feather(缺省)/warp(1px 彗尾)/warp2(warp+主题色)/none/old(v599 旧形态);`?slw=` 宽度(0.006 窄/0.009 中/0.013 宽)、`?slo=` 亮度斜率;对比视频 `~/Downloads/pov-ride-streak/feather/`(雨夜/晴天 360km/h 四宫格:细彗尾/窄/中/宽)。亮背景场景(Great Bough Vale)条带存在感弱=additive 本性,同 v606 记录
+- **缝隙羽化**(用户「0.006 感觉有点太浓郁,是不是可以更羽化有缝隙些,类似羽毛和雪花」):缺省宽改 0.006;横截面改芯 0.35+晕 0.65(更软);slfTex 64×256 沿长度方向叠随机长短「绒团」+团间缝隙(wrapT repeat,每线随机 V 偏移/重复数,独立 mulberry32 流不扰 slRand);opacity 降为 `min(0.15+blurT*slo, 0.75)`,slo 缺省 0.75。新增 `?slg=` 缝隙强度(1 缺省/0=连续回上一版)。对比:`~/Downloads/pov-ride-streak/gap/`(静帧 a 连续/b 缝隙 0.006/c 缝隙 0.009/d 缝隙 0.006 slo=0.5 + 雨夜/晴天四宫格视频)
+- **雨丝收窄**(用户「雨滴太粗了是不是要改小」):模糊抖动把雨滴点串抹成连续柔段后观感变粗(隔离截图 `~/Downloads/pov-ride-streak/iso/` 实锤与 slw/slo/slg 无关)。雨 quad 横宽 ×RAIN_W(缺省 0.6),按 streak 插值只作用雨/雷暴/光雨(streak 3.6~4.6),雪/花瓣/沙尘(≤1.8)不变;`?rain=` A/B(1=原宽)。0.3~0.4 档 quad 过窄出现细竖纹走样,故缺省取 0.6。对比 `~/Downloads/pov-ride-streak/rain/`
+- **主次对调**(用户「雨滴比速度线更粗更有存在感,速度线对比下反而看不明显,应该反过来」):①雨类 opacity ×(1−(1−RAIN_O)·rainMix·min(1,blurT/0.6)),RAIN_O 缺省 0.45(`?rao=`,1=不淡)=140km/h 以下雨不变、360km/h 起满档让位;②速度线亮度斜率 SLF_O 0.75→1.4、帽 SLF_OMAX=clamp(0.15+SLF_O×0.61, 0.75, 1)=360km/h 处 opacity≈1;③顺手把每帧 `new URLSearchParams` 解析 slo 提到模块常量。对比 `~/Downloads/pov-ride-streak/swap/`(a 上一版/b 新默认/c +slw 0.008/d +rao 0.25,静帧+雨夜 360 四宫格视频)
+- **雨减密**(用户真机截图「雨滴是不是太密太粗」+「速度线的效果好像还行」=速度线不动):雨类按速度减量,黄金比哈希 `(i·0.618)%1 ≥ RAIN_D` 的雨滴横宽 ×(1−rainSpd)=极速收成零宽不画,RAIN_D 缺省 0.5(`?rad=`,1=不减);rainSpd=rainMix·min(1,blurT/0.6) 与 RAIN_O 共用=低速雨原样。对比 `~/Downloads/pov-ride-streak/density/`(峡湾 42350/蘑菇林 20350:a 全量/b 留一半/c 留一半+rain 0.45/d rad 0.3)
+- **预览直链口**(用户「给我现在的预览 url 完整的」):`?wx=`(同 setWeather)`&lt=`(同 setLight)`&spd=`(km/h)直链复现雨夜极速,免开控制台;主机名门=本机/10.x/192.168.x/.local,发布域不生效
+- **弯道密粗修**(用户截图「极速的时候雨滴还是在某些角度很粗很密」,复现于蘑菇林 21.9km 急弯):逐层隐藏(把雨/氛围/近粒子/速度线各自 scale 0)实锤点串密带主体=**速度线**,雨只占少量。四处修:
+  - **雨丝缩短** RAIN_L:雨类纵长按 rainSpd 从 4.6 收到 1.4(`?ral=`,4.6=不缩)。弯道里径向模糊近水平,长竖条被横抹成宽块
+  - **粒子包围盒跟相机朝向** `wrapBox(s)`(weather/weather2/atmo 共用):线性模式=以相机水平朝向前 145m 为心、边长 330 的方盒;旧盒钉世界 x±95、z∈[s−20,s+540],发夹弯相机横移 |x|≈77 时一侧只剩约 20m 雨。螺旋模式或 `?wbox=old` 保持旧盒。`_wReseed` 在启动与 setS 后按新盒均匀重撒(独立 `_wRand=mulberry32(SEED^0x3b0c)`,不扰其他随机流)
+  - **速度线顺路切向** SL_TAN:线尾端 x/y 跟 `laneX(z−L)−laneX(z)`/`laneY`,不再恒沿世界 z(急弯相机偏航后 260 条线全横穿画面);`?sltan=0` 回旧
+  - **速度线垂距淡出** SLM:线所在直线到相机的垂距 miss=|D×C|/|D|(复用羽化 quad 已算的叉积,零额外开销),`1−smooth(0.58·SLM,SLM,miss)` 乘到顶点色;缺省 SLM=70(41m 起淡、70m 全灭),生成半径 6~48m=直道「擦身」线基本不受影响,急弯里前方几百米横在视野中的线 miss 上百米→淡掉。`?slm=0` 关、`?slm=95` 更宽松
+  - 对比:`~/Downloads/pov-ride-streak/curve2/`(旧 vs 前三修)、`curve3/`(旧/上轮无淡出/新 + 弯道放大)、`curve3/slm/`(95 vs 70)
+- `?rjit=0`:径向模糊回 8 等距 tap(不抖动,速度线形态不变),配 `rain=1&rao=1&rad=1&ral=4.6&wbox=old` = 雨完全回最早(用户「速度线用最新的,雨用最早你没优化的那样看看」);对比 `~/Downloads/pov-ride-streak/rawrain/`
+- `?slc=`:速度线横截面亮芯权重(缺省 0.35,0=纯柔晕最羽化)。用户确认弯道/光环旁「粗粗断断续续」是速度线、雨没问题,要回到彗星与羽化之间:试 slg=0 连续 + slw 0.003~0.006 + slo 0.3~0.45 + slc 0;对比 `~/Downloads/pov-ride-streak/mid/`、`soft/`
+- **定稿缺省(待用户确认)**:速度线=E 档 `slw=0.0015 slo=0.45 slc=0 slg=0`(细、暗、纯柔晕、连续);雨回最早 `RAIN_W=1 RAIN_D=1 RAIN_L=4.6 RAIN_O=1`,保留 rjit 抖动与相机朝向 wrapBox(`?wbox=old` 回旧盒)。对比 `~/Downloads/pov-ride-streak/thin/`
+- **速度线全体沿行车方向** SL_DIR(`?sltan=`,替代 SL_TAN):2=缺省,所有线尾端沿相机处行车方向 `slTx=(laneX(s+4)−laneX(s−4))/8`、slTy 同理,全体平行⇒透视下汇于同一灭点(静止空气粒子相对车的拖影=车速方向);1=上一版各线沿自身位置路切向(远处弯道上的线朝向各异=用户说的「四散」);0=恒沿世界 z。对比 `~/Downloads/pov-ride-streak/dir/`
+- 验证:verify 13/13;主探针 72/75(3 项既有);螺旋冒烟 0 pageerror

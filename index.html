@@ -1297,7 +1297,7 @@ window.bioName = b => (window.PRW_LANG === 'en' && b.nameEn) || window.t(b.name)
 
 <script type="module">
 import * as THREE from 'three';
-import { Fn, Loop, abs, cos, min, mod, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, Loop, abs, cos, min, mod, mx_atan2 as tslAtan2, clamp as tslClamp, exp, float, fract, length, mix, normalize, pass, positionLocal, pow, renderOutput, rtt, smoothstep, sin, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, fog as tslFog, rangeFogFactor, reference as tslRef, positionWorld, cameraPosition, dot as tslDot, max as tslMax, screenCoordinate } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
@@ -4545,7 +4545,8 @@ for (let tries = 0; ; tries++) {
     break;
   } catch (e) { if (tries >= 5) throw e; await new Promise(r => setTimeout(r, 800)); }
 }
-const basePR = Math.min(devicePixelRatio, 2);   // 档位上限（dpr 封顶 2）；Governor 在 [1.25, basePR] 内连续步进（×0.85/×1.08 自然落位）；v563 下限 0.75→1.25（用户真机「分辨率好低」：iPhone 跑不动高档时一路降到 0.75=3x 屏 1/16 像素实拍糊成马赛克；下限 1.25 保清晰底线，帧均>23ms 已在下限时 governor 到此为止不再白降）
+const AA = new URLSearchParams(location.search).get('aa') || 'fxaa';   // v653 抗锯齿 A/B 口：fxaa(缺省)/msaa(4x，不叠 FXAA)/ss(1.5 倍超采样+FXAA)/none；SMAA 试过 r187 SMAANode 两后端均出黑帧，未纳入
+const basePR = AA === 'ss' ? Math.min(devicePixelRatio * 1.5, 3) : Math.min(devicePixelRatio, 2);   // 档位上限（dpr 封顶 2）；Governor 在 [1.25, basePR] 内连续步进（×0.85/×1.08 自然落位）；v563 下限 0.75→1.25（用户真机「分辨率好低」：iPhone 跑不动高档时一路降到 0.75=3x 屏 1/16 像素实拍糊成马赛克；下限 1.25 保清晰底线，帧均>23ms 已在下限时 governor 到此为止不再白降）
 renderer.setPixelRatio(basePR);
 class Governor {   // 自适应画质（SPEC #7；ai-portals core/quality.js 移植裁剪版：去 tier 降级=只动分辨率一维）——降档试探→验证→无效回滚→指数退避，杜绝「降了没用还一直降」螺旋
   constructor() { this.ft = []; this.fps = 0; this.reset(-1e9); }
@@ -4578,7 +4579,7 @@ class Governor {   // 自适应画质（SPEC #7；ai-portals core/quality.js 移
 const governor = new Governor();
 const govArgs = { pr: 1, minPR: 1.25, maxPR: 1 };   // tick 参数复用对象（每帧字面量新建=GC 微压力；tick 不留存引用，安全）；minPR 字面量仅初始兜底，tick 前 11922 行每帧覆盖为真值
 const statsTrace = [];   // ?stats=1 档位变化轨迹（最近 8 条，governor 决策时推入）
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = ({ agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping })[new URLSearchParams(location.search).get('tm')] ?? THREE.ACESFilmicToneMapping;   // v653 ?tm=agx|neutral 色调映射 A/B 口（缺省 ACES 不变；曝光按 ACES 调过，换映射需另调）
 renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;                    // 近景投影：所有道具落地感的关键
 renderer.shadowMap.type = THREE.PCFShadowMap;         // WebGPU backend 无 PCFSoft，参考站同款 PCF
@@ -4602,6 +4603,58 @@ sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
 sun.shadow.camera.updateProjectionMatrix();   // 2026-11-22 修复：改 ortho 参数从未调过=投影矩阵停在构造默认 ±5，±140 近景罩从未真正生效（影子只可能出现在物体 ±5 内）——影子系统自诞生不可见的根因
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;   // 0.6→0.02（cutaway 同档）：0.6 把采样点沿法线推出 0.6m，骑手/树干级小影全被推没——影子消失第二帮凶
 scene.add(hemi, sun, sun.target);
+
+/* ---------- v653 光照试点 LIT2：天空 IBL 环境光 + 雾升级（日向散射/高处去雾），三场景试点 ----------
+   2026-11-27 用户「先低多边形，把光照做好，先做前面 3 个场景试试看」。试点外场景强度恒 0=与 v652 逐像素同输出（环境/雾节点常驻=着色器只在启动编一次，进出试点不卡）
+   ?lit=0 整体关（scene.environment/fogNode 均不挂=v652 基线，A/B 与性能对照用）；?lit=1 全 48 景强开（预览推广效果） */
+const LIT_Q = new URLSearchParams(location.search).get('lit');
+const LIT_ON = LIT_Q !== '0';
+const LIT_PILOT = new Set([2, 9, 20]);   // BIOMES 序：Crystal Wastes / Titan Works / Sakura Night Plain
+const litOf = i => (LIT_Q === '1' || LIT_PILOT.has(i)) ? 1 : 0;
+const LIT_ENV_I = 0.9, LIT_HEMI_CUT = 0.5, LIT_ROAD_ENV = 0.12, LIT_FOG_SUN = 0.55, LIT_FOG_H = 0;   // LIT_FOG_H 试点首轮关：高处去雾把雾本该藏住的远景高塔（异色）露出来=破坏场景边界，门槛 8m/30m 两版都实锤；节点保留，按场景另开   // 环境光强/半球光让位比例（IBL 接管方向性环境光）/路面反射（整体 0.75 会把沥青洗成灰米色，原型实锤）/日向散射/高处去雾
+const litEnv = LIT_ON ? (() => {   // 天球五色烘成 PMREM：顶/低空/地平线雾/地面/日盘（日盘 ×6 HDR=金属与湿路的日向高光来源）
+  const es = new THREE.Scene();
+  const g = new THREE.SphereGeometry(50, 32, 16);
+  const py = g.attributes.position, col = new Float32Array(py.count * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+  const discMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 6), discMat);
+  disc.position.copy(SUN_DIR).multiplyScalar(44);
+  es.add(disc);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const last = new Float32Array(15).fill(-1), _c = new THREE.Color();
+  let rt = null, lastT = -1e9;
+  return {
+    get tex() { return rt ? rt.texture : null; },
+    update(b, now, force) {   // 五色变化才重烘（≤1Hz，force=权重档位变化时同步重烘）；每次烘焙 bump 纹理版本=全部 renderObject 刷新一次，所以必须稀疏
+      const src = [b.top, b.bot, b.fog, b.hemiGnd, b.sun];
+      let diff = 0;
+      for (let k = 0; k < 5; k++) diff += Math.abs(src[k].r - last[k * 3]) + Math.abs(src[k].g - last[k * 3 + 1]) + Math.abs(src[k].b - last[k * 3 + 2]);
+      if (rt && !force && (diff < 0.05 || now - lastT < 1000)) return;   // 单次烘焙 CPU 提交 1.5ms（4× 降速 6.5ms）
+      for (let k = 0; k < 5; k++) { last[k * 3] = src[k].r; last[k * 3 + 1] = src[k].g; last[k * 3 + 2] = src[k].b; }
+      for (let i = 0; i < py.count; i++) {
+        const y = py.getY(i) / 50;
+        if (y >= 0.25) _c.copy(b.bot).lerp(b.top, (y - 0.25) / 0.75);
+        else if (y >= 0) _c.copy(b.fog).lerp(b.bot, y / 0.25);
+        else _c.copy(b.fog).lerp(b.hemiGnd, Math.min(1, -y * 3));
+        col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
+      }
+      g.attributes.color.needsUpdate = true;
+      discMat.color.copy(b.sun).multiplyScalar(6);
+      rt = pm.fromScene(es, 0.04, 0.1, 100, { size: 32, renderTarget: rt });
+      lastT = now;
+    },
+  };
+})() : null;
+const litFogSun = uniform(0), litFogH = uniform(0), litSunCol = uniform(new THREE.Color(1, 1, 1)), litSunDir = uniform(SUN_DIR);
+if (LIT_ON) {   // 雾节点：保留 scene.fog 作数据源（全文件 color/near/far 写入照旧生效），fogNode 优先级高于 scene.fog（three Nodes.getFogNode）
+  const fogCol = tslRef('color', 'color', scene.fog), fogNear = tslRef('near', 'float', scene.fog), fogFar = tslRef('far', 'float', scene.fog);
+  const vdir = normalize(positionWorld.sub(cameraPosition));
+  const sunAmt = pow(tslMax(tslDot(vdir, litSunDir), 0), 6).mul(litFogSun);   // 日向散射：朝太阳看的雾偏日色（大气前向散射），背光侧不变
+  const hAtt = mix(float(1), exp(tslMax(positionWorld.y.sub(cameraPosition.y).sub(30), 0).div(-160)), litFogH);   // 高处去雾：高于骑手 30m 以上（浮岛/巨物，高过树冠）按 160m 衰减长度减雾；门槛 8m 首版实锤把雾本该藏住的远景树（异色）露出来
+  scene.fogNode = tslFog(mix(fogCol, litSunCol, sunAmt), rangeFogFactor(fogNear, fogFar).mul(hAtt));
+}
 
 /* ---------- 天球：顶点渐变（TSL 节点材质，参考站同款着色语言），不受雾（02「环境保中间调」思路） ---------- */
 const skyTop = uniform(new THREE.Color('#6fc3de'));
@@ -6464,7 +6517,7 @@ function bakeStatic(root) {   // GLTF 件内静态合批（WebGL2 合批改造�
   return out;
 }
 function makeAssetGroup(tag, segIdx, specs, salt) {   // kenney 真资产组通用工厂（tv/ft/gs/ds 四先例同构收敛，批量铺段用；bbox 高度归一化+sidePointT/groundY 贴地+ihash 随机朝向；world 坐标钉死零回收；biome rock/glow 染色——kenney 原色与极端段调冲突，向段基调 lerp 收敛；lat 净空钳制+地基盘——长件横伸压路 25 段实锤+板是骑手位平面/件贴起伏面坡顶悬空，用户裁决 2026-11-11）
-window.__PRW_FACTORY_VER = 652;   // 652=性能三修(道具池 count 收到最后真件+阴影图每帧一次+trap 配额表帧内记忆化;stats 面板改读每帧 draws/tri)+支付墙限本地/局域网主机名   // 651=塔爆音再提亮(用户第六轮「塔防爆炸声音还是太小了,不够炸裂」)——响度四维同抬而非叠瞬时峰值(accentGain 0.9 无限幅器):全带层 0.62→0.80+pow 1.05→0.85(衰减缓=RMS 抬)+时长 0.3→0.42s(响度=能量×时长)+lp 落点 900→1500(亮尾=炸裂不早收)+砰壳 0.42→0.58/0.06→0.09s+crack 0.30→0.36+碎屑三波 0.40/0.30/0.22;sub 0.78/宽轰 0.52 保持=体感不抢,起音频点全不动=i630 S1 断言兼容;650=落地音提亮(用户「车腾空落地的声音太小了,根本听不到,也可能是太闷了」——三层 gain 0.26~0.36→0.4~0.5 全维抬+click 拍地 35→70ms(35ms 瞬态太短=听不见的「咔」)+bp 沙层落点 60/70→110/130(掉 <80Hz 扬声器放不出区=能量沉底=闷源,体感深频交 osc 层);起音频点 osc82/bp250/bp1500 不动=i630 S4 断言兼容);649=运气星浮窗补修+塔防补给静默(用户「运气五颗星一个都不亮你还没解决」+「为什么还提示发现塔防石头已装填×3?不是说都清掉吗」)——①v640 只修了顶排进度条,浮窗 luck 1~9 区间 round(n/20)=0 照样全暗星+luck=0 引导行硬摆 ☆×5=「一个都不亮」两触达面都在;luckStars round→ceil+保底 1 星(1~20 一星/21 二星/41 三星/61 四星/81 五星)+引导行去星改「运气蓄分中」纯文字;②v648 补给浮字「✦ 发现塔防·石头×3已装填」+buzz 退役=静默补给(补给=弹源保留,胶囊显形=唯一反馈;翻译 key 删);648=路边石头拾取退役(用户三连问「为什么还提示捡石头/还需要捡吗/石头是无限的吧」——v572 见塔补 3 早已架空石头拾取=弹药实际无限,捡石头纯打扰)——①CI_ROCK 族整删(布点 97/6%+渲染+拾取链+首拾教学「石头已装填」+「弹药已满」);②_dbg.ci.rock 口拆;③保底收紧 ammo<=0→<3(塔防区弹药恒 ≥3:反打 1+拦截 2 的交战窗冗余;副作用=投掷消耗读数被补给秒回=弹药数 UI 近装饰,与用户「无限」预期一致);④「弹药耗尽·路边拾取石头」→「靠近塔防自动补给」+翻译三死 key 删;探针:i620 S1a 弹药数断言退役(塔 dead+650 音纹为准)/塔防 R19 改保底补给断言(s>500 远塔过滤:近塔 s-380 负 setS 无效=补给不触发实锤);647=气球爆炸粉碎特效(用户「要有气球爆炸后的粉碎特效」)——shredPool 碎片池 32 枚循环(8 枚/爆:窄长橡胶条 0.12×0.21 外抛 2.0~3.4m/s+vy≥1.5 上抛+重力 9.8 下坠+三轴翻滚 12rad/s 级+0.7s 缩放消散;色=被爆气球主题色 colorOf 派生=与本体同色瞬间;材质 MeshStandardMaterial 非 additive=避开 headless InstancedMesh+additive 不渲染类(v645 实锤)=headless 可视觉验收,定格三连拍实锤渲染+「+10 pts」浮字同框;挂载=balloonStrike 命中块 burst+主循环 tick;私有暂存五件(共享 _cm 系吃上游残留=香蕉横拉变形前科);_dbg.ci.balloon.burst 调试口);646=气球分值 +5→+10(用户「气球难中+10分吧」:腾空高度窗 1.6~6.0+侧向对准+出手时机三重门槛=命中成本远高于骑币,+10 对齐难度;scoreDelta+coinSay/toast 文案+翻译表 key×3+帮助×2+探针 CI30b/d 判定值七处同步);645=超级币光晕窄环范式重做(用户第五轮「大金币的光晕还是没有挨着金币」)——①几何收敛:光片 1.6m 大光斑退役改 0.56m 窄光环(币缘外 6cm 环带 0.217~0.28m,光环内边=币缘几何不可能分离;五轮「没挨着」=大光斑峰/拖尾弥散到 0.5m 外=独立雾圈观感)+②渐变死区修正:CanvasTexture 内半径 10px 死区=stop 归一 (r-10)/52 畸变,v631 档位世界半径全算歪(0.14 档实为 0.216m≈币缘非 0.112m)+③纹理换 DataTexture 程序生成(128px 字节直喂,环带逐档一致)+④headless 环境缺陷实锤:InstancedMesh+additive 贴图类(halo/bombGlow 同族)该环境集体不渲染=五轮截图「光晕消失」全是假象,真机渲染正常(用户见「分离」非「消失」),视觉终判唯一真机;644=超级币光晕贴身第四修(用户「大金币的光晕还是离本体有距离」)——根因=光片 depthTest 与币同 z,币盘区域光带被币深度剔除,可见光环从币缘外才开始(v631 三轮都在调渐变/尺寸,没看到深度剔除这层)=光片向骑手偏 0.14m 过深度测试+hp 去小摆 ±0.05(相对滑移=贴身感干扰)+渐变峰 0.42→0.34(0.272m≈币缘外 0.05m)起亮 0.60→0.72;643=拦截音独立+塔爆全带层「砰→隆」(用户「腾空F拦截塔防炸弹的声音不能跟气球一样吧,另外塔防爆炸的声音还是闷」)——①rockSnapSfx 新函数(hp1900 碎裂咔+osc1250→480 tri 金属短叮;拦截成功 v522 起复用 popSfx=balloon.ogg 与气球爆同源实锤,音纹全谱错开)+②nb5 全带层 0.08s pow1.6 gain0.5 → 0.3s pow1.05 gain0.62+lowpass 6500→900(0.08s=能量 0.03s 放完「咔哒」不是「砰」;0.3s 全带持续+高频先收=自然「砰→隆」轮廓,i630 S1 实测 bp6500 起音);642=塔防反打窗收窄+哑火文案退役(用户「石头已装填的提示是不是过时了,现在不需要所谓的石头才能炸塔吧,另外塔不能好遥远就可以炸,要不然F随便按就行」)——弹药机制核实未过时(towerThrow ammo 卫门+自动反击 ammo>0 卫门都在=石头仍是反打资源),过时的是「砸中=哑火」文案(v573 起砸中=dead 永久报废,哑火 4s 复活早已退役)→toast/翻译表改「砸中=炸毁」;throwDist 240→120=塔射程 90 的 1.33 倍(反打窗=锁定后 30m 缓冲还手,不再隔两条街点掉;towerThreat 探测窗/Fx dur-arc 全引用 TOWER_TABLE 自动跟随);641=塔爆全带「砰!」+香蕉卡通滑倒哨(用户「塔防被炸应该是明亮的爆炸声,而不是现在闷闷的」+「香蕉皮的声音是那种搞笑的踩皮的声音吗,现在好像听不清」)——①towerBoomSfx 加无滤波全带白噪冲击层 0.08s gain 0.5(三轮全窄带层 bp750/900/2600 每层带宽几百 Hz=无全带能量实锤;明亮爆炸=全带瞬态,气球爆合成版「啪芯」同配方;窄带层全保留=体积)+②slipSfx 加卡通滑倒哨音 sine 阶梯下滑 1750→280 九档 35ms 步进 gain 0.30(「哧」摩擦噪声=真实感无「搞笑」语义;卡通滑倒经典=下滑哨,阶梯步进=「哇~溜」;起音 1750+阶梯轮廓与刺嗖 1500 连续扫全谱错开);640=顶排幸运改微进度条+数字(用户「运气五颗星都没1个点亮看着也很奇怪啊这个设计」——v636 星档/v638 星+数两轮实锤离散档呈现不通:0~14 币全空态=负空间像图标没加载+粒度钝化;顶排 luckBar 46px 微条连续填充(width=luck% transition .25s)=空态自然/逐币可长/满态一目了然,数字并显;星档退役到浮窗 rgLuck 解读态(★+概率口径保留);639=塔爆爆破感+扎刀再提亮+腾空反塔分流(用户「塔防爆炸还是太闷,应该是那种爆破的感觉,还有扎刀没有听到挥舞时候的音效。另外如果跳的时候看到塔防,F还是优先扎气球吗,那不就被塔防容易打了」)——①towerBoomSfx 加炸裂「砰」壳层 bp2600→800 Q1 0.06s gain 0.42(全谱最亮原是 crack 900=中低频无高频炸裂实锤;爆破感=起音宽频冲击瞬态,轰鸣尾保留)②stabSwingSfx 三参再提亮 0.32→0.45/dur 0.15→0.22/刺芯 0.20→0.30(0.32 复验仍不可闻=再翻倍档)③towerThreat 威胁探测(石弹在飞/aim·fire 塔在投掷窗)+腾空 F/跳扎钮分流:威胁在=towerThrow 反打,无=balloonStrike;tap 三处保留「点哪打哪」语义不动;坑:threat 函数曾误插 towerThrow 收尾 }; 前=词法嵌套块级作用域,腾空调它 ReferenceError 静默崩(贴地短路不调=探针 S1a 假绿),腾空指纹空+分流行 8901 现场复算抓出移正;638=顶排幸运星+数并存(用户「运气还是0🌟」——v636 星级粒度钝化实锤:round(luck/20) 收 0~9 币恒 0 星,每币+1 逐币进度感被 5 档星档吃掉;顶排「★★☆☆☆ 37」星档一眼可读+数字逐币可感双保全,浮窗 rgLuck 已有 +m% 口径不动);637=音效双修——扎刀嗖提亮+塔爆去气球化(用户「腾空F扎刀的时候没有刺刺的音效啊,感觉没有任何声音。然后爆破塔防等时候感觉跟气球爆一个声音?」)——①stabSwingSfx:gain 0.14→0.32(全库最轻档=被车声盖死实锤)+Q4→2.2 宽带化+新增 hp2500「刺」锐芯层 0.07s gain 0.20(同 buffer 双源)=「唰-刺」双层,音纹 bp1500 起音保留=探针兼容;②towerBoomSfx「轰隆塌」重做:sub 60→40Hz 0.7s 全程可闻(旧 60→22 尾段掉出可闻区)+bp750→180 两段衰减(0.52→0.06@0.25s→0.001@0.6s=前 pop 感弱化尾塌鸣托底)+崩裂 crack 层 bp900→250 Q2@+20ms「啪芯」+碎屑三波 40/130/260ms 错峰(gain 0.30/0.22/0.16)=「哗啦×3」碎块落地三拍,气球爆参照系=popSfx 采样「啪-啵」;636=幸运星级化(用户「幸运值的概念还是不对,用户不好理解」+AskUserQuestion 三选一裁决「星级化」)——luckStars 每 20 点一星四舍五入五档显(顶排 luckSlot+浮窗 rgLuck 同源),浮窗「高档权重×1.73」概率黑话退役→「高档概率+73%」直译,零值引导前缀☆☆☆☆☆,机制零改动=包装层换皮;634=幸运蓄运闭环+大奖去通胀(用户「轮盘抽完幸运值还是0啊,不应该0吧」+「因为都提示大奖了」)——①每币基础蓄运+1(三高手条件自动挡巡航全跳:贴边要 lat>70% 半幅/极速要 75km+/连收要 5 的倍数不断,居中 34 速恒 0 实锤;每币+1=骑就涨顶排肉眼可见,基础档无✦缀防噪音)②大奖手气回填:rollApply 清零后 rarity>=2 回填+10(小奖)/+20(三轴全非常规大奖)+coinSay 金浮字=「都大奖了不该是0」正反馈闭环③rgBig「✦大奖✦」横幅条件化 rarity>=3 才弹(旧每次落档都弹=大奖通胀实锤,用户被误导;彩带/金闪/FOV 仪式感保留无条件)④rgLuck 引导加「每币+1」+词条×3+待发门 hold 态 rollApply 手动刷顶排；633=分数正整数全局纪律(用户「开局后提示6.9999999999999999分这种,记住所有跟分数相关的都得是正整数没有小数点」)——val 计算根因收口 Math.round(乘子连乘 ×1.2/×1.15/×1.75 浮点直出显示链,v522 coinRun/v567 coinTotal 两次修的都是累计链,val 本体+浮字直出第三次犯=同源漏网三连实锤)；632=幸运 gate 放开(用户「幸运值还是0/100」——v629 保留手动挡限定后真机复验仍恒 0=手动限定不合实际玩法裁决)——蓄运三点(贴边+3/极速+2/连收+4)删 !state.auto gate=自动挡同样蓄值,「手动蓄→自动抽」双挡循环哲学退役;rgLuck 零值引导「手动骑蓄运」→「骑技蓄运」(en manual→skillful,原词在 gate 放开后误导);坑:v629 里程碑行改写时丢 let lkTag4 声明(删 gate 连带),Edit 后静态断言抓回补上；631=超级币光晕贴身三修(用户「大金币的光晕不要跟金币有距离,现在看着还以为是啥陷阱呢」)——①渐变内透明区收窄 0.22→0.14+起亮提前 0.30→0.24/0.55→0.60+峰 0.45→0.42/0.85→0.88=光从币缘直接长出②光斑尺寸 2.0m→1.6m 见方(旧亮峰 0.45×1.0m 半径比币缘 0.30 远半圈=分离感)③呼吸同拍:hp 独立 2.3Hz ±16% 错拍→跟随币 p 同缩放基+小摆 ±0.05(错拍最坏相位=光斑内洞比缩小币大=「光圈套币露路面」陷阱观感实锤)；630=音效提亮三修(用户「塔防爆炸的声音太闷了,车弹跳落地也很闷,还有就是扔石头也要有动效音吧」)——①towerBoomSfx:带通宽轰 380→85Hz 掉太深=手机扬声器只剩闷轰,提 600→160Hz+gain .42→.50+碎屑错峰 80→40ms/gain .26→.36/时长 .22→.28(「轰隆+哗啦」碎裂感)②landThud:bp 起音 260→320(hard 210→250)+新增高频「拍地」click 层 bp1100→350 60ms(hard 900→300)=轮胎拍地「啪」瞬态,同 buffer 双源零内存成本③rockThrowSfx:bp 650→160 扫频 0.15s 后穿 sub=真机可闻段只剩 0.1s,落点提 220+gain .26→.34,发力尾 osc 48→70=出 sub 物理不可闻区+gain .16→.22(音纹全谱错开纪律保持:塔爆 osc60/bp600 与炸弹 90,130/嗖 1500/出手 110/落地 82,250,900 全谱不串)；629=幸运可感知三修(用户「那个幸运值为啥一直是0从没见过不是0的,不应该给个大概的幸运值推导吗,满分多少,我现在是多少,要有概念」)——①根因:蓄运三点(贴边+3/极速+2/连收+4)全 gate !state.auto 手动挡限定+揭示只在浮窗一瞬 11px=自动挡骑手恒 0 零感知;②rgLuck 满分口径 ✦幸运 n/100·高档权重×m+零值引导「手动骑蓄运:贴边+3 极速+2 连收+4」(0 也显=概念+怎么涨一次给全);③三涨值浮字带实际增量「·✦运+3」(手动挡实涨才缀);④coinHud 轮盘局顶排常显幸运段 ✦n/100(四尖闪星暖金,挑战 tick+rollStart 双挂点值变才写 DOM,非轮盘局 hidden=局外隐藏哲学保留)；628=轮盘交互五修(用户「抽完之后的toast是不是多余了,轮盘上已经有描述了」+「把大奖挪下去放到下面,这样就不重叠了」+「轮盘机可以用空格键抽取吧,不需要非要单击」+「摩托车不论何原因腾空后落地没有音效啊」)——①rollApply coinSay 构筑行删除(rgSum 宣告行同内容双宣告冗余,v627 4.5s dur 机制保留=通用能力失去调用点)②rgBig 挪浮窗下方(桌面 top 50%→66%/手机 46%→74%=压中心老虎机构图退役,暗衬 v627 保留)③滚动期 Space=停轴(依次停未停列=「点哪列停哪列」键盘版;滚动期空格旧走 jumpKick=定格世界蓄跳白跳;落档后空格恢复跳跃/任意键出发)④landThud 重做:旧 58→28Hz 纯 sub 频段普通扬声器物理放不出=「落地没有音效」实锤,tri95→38+带通噪声 bp260→70 中频瞬态+hard 重落分级(82→30/gain0.44/0.24s),音纹与 gapThud72/嗖110/炸弹90,130/塔爆60,bp380 全错开⑤指纹；若旧观感=旧页,F12 看 __PRW_FACTORY_VER 应显示 628；627=轮盘大奖可读性四修+HUD 弹跳平移根治:v507 段 .gold 15/.bad2 16/.bad 17px 三行死代码删(v509 段覆盖=纯清尸)+v509 段 .gold 13/.bad2 14/.bad 15px 三行删→全部继承基础 12px=coinSay 四档 zh 全平台(桌面+手机)一个口径,分级语义全交底色/描边/警示三角(v623 已定调);en 档 13/14px 维持 v596 裁决(用户不顺眼再动);三环境对账:桌面 zh 12/12/12/12+手机 zh 12/12/12/12+桌面 en 13/14/14/14(存量不受扰);若用户仍见大字=旧页,F12 控制台看 __PRW_FACTORY_VER 应显示 624；623=桌面 zh 浮字海报档退役(用户「好像警告的toast更大,确定中文的toast都统一调小,且一致吗」):#coinSay 四档 22/24/26/28px→12px 全平(基础/gold 大额/bad2 橙警告/bad 红重罚)+padding 7px 20px→8px 20px+radius 22→18+字重 500→400 全部与 #toast 对齐;历史=v362 计分海报档,手机密度包 v507/v509 已收、en v596 已收 13/14,唯桌面 zh 漏网=警告浮字 26~28px 是 toast 的 2.3 倍实锤;三环境对账:桌面 zh 12/12/12 全平+en 13/13/14.5 不受扰+手机 12/12/11 不受扰;shots/toast-zh-bad2-v623.png;另:孤儿服务 8199(v615 老拷贝)/8175 已清=用户「新开浏览器还是大」真凶(v615 toast 还是 14.5px 海报档)；622=zh toast 桌面档二轮收(用户「中文下toast有点大了」+「我说的是桌面档太大,手机可能修改过了」):v619 只收字号+字距(14.5→13/.3em→.18em),胶囊厚没动=视觉大剩下一半来源——padding 13px 30px→8px 20px+radius 26→18(对齐 en 桌面 7px 18px/17px 口径)+字号 13→12+字距 .18em→.14em;实测 192×46→157×35(高-24%/宽-18%,844×390 手机密度包 140×28 before/after 全等=零扰动,en 585 覆盖档不受扰);shots/toast-zh-desktop-{before,after}-v622.png；621=塔爆声画同步+爆音独立(用户「声音不应该跟视觉同步?塔塌声同到」+「爆音不复用」)——①塔塌陷演出压到弹着:towerThrowAt 判定仍出手即生效(st=dead 不动=防重投/停瞄准)但 boomHold=true 挡 towerTick 倒计时(塔带 charged 光感立着等弹),throwRockTick 弹着解除+重置 1.1s 窗=towerBoomSfx/塌陷/双波烟同帧到(旧 v573 塔先塌弹着才响=远塔爆音迟 ~1s 实锤);②新增 towerBoomSfx 独立塔爆音(不共用 bombBlast=炸塔与炸弹砸脸同声实锤):sub 深闷 60→22Hz 0.5s+带通宽轰 380→85Hz 低Q+碎屑白噪错峰 80ms=「轰隆塌」vs bombBlast「砰」,音纹 osc60/bp380 与 osc90/130 全谱错开;③rockThrowSfx 发力闷响 130→110Hz=与 bombBlast saw 起音错频;④towerThrowFx 池满兜底=boomHold 解除原地起爆(防压住永不解除塔永不塌);_dbg.towers() +boomT/hold 探针口;probes/i621_boom_sync.py；620=F 动作动效音补齐(用户「F扎刀或者扔石头是不是没有动效音(得不一样的)」)——①扎刀嗖 stabMissSfx→stabSwingSfx 每次出手都播(旧只挂刺空=出针动画命中/刺空都播而嗖声只刺空有声画不对称,命中=嗖+啵叠层「嗖的是手啵的是球」)②扔石头新增 rockThrowSfx 出手音(带通噪声 650→160Hz 0.3s 低沉气流+正弦 130→55Hz 发力闷响,旧出手零音效石头静默飞最长 1.05s;towerThrowFx 起手播=F 贴地/点塔/自动反击三路同覆盖,拦截飞弹 popSfx 另路不受扰)③两音刻意两极=刺 1500→500Hz 高频短尖 0.15s/砸 650→160Hz 低频长沉 0.3s;probes/i620_f_sfx.py(WebAudio 原型打点断言 bp 频率指纹 650≠1500 两音确不同)；619=支付墙发布态(漏 bump 指纹实锤=618 同号两提交,本条起恢复每提交一 bump)；618=发布观感三修(用户 itch 截图反馈)——①场景名语言感知 window.bioName(zh=t 中文名/en=nameEn 优先,旧 nameEn 无条件优先=中文模式生成段列表/HUD/分享出英文名实锤「随机的语言跟选择的没对上」,渲染点 8 处替换)②调试页签仅开发环境(DBG_OK 白名单 localhost/127./192.168./10.192./.local,发布平台隐藏;分享/截图操作区同步从 #dbgTools 分离常驻场景列表页尾=触屏唯一面板入口不随调试藏)③设置面板「场景」tab 挪到挑战右侧第二位(用户「场景放到挑战右边的tab」,原第三位徽章与场景交换);617=触屏录制 720→max(720,画面宽)+码率 6→8Mbps(用户「触屏为啥720宽,不能1280宽吗」「或者max(720,画面宽)」——比固定 1280 更优:小屏 844/iPad 横屏 1366 自动跟上);616=录制分辨率平台分流(桌面=X 分享素材高清档 comp 宽 1280~1920 夹取源像素×dpr+码率 6→12Mbps,触屏保留 720 宽/6Mbps=v416 手机小文件原语义——用户 itch 录制 720×452「为啥分辨率这么低」实锤 720 固定是 v416 设计已不适配分享场景);615=发布包带 vendor/(pack-crazygames 从只打 index.html 改为 index.html+vendor/ 目录——v611 起 module 主脚本 import 'three' 走 importmap ./vendor/three/...,zip 缺 vendor=itch 上 404 主脚本不执行 boot 卡 88% 实锤,本地能跑因仓库根有 vendor/);614=分享贴图提示平台化（pasteKey:mac=⌘V/其余=Ctrl+V,文案改「点推文输入框按 {k} 贴图」=聚焦步骤补全——用户真机「得自己从 picker 里面选」实锤粘贴没走通,嫌疑=按了字面 Ctrl+V(mac 上是 Emacs 光标键无效)或输入框未聚焦）;613=分享带图（X intent 不支持图片附件→shareX 置 shotClipPending 渲染帧内同帧合成进剪贴板：composeShot 从 doShot 抽出共用+ClipboardItem 收 Promise blob=手势激活窗内构造+write 失败/不支持自动下载兜底，推文窗 Ctrl+V/⌘V 粘贴=桌面带图唯一路径）;612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
+window.__PRW_FACTORY_VER = 653;   // 653=光照试点 LIT2(Crystal Wastes/Titan Works/Sakura Night Plain:天空 IBL 环境光+路面低反射+雾日向散射;?lit=0 关/?lit=1 全开/?tm=agx|neutral 色调 A/B)   // 652=性能三修(道具池 count 收到最后真件+阴影图每帧一次+trap 配额表帧内记忆化;stats 面板改读每帧 draws/tri)+支付墙限本地/局域网主机名   // 651=塔爆音再提亮(用户第六轮「塔防爆炸声音还是太小了,不够炸裂」)——响度四维同抬而非叠瞬时峰值(accentGain 0.9 无限幅器):全带层 0.62→0.80+pow 1.05→0.85(衰减缓=RMS 抬)+时长 0.3→0.42s(响度=能量×时长)+lp 落点 900→1500(亮尾=炸裂不早收)+砰壳 0.42→0.58/0.06→0.09s+crack 0.30→0.36+碎屑三波 0.40/0.30/0.22;sub 0.78/宽轰 0.52 保持=体感不抢,起音频点全不动=i630 S1 断言兼容;650=落地音提亮(用户「车腾空落地的声音太小了,根本听不到,也可能是太闷了」——三层 gain 0.26~0.36→0.4~0.5 全维抬+click 拍地 35→70ms(35ms 瞬态太短=听不见的「咔」)+bp 沙层落点 60/70→110/130(掉 <80Hz 扬声器放不出区=能量沉底=闷源,体感深频交 osc 层);起音频点 osc82/bp250/bp1500 不动=i630 S4 断言兼容);649=运气星浮窗补修+塔防补给静默(用户「运气五颗星一个都不亮你还没解决」+「为什么还提示发现塔防石头已装填×3?不是说都清掉吗」)——①v640 只修了顶排进度条,浮窗 luck 1~9 区间 round(n/20)=0 照样全暗星+luck=0 引导行硬摆 ☆×5=「一个都不亮」两触达面都在;luckStars round→ceil+保底 1 星(1~20 一星/21 二星/41 三星/61 四星/81 五星)+引导行去星改「运气蓄分中」纯文字;②v648 补给浮字「✦ 发现塔防·石头×3已装填」+buzz 退役=静默补给(补给=弹源保留,胶囊显形=唯一反馈;翻译 key 删);648=路边石头拾取退役(用户三连问「为什么还提示捡石头/还需要捡吗/石头是无限的吧」——v572 见塔补 3 早已架空石头拾取=弹药实际无限,捡石头纯打扰)——①CI_ROCK 族整删(布点 97/6%+渲染+拾取链+首拾教学「石头已装填」+「弹药已满」);②_dbg.ci.rock 口拆;③保底收紧 ammo<=0→<3(塔防区弹药恒 ≥3:反打 1+拦截 2 的交战窗冗余;副作用=投掷消耗读数被补给秒回=弹药数 UI 近装饰,与用户「无限」预期一致);④「弹药耗尽·路边拾取石头」→「靠近塔防自动补给」+翻译三死 key 删;探针:i620 S1a 弹药数断言退役(塔 dead+650 音纹为准)/塔防 R19 改保底补给断言(s>500 远塔过滤:近塔 s-380 负 setS 无效=补给不触发实锤);647=气球爆炸粉碎特效(用户「要有气球爆炸后的粉碎特效」)——shredPool 碎片池 32 枚循环(8 枚/爆:窄长橡胶条 0.12×0.21 外抛 2.0~3.4m/s+vy≥1.5 上抛+重力 9.8 下坠+三轴翻滚 12rad/s 级+0.7s 缩放消散;色=被爆气球主题色 colorOf 派生=与本体同色瞬间;材质 MeshStandardMaterial 非 additive=避开 headless InstancedMesh+additive 不渲染类(v645 实锤)=headless 可视觉验收,定格三连拍实锤渲染+「+10 pts」浮字同框;挂载=balloonStrike 命中块 burst+主循环 tick;私有暂存五件(共享 _cm 系吃上游残留=香蕉横拉变形前科);_dbg.ci.balloon.burst 调试口);646=气球分值 +5→+10(用户「气球难中+10分吧」:腾空高度窗 1.6~6.0+侧向对准+出手时机三重门槛=命中成本远高于骑币,+10 对齐难度;scoreDelta+coinSay/toast 文案+翻译表 key×3+帮助×2+探针 CI30b/d 判定值七处同步);645=超级币光晕窄环范式重做(用户第五轮「大金币的光晕还是没有挨着金币」)——①几何收敛:光片 1.6m 大光斑退役改 0.56m 窄光环(币缘外 6cm 环带 0.217~0.28m,光环内边=币缘几何不可能分离;五轮「没挨着」=大光斑峰/拖尾弥散到 0.5m 外=独立雾圈观感)+②渐变死区修正:CanvasTexture 内半径 10px 死区=stop 归一 (r-10)/52 畸变,v631 档位世界半径全算歪(0.14 档实为 0.216m≈币缘非 0.112m)+③纹理换 DataTexture 程序生成(128px 字节直喂,环带逐档一致)+④headless 环境缺陷实锤:InstancedMesh+additive 贴图类(halo/bombGlow 同族)该环境集体不渲染=五轮截图「光晕消失」全是假象,真机渲染正常(用户见「分离」非「消失」),视觉终判唯一真机;644=超级币光晕贴身第四修(用户「大金币的光晕还是离本体有距离」)——根因=光片 depthTest 与币同 z,币盘区域光带被币深度剔除,可见光环从币缘外才开始(v631 三轮都在调渐变/尺寸,没看到深度剔除这层)=光片向骑手偏 0.14m 过深度测试+hp 去小摆 ±0.05(相对滑移=贴身感干扰)+渐变峰 0.42→0.34(0.272m≈币缘外 0.05m)起亮 0.60→0.72;643=拦截音独立+塔爆全带层「砰→隆」(用户「腾空F拦截塔防炸弹的声音不能跟气球一样吧,另外塔防爆炸的声音还是闷」)——①rockSnapSfx 新函数(hp1900 碎裂咔+osc1250→480 tri 金属短叮;拦截成功 v522 起复用 popSfx=balloon.ogg 与气球爆同源实锤,音纹全谱错开)+②nb5 全带层 0.08s pow1.6 gain0.5 → 0.3s pow1.05 gain0.62+lowpass 6500→900(0.08s=能量 0.03s 放完「咔哒」不是「砰」;0.3s 全带持续+高频先收=自然「砰→隆」轮廓,i630 S1 实测 bp6500 起音);642=塔防反打窗收窄+哑火文案退役(用户「石头已装填的提示是不是过时了,现在不需要所谓的石头才能炸塔吧,另外塔不能好遥远就可以炸,要不然F随便按就行」)——弹药机制核实未过时(towerThrow ammo 卫门+自动反击 ammo>0 卫门都在=石头仍是反打资源),过时的是「砸中=哑火」文案(v573 起砸中=dead 永久报废,哑火 4s 复活早已退役)→toast/翻译表改「砸中=炸毁」;throwDist 240→120=塔射程 90 的 1.33 倍(反打窗=锁定后 30m 缓冲还手,不再隔两条街点掉;towerThreat 探测窗/Fx dur-arc 全引用 TOWER_TABLE 自动跟随);641=塔爆全带「砰!」+香蕉卡通滑倒哨(用户「塔防被炸应该是明亮的爆炸声,而不是现在闷闷的」+「香蕉皮的声音是那种搞笑的踩皮的声音吗,现在好像听不清」)——①towerBoomSfx 加无滤波全带白噪冲击层 0.08s gain 0.5(三轮全窄带层 bp750/900/2600 每层带宽几百 Hz=无全带能量实锤;明亮爆炸=全带瞬态,气球爆合成版「啪芯」同配方;窄带层全保留=体积)+②slipSfx 加卡通滑倒哨音 sine 阶梯下滑 1750→280 九档 35ms 步进 gain 0.30(「哧」摩擦噪声=真实感无「搞笑」语义;卡通滑倒经典=下滑哨,阶梯步进=「哇~溜」;起音 1750+阶梯轮廓与刺嗖 1500 连续扫全谱错开);640=顶排幸运改微进度条+数字(用户「运气五颗星都没1个点亮看着也很奇怪啊这个设计」——v636 星档/v638 星+数两轮实锤离散档呈现不通:0~14 币全空态=负空间像图标没加载+粒度钝化;顶排 luckBar 46px 微条连续填充(width=luck% transition .25s)=空态自然/逐币可长/满态一目了然,数字并显;星档退役到浮窗 rgLuck 解读态(★+概率口径保留);639=塔爆爆破感+扎刀再提亮+腾空反塔分流(用户「塔防爆炸还是太闷,应该是那种爆破的感觉,还有扎刀没有听到挥舞时候的音效。另外如果跳的时候看到塔防,F还是优先扎气球吗,那不就被塔防容易打了」)——①towerBoomSfx 加炸裂「砰」壳层 bp2600→800 Q1 0.06s gain 0.42(全谱最亮原是 crack 900=中低频无高频炸裂实锤;爆破感=起音宽频冲击瞬态,轰鸣尾保留)②stabSwingSfx 三参再提亮 0.32→0.45/dur 0.15→0.22/刺芯 0.20→0.30(0.32 复验仍不可闻=再翻倍档)③towerThreat 威胁探测(石弹在飞/aim·fire 塔在投掷窗)+腾空 F/跳扎钮分流:威胁在=towerThrow 反打,无=balloonStrike;tap 三处保留「点哪打哪」语义不动;坑:threat 函数曾误插 towerThrow 收尾 }; 前=词法嵌套块级作用域,腾空调它 ReferenceError 静默崩(贴地短路不调=探针 S1a 假绿),腾空指纹空+分流行 8901 现场复算抓出移正;638=顶排幸运星+数并存(用户「运气还是0🌟」——v636 星级粒度钝化实锤:round(luck/20) 收 0~9 币恒 0 星,每币+1 逐币进度感被 5 档星档吃掉;顶排「★★☆☆☆ 37」星档一眼可读+数字逐币可感双保全,浮窗 rgLuck 已有 +m% 口径不动);637=音效双修——扎刀嗖提亮+塔爆去气球化(用户「腾空F扎刀的时候没有刺刺的音效啊,感觉没有任何声音。然后爆破塔防等时候感觉跟气球爆一个声音?」)——①stabSwingSfx:gain 0.14→0.32(全库最轻档=被车声盖死实锤)+Q4→2.2 宽带化+新增 hp2500「刺」锐芯层 0.07s gain 0.20(同 buffer 双源)=「唰-刺」双层,音纹 bp1500 起音保留=探针兼容;②towerBoomSfx「轰隆塌」重做:sub 60→40Hz 0.7s 全程可闻(旧 60→22 尾段掉出可闻区)+bp750→180 两段衰减(0.52→0.06@0.25s→0.001@0.6s=前 pop 感弱化尾塌鸣托底)+崩裂 crack 层 bp900→250 Q2@+20ms「啪芯」+碎屑三波 40/130/260ms 错峰(gain 0.30/0.22/0.16)=「哗啦×3」碎块落地三拍,气球爆参照系=popSfx 采样「啪-啵」;636=幸运星级化(用户「幸运值的概念还是不对,用户不好理解」+AskUserQuestion 三选一裁决「星级化」)——luckStars 每 20 点一星四舍五入五档显(顶排 luckSlot+浮窗 rgLuck 同源),浮窗「高档权重×1.73」概率黑话退役→「高档概率+73%」直译,零值引导前缀☆☆☆☆☆,机制零改动=包装层换皮;634=幸运蓄运闭环+大奖去通胀(用户「轮盘抽完幸运值还是0啊,不应该0吧」+「因为都提示大奖了」)——①每币基础蓄运+1(三高手条件自动挡巡航全跳:贴边要 lat>70% 半幅/极速要 75km+/连收要 5 的倍数不断,居中 34 速恒 0 实锤;每币+1=骑就涨顶排肉眼可见,基础档无✦缀防噪音)②大奖手气回填:rollApply 清零后 rarity>=2 回填+10(小奖)/+20(三轴全非常规大奖)+coinSay 金浮字=「都大奖了不该是0」正反馈闭环③rgBig「✦大奖✦」横幅条件化 rarity>=3 才弹(旧每次落档都弹=大奖通胀实锤,用户被误导;彩带/金闪/FOV 仪式感保留无条件)④rgLuck 引导加「每币+1」+词条×3+待发门 hold 态 rollApply 手动刷顶排；633=分数正整数全局纪律(用户「开局后提示6.9999999999999999分这种,记住所有跟分数相关的都得是正整数没有小数点」)——val 计算根因收口 Math.round(乘子连乘 ×1.2/×1.15/×1.75 浮点直出显示链,v522 coinRun/v567 coinTotal 两次修的都是累计链,val 本体+浮字直出第三次犯=同源漏网三连实锤)；632=幸运 gate 放开(用户「幸运值还是0/100」——v629 保留手动挡限定后真机复验仍恒 0=手动限定不合实际玩法裁决)——蓄运三点(贴边+3/极速+2/连收+4)删 !state.auto gate=自动挡同样蓄值,「手动蓄→自动抽」双挡循环哲学退役;rgLuck 零值引导「手动骑蓄运」→「骑技蓄运」(en manual→skillful,原词在 gate 放开后误导);坑:v629 里程碑行改写时丢 let lkTag4 声明(删 gate 连带),Edit 后静态断言抓回补上；631=超级币光晕贴身三修(用户「大金币的光晕不要跟金币有距离,现在看着还以为是啥陷阱呢」)——①渐变内透明区收窄 0.22→0.14+起亮提前 0.30→0.24/0.55→0.60+峰 0.45→0.42/0.85→0.88=光从币缘直接长出②光斑尺寸 2.0m→1.6m 见方(旧亮峰 0.45×1.0m 半径比币缘 0.30 远半圈=分离感)③呼吸同拍:hp 独立 2.3Hz ±16% 错拍→跟随币 p 同缩放基+小摆 ±0.05(错拍最坏相位=光斑内洞比缩小币大=「光圈套币露路面」陷阱观感实锤)；630=音效提亮三修(用户「塔防爆炸的声音太闷了,车弹跳落地也很闷,还有就是扔石头也要有动效音吧」)——①towerBoomSfx:带通宽轰 380→85Hz 掉太深=手机扬声器只剩闷轰,提 600→160Hz+gain .42→.50+碎屑错峰 80→40ms/gain .26→.36/时长 .22→.28(「轰隆+哗啦」碎裂感)②landThud:bp 起音 260→320(hard 210→250)+新增高频「拍地」click 层 bp1100→350 60ms(hard 900→300)=轮胎拍地「啪」瞬态,同 buffer 双源零内存成本③rockThrowSfx:bp 650→160 扫频 0.15s 后穿 sub=真机可闻段只剩 0.1s,落点提 220+gain .26→.34,发力尾 osc 48→70=出 sub 物理不可闻区+gain .16→.22(音纹全谱错开纪律保持:塔爆 osc60/bp600 与炸弹 90,130/嗖 1500/出手 110/落地 82,250,900 全谱不串)；629=幸运可感知三修(用户「那个幸运值为啥一直是0从没见过不是0的,不应该给个大概的幸运值推导吗,满分多少,我现在是多少,要有概念」)——①根因:蓄运三点(贴边+3/极速+2/连收+4)全 gate !state.auto 手动挡限定+揭示只在浮窗一瞬 11px=自动挡骑手恒 0 零感知;②rgLuck 满分口径 ✦幸运 n/100·高档权重×m+零值引导「手动骑蓄运:贴边+3 极速+2 连收+4」(0 也显=概念+怎么涨一次给全);③三涨值浮字带实际增量「·✦运+3」(手动挡实涨才缀);④coinHud 轮盘局顶排常显幸运段 ✦n/100(四尖闪星暖金,挑战 tick+rollStart 双挂点值变才写 DOM,非轮盘局 hidden=局外隐藏哲学保留)；628=轮盘交互五修(用户「抽完之后的toast是不是多余了,轮盘上已经有描述了」+「把大奖挪下去放到下面,这样就不重叠了」+「轮盘机可以用空格键抽取吧,不需要非要单击」+「摩托车不论何原因腾空后落地没有音效啊」)——①rollApply coinSay 构筑行删除(rgSum 宣告行同内容双宣告冗余,v627 4.5s dur 机制保留=通用能力失去调用点)②rgBig 挪浮窗下方(桌面 top 50%→66%/手机 46%→74%=压中心老虎机构图退役,暗衬 v627 保留)③滚动期 Space=停轴(依次停未停列=「点哪列停哪列」键盘版;滚动期空格旧走 jumpKick=定格世界蓄跳白跳;落档后空格恢复跳跃/任意键出发)④landThud 重做:旧 58→28Hz 纯 sub 频段普通扬声器物理放不出=「落地没有音效」实锤,tri95→38+带通噪声 bp260→70 中频瞬态+hard 重落分级(82→30/gain0.44/0.24s),音纹与 gapThud72/嗖110/炸弹90,130/塔爆60,bp380 全错开⑤指纹；若旧观感=旧页,F12 看 __PRW_FACTORY_VER 应显示 628；627=轮盘大奖可读性四修+HUD 弹跳平移根治:v507 段 .gold 15/.bad2 16/.bad 17px 三行死代码删(v509 段覆盖=纯清尸)+v509 段 .gold 13/.bad2 14/.bad 15px 三行删→全部继承基础 12px=coinSay 四档 zh 全平台(桌面+手机)一个口径,分级语义全交底色/描边/警示三角(v623 已定调);en 档 13/14px 维持 v596 裁决(用户不顺眼再动);三环境对账:桌面 zh 12/12/12/12+手机 zh 12/12/12/12+桌面 en 13/14/14/14(存量不受扰);若用户仍见大字=旧页,F12 控制台看 __PRW_FACTORY_VER 应显示 624；623=桌面 zh 浮字海报档退役(用户「好像警告的toast更大,确定中文的toast都统一调小,且一致吗」):#coinSay 四档 22/24/26/28px→12px 全平(基础/gold 大额/bad2 橙警告/bad 红重罚)+padding 7px 20px→8px 20px+radius 22→18+字重 500→400 全部与 #toast 对齐;历史=v362 计分海报档,手机密度包 v507/v509 已收、en v596 已收 13/14,唯桌面 zh 漏网=警告浮字 26~28px 是 toast 的 2.3 倍实锤;三环境对账:桌面 zh 12/12/12 全平+en 13/13/14.5 不受扰+手机 12/12/11 不受扰;shots/toast-zh-bad2-v623.png;另:孤儿服务 8199(v615 老拷贝)/8175 已清=用户「新开浏览器还是大」真凶(v615 toast 还是 14.5px 海报档)；622=zh toast 桌面档二轮收(用户「中文下toast有点大了」+「我说的是桌面档太大,手机可能修改过了」):v619 只收字号+字距(14.5→13/.3em→.18em),胶囊厚没动=视觉大剩下一半来源——padding 13px 30px→8px 20px+radius 26→18(对齐 en 桌面 7px 18px/17px 口径)+字号 13→12+字距 .18em→.14em;实测 192×46→157×35(高-24%/宽-18%,844×390 手机密度包 140×28 before/after 全等=零扰动,en 585 覆盖档不受扰);shots/toast-zh-desktop-{before,after}-v622.png；621=塔爆声画同步+爆音独立(用户「声音不应该跟视觉同步?塔塌声同到」+「爆音不复用」)——①塔塌陷演出压到弹着:towerThrowAt 判定仍出手即生效(st=dead 不动=防重投/停瞄准)但 boomHold=true 挡 towerTick 倒计时(塔带 charged 光感立着等弹),throwRockTick 弹着解除+重置 1.1s 窗=towerBoomSfx/塌陷/双波烟同帧到(旧 v573 塔先塌弹着才响=远塔爆音迟 ~1s 实锤);②新增 towerBoomSfx 独立塔爆音(不共用 bombBlast=炸塔与炸弹砸脸同声实锤):sub 深闷 60→22Hz 0.5s+带通宽轰 380→85Hz 低Q+碎屑白噪错峰 80ms=「轰隆塌」vs bombBlast「砰」,音纹 osc60/bp380 与 osc90/130 全谱错开;③rockThrowSfx 发力闷响 130→110Hz=与 bombBlast saw 起音错频;④towerThrowFx 池满兜底=boomHold 解除原地起爆(防压住永不解除塔永不塌);_dbg.towers() +boomT/hold 探针口;probes/i621_boom_sync.py；620=F 动作动效音补齐(用户「F扎刀或者扔石头是不是没有动效音(得不一样的)」)——①扎刀嗖 stabMissSfx→stabSwingSfx 每次出手都播(旧只挂刺空=出针动画命中/刺空都播而嗖声只刺空有声画不对称,命中=嗖+啵叠层「嗖的是手啵的是球」)②扔石头新增 rockThrowSfx 出手音(带通噪声 650→160Hz 0.3s 低沉气流+正弦 130→55Hz 发力闷响,旧出手零音效石头静默飞最长 1.05s;towerThrowFx 起手播=F 贴地/点塔/自动反击三路同覆盖,拦截飞弹 popSfx 另路不受扰)③两音刻意两极=刺 1500→500Hz 高频短尖 0.15s/砸 650→160Hz 低频长沉 0.3s;probes/i620_f_sfx.py(WebAudio 原型打点断言 bp 频率指纹 650≠1500 两音确不同)；619=支付墙发布态(漏 bump 指纹实锤=618 同号两提交,本条起恢复每提交一 bump)；618=发布观感三修(用户 itch 截图反馈)——①场景名语言感知 window.bioName(zh=t 中文名/en=nameEn 优先,旧 nameEn 无条件优先=中文模式生成段列表/HUD/分享出英文名实锤「随机的语言跟选择的没对上」,渲染点 8 处替换)②调试页签仅开发环境(DBG_OK 白名单 localhost/127./192.168./10.192./.local,发布平台隐藏;分享/截图操作区同步从 #dbgTools 分离常驻场景列表页尾=触屏唯一面板入口不随调试藏)③设置面板「场景」tab 挪到挑战右侧第二位(用户「场景放到挑战右边的tab」,原第三位徽章与场景交换);617=触屏录制 720→max(720,画面宽)+码率 6→8Mbps(用户「触屏为啥720宽,不能1280宽吗」「或者max(720,画面宽)」——比固定 1280 更优:小屏 844/iPad 横屏 1366 自动跟上);616=录制分辨率平台分流(桌面=X 分享素材高清档 comp 宽 1280~1920 夹取源像素×dpr+码率 6→12Mbps,触屏保留 720 宽/6Mbps=v416 手机小文件原语义——用户 itch 录制 720×452「为啥分辨率这么低」实锤 720 固定是 v416 设计已不适配分享场景);615=发布包带 vendor/(pack-crazygames 从只打 index.html 改为 index.html+vendor/ 目录——v611 起 module 主脚本 import 'three' 走 importmap ./vendor/three/...,zip 缺 vendor=itch 上 404 主脚本不执行 boot 卡 88% 实锤,本地能跑因仓库根有 vendor/);614=分享贴图提示平台化（pasteKey:mac=⌘V/其余=Ctrl+V,文案改「点推文输入框按 {k} 贴图」=聚焦步骤补全——用户真机「得自己从 picker 里面选」实锤粘贴没走通,嫌疑=按了字面 Ctrl+V(mac 上是 Emacs 光标键无效)或输入框未聚焦）;613=分享带图（X intent 不支持图片附件→shareX 置 shotClipPending 渲染帧内同帧合成进剪贴板：composeShot 从 doShot 抽出共用+ClipboardItem 收 Promise blob=手势激活窗内构造+write 失败/不支持自动下载兜底，推文窗 Ctrl+V/⌘V 粘贴=桌面带图唯一路径）;612=分享到 X（X 键 intent 推文窗零 API+i 面板「分享到 X」按钮+结算屏 rBtns「𝕏 分享」按钮=成绩版推文 rDist/rSpd 直读+head og 卡片 meta=X/微信/Discord 链接预览文字卡，og:image 挂账 itch 上线后指封面 CDN；shareUrl 从 shareLink 抽出共用落位链接构造；X 网页 intent 不支持图片附件=带图分享挂账手机端 navigator.share files）;611=CrazyGames SDK 桥(SUBMISSION-crazygames:head async 注入 crazygames-sdk-v3+init+environment 分流 disabled 零调用;call() 队列桥 init 未决入队/已决丢弃;事件只挂 gameplayStart 于 challenge.arm 待发门点按咽喉=全模式同源;loadingStart/Stop 未挂 Basic 不强制,QA 反馈再补;打包 tools/pack-crazygames.mjs→release/ zip 不入库,元数据 SUBMISSION-crazygames.md 入库);610=拉丝整体回退今晚改动前(用户终审「算了算了,这个拉丝的效果,回到我今晚说要改的时候之前的那个效果吧」)——径向模糊 0.52/帽0.30→0.30/帽0.18(v599)+速度线回 1px LineSegments(0.12+0.30t 帽0.28 无退场)+雨丝回静态 streak+weatherTex 回 dotTexture,v605/v606/v607/v609 四笔拉丝改动全部出局;琴键路 v604/toast v601/音符池 v602 保留;610 前序指纹见 git log v609=羽毛状重建/v608=回退 v604(用户「竖着拉丝不能那么细,得是那种模糊的羽毛状…雨丝有点过于毛碎…穿越时空的速度感,朦胧自然」)——条带回 v606 骨架贴图升级四段羽状(细亮核±10%+羽区缓散+羽缘近透,视觉主体细而边缘朦胧=羽毛感,区别 v605/v606 均匀宽条带);雨丝捞回 v607 随速拉伸(1+8·speedNorm 治点串碎)+专用柔丝贴图(纵向端部淡出,替代 dotTexture 胶囊硬头);608=拉丝回退 v604 形态(用户「拉丝改了半天,还不如之前的呢。你先回到之前的,我看看」裁决)——speedLines 回 1px 线+v603 高速退场公式,天气雨丝回静态 streak(v605 条带/v606 绒毛/v607 雨丝拉伸三笔全部回退,探针 i605/i607 口径失效暂不跑,对比裁决后再定去向);604=琴键黑键列缝短块(用户「画的不像琴键,还是有点乱」)——整格黑带斑马纹→真钢琴俯视形态块骑白键列缝 1/2/4/5/6 跨格界居中(宽0.62KW 纵0.56PX),初版三元式缝号算出 5/7/9 超缝数(A#画丢G#出界)探针复算实锤改查表;603=速度线高速退场(blurT 0.45→0.70 线性淡出,极速片状拉丝独扛);602=自由骑音符/琴键路绝迹根治(用户「自由骑只有金币,没看到那个音符了」)——生成场景换件池 EV_KEYS 补齐四事件(leaves/coinRain/rainbowRoad/pianoRoad 与 EVENT_KEYS 同池)+音乐感锚保底继承 pianoRoad(存活率 30%×7/48≈4.4%→抽样 21.7%);601=toast 基础档统一 14.5px(en/zh 拉齐,iPad 大屏占比校正,密度档 12px 不动);600=高速径向拉丝回调+速度线退辅(0.30/帽0.18→0.52/帽0.30 片状感回归+线 0.07+0.16t/帽0.16 退辅)
    // 594=i18n 真机反馈双修(用户「每个游戏模式开始的提示还是中文啊」+「第二行的字体不对」)——①模式开局 splash 收尾:dist「跑 最 远 · 一 条 命」两处写点(14578/14694,含回门重进)+freeStartHTML 两分支(螺旋/自由骑)+mgSpiralSub 回门副标包 t,新增词条 3(术语对齐 FREE RIDE/SPIRAL WORLD);②#biome 加 -apple-system 前缀:iOS 无 SF Pro SC 字体族,en 场景名拉丁落 PingFang Light Latin 发糊(桌面 macOS 有 SF Pro SC 不暴露),-apple-system=系统 SF,汉字仍 PingFang zh 零扰动;probes/i18n_modes.py 固化(五模式 en splash+spiral 回门副标+zh dist 对照);B1~B4+审计回归 36/36;593 继承i18n 真机排版三修——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板「中 文/ENGLISH」段切档写 pov.lang→reload 生效+<html lang>/document.title 同步;zh 态全链路直通=行为零变化
    // 593=i18n 真机排版三修(用户截图×2)——①splash 副标题 en 档 .22em/.12em 字距(桌面 .4em+.3em 是 zh 汉字海报档,en 66 字符行超视口)②轮盘浮窗 en 高度恒定(rgSum 13px nowrap 单行+rgTip 恒占 30px,html[lang=en] 选择器 zh 零扰动)③mgSub ESC 回门提示包 t(审计补 ESC 回门采样路径);B5 继承i18n B5 扫尾——运行时审计清零:chTag HUD 模式标签 3 处(SVG 尾字面量)+收币连击后缀「N 连中」2 处+jumpBtn「跳 / 扎」词条;probes/i18n_audit.py 全流程(自由骑/面板六页签/护照三子页/调试子页/轮盘真跑)可见中文=0;B4 继承i18n B4 图鉴/护照/轮盘——dexTile 宫格(未相遇/二阶/碎片 tp)+护照三页签(ppStamps 函数内统一包 t+tabs/全集达成/天气时段)+轮盘真跑链(列头静态/rgVal×3 写点/rgTip/幸运行 tp×2/大奖横幅/落档构筑行/任意键出发/停轴 splash);B3 继承i18n B3 设置面板动态渲染——挑战历史/详情/PLAY_GUIDE 四组/徽章宫格(徽章名渲染点二次补包)/spBank 双卡/场景列表+4 chip+调试区 26 项(模板串内拼接=字面量坑:${} 才求值);B2 继承i18n B2 主流程——toast28/tips17/coinSay53/挑战域20/结算屏/BIOME+天气渲染点/tipsQuick+tipsDetail+触屏说明全迁(tipsDetail key 按 TreeWalker 实测节点形态,手打视觉形态带幻影空格 20 条全废);B1 继承——双语化(中/英)内核+语言段(SPEC-i18n B1):「原文即 key」EN 单字典~55 词条(等待页/模式门/设置面板骨架/结算屏/横屏遮罩/录屏预览/HUD 档位)+window.t() miss 回落原文=分批渐进覆盖+boot TreeWalker 静态文本节点与 title 属性替换(en 态;等待页遮罩挡首帧=零中文闪现)+语言档 pov.lang→navigator.language 检测+设置面板 h3 下「中 文/ENGLISH」段切档写 pov.lang→reload 生效(两语言恒显=zh 态也有入口)+<html lang>/document.title 同步+等待页 HINTS/世界就绪+feelSync/syncHints/toggleDrive/toggleFeel 动态写点同源(局部 t 遮蔽=window.t 显式调用);zh 态全链路直通=行为零变化
 // 587=螺旋巨物锚系统性根治——地标巨物在螺旋改天体方位锚(用户真机截图「但这一段还是建在路上了」=stormEye 云塔糊脸实锤):段锚 side 语义在螺旋=径向偏移,但巨物体量 1000~4000 ≫ side 数百+路谐波 127~191——stormEye 宽 1870 side -80=塔心距路心 80m=云球罩路骑手穿壁(暗蓝灰 #3a4658 内壁糊脸), vortexSpire side 0 穿塔身同病;且螺旋闭环每圈绕回「逐渐逼近段巨物」演出本不成立=天体方位(跟相机恒 dist 距)零损失。实现:驱动 else 分支加 SPIRAL 提前分流(ownSeg 分段染色保留,linear pathPoint 段锚不动);vortexSpire 锚 side 900 保留=方位角 17.8° 左前构图。坑实录:①射线索因必须沿父链 filter visible——invisible 残骸(段切换后 position 冻结旧位)会被 raycast 命中=3m 假糊脸伪影②场景山锥(2556 宽 Cone@675m)占右半屏=沿山公路正常远景非 bug。验收:三段 giants 表可见巨物距相机恒=dist(2803/2404/2608)+风暴段画面干净+pageerror 0(细目 SPEC 10.139)
@@ -7004,13 +7057,69 @@ window.__biomes = BIOMES;   // 调试口：热验证用（改 props 权重后调
 
 /* ---------- 速度线：相机前方管状分布，向后拉丝（pov-ride 三件套·实时版） ---------- */
 const SL_COUNT = 260;
+const STREAK = new URLSearchParams(location.search).get('streak') || 'feather';   // v653 拉丝形态 A/B 口：feather(缺省，羽化彗尾条带)/warp(1px 彗尾渐隐线)/warp2(warp+场景主题色)/none(无速度线)/old(v599 旧形态：8 等距 tap+等亮 1px 长线)
+const STREAK_FEATHER = STREAK === 'feather';
+const BLUR_NOJIT = new URLSearchParams(location.search).get('rjit') === '0';   // v653 ?rjit=0：径向模糊回 8 等距 tap（不抖动）=最早的断连雨滴观感，速度线形态不变
+const STREAK_OLD = STREAK === 'old', STREAK_WARP = STREAK === 'warp' || STREAK === 'warp2' || STREAK_FEATHER;
 const slGeo = new THREE.BufferGeometry();
 slGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SL_COUNT * 6), 3));
-const slMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5,
+slGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SL_COUNT * 6).fill(1), 3));   // 彗尾渐隐：近端（迎面掠过的「当前位置」）亮、远端（来路）0；old 态全 1=等亮线
+const slMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, vertexColors: true,
   blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const slBright = new Float32Array(SL_COUNT);   // 每线随机亮度 0.3~1.0（独立随机源：不扰动 slRand 序列=atmo/天气粒子初始布点与旧版逐位一致）
+const slRandB = mulberry32(SEED ^ 0xb417);
+const _slCol = new THREE.Color();
 const speedLines = new THREE.LineSegments(slGeo, slMat);
 speedLines.frustumCulled = false;
 scene.add(speedLines);
+/* v653 羽化彗尾条带（用户「彗星还可以…是不是可以粗一点朦胧一点，有点羽毛感」）：每线一张面向相机的 quad，宽度按屏幕高度比例算（不随距离变粗=避开 v605 的 1.84m 世界宽「白纸条」），
+   横截面高斯羽化（亮芯+柔边），尾端收窄 35%，长度向沿用彗尾顶点色渐隐。线段端点仍由 slGeo 那套计算（螺旋/直路同源），本 mesh 只换绘制形态 */
+const SLF_W = parseFloat(new URLSearchParams(location.search).get('slw')) || 0.0015, SLF_TAIL = 0.35;   // 头宽=屏高×0.9%（1080p≈10px，高斯剖面视觉实芯≈4px+柔晕），?slw= 试宽度（0.006 窄/0.013 宽已拍）；尾宽=头宽×0.35
+const slfPos = new Float32Array(SL_COUNT * 12), slfCol = new Float32Array(SL_COUNT * 12), slfUv = new Float32Array(SL_COUNT * 8), slfIdx = new Uint16Array(SL_COUNT * 6);
+const SLF_Q = new URLSearchParams(location.search);
+const SLM_1 = SLF_Q.has('slm') ? parseFloat(SLF_Q.get('slm')) || 0 : 70, SLM_0 = SLM_1 * 0.58;   // 速度线垂距淡出：41m 起淡、70m 全灭（生成半径 6~48m，仅最外圈 41~48m 微减；95 vs 70 实拍弯道 70 更净、直道无差）；?slm=0 关
+const SL_DIR = SLF_Q.get('sltan') === '0' ? 0 : SLF_Q.get('sltan') === '1' ? 1 : 2;   // 速度线方向：2=缺省，全体沿相机处行车方向（同一灭点，用户「要跟随行车方向而不是四散」）/1=各线沿自身所在处路切向（远处弯道上的线朝向各异=四散）/0=恒沿世界 z
+const SLF_O = parseFloat(SLF_Q.get('slo')) || 0.45, SLF_OMAX = Math.max(0.75, Math.min(1, 0.15 + SLF_O * 0.61));   // 亮度斜率：v653 0.75→1.4（用户「雨比速度线更有存在感…应该反过来」）；帽随斜率抬到 360km/h 处不封顶，最高 1
+const SLF_CORE = SLF_Q.has('slc') ? parseFloat(SLF_Q.get('slc')) || 0 : 0;   // 横截面亮芯权重：0=纯柔晕（最羽化），0.35=原默认；?slc= 试
+const SLF_GAP = SLF_Q.has('slg') ? parseFloat(SLF_Q.get('slg')) : 0;   // 缝隙强度：0=连续条带，1=默认断成柔团（用户「更羽化有缝隙些，类似羽毛和雪花」）
+{ const r = mulberry32(SEED ^ 0x6a95); for (let k = 0; k < SL_COUNT; k++) {   // 顶点序：0 远左 / 1 远右 / 2 近左 / 3 近右；u=横向羽化，v=长度向柔团图案（每线随机起点+跨度=团距各异）
+  const b = k * 4, v0 = r(), v1 = v0 + 0.55 + r() * 0.6;
+  slfUv.set([0, v0, 1, v0, 0, v1, 1, v1], k * 8);
+  slfIdx.set([b, b + 2, b + 1, b + 1, b + 2, b + 3], k * 6);
+} }
+const slfGeo = new THREE.BufferGeometry();
+slfGeo.setAttribute('position', new THREE.BufferAttribute(slfPos, 3));
+slfGeo.setAttribute('color', new THREE.BufferAttribute(slfCol, 3));
+slfGeo.setAttribute('uv', new THREE.BufferAttribute(slfUv, 2));
+slfGeo.setIndex(new THREE.BufferAttribute(slfIdx, 1));
+const slfTex = (() => {   // 横向：软芯 0.35+宽柔晕 0.65（v1 0.6 芯偏实=「浓郁」）；纵向：一串大小/间距不一的柔团+团间留缝（底亮 1−SLF_GAP×0.9）=拉长的雪花串/羽枝
+  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H);
+  const r = mulberry32(SEED ^ 0x5f1a), puffs = [];
+  for (let y = 0; y < 1; ) { const len = 0.05 + r() * 0.09; puffs.push([y + len / 2, len / 2, 0.55 + r() * 0.45]); y += len + 0.03 + r() * 0.08; }   // 团长 5~14%、缝 3~11%（v 方向）
+  const along = new Float32Array(H);
+  for (let y = 0; y < H; y++) {
+    const v = (y + 0.5) / H; let a = 0;
+    for (const [cy, hw, amp] of puffs) for (const d of [v - cy, v - cy - 1, v - cy + 1]) a = Math.max(a, amp * Math.exp(-(d * d) / (hw * hw) * 1.6));   // ±1 环绕=重复贴图无接缝
+    along[y] = (1 - SLF_GAP * 0.9) + SLF_GAP * 0.9 * a;
+  }
+  for (let x = 0; x < W; x++) {
+    const t = (x + 0.5) / (W / 2) - 1;
+    const across = Math.min(1, SLF_CORE * Math.exp(-t * t * 16) + (1 - SLF_CORE) * Math.exp(-t * t * 3.0)) * (1 - t * t);
+    for (let y = 0; y < H; y++) { const o = (y * W + x) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(across * along[y] * 255); }
+  }
+  g.putImageData(img, 0, 0);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapT = THREE.RepeatWrapping; return tx;
+})();
+const slfMat = new THREE.MeshBasicMaterial({ map: slfTex, vertexColors: true, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+const speedFeather = new THREE.Mesh(slfGeo, slfMat);
+speedFeather.frustumCulled = false;
+speedFeather.visible = STREAK_FEATHER;
+scene.add(speedFeather);
+const slfW = new Float32Array(SL_COUNT);   // 每线宽度随机 0.6~1.4（独立随机源）
+{ const r = mulberry32(SEED ^ 0xfe47); for (let k = 0; k < SL_COUNT; k++) slfW[k] = 0.6 + r() * 0.8; }
+const _slfA = new THREE.Vector3(), _slfB = new THREE.Vector3(), _slfD = new THREE.Vector3(), _slfC = new THREE.Vector3(), _slfS = new THREE.Vector3(), _slfCam = new THREE.Vector3(), _slfR = new THREE.Vector3();
 const slData = [];
 let slRand = mulberry32(SEED ^ 0x5eed);
 function respawnLine(k, aheadS) {
@@ -7019,6 +7128,8 @@ function respawnLine(k, aheadS) {
   slData[k * 4 + 1] = laneY(aheadS) + 1 + Math.sin(a) * r * 0.6;
   slData[k * 4 + 2] = aheadS;
   slData[k * 4 + 3] = 2 + slRand() * 3;              // 线长基数
+  slBright[k] = 0.3 + slRandB() * 0.7;
+  if (STREAK_WARP && r < 11) slData[k * 4 + 1] += (slData[k * 4 + 1] >= laneY(aheadS) + 1 ? 1 : -1) * (11 - r) * 0.6;   // 彗尾态：贴身 6~11m 的线外推（近距线在屏上横跨半幅=「细长条」主源），只动纵向不多耗 slRand
 }
 for (let k = 0; k < SL_COUNT; k++) respawnLine(k, slRand() * 700);
 
@@ -7056,6 +7167,24 @@ function quadCloud(n, mat) {   // n 个 1×1 quad 合并成单 Mesh；position �
   mesh.frustumCulled = false;
   return mesh;
 }
+const WBOX_OLD = new URLSearchParams(location.search).get('wbox') === 'old';   // A/B：?wbox=old 回旧盒
+const _wDir = new THREE.Vector3(), _wPos = new THREE.Vector3(), _wBox = { cx: 0, cz: 0, hx: 95, hz: 280 };
+function wrapBox(s) {   // 粒子回绕盒（天气主/副层+氛围层共用）：螺旋态=路空间旧盒（x 横偏 ±95 / z 里程 s−20~s+540）
+  if (SPIRAL || WBOX_OLD) { _wBox.cx = 0; _wBox.cz = s + 260; _wBox.hx = 95; _wBox.hz = 280; return _wBox; }
+  // v653 线性态改相机朝向居中方盒（用户弯道截图「极速的时候雨滴还是在某些角度很粗很密」）：旧盒钉世界 x±95+里程 z 前 540/后 20，
+  // 相机横移最远 |x|≈77（全线 500m 采样），发卡弯侧视=一侧只剩 18~20m 雨、另一侧叠 540m=密带。方盒边长 330（面积≈旧盒 190×560=密度不变），中心=相机+水平朝向×145（身后留 20m）
+  camera.getWorldPosition(_wPos); camera.getWorldDirection(_wDir); _wDir.y = 0;
+  if (_wDir.lengthSq() < 1e-6) _wDir.set(0, 0, 1); _wDir.normalize();
+  _wBox.cx = _wPos.x + _wDir.x * 145; _wBox.cz = _wPos.z + _wDir.z * 145; _wBox.hx = _wBox.hz = 165;
+  if (_wReseed) {   // 开局/setS 后首帧：x/z 均匀重铺进方盒（初始分布按旧盒 190×560 生成，模 330 回绕后不均匀=半边稀半边双倍）；回绕=周期平移，此后均匀性自保持
+    _wReseed = false;
+    for (const [arr, n] of [[weatherPos, WN], [weatherPos2, WN2], [atmoPos, ATMO_N]]) for (let i = 0; i < n; i++) {
+      arr[i * 3] = _wBox.cx + (_wRand() - 0.5) * 330; arr[i * 3 + 2] = _wBox.cz + (_wRand() - 0.5) * 330;
+    }
+  }
+  return _wBox;
+}
+let _wReseed = true; const _wRand = mulberry32(SEED ^ 0x3b0c);   // 独立随机流（不扰 slRand/slRandB 序列）
 function writeQuads(mesh, p, n, halfWOf, halfHOf) {   // 每帧按相机 right/up 把粒子中心展成 4 角（相机朝向取上帧值，粒子无感）；halfWOf/halfHOf 返回半宽/半高（雨丝竖拉伸靠 halfH>halfW）
   _cr.set(1, 0, 0).applyQuaternion(camera.quaternion);
   _cu.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -7131,6 +7260,10 @@ for (let i = 0; i < WN; i++) {
   weatherPos[i * 3 + 2] = z0;
   weatherSeed[i] = 0.5 + slRand() * 0.5;                   // 个体速度差 + 横摆相位
 }
+const RAIN_W = (() => { const v = parseFloat(new URLSearchParams(location.search).get('rain')); return v > 0 ? v : 1; })();   // v653 雨丝宽度倍数（用户「雨滴太粗了」：模糊抖动把点串抹成连续段后显粗）；?rain=1 回原宽
+const RAIN_D = (() => { const v = parseFloat(new URLSearchParams(location.search).get('rad')); return v >= 0 && v <= 1 ? v : 1; })();   // v653 极速时雨保留比例（用户「雨滴是不是太密太粗」）：黄金比哈希挑出的其余雨滴随速度收成零宽=不画；?rad=1 不减
+const RAIN_L = (() => { const v = parseFloat(new URLSearchParams(location.search).get('ral')); return v > 0 ? v : 4.6; })();   // v653 极速时雨滴竖长倍数（原 streak 3.6~4.6；?ral=4.6 不收）
+const RAIN_O = (() => { const v = parseFloat(new URLSearchParams(location.search).get('rao')); return v >= 0 && v <= 1 ? v : 1; })();   // v653 极速时雨的亮度倍数（?rao=1 不淡）
 const weatherTex = dotTexture();
 const weatherMat = new THREE.MeshBasicMaterial({ map: weatherTex, transparent: true, opacity: 0,
   depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -8980,6 +9113,7 @@ function reset() {
 
 /* ---------- 后处理：参考站同款 RenderPipeline + TSL——径向速度模糊（HDR 域）→ renderOutput（ACES+输出色彩）→ fxaa ---------- */
 const blurStrength = uniform(0);
+speedLines.visible = STREAK !== 'none' && !STREAK_FEATHER;   // ?streak=none=不画速度线（零 draw call）；feather 态由 speedFeather 绘制
 const speedBlurFn = Fn(([src]) => {
   const c = uv().toVar();
   const dir = c.sub(0.5).toVar();
@@ -8987,15 +9121,16 @@ const speedBlurFn = Fn(([src]) => {
   const sum = vec4(0).toVar();
   const total = float(1.0).toVar();
   sum.addAssign(src);                                  // 中心 tap：零扰动保持锐利
+  const jit = STREAK_OLD || BLUR_NOJIT ? float(1) : fract(float(52.9829189).mul(fract(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)))));   // v653 逐像素抖动 tap 起点（interleaved gradient noise）：8 等距 tap 在屏缘间距≈14px，2~4px 雨滴被复制成 8 个分离亮点=「断连雨滴」（用户 2026-11-27 截图）；抖动后相邻像素取不同偏移=连续拖影，雪花（大粒）原本就连成片故观感不变
   Loop(8, ({ i }) => {                                 // 8 tap 径向采样：偏移 ∝ 距中心距离，中心零扰动
-    const t = i.add(1).toFloat().div(8.0);
+    const t = i.toFloat().add(jit).div(8.0);
     const w = float(1.0).sub(t.mul(0.72));
     sum.addAssign(src.sample(c.sub(dir.mul(t).mul(blurStrength).mul(d))).mul(w));   // 0.187: TextureNode 无 .uv(),采样用 .sample(uv)
     total.addAssign(w);
   });
   return sum.div(total);
 });
-const scenePass = pass(scene, camera, { samples: 0 }); // 参考站同款 samples:0+fxaa；多采样 RTT 实测黑屏
+const scenePass = pass(scene, camera, { samples: AA === 'msaa' ? 4 : 0 }); // 参考站同款 samples:0+fxaa；多采样 RTT 实测黑屏（v653 ?aa=msaa 复测口）
 const beauty = scenePass.getTextureNode('output');
 const hudPass = pass(hudScene, hudCam);                // HUD 也进 node 图：WebGPU 下 pipeline.render 与 renderer.render 混用互毁帧（实测），一切合成进 outputNode 一次 submit
 const hudSrgb = renderOutput(hudPass);                 // HUD 与主画面同过 ACES+输出转换，观感与旧直绘一致
@@ -9003,7 +9138,7 @@ const graded = renderOutput(speedBlurFn(beauty));      // 主画面 sRGB 域
 const colorRTT = rtt(mix(graded, hudSrgb, hudSrgb.a), null, null, { type: THREE.UnsignedByteType, depthBuffer: false });
 const pipeline = new THREE.RenderPipeline(renderer);
 pipeline.outputColorTransform = false;                 // 输出转换已由 renderOutput 完成（参考站同款口径）
-pipeline.outputNode = fxaa(colorRTT);
+pipeline.outputNode = (AA === 'none' || AA === 'msaa') ? colorRTT : fxaa(colorRTT);
 
 /* ---------- resize：竖直 62° / 水平 76° 双约束，取大者（偷 01 main.js） ---------- */
 function resize() {
@@ -13118,6 +13253,17 @@ function animate() {
   skyFog.value.copy(biomeNow.fog);
   hemi.color.copy(biomeNow.hemiSky); hemi.groundColor.copy(biomeNow.hemiGnd);
   sun.color.copy(biomeNow.sun);
+  if (litEnv) {   // v653 光照试点：权重按过渡窗 t 插值（进出试点场景平滑），试点外 0=与 v652 同输出
+    const lw = litOf(biomeNow.a) * (1 - biomeNow.t) + litOf(biomeNow.b) * biomeNow.t;
+    const lwq = Math.round(lw * 8) / 8;   // 环境强度 8 档量化：three 每遇 scene.environmentIntensity 变化就把所有 renderObject 标脏刷新（three.tsl NodeMaterialObserver），逐帧连续插值=过渡窗每帧全量刷新（4× 降速 p95 25→33ms 实锤）
+    if (!scene.environment) { litEnv.update(biomeNow, performance.now(), true); scene.environment = litEnv.tex; roadMat.envMap = litEnv.tex; }   // 首帧挂上=着色器启动期一次编译
+    else if (lwq > 0) litEnv.update(biomeNow, performance.now(), lwq !== scene.environmentIntensity / LIT_ENV_I);
+    if (scene.environmentIntensity !== LIT_ENV_I * lwq) scene.environmentIntensity = LIT_ENV_I * lwq;
+    hemi.intensity = 0.85 * (1 - LIT_HEMI_CUT * lw);
+    roadMat.envMapIntensity = LIT_ROAD_ENV * lw;
+    litFogSun.value = LIT_FOG_SUN * lw; litFogH.value = LIT_FOG_H * lw;
+    litSunCol.value.copy(biomeNow.sun).lerp(biomeNow.fog, 0.35);   // 散射色=日色偏雾色（纯日色在暮紫/熔岩段过饱和）
+  }
   ground.material.color.copy(biomeNow.ground);
   if (SPIRAL) {   // v538 倒挂段地面让位：地面恒跟路高 -6m，倒挂时成了头顶 4-5m 一块近黑「天花板」（用户真机「头顶暗黑色很奇怪/很压抑」）——按扭转相位淡出，露出天空下半球的镜像倒影，同时避免硬切跳变
     const pn = (spPhi(s) / Math.PI) % 2;                 // 0=正立 1=满倒挂 2=回正立（v543 每段可翻转 0/1/2 次，取 mod 2 保证第二次倒挂同样让位）
@@ -13258,25 +13404,61 @@ function animate() {
   /* 速度线：身后回收 → 前方重生，线尾随速度拉长 */
   {
     const p = slGeo.attributes.position.array;
+    if (STREAK_FEATHER) {   // 本帧相机位置/右向/屏高比例（羽化条带像素宽换算）
+      camera.getWorldPosition(_slfCam); _slfR.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+      var slfPx = SLF_W * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);   // 半宽/距离：屏高 2·tan(fov/2)·d ⇒ 半宽占比 SLF_W/2×该高度
+    }
+    const slTx = (laneX(s + 4) - laneX(s - 4)) / 8, slTy = (laneY(s + 4) - laneY(s - 4)) / 8;   // 相机处行车方向（每 m 里程的 x/y 斜率）：静止空气里的粒子相对车的拖影方向=车速方向，全体平行⇒透视下汇于同一灭点
+    if (STREAK === 'warp2') _slCol.set(0xffffff).lerp(biomeNow.glow, 0.55); else _slCol.setRGB(1, 1, 1);   // warp2=光痕染场景主题色（时空隧道色）
     for (let k = 0; k < SL_COUNT; k++) {
       const lz = slData[k * 4 + 2];
       if (lz < s - 10 || lz > s + 620)                                     // 掉出视野前后皆回收
         respawnLine(k, s + 60 + slRand() * 480);                           // 永远重生在视觉前方（车头朝 +s，与行进方向无关）
       const x = slData[k * 4], y = slData[k * 4 + 1], z = slData[k * 4 + 2], L = slData[k * 4 + 3] * (1 + speedNorm * 5);
       const j = k * 6;
+      if (STREAK_WARP) {   // 顶点 0=远端 z（来路，0）/顶点 1=近端 z−L（当前位置，亮）
+        const cc = slGeo.attributes.color.array, b = slBright[k];
+        cc[j] = cc[j + 1] = cc[j + 2] = 0;
+        cc[j + 3] = _slCol.r * b; cc[j + 4] = _slCol.g * b; cc[j + 5] = _slCol.b * b;
+      }
       if (SPIRAL) {   // 线段两端各自按里程落点（螺旋里世界 −z 不是路的走向）
         const th0 = spTheta(z), th1 = spTheta(z - L);
         roadCenter(z, _spB);
         p[j] = _spB.x + Math.cos(th0) * x; p[j + 1] = y; p[j + 2] = _spB.z + Math.sin(th0) * x;
         roadCenter(z - L, _spB);
         p[j + 3] = _spB.x + Math.cos(th1) * x; p[j + 4] = y; p[j + 5] = _spB.z + Math.sin(th1) * x;
-      } else {
+      } else {   // v653 线尾顺路切向（用户弯道截图「某些角度很粗很密」=实为速度线：旧线恒沿世界 z，急弯相机偏航后 260 条线全横穿画面挤成密带+缝隙=点串雨感）；?sltan=0 回旧
         p[j] = x; p[j + 1] = y; p[j + 2] = z;
-        p[j + 3] = x; p[j + 4] = y; p[j + 5] = z - L;
+        if (SL_DIR === 2) { p[j + 3] = x - slTx * L; p[j + 4] = y - slTy * L; }
+        else if (SL_DIR === 1) { p[j + 3] = x + laneX(z - L) - laneX(z); p[j + 4] = y + laneY(z - L) - laneY(z); } else { p[j + 3] = x; p[j + 4] = y; }
+        p[j + 5] = z - L;
+      }
+      if (STREAK_FEATHER) {   // 端点 → 面向相机的锥形 quad
+        _slfA.set(p[j], p[j + 1], p[j + 2]); _slfB.set(p[j + 3], p[j + 4], p[j + 5]);   // A=远端（尾，暗）B=近端（头，亮）
+        _slfD.subVectors(_slfB, _slfA);
+        _slfC.addVectors(_slfA, _slfB).multiplyScalar(0.5).sub(_slfCam).negate();   // 中点→相机
+        _slfS.crossVectors(_slfD, _slfC);
+        const sLq = _slfS.lengthSq(), dL = _slfD.length();
+        /* v653 弯道横穿淡出：线所在直线到相机的垂距 miss=|D×C|/|D|。直道上 miss≈生成半径（≤48m）=「擦身而过」的线全亮；
+           急弯里前方几百米的路横在视野中，沿路切向的线 miss 达上百米=横穿画面的点串密带（用户 21.9km 截图）→ 按 miss 淡出。?slm=0 关 */
+        const slMiss = SLM_1 > 0 && dL > 1e-6 ? 1 - smooth(SLM_0, SLM_1, Math.sqrt(sLq) / dL) : 1;
+        if (sLq < 1e-8) _slfS.copy(_slfR); else _slfS.normalize();   // 线正对相机（灭点附近）时退化：取相机右向
+        const wk = slfW[k] * slfPx;
+        const wa = _slfA.distanceTo(_slfCam) * wk * SLF_TAIL, wb = _slfB.distanceTo(_slfCam) * wk;   // 半宽=距离×屏高比例（屏上恒定像素宽）
+        const o = k * 12;
+        slfPos[o] = _slfA.x - _slfS.x * wa; slfPos[o + 1] = _slfA.y - _slfS.y * wa; slfPos[o + 2] = _slfA.z - _slfS.z * wa;
+        slfPos[o + 3] = _slfA.x + _slfS.x * wa; slfPos[o + 4] = _slfA.y + _slfS.y * wa; slfPos[o + 5] = _slfA.z + _slfS.z * wa;
+        slfPos[o + 6] = _slfB.x - _slfS.x * wb; slfPos[o + 7] = _slfB.y - _slfS.y * wb; slfPos[o + 8] = _slfB.z - _slfS.z * wb;
+        slfPos[o + 9] = _slfB.x + _slfS.x * wb; slfPos[o + 10] = _slfB.y + _slfS.y * wb; slfPos[o + 11] = _slfB.z + _slfS.z * wb;
+        const cc = slGeo.attributes.color.array;
+        slfCol[o] = slfCol[o + 3] = cc[j] * slMiss; slfCol[o + 1] = slfCol[o + 4] = cc[j + 1] * slMiss; slfCol[o + 2] = slfCol[o + 5] = cc[j + 2] * slMiss;
+        slfCol[o + 6] = slfCol[o + 9] = cc[j + 3] * slMiss; slfCol[o + 7] = slfCol[o + 10] = cc[j + 4] * slMiss; slfCol[o + 8] = slfCol[o + 11] = cc[j + 5] * slMiss;
       }
     }
     slGeo.attributes.position.needsUpdate = true;
-    slMat.opacity = blurT < 0.02 ? 0 : Math.min(0.12 + blurT * 0.30, 0.28);   // 速度线跟随拉丝阈值但封顶 0.28：高透白线堆多会把屏幕漂白；近场尘埃（粒子修复后真实可见）分担速度感，线不必再扛主责
+    if (STREAK_FEATHER) { slfGeo.attributes.position.needsUpdate = true; slfGeo.attributes.color.needsUpdate = true; slfMat.opacity = blurT < 0.02 ? 0 : Math.min(0.15 + blurT * SLF_O, SLF_OMAX); }   // 高斯剖面峰值<1 且尾窄，首版 0.40 实测几乎不可见；?slo= 试亮度斜率
+    if (STREAK_WARP) slGeo.attributes.color.needsUpdate = true;
+    slMat.opacity = blurT < 0.02 ? 0 : STREAK_WARP ? Math.min(0.16 + blurT * 0.60, 0.55) : Math.min(0.12 + blurT * 0.30, 0.28);   // v653 彗尾态：渐隐后线平均亮度≈一半+随机亮度均值 0.65，峰值提到 0.55 补回能量（感知亮度≈旧版）   // v653 1px 速度线默认退役（用户「加速这个细长条的线」「细线…差点意思」，以雪的片状拖影为基准）；速度线只在 blurT≥0.02 时出现=与径向拖影恒同时在，拖影+近场尘埃已扛速度感   // 速度线跟随拉丝阈值但封顶 0.28：高透白线堆多会把屏幕漂白；近场尘埃（粒子修复后真实可见）分担速度感，线不必再扛主责
   }
 
   /* 氛围粒子：每帧漂移 + 里程向回收（700 粒 CPU 更新 + quad 角点重写，开销可忽略） */
@@ -13287,14 +13469,14 @@ function animate() {
       if (f.isGlitter) f.mesh.material.opacity = 0.26 + 0.13 * Math.sin(state.time * 1.9);
       else if (f.isSurf) f.mesh.material.opacity = 0.42 + 0.16 * Math.sin(state.time * 0.85 + 1.2);
     }
-    const p = atmoPos, adt = state.paused ? 0 : dt, baseY = laneY(s);
+    const p = atmoPos, adt = state.paused ? 0 : dt, baseY = laneY(s), aB = wrapBox(s);   // ATMO_DEPTH=W_DEPTH=560 同盒
     for (let i = 0; i < ATMO_N; i++) {
       const j = i * 3;
       p[j] += A.vx * adt * atmoSeed[i];
       p[j + 1] += A.vy * adt * atmoSeed[i];
-      if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
+      if (p[j] > aB.cx + aB.hx) p[j] -= 2 * aB.hx; else if (p[j] < aB.cx - aB.hx) p[j] += 2 * aB.hx;
       if (p[j + 1] > baseY + 47) p[j + 1] = baseY - 8; else if (p[j + 1] < baseY - 8) p[j + 1] = baseY + 47;
-      if (p[j + 2] < s - 20) p[j + 2] += ATMO_DEPTH; else if (p[j + 2] > s + ATMO_DEPTH - 20) p[j + 2] -= ATMO_DEPTH;
+      if (p[j + 2] > aB.cz + aB.hz) p[j + 2] -= 2 * aB.hz; else if (p[j + 2] < aB.cz - aB.hz) p[j + 2] += 2 * aB.hz;
     }
     writeQuadsRoad(atmo, p, ATMO_N, i => A.size * (0.6 + atmoSeed[i] * 0.8) * 0.5, i => A.size * (0.6 + atmoSeed[i] * 0.8) * 0.5);   // 尺寸随个体 seed 抖动，避免等大呆板
   }
@@ -13314,20 +13496,25 @@ function animate() {
     weatherNow.color.lerp(_tmpB.set(W.color), k);
     const wm = W.blend === 'normal' ? weatherMatN : weatherMat;   // 花瓣=漫反射粒子走 normal（additive 撞亮背景零对比）；只换引用不碰材质内部状态
     if (weather.material !== wm) weather.material = wm;
-    wm.color.copy(weatherNow.color); wm.opacity = weatherNow.op;
+    const rainMix = Math.min(1, Math.max(0, (weatherNow.streak - 1.8) / 1.8));   // 1=雨/雷暴/光雨（streak 3.6~4.6），0=雪/花瓣/沙尘（≤1.8）
+    const rainSpd = rainMix * Math.min(1, blurT / 0.6);   // 雨类×速度档：140km/h=0 → 360km/h=1
+    wm.color.copy(weatherNow.color); wm.opacity = weatherNow.op * (1 - (1 - RAIN_O) * rainSpd);   // v653 高速雨让位速度线（用户「雨滴比速度线更粗更有存在感…应该反过来」）：140km/h 起随 blurT 淡到 RAIN_O 倍，360km/h 满档；低速雨不变
     weather.visible = weatherNow.op > 0.02;
     if (weather.visible && !state.paused) {
       const adt = state.paused ? 0 : dt, baseY = laneY(s);
       const p = weatherPos;
+      const B = wrapBox(s), wcx = B.cx, wcz = B.cz, wHX = B.hx, wHZ = B.hz;
       for (let i = 0; i < WN; i++) {
         const j = i * 3, sd = weatherSeed[i];
         p[j] += (weatherNow.vx + Math.sin(state.time * 1.9 + sd * 40) * 1.2) * adt * sd;   // 横摆：雨弱（vy 大占比小）雪强
         p[j + 1] += weatherNow.vy * adt * sd;
-        if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
+        if (p[j] > wcx + wHX) p[j] -= 2 * wHX; else if (p[j] < wcx - wHX) p[j] += 2 * wHX;
         if (p[j + 1] > baseY + 47) p[j + 1] = baseY - 8; else if (p[j + 1] < baseY - 8) p[j + 1] = baseY + 47;
-        if (p[j + 2] < s - 20) p[j + 2] += W_DEPTH; else if (p[j + 2] > s + W_DEPTH - 20) p[j + 2] -= W_DEPTH;
+        if (p[j + 2] > wcz + wHZ) p[j + 2] -= 2 * wHZ; else if (p[j + 2] < wcz - wHZ) p[j + 2] += 2 * wHZ;
       }
-      writeQuadsRoad(weather, p, WN, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5 * weatherNow.streak);   // 雨/雷暴竖拉伸成雨丝，不依赖径向模糊;v609 随速拉伸回归（用户「雨丝现在有点过于毛碎」=v608 回退后点串复现:雨丝静长≈0.6m<极速帧间扫距 3.7m@30fps=离散点串;×(1+8·speedNorm) 极速拉至≈5.2m 连续,静止=1 零扰动）+柔丝贴图端部淡出=朦胧雨痕
+      const rStreak = weatherNow.streak + (Math.min(weatherNow.streak, RAIN_L) - weatherNow.streak) * rainSpd;   // v653 极速雨滴竖长收短（用户弯道截图「某些角度很粗很密」）：弯道相机偏航=径向模糊近水平，竖向雨丝被横抹成宽块，雨丝高度=横抹宽度；极速把形态交给模糊，雨滴收成短点
+      const rwK = 1 + (RAIN_W - 1) * rainMix;   // v653 雨丝收窄：只作用雨类；按 streak 插值=天气过渡平滑
+      writeQuadsRoad(weather, p, WN, i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5 * rwK * ((i * 0.6180339887) % 1 < RAIN_D ? 1 : 1 - rainSpd), i => weatherNow.size * (0.7 + weatherSeed[i] * 0.6) * 0.5 * rStreak);   // 雨/雷暴竖拉伸成雨丝，不依赖径向模糊;v609 随速拉伸回归（用户「雨丝现在有点过于毛碎」=v608 回退后点串复现:雨丝静长≈0.6m<极速帧间扫距 3.7m@30fps=离散点串;×(1+8·speedNorm) 极速拉至≈5.2m 连续,静止=1 零扰动）+柔丝贴图端部淡出=朦胧雨痕
     }
 
     /* 复合副层：同款指数逼近；opacity 压 0.65 + 低密度=次层存在感（不与主层抢戏）；不碰 fogMul/expoMul（环境修正主层独占，防双重吞雾） */
@@ -13347,14 +13534,14 @@ function animate() {
     weather2.visible = weather2Now.op > 0.02;
     if (weather2.visible && !state.paused) {
       const baseY2 = laneY(s);   // 自算：主层 visible=false（渐隐中）而副层渐出未完的过渡帧，主层 if 块内的 baseY 不在作用域
-      const p = weatherPos2;
+      const p = weatherPos2, B2 = wrapBox(s);
       for (let i = 0; i < WN2; i++) {
         const j = i * 3, sd = weatherSeed2[i];
         p[j] += (weather2Now.vx + Math.sin(state.time * 1.7 + sd * 40) * 1.2) * dt * sd;
         p[j + 1] += weather2Now.vy * dt * sd;
-        if (p[j] > 95) p[j] -= 190; else if (p[j] < -95) p[j] += 190;
+        if (p[j] > B2.cx + B2.hx) p[j] -= 2 * B2.hx; else if (p[j] < B2.cx - B2.hx) p[j] += 2 * B2.hx;
         if (p[j + 1] > baseY2 + 47) p[j + 1] = baseY2 - 8; else if (p[j + 1] < baseY2 - 8) p[j + 1] = baseY2 + 47;
-        if (p[j + 2] < s - 20) p[j + 2] += W_DEPTH; else if (p[j + 2] > s + W_DEPTH - 20) p[j + 2] -= W_DEPTH;
+        if (p[j + 2] > B2.cz + B2.hz) p[j + 2] -= 2 * B2.hz; else if (p[j + 2] < B2.cz - B2.hz) p[j + 2] += 2 * B2.hz;
       }
       writeQuadsRoad(weather2, p, WN2, i => weather2Now.size * (0.7 + weatherSeed2[i] * 0.6) * 0.5, i => weather2Now.size * (0.7 + weatherSeed2[i] * 0.6) * 0.5 * weather2Now.streak);
     }
@@ -14185,7 +14372,7 @@ window.ride = {
   setAuto(v) { state.auto = !!v; },   // 调试：手动/自动切换（v387 持久化退役）
   get auto() { return state.auto; },
   get yaw() { return state.yaw; },   // 调试：转向朝向（手动拐弯 latVel 驱动/自动扭头）
-  setS(v) { state.camS = v; roadHead = -100; rgPrevS = -1; rgStreak = 0; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬；rg 基线重置（审查 H2：teleport 落点身后 ≤30m 的圈首帧全幻影判定=假连锁音/概率 +10，探针 CI14 flake 同根因）
+  setS(v) { state.camS = v; roadHead = -100; rgPrevS = -1; rgStreak = 0; for (const f of fields) f.seedAll(-40); for (let i = 0; i < WN; i++) weatherPos[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < WN2; i++) weatherPos2[i * 3 + 2] = v - 20 + slRand() * W_DEPTH; for (let i = 0; i < ATMO_N; i++) atmoPos[i * 3 + 2] = v - 20 + slRand() * ATMO_DEPTH; _wReseed = true; },   // 验证跳场景用：强制重铺路面与道具；粒子里程窗同步搬场（窗口回收只在未暂停且天气可见时跑，跳 miles 后不搬=粒子全在身后）；副天气云同搬；rg 基线重置（审查 H2：teleport 落点身后 ≤30m 的圈首帧全幻影判定=假连锁音/概率 +10，探针 CI14 flake 同根因）
   get blur() { return +blurStrength.value.toFixed(3); },
   get glowScreen() { const v = new THREE.Vector3(); giantGroup.userData.sunGlow.getWorldPosition(v); v.project(camera); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), vis: giantGroup.userData.sunGlow.visible }; },
   unlockAudio, setMuted,
@@ -14235,7 +14422,7 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
   reset,
   seed: SEED,
   // 调试口：镜面/场景问题定位用（readRenderTargetPixels + 同帧隐藏）
-  _dbg: { scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, transit: () => transitMode, wormStage: () => wormStage, get audio() { return audio; }, updateAudio, steerAt, spPoint, spKappaAt, spRadiusAt, spPhaseAt, roadHW, spPhi, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; }, get challenge() { return challenge; }, get biomes() { return BIOMES; }, spShape: () => ({ m: _spM.slice(), e: _spE.map(v => +v.toFixed(3)), w: _spW.map(v => +v.toFixed(2)), ay: _spAy.map(v => +v.toFixed(1)), nv: _spNv.slice() }),  // v545 路形核对口 get rec() { return { on: recState.on, mime: recState.rec ? recState.rec.mimeType : '', dur: recState.on ? (performance.now() - recState.t0) / 1000 : recState.dur, size: recState.blob ? recState.blob.size : 0 }; },   // challenge/biomes/rec=main 轨三口（v419 挑战系冒烟；BIOMES module 顶层 const 不挂 window 须显式挂；v416 录屏冒烟）
+  _dbg: { litEnv, scene, sky, skyTop, skyBot, giantGroup, atmo, nearDust, speedLines, ground, mirRTs, mirCams, renderer, camera, THREE, padSync, knobX, knobY, keys, state, transit: () => transitMode, wormStage: () => wormStage, get audio() { return audio; }, updateAudio, steerAt, spPoint, spKappaAt, spRadiusAt, spPhaseAt, roadHW, spPhi, applyKeys, get steerPid() { return steerPid; }, get steerLastX() { return steerLastX; }, get steerBaseX() { return steerBaseX; }, get speedPid() { return speedPid; }, get touchStats() { return { moveN: touchMoveN, cancelN: touchCancelN }; }, drawUiOverlay, doShot, get feel() { return feel; }, get challenge() { return challenge; }, get biomes() { return BIOMES; }, spShape: () => ({ m: _spM.slice(), e: _spE.map(v => +v.toFixed(3)), w: _spW.map(v => +v.toFixed(2)), ay: _spAy.map(v => +v.toFixed(1)), nv: _spNv.slice() }),  // v545 路形核对口 get rec() { return { on: recState.on, mime: recState.rec ? recState.rec.mimeType : '', dur: recState.on ? (performance.now() - recState.t0) / 1000 : recState.dur, size: recState.blob ? recState.blob.size : 0 }; },   // challenge/biomes/rec=main 轨三口（v419 挑战系冒烟；BIOMES module 顶层 const 不挂 window 须显式挂；v416 录屏冒烟）
   get pet() { return { st: petState, t: +petT.toFixed(1), mul: petMul, n: petN, kind: petKind, kind2: pet2Kind, two: petG && petG.userData.dexRing ? petG.userData.dexRing.visible : null, scl: petG ? +petG.scale.x.toFixed(2) : 1, slot1: petSlot1, x: petPos ? +petPos.x.toFixed(2) : 0, y: petPos ? +petPos.y.toFixed(2) : 0, z: petPos ? +petPos.z.toFixed(2) : 0,   // x/y/z=路空间状态（x 相对路心、z 里程）；wx/wy/wz=实际渲染世界位
     wx: petG ? +petG.position.x.toFixed(2) : 0, wy: petG ? +petG.position.y.toFixed(2) : 0, wz: petG ? +petG.position.z.toFixed(2) : 0, of: petOf, dash: petDash.map(d => d.visible), dashS: petDash.map(d => +d.scale.x.toFixed(3)), dashK: petDash.map(d => d.userData.kind), wild: petWildG ? { vis: petWildG.visible, rotY: +petWildG.rotation.y.toFixed(2), z: +petWildG.position.z.toFixed(2), k: petWildG.userData.kind } : null, drop: petState === 'drop' ? +dropT.toFixed(2) : -1, d2: pet2DropT >= 0 ? +pet2DropT.toFixed(2) : -1, pop: +dashPop.toFixed(2), pop2: +dashPop2.toFixed(2), bark: +dashBarkT.toFixed(1), look: dashLookT >= 0 ? [dashLookI, +dashLookT.toFixed(2)] : null }; },   // CI16 跟屁宠物验收口：状态机/计时/倍率/宠物数 n（数量真实化断言）/跟随位（of=布点纯函数探针预知；dash=车把玩偶可见性/缩放=状态指示器同步实锤；drop/d2=⑯坠地演出计时；pop/pop2=⑭per 只弹跳；bark/look=⑮逗留节律；kind/kind2/dashK=⑳种类链断言；slot1=v476 选边槽位断言口）
   get runMods() { return runMods; },   // 切片1 轮盘局断言口（R1 同 seed 同构筑/runMods 数据链读回）
@@ -14287,6 +14474,8 @@ traps: () => ({ jumpY: state.jumpY, jumpAir: state.jumpAir, yaw: state.yaw, latV
       petKindOf: i => { const p = petOf(i); return p ? p.kind : null; },   // v459 掷种裸口（探针断言前 6 锚分布/盐值回归——同锚恒种可断言）
       say: { q: sayQ, busy: () => sayBusy, cur: () => sayCur, say: coinSay, el: elCoinSay, flush: () => { sayCur = null; sayBusy = false; coinSayPump(); } } } },   // M7-0 浮字队列调试口（CI5 断言：排队轮播/同 id 刷新/重罚打断；flush=跳过当前动画推进轮播——真实骑行攒的浮字显示中会卡断言前置态）
 };
+{ const q = new URLSearchParams(location.search);   // v653 预览直链口（仅本机/局域网）：?wx= 天气（同 setWeather）&lt= 光照（同 setLight）&spd= km/h；免开控制台对比雨/速度线
+  if (/localhost|127\.0\.0\.1|^192\.168\.|^10\.|\.local$/.test(location.hostname)) { if (q.has('wx')) ride.setWeather(parseInt(q.get('wx'), 10)); if (q.has('lt')) ride.setLight(parseInt(q.get('lt'), 10)); if (q.has('spd')) ride.setSpeed(parseFloat(q.get('spd')) / 3.6); } }
 
 /* ---------- 版本自愈：iOS Safari 软缓存穿透（v372；v377 定时化+暂停才刷） ---------- */
 // dtl 重启只换服务进程；Safari 对无 cache-control 的响应 heuristic 缓存（下拉刷新都可能不发请求）=设备永远跑旧页面，「感觉没生效」主嫌。v372 单次 3s 检查有盲区：发新版时正开着页面的会话永远不更新（2026-11-14 实锤：用户开着 v375 玩、v376 上线不知情）——v377 改 60s 轮询+state.paused 才 reload=对局不被打断，暂停/开局空闲时 1 分钟内自动更新。?vcheck= 时间戳+no-store 双保险穿透缓存；同版本不动=无循环。
