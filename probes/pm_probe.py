@@ -1,0 +1,81 @@
+# 弹琴模式探针（docs/2026-11-27-弹琴模式-设计.md §4 验收）
+# 用法：python3 probes/pm_probe.py [--quick]   （--quick 跳过整曲自动走线，约 1 分钟；完整约 4 分钟）
+import threading, json, sys, os
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class Q(SimpleHTTPRequestHandler):
+    def __init__(s, *a, **k): super().__init__(*a, directory=ROOT, **k)
+    def log_message(s, *a): pass
+srv = ThreadingHTTPServer(("127.0.0.1", 0), Q); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://localhost:{srv.server_port}/index.html"
+SONGS = json.load(open(os.path.join(ROOT, 'tools/pm_songs.json')))
+QUICK = '--quick' in sys.argv
+res = []
+def check(name, ok, info=''):
+    res.append(ok); print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info != '' else ''), flush=True)
+
+errs = []
+with sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])
+    def page(q):
+        pg = b.new_page(viewport={"width": 1280, "height": 720}); pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+        pg.goto(f"{URL}?{q}", wait_until="domcontentloaded")
+        pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000); pg.wait_for_timeout(1200)
+        return pg
+    # 1. 三首直入：布点/车道/场景锁/道具与事件全让位
+    for i, sg in enumerate(SONGS):
+        pg = page(f"m=piano&pm={i + 1}&pmv=200")
+        st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
+        check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and st['n'] == len(sg['mel']) and st['acc'] == len(sg['acc']), f"n={st['n']} acc={st['acc']}")
+        check(f'pm{i + 1} 原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
+        lay = pg.evaluate("""()=>{const d=ride._dbg, ci=d.ci; const L=ci.pm.st().lanes;
+          let step=true; for(let k=1;k<L.length;k++) if(Math.abs(L[k]-L[k-1])>1) step=false;
+          const bio=new Set(); for(let s=0;s<9000;s+=500) bio.add(ci.piano.bio(s));
+          let coins=0, ev=0; for(let k=0;k<1000;k++){ if(ci.coinOf && ci.coinOf(k)) coins++; }
+          for(let s=1500;s<30000;s+=3000) if(ci.piano.roll(s)) ev++;
+          return {step, bio:[...bio], coins, ev}}""")
+        check(f'pm{i + 1} 车道相邻步进≤1', lay['step'])
+        check(f'pm{i + 1} 场景锁定单一场景', len(lay['bio']) == 1, lay['bio'])
+        check(f'pm{i + 1} 全程零金币零事件', lay['coins'] == 0 and lay['ev'] == 0, lay)
+        pg.close()
+    # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
+    pg = page("m=piano&pm=3&pmv=200")
+    pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=170/3.6; st.lat=0;}")
+    pg.wait_for_function("ride._dbg.state.camS > 2500", timeout=120000)
+    r = pg.evaluate("()=>{const sc=ride._dbg.ci.pm.score(), st=ride._dbg.ci.pm.st(); return {sc, st}}")
+    check('偏慢 15%：速度偏差 D≈0.15', abs(r['sc']['D'] - 0.15) < 0.02, round(r['sc']['D'], 3))
+    check('偏慢 15%：速度系数 K≈0.5', abs(r['sc']['K'] - 0.5) < 0.1, round(r['sc']['K'], 3))
+    check('lat=0 只中部分键（0<C<1）', 0 < r['sc']['C'] < 1, round(r['sc']['C'], 3))
+    # 暂停回门→恢复=续弹同一首
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    mi0 = pg.evaluate("()=>ride._dbg.ci.pm.st().mi")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1500)
+    rs = pg.evaluate("()=>({on:ride._dbg.ci.pm.st().on, mi:ride._dbg.ci.pm.st().mi, free:!document.getElementById('freeBanner').hidden, banner:!document.getElementById('chBanner').hidden})")
+    check('ESC 回门再 ESC=续弹同一首', rs['on'] and rs['mi'] >= mi0 and not rs['free'] and rs['banner'], rs)
+    # 离开到自由骑=全部还原
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
+    pg.click('#mgFree'); pg.wait_for_timeout(600); pg.keyboard.press("KeyW"); pg.wait_for_timeout(2500)
+    fr = pg.evaluate("()=>{const st=ride._dbg.ci.pm.st(); let coins=0; for(let k=0;k<400;k++) if(ride._dbg.ci.coinOf(k)) coins++; return {on:st.on, xk:st.xk, drawn:st.drawn, coins}}")
+    check('切到自由骑：弹琴模式关+弯道还原+金币恢复', not fr['on'] and fr['xk'] == 1 and fr['coins'] > 0, fr)
+    pg.close()
+    # 3. 整曲自动走线@原速：满分三星+结算屏+最好成绩落盘
+    if not QUICK:
+        pg = page("m=piano&pm=1&pmv=250&pmauto=1")
+        pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
+        pg.evaluate("()=>{const st=ride._dbg.state; const v=250/3.6; st.targetSpeed=st.speed=v;}")
+        pg.wait_for_function("ride._dbg.ci.pm.st().done", timeout=400000); pg.wait_for_timeout(1500)
+        last = pg.evaluate("()=>ride._dbg.ci.pm.last()")
+        ui = pg.evaluate("()=>({mask:!document.getElementById('resultMask').hidden, pm:!document.getElementById('pmRes').hidden, score:document.getElementById('pmResScore').textContent, best:localStorage.getItem('pov.best.piano.gymno')})")
+        check('整曲自动走线@原速=1000 分三星', last['score'] == 1000 and last['stars'] == 3, last)
+        check('结算屏弹琴视图+最好成绩落盘', ui['mask'] and ui['pm'] and ui['score'] == '1000' and ui['best'] and json.loads(ui['best'])['score'] == 1000, ui)
+        pg.keyboard.press("KeyR"); pg.wait_for_timeout(1500)
+        ag = pg.evaluate("()=>({on:ride._dbg.ci.pm.st().on, done:ride._dbg.ci.pm.st().done, mi:ride._dbg.ci.pm.st().mi, hold:!document.getElementById('chSplash').hidden})")
+        check('结算屏 R=再弹同一首（待发门）', ag['on'] and not ag['done'] and ag['mi'] == 0 and ag['hold'], ag)
+        pg.close()
+    check('pageerror=0', not errs, errs[:3])
+    b.close()
+print(f"\n{sum(res)} PASS / {len(res) - sum(res)} FAIL")
+sys.exit(0 if all(res) else 1)
