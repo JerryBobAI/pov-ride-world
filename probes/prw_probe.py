@@ -988,22 +988,23 @@ with sync_playwright() as p:
       pi.reset();
       window.ride.setEvent(-1);   // 断言环境自净（eventForce 残留=CI15d 实锤：强制档恒返 type0=pianoRoadOf 全 null）
       d.state.paused = true; d.state.auto = true; d.state.speed = 0;
-      const WL = new Set(['天空书库', '方块村落', '钟楼小镇', '黄昏都市', '水墨江南', '黄昏海滨', '潮汐栈桥', '银杏林道']);   // 音乐感白名单（events 表配 pianoRoad: 0.6 的 8 景）
+      const WL = new Set(['天空书库', '方块村落', '钟楼小镇', '黄昏都市', '水墨江南', '黄昏海滨', '潮汐栈桥', '银杏林道']);   // 音乐感偏爱景（events 表 pianoRoad: 3；v654 起其余场景保底 0.4 也可出=断言改为偏爱占比）
       const a = pi.of(3), b = pi.of(3);   // 纯函数恒同（同串两调字段全等）
       const same = a === null ? b === null : !!(b && b.w === a.w && b.s0 === a.s0 && b.songI === a.songI && b.notes.length === a.notes.length && b.notes[0].s === a.notes[0].s && b.notes[b.notes.length - 1].laneX === a.notes[a.notes.length - 1].laneX);
-      const hitBio = {{}}; let wlOk = true, nRoads = 0, orderOk = true, laneOk = true, firstW = -1;
+      const hitBio = {{}}; let wlOk = true, wlHit = 0, nRoads = 0, orderOk = true, laneOk = true, firstW = -1;
       for (let w = 0; w < 200; w++) {{
         const pr = pi.of(w);
         if (!pr) continue;
         nRoads++; if (firstW < 0) firstW = w;
         const bio = pi.bio(pr.s0);
-        if (!WL.has(bio)) wlOk = false;
+        if (WL.has(bio)) wlHit++;
         hitBio[bio] = (hitBio[bio] || 0) + 1;
         for (let k = 1; k < pr.notes.length; k++) {{
           if (pr.notes[k].s <= pr.notes[k - 1].s) orderOk = false;   // 键位里程严格递增
           if (Math.abs(pr.notes[k].lane - pr.notes[k - 1].lane) > 1) laneOk = false;   // 相邻键车道步进 ≤1（走线可玩）
         }}
       }}
+      wlOk = nRoads > 0 && wlHit / nRoads > 0.2;   // 偏爱断言：音乐感 8 景占路程 1/6，键路占比须显著高于均匀（实测≈1/3）
       const wlN = Object.keys(hitBio).length;
       if (!nRoads || firstW < 0 || !same) return {{ skip: 1, nRoads, same }};
       // 区间独占：首条键路窗内 coinOf(9m 网格)/bombOf(37m 网格) 全 null；窗前对照段有真布点（独占是键路让位非全局空窗）
@@ -1050,7 +1051,7 @@ with sync_playwright() as p:
         check("CI23 钢琴键路全链",
               ci23["same"] and ci23["wlOk"] and ci23["orderOk"] and ci23["laneOk"] and ci23["inNull"] and ci23["outHas"]
               and ci23["hitOk"] and ci23["missOk"] and ci23["fullOk"],
-              f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/白名单 {ci23.get('wlN')} 景={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
+              f"布点恒同={ci23.get('same')} 200 cell {ci23.get('nRoads')} 条/{ci23.get('wlN')} 景/偏爱景占比>0.2={ci23.get('wlOk')}({json.dumps(ci23.get('hitBio'), ensure_ascii=False)}) 键位递增={ci23.get('orderOk')} lane 步进≤1={ci23.get('laneOk')} 区间独占(币+弹)={ci23.get('inNull')}/窗前对照有币={ci23.get('outHas')} 首键压对+2={ci23.get('hitOk')} 次键压偏不涨={ci23.get('missOk')} 全对完成+20(good={ci23.get('goodN')}/{ci23.get('totN')} Δ={ci23.get('dCoins')})={ci23.get('fullOk')}")
 
 
     # CI26: 弹簧蹦床链（拨 4a①：布点恒同/串 4×30 直线链/ramp+portal+curtain 互斥 ±60/暂停 consume 首弹/解冻真跑 42m/s 连锁至满链 ×5→冻结留脏链态喂 CI25 reset；落点序列 38.2/76.4/114.5/152.7/191（v466 vy10=38.2m/弹@42）全由钩子区间窗 [s0−8,s0+170] 兜住=车速无关设计实证）
