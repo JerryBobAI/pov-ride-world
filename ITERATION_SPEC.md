@@ -4475,3 +4475,23 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **约束**:起音频点 osc60/bp750/bp900/bp2600/bp6500 全不动=i630 S1 断言指纹兼容(lp 落点不在断言=自由)。
 
 **验证**:ESM 8/8;i630 4/4。真机响度终判=用户。
+
+## 10.202 v652 性能三修——道具池 count 收口+阴影图每帧一次+trap 配额表帧内记忆化(2026-11-27 用户「性能你看看怎么优化掉」,承 REVIEW-2026-11-27 §4)
+
+**定性**(s=20350 Sakura Night Plain 单帧 pass 拆解):阴影×2(为镜相机 19.8 万+为主相机 23.5 万)/镜 84.2 万/主 92.2 万三角形,每帧合计≈175 万。根因=PropField 实例池里本段无此道具的实例只是 0.0001 缩放塌缩,GPU 照跑全部顶点(实例池 66.9 万三角形中视锥内真件仅 3.1 万),且主/镜/阴影三遍都跑。4× CPU 降速 profile:切场景前后 80~110ms 连续卡顿=道具窗重建经 trapNear→bumpOf→bumpSceneSlots→gapBlocks→gapOf 链对同一场景 k 重复算数百次;updateMatrixWorld 自身 12~16%(镜 pass+主 pass 每帧两遍)。
+
+**改动**:
+- `PropField._syncVis()`:seedAll/update/_twistCull 脏写后从尾部找最后一个真件,`mesh.count=last+1`。用 count 不用 visible:count=0 时 three 跳过 draw 但保留 renderObject=管线常驻编译,道具首次出场不卡
+- `sun.shadow.autoUpdate=false`+主 pass 前 `needsUpdate=true`:three ShadowNode 按「每相机每帧」更新,镜相机会多画一遍;镜面沿用上一帧阴影图(192×96 不可辨)
+- `frameMemo`:bombSceneSlots/bumpSceneSlots 帧内记忆化(只在 setAnimationLoop 包裹的帧内生效,帧首清空帧尾关闭=帧外调用恒直算);`gapSceneIdx(k)` 纯函数(k+常量+ihash)永久缓存
+- 镜 pass 后主 pass 前 `scene.matrixWorldAutoUpdate=false`(try/finally 复位):同帧世界矩阵不重刷
+- `?stats=1` 面板:`ri.calls`(启动以来 render() 累计次数,不是 draw call)→ render 后取的每帧 `drawCalls`/`triangles`,标签 calls→draws。此前「31556 calls」「30782 calls 疑云」等读数口径错,相关结论待复核
+
+**实测**(M 系列 Mac headless,前后同探针):
+- 每帧三角形 175 万→41~51 万(4 场景)/螺旋 175 万→38 万;draw call 290~405→177~270;镜 pass 84.2 万→23.0 万;阴影 2 遍→1 遍(3.4 万)
+- 4× CPU 降速 120s 连续骑行:p95 27.0→24.8ms、p99 42.6→25.7ms、>50ms 帧 39→0、最大帧 110→49ms、同时长帧数 6066→7859(+30%)
+- 目检 A/B:4 个冻结帧像素差 >24 级占 0.02~0.25%(雪粒/虚线相位/胶片颗粒),场景内容一致;螺旋模式同帧一致
+
+**支付墙限本地**(同版,用户「支付墙只是本地测试才加」):核对发现 v619 起 `PAY_ENABLED=true` 无主机判断,只有调试参数跳过,下次打包会带进平台包(平台上 /access 404→fail-open 不弹门,但请求与代码都在)。改为 `PAY_ENABLED && PAY_LOCAL` 才启用,PAY_LOCAL=localhost/127.x/[::1]/`*.local`(含 jerrybobs-m5.local 真机 HTTPS)/10.x/172.16-31.x/192.168.x;`?pay=1` 任意主机强开,`?pay=0` 强关(此前注释写了「?pay=0 可临时关」但代码里 '0' 是真值=不生效,一并修正)。验证:主机判定单测 16/16(含 itch.zone/hwcdn/crazygames 子域=关);headless 127.0.0.1/jerrybobs-m5.local 启用+发 /access、?pay=0 关。公网主机名实页加载受本机系统代理拦截未能 headless 实测,逻辑由单测覆盖。
+
+**验证**:verify.py 13/13;主探针 72/75,3 项 FAIL(6a/6b/6c 中文 toast 文案断言撞 en 态)HEAD 上同样 FAIL=既有,非本轮引入。真机(iPhone/中端 Android)帧率待复测。
