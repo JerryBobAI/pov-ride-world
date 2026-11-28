@@ -90,7 +90,8 @@ if (args[0] === '--dump') {
     const smf = parseSMF(join(MIDI_DIR, s.file)), r = split(smf, s.rh, s.lh, s.opt);
     const len = Math.max(r.mel.at(-1)[0] + r.mel.at(-1)[2], r.acc.at(-1)?.[0] ?? 0) / 1000;
     console.log(`${s.id}: 旋律 ${r.mel.length} 伴奏 ${r.acc.length} 时长 ${len.toFixed(1)}s 旋律密度 ${(r.mel.length / len).toFixed(2)}/s 最短旋律间隔 ${Math.min(...r.mel.slice(1).map((n, i) => n[0] - r.mel[i][0]))}ms`);
-    return { id: s.id, name: s.name, tier: s.tier, len: Math.round(len * 1000), mel: r.mel, acc: r.acc };
+    const qn = Math.round(smf.tempos[smf.tempos.length > 1 && smf.tempos[0][0] === 0 && smf.tempos[0][1] === 500000 ? 1 : 0][1] / 1000);   // 四分音符毫秒（首个真实速度事件；音符币时值形状用）
+    return { id: s.id, name: s.name, tier: s.tier, len: Math.round(len * 1000), qn, mel: r.mel, acc: r.acc };
   });
   writeFileSync(join(ROOT, 'tools/pm_songs.json'), JSON.stringify(out));
   const html = join(ROOT, 'index.html'), src = readFileSync(html, 'utf8');
