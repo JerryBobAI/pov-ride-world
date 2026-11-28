@@ -31,6 +31,7 @@ with sync_playwright() as p:
     for m in MODES:
         pg.evaluate("id => { const g = document.getElementById('modeGate'); if (g && g.hidden) g.hidden = false; }")
         pg.wait_for_timeout(250)
+        if m in ('mgDaily', 'mgDist', 'mgTime'): pg.click('#mgChal'); pg.wait_for_timeout(300)   # v662 三挑战收进挑战浮窗
         pg.click('#' + m)
         pg.wait_for_timeout(900)
         splashes[m] = pg.evaluate("() => { const s = document.getElementById('chSplash'); return s && !s.hidden ? s.textContent : ''; }")
@@ -58,6 +59,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/index.html', wait_until='domcontentloaded')
     pg.wait_for_timeout(1800)
     pg.evaluate("() => { const b = document.getElementById('boot'); if (b) b.remove(); }")
+    pg.click('#mgChal'); pg.wait_for_timeout(300)   # v662 挑战浮窗
     pg.click('#mgDist')
     pg.wait_for_timeout(900)
     zsp = pg.evaluate("() => { const s = document.getElementById('chSplash'); return s && !s.hidden ? s.textContent : ''; }")

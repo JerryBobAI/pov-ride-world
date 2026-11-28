@@ -69,6 +69,7 @@ with sync_playwright() as p:
     zh_gate = sample(pg, 'gate', found)
     # s2 五模式 splash
     for m in ['mgDaily', 'mgDist', 'mgTime', 'mgFree', 'mgSpiral']:
+        if m in ('mgDaily', 'mgDist', 'mgTime'): pg.click('#mgChal'); pg.wait_for_timeout(300)   # v662 三挑战收进挑战浮窗
         pg.click('#' + m)
         pg.wait_for_timeout(900)
         sample(pg, m, found)
@@ -89,6 +90,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     pg.evaluate("() => { const g = document.getElementById('modeGate'); if (g) g.hidden = false; }")
     pg.wait_for_timeout(250)
+    pg.click('#mgChal'); pg.wait_for_timeout(300)   # v662 挑战浮窗
     pg.click('#mgTime')
     pg.wait_for_timeout(900)
     pg.evaluate("() => { const s = document.getElementById('chSplash'); if (s) s.hidden = true; }")
