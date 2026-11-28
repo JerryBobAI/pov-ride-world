@@ -29,7 +29,9 @@ with sync_playwright() as p:
         pg = page(f"m=piano&pm={i + 1}&pmv=200")
         st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
         check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and st['n'] == len(sg['mel']) and st['acc'] == len(sg['acc']), f"n={st['n']} acc={st['acc']}")
-        check(f'pm{i + 1} 原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
+        check(f'pm{i + 1} 首段原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
+        sg = st['segs']; ch = [abs(sg[k]['v'] / sg[k - 1]['v'] - 1) for k in range(1, len(sg))]
+        check(f'pm{i + 1} 局中变速 2~3 次、150~250km/h、每次变 ≥12%、方向与快慢一致', 2 <= len(sg) - 1 <= 3 and all(149.9 <= g['v'] <= 250.1 for g in sg) and all(c >= 0.12 for c in ch) and all((sg[k]['v'] > sg[k - 1]['v']) == (sg[k]['dir'] > 0) for k in range(1, len(sg))), [(g['v'], g['dir']) for g in sg])
         lay = pg.evaluate("""()=>{const d=ride._dbg, ci=d.ci; const L=ci.pm.st().lanes;
           let step=true; for(let k=1;k<L.length;k++) if(Math.abs(L[k]-L[k-1])>1) step=false;
           const bio=new Set(); for(let s=0;s<9000;s+=500) bio.add(ci.piano.bio(s));
@@ -41,7 +43,7 @@ with sync_playwright() as p:
         check(f'pm{i + 1} 全程零金币零事件', lay['coins'] == 0 and lay['ev'] == 0, lay)
         pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
-    pg = page("m=piano&pm=3&pmv=200")
+    pg = page("m=piano&pm=3&pmv=200&pmseg=0")   # 定速断言：关变速
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
     pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=170/3.6; st.lat=0;}")
     pg.wait_for_function("ride._dbg.state.camS > 2500", timeout=120000)
@@ -65,11 +67,15 @@ with sync_playwright() as p:
     if not QUICK:
         pg = page("m=piano&pm=1&pmv=250&pmauto=1")
         pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
-        pg.evaluate("()=>{const st=ride._dbg.state; const v=250/3.6; st.targetSpeed=st.speed=v;}")
+        sg = pg.evaluate("()=>ride._dbg.ci.pm.st().segs")
+        pg.wait_for_function(f"ride._dbg.state.camS > {sg[1]['s0'] - 120}", timeout=200000)
+        tw = pg.evaluate("()=>({cls:document.getElementById('pmTempo').className, txt:document.getElementById('pmTempo').textContent})")
+        check('换速点前出现变速大字（快/慢与方向一致）', 'on' in tw['cls'] and (('up' in tw['cls']) == (sg[1]['dir'] > 0)), tw)
         pg.wait_for_function("ride._dbg.ci.pm.st().done", timeout=400000); pg.wait_for_timeout(1500)
         last = pg.evaluate("()=>ride._dbg.ci.pm.last()")
         ui = pg.evaluate("()=>({mask:!document.getElementById('resultMask').hidden, pm:!document.getElementById('pmRes').hidden, score:document.getElementById('pmResScore').textContent, best:localStorage.getItem('pov.best.piano.gymno')})")
-        check('整曲自动走线@原速=1000 分三星', last['score'] == 1000 and last['stars'] == 3, last)
+        check('整曲自动走线跟各段原速=1000 分三星', last['score'] == 1000 and last['stars'] == 3, last)
+        check('结算按段给出原速与均速', len(last['segV']) >= 3 and len(last['segA']) == len(last['segV']), last['segV'])
         check('结算屏弹琴视图+最好成绩落盘', ui['mask'] and ui['pm'] and ui['score'] == '1000' and ui['best'] and json.loads(ui['best'])['score'] == 1000, ui)
         pg.keyboard.press("KeyR"); pg.wait_for_timeout(1500)
         ag = pg.evaluate("()=>({on:ride._dbg.ci.pm.st().on, done:ride._dbg.ci.pm.st().done, mi:ride._dbg.ci.pm.st().mi, hold:!document.getElementById('chSplash').hidden})")
