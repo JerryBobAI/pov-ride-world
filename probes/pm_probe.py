@@ -62,6 +62,21 @@ with sync_playwright() as p:
     sm = pg.evaluate("()=>({tv: window.__tvGroup.visible, name: ride._dbg.ci.piano.bio(ride._dbg.state.camS)})")
     check('洗牌段3 松树组随场景配套（亮⟺巨树穹谷）', sm['tv'] == (sm['name'] == '巨树穹谷'), sm)
     pg.close()
+    # 1.7 v665 连击/断连反馈：auto 骑到连击≥8→关 auto 拉对侧漏币=大字「连击断了」+combo 清零+best 保留
+    pg = page("m=piano&pm=3&pmv=200&pmseg=0")
+    pg.keyboard.press("KeyW"); pg.wait_for_timeout(300)
+    st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
+    check('连击读数口 combo/best', 'combo' in st and 'best' in st, {k: st.get(k) for k in ('combo', 'best')})
+    pg.evaluate("()=>ride._dbg.ci.pm.auto(true)")
+    pg.wait_for_function("ride._dbg.ci.pm.st().combo >= 8", timeout=60000)
+    pg.evaluate("""()=>{ride._dbg.ci.pm.auto(false); const C=ride._dbg.ci.pm.coins(), s=ride._dbg.state.camS;
+      let k=0; while(k<C.length && C[k].s<=s+5) k++;
+      ride._dbg.state.lat = k<C.length && C[k].x >= 0 ? -3 : 3; ride._dbg.state.latVel = 0;}""")   # 拉到下一枚币对侧=必漏（判定半宽 1.4 vs 极道距 ~6m）
+    pg.wait_for_function("ride._dbg.ci.pm.st().combo === 0", timeout=30000); pg.wait_for_timeout(200)
+    fx = pg.evaluate("()=>({cls: document.getElementById('pmComboFx').className, txt: document.getElementById('pmComboFx').textContent, pill: !document.getElementById('pmCombo').hidden})")
+    best = pg.evaluate("()=>ride._dbg.ci.pm.st().best")
+    check('漏币断连：大字「连击断了 ×N」+combo 清零+pill 藏+best 保留', 'brk' in fx['cls'] and ('断' in fx['txt'] or 'lost' in fx['txt']) and not fx['pill'] and best >= 8, {**fx, 'best': best})
+    pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
     pg = page("m=piano&pm=3&pmv=200&pmseg=0")   # 定速断言：关变速
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
