@@ -13,7 +13,7 @@ def check(name, cond):
     ok += 1 if cond else 0
     fail += 0 if cond else 1
 
-MODES = ['mgDaily', 'mgDist', 'mgTime', 'mgFree', 'mgSpiral']
+MODES = ['mgDaily', 'mgDist', 'mgTime', 'mgFree']   # v663 螺旋世界并入自由骑卡内开关（选螺旋=整页重载，不在本循环）
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=metal'])
@@ -38,10 +38,10 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(600)
     # spiral 回门副标(SPIRAL on 态才渲染)
-    spiral_sub = pg.evaluate("() => { const e = document.getElementById('mgSpiralSub'); return e ? e.textContent : ''; }")
+    spiral_sub = pg.evaluate("() => { const e = document.getElementById('mgWorld'); return e ? e.textContent : ''; }")   # v663 自由骑卡内世界开关文案
     zh = [(m, v) for m, v in splashes.items() if v and re.search(r'[一-鿿]', v)]
-    check('en: 五模式开局 splash 全英文 (' + ' | '.join((splashes[m] or 'EMPTY')[:28] for m in MODES) + ')', not zh)
-    check('en: spiral 回门副标无中文 (' + spiral_sub[:40] + ')', not re.search(r'[一-鿿]', spiral_sub))
+    check('en: 四模式开局 splash 全英文 (' + ' | '.join((splashes[m] or 'EMPTY')[:28] for m in MODES) + ')', not zh)
+    check('en: 自由骑世界开关无中文 (' + spiral_sub[:40] + ')', not re.search(r'[一-鿿]', spiral_sub))
     check('en: pageerror=0', not errs)
     errs_all += errs
     for m, v in zh:

@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     zh_gate = sample(pg, 'gate', found)
     # s2 五模式 splash
-    for m in ['mgDaily', 'mgDist', 'mgTime', 'mgFree', 'mgSpiral']:
+    for m in ['mgDaily', 'mgDist', 'mgTime', 'mgFree']:   # v663 螺旋并入自由骑卡（选螺旋=重载）
         if m in ('mgDaily', 'mgDist', 'mgTime'): pg.click('#mgChal'); pg.wait_for_timeout(300)   # v662 三挑战收进挑战浮窗
         pg.click('#' + m)
         pg.wait_for_timeout(900)
