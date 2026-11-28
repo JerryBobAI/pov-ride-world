@@ -11,6 +11,11 @@ class Q(SimpleHTTPRequestHandler):
 srv = ThreadingHTTPServer(("127.0.0.1", 0), Q); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://localhost:{srv.server_port}/index.html"
 SONGS = json.load(open(os.path.join(ROOT, 'tools/pm_songs.json')))
+POOLS = {   # v664 PM_META 候选池镜像（与 index.html PM_META 同步维护）
+    'gymno': {'水墨江南', '深海之渊', '荧光菇林', '雪原灯柱'},
+    'elise': {'钟楼小镇', '方块村落', '银杏林道', '绯樱夜原'},
+    'entertainer': {'黄昏都市', '黄昏海滨', '潮汐栈桥', '齿轮巨构'},
+}
 QUICK = '--quick' in sys.argv
 res = []
 def check(name, ok, info=''):
@@ -28,20 +33,35 @@ with sync_playwright() as p:
     for i, sg in enumerate(SONGS):
         pg = page(f"m=piano&pm={i + 1}&pmv=200")
         st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
+        sid = sg['id']
         check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and st['n'] == len(sg['mel']) and st['acc'] == len(sg['acc']), f"n={st['n']} acc={st['acc']}")
         check(f'pm{i + 1} 首段原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
         sg = st['segs']; ch = [abs(sg[k]['v'] / sg[k - 1]['v'] - 1) for k in range(1, len(sg))]
         check(f'pm{i + 1} 局中变速 2~3 次、150~250km/h、每次变 ≥12%、方向与快慢一致', 2 <= len(sg) - 1 <= 3 and all(149.9 <= g['v'] <= 250.1 for g in sg) and all(c >= 0.12 for c in ch) and all((sg[k]['v'] > sg[k - 1]['v']) == (sg[k]['dir'] > 0) for k in range(1, len(sg))), [(g['v'], g['dir']) for g in sg])
         lay = pg.evaluate("""()=>{const d=ride._dbg, ci=d.ci; const L=ci.pm.st().lanes;
           let step=true; for(let k=1;k<L.length;k++) if(Math.abs(L[k]-L[k-1])>1) step=false;
-          const bio=new Set(); for(let s=0;s<9000;s+=500) bio.add(ci.piano.bio(s));
+          const seq=[]; for(let s=500;s<9000;s+=1000) seq.push(ci.piano.bio(s));
           let coins=0, ev=0; for(let k=0;k<1000;k++){ if(ci.coinOf && ci.coinOf(k)) coins++; }
           for(let s=1500;s<30000;s+=3000) if(ci.piano.roll(s)) ev++;
-          return {step, bio:[...bio], coins, ev}}""")
+          return {step, seq, coins, ev}}""")
         check(f'pm{i + 1} 车道相邻步进≤1', lay['step'])
-        check(f'pm{i + 1} 场景锁定单一场景', len(lay['bio']) == 1, lay['bio'])
+        check(f'pm{i + 1} 场景段序全在候选池内', all(b in POOLS[sid] for b in lay['seq']), lay['seq'])
+        check(f'pm{i + 1} 相邻段不同景（池内随机切换）', all(lay['seq'][k] != lay['seq'][k - 1] for k in range(1, len(lay['seq']))), lay['seq'])
         check(f'pm{i + 1} 全程零金币零事件', lay['coins'] == 0 and lay['ev'] == 0, lay)
+        pg.evaluate("()=>ride.setS(3500)"); pg.wait_for_timeout(400)
+        tv = pg.evaluate("()=>({tv: window.__tvGroup.visible, name: ride._dbg.ci.piano.bio(ride._dbg.state.camS)})")
+        check(f'pm{i + 1} 骑过段3 真资产组随场景配套', tv['tv'] == (tv['name'] == '巨树穹谷'), tv)
         pg.close()
+    # 1.5 v664 真资产组配套门：顺序态恒亮（零回归）/洗牌态配套不乱入
+    pg = page("nogate=1")
+    pg.evaluate("()=>ride.setS(3500)"); pg.wait_for_timeout(400)
+    sq = pg.evaluate("()=>({tv: window.__tvGroup.visible, name: ride._dbg.ci.piano.bio(ride._dbg.state.camS)})")
+    check('顺序自由骑段3=巨树穹谷且松树组亮（零回归）', sq['name'] == '巨树穹谷' and sq['tv'], sq)
+    pg.evaluate("()=>ride.setShuffle(true)"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>ride.setS(3500)"); pg.wait_for_timeout(400)
+    sm = pg.evaluate("()=>({tv: window.__tvGroup.visible, name: ride._dbg.ci.piano.bio(ride._dbg.state.camS)})")
+    check('洗牌段3 松树组随场景配套（亮⟺巨树穹谷）', sm['tv'] == (sm['name'] == '巨树穹谷'), sm)
+    pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
     pg = page("m=piano&pm=3&pmv=200&pmseg=0")   # 定速断言：关变速
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
