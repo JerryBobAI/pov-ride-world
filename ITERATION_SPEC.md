@@ -4978,3 +4978,20 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 2. 探针 gateSeen 断言预期 None 错：setup 清档后门页 veteran 路径 render **必然落档** {mgChal:1,mgPiano:0,mgRoll:0}——这恰是回门 pulse×2 的前提（弹琴/轮盘 seen=0）
 
 **验收**：onboard_probe 40/40（+setup 组 4 断言：键值/seen 保留+gateSeen 落档/门页锁态/tip 800∧1500；脏值 '1' 预置→防御丢弃+骑行重落合法对象+pageerror=0=防御生效实证）+pm_probe 回归。
+
+### 10.245 v695 门页字号事故修复·v692 注释丢闭合吞 @media+双锁去重（2026-11-30）
+
+**触发**：用户桌面截图「中文页面怎么字儿这么小啊？是不是被英文带坏了？」+「两个锁是不是重复了？」——门页卡标题实测 zh 12px/en 15px、副标/锁卡条件行全 viewport 9px。
+
+**真因（v692 回归，我犯的）**：v692 补丁写 `@keyframes mgUnlockPulse` 行尾注释**丢闭合 `*/`** → 注释吞掉 760 行 `@media (max-width: 540px) {` 头（吞到 760 注释的 `*/` 才恢复）→ 窄屏档 5 条规则（mgCard padding/2×2 grid/卡标题 12px/副标 9px 等）**逃逸成顶层规则全 viewport 生效**，源序压过桌面档 20px/11.5px。en 卡标题 15px 幸免=v595 顶层 en 补丁压过逃逸的 12px——「英文正常中文小」是假象，不是 en 带坏 zh。
+
+**排查路数**（CSSOM 实证三连）：
+1. computed 字号与源文件规则对不上（784×526 大窗下 btit=12px，媒体查询 mq540=False）→ 怀疑别的规则
+2. 首版 CSSOM 枚举踩 CSS Nesting 坑：`CSSStyleRule.cssRules` 空列表也是 truthy→`if (r.cssRules) walk` 把所有普通规则跳过=matched 空（假阴性）→改 `!r.selectorText` 判容器
+3. 枚举全部 modeGate 规则的 media 归属：12px/9px 两条 media=''→@media 头被吞实锤；dump 759 行尾 repr=注释无 `*/` 闭合
+
+**改动**：
+- 759 注释补 `*/`（窄档归属恢复：桌面 20/11.5、竖窄屏 12/9、手机横屏 769 档 14/9.5 各归各位）
+- 双锁去重：锁卡条件行 `'🔒 '+tip()` 前缀退役（左上角 mgLockBadge 已表意；gateLockBlocked 点击 toast 的 🔒 保留=无 badge 语境）
+
+**验收**：双语 computed（zh 20/11.5/11.5、en 15/11.5/11.5、竖屏 390 窄档 12/9=媒体查询复活）+tip 无 🔒+badge 存在+onboard_probe 40/40。
