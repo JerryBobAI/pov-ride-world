@@ -4769,6 +4769,17 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - `PM_TIER_ICONS` 常量+pmOpenGate 模板加行+`.pmSong svg` CSS；探针 1.6 三卡断言不受扰（读 small/bspan 不涉 svg）
 - 验证：机检 9 块 0 fail + quick **255/255** + shots/v681-icons.png 三卡 icon 实拍
 
+## 10.232 v682 弹琴局 toast 分层（2026-11-29 用户「combo lost 和 10/20 combo 的 toast 会跟正在积累的 toast 冲突…积累的在下面，警告/连击的在上方一点，别互相覆盖」）
+- 冲突实锤：里程碑/断连 coinSay 与连击 pill 同 63%（v677 避让只覆盖里程碑 2.4s；断连 2.6s 停留期玩家重新攒连击→pill 复现=重叠）
+- 终态：`html.pmOn #coinSay { top: 57% }`=coinSay 文字条恒为**事件层**（57% 上）；连击 pill+breath 光衬保持 63%=**积累层**（下）；startPianoMode 加 class/pmExit remove；**v677 里程碑避让逻辑退役**（错位后互不覆盖=pill 常驻连击积累不中断）
+- 探针 1.7：里程碑断言改 pill 恒显+coinSay top 57% 断言
+- 验证：机检 9 块 0 fail + quick 255/255
+
+## 10.233 v683 弹琴音符本体 1.5→1.2（2026-11-29 用户「音符还是有点大，1.5 倍我觉得有点大，要不然 1.2 倍吧」）
+- v673 1→1.5 试后仍偏大；1.2 小步回调；落点标 1.2×3.4/呼吸层/光晕退役态零改动
+- 验证：机检 0 fail + quick 255/255（与 v682 同批提交）
+
+
 
 
 
