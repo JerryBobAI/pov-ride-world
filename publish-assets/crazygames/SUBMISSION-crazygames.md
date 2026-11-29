@@ -1,21 +1,24 @@
 # SUBMISSION-crazygames — CrazyGames 提交材料与流程底账
 
-创建:2026-11-25 · v611 · 承会话「payment 设置完成,可以发布了吗」
+创建:2026-11-25 · v611 · 承会话「payment 设置完成,可以发布了吗」 · 复审:2026-11-29 · v684 发布准备审计
 权威文档:docs.crazygames.com(requirements/intro + sdk/intro 已抓取核读)
 
 ## 0. 对本作的适配判定(2026-11-25 实测核对)
 
 | 要求 | 本作现状 | 判定 |
 |---|---|---|
-| 初始下载 ≤50MB | index.html + vendor/ ≈1.4MB zip(v615;v611 起有 vendor/) | ✓ 富余 |
-| 总文件 ≤250MB / 文件数 ≤1500 | 1 文件 | ✓ |
+| 初始下载 ≤50MB | zip 6.9MB / 解压 18MB(index.html 2.4MB + vendor/three 3.9MB + assets/audio 3.7MB) | ✓ 富余 |
+| 总文件 ≤250MB / 文件数 ≤1500 | 277 文件 | ✓ |
 | 无外部登录 | 无 | ✓ |
 | 无外部广告 | 无 | ✓ |
 | PEGI12 | 无血腥/暴力/赌博 | ✓ |
-| 英文 UI | i18n v588~v596 五批收官,en 残留=0(审计探针 clean) | ✓ |
+| 英文 UI | i18n 五批收官+弹琴模式 en 残留专项审计=0(2026-11-29;唯一「简体中文」=语言段按钮语言本名,惯例白名单) | ✓ |
 | 默认语言跟随浏览器 | `pov.lang` 未设时 `navigator.language` 检测 | ✓ 国际玩家打开即英文 |
 | SDK & GameplayStart | v611 桥:head async 注入+init+arm 咽喉 gameplayStart | ✓(Basic 可选,提前满足) |
-| Game covers(图+视频) | 未制作 | 待 Portal 提交时补 |
+| viewport-fit=cover | v503 已有;iOS 全屏铺装 | ✓ |
+| user-select: none | body 级 | ✓ |
+| 相对路径 | importmap/vendor/assets 全包内相对路径;外链仅 CG SDK(async,disabled 零副作用)与 X 分享 intent(用户主动点击) | ✓ |
+| Game covers(图+视频) | 未制作 | **待补(提交前唯一缺口)** |
 
 ## 1. v611 SDK 桥设计(全静默降级,不挡游戏)
 
@@ -38,13 +41,14 @@
 ## 3. 提交流程底账(Developer Portal)
 
 1. **Submit a game** → 新建游戏,填 §2 元数据
-2. **上传游戏文件**:**Portal 上传区不收 zip**(2026-11-25 die-daily 实测)——把包内容全选拖入(`index.html` 必须在根;v615 起 = 拖 `index.html` + `vendor/` 整个文件夹)。本地包照旧 `tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(存档+itch 复用,上传时解压)
+2. **上传游戏文件**:**Portal 上传区不收 zip**(2026-11-25 die-daily 实测)——把包内容全选拖入(`index.html` 必须在根;v684 起 = 拖 `index.html` + `vendor/` + `assets/` 整个目录(v684 审计实锤:打包脚本漏 assets 全程无声,已修))。本地包照旧 `tools/pack-crazygames.mjs` 产出 `release/pov-ride-crazygames-v<VER>.zip`(存档+itch 复用,上传时解压)
 3. **Preview tool**(`crazygames.com/preview`):QA 环境里先预览,SDK local 环境自动模拟(localhost 同效),核查游戏在 CrazyGames 框架内表现
 4. **Covers**:Portal 提交引导内制作/上传(图+视频;Portal 有 A/B Testing Your Covers 工具)
 5. **提交 → QA 审核**(技术与质量要求)→ **Basic Launch**(≥7 天且 ≥500 plays;三项指标:平均游玩时长/进入玩法转化/留存 vs 全站基准)→ 达标邀请 **Full Launch**(届时补齐 loadingStart/Stop、广告位等 Full Implementation)
 
 ## 4. 挂账
 
+- **打包脚本漏 assets/audio(2026-11-29 修复)**:v444 音频外置化(2026-11-15)后 `tools/pack-crazygames.mjs` 一直只打 index.html+vendor/——上线全程无声;加载端 v444 注释自己写着「console.warn=漏传目录 404 静音不再无痕」,但打包侧没跟上。已补 `assets` 入 zip(1.6MB→6.9MB,277 文件),归总档 zip 同步替换;**itch 侧同理必须带 assets/**(同 zip 复用)
 - Covers 未制作:规格实锤(同 die-daily 三件套)**1920×1080 / 800×1200 / 800×800**,可复用 `die-daily/publish-assets/make_covers.py` 管线出图(工具在 die-daily 仓);素材归档在本仓 `publish-assets/crazygames/`
 - loadingStart/Stop 未挂:Basic 无强制,Full Launch 前补
 - 手机访问 `https://jerrybobs-m5.local:8443` 为 disabled 环境:SDK 恒静默,行为与 v610 完全一致,不影响既有真机测试
