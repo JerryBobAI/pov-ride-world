@@ -74,8 +74,20 @@ with sync_playwright() as p:
     sm = pg.evaluate("()=>({tv: window.__tvGroup.visible, name: ride._dbg.ci.piano.bio(ride._dbg.state.camS)})")
     check('洗牌段3 松树组随场景配套（亮⟺巨树穹谷）', sm['tv'] == (sm['name'] == '巨树穹谷'), sm)
     pg.close()
+    # 1.6 v671 选速门：三张档位卡（不列曲名）+档内随机抽曲+splash 揭晓曲名
+    pg = page("nogate=1")
+    pg.evaluate("()=>window.challenge.pmOpenGate()"); pg.wait_for_timeout(200)
+    cards = pg.evaluate("()=>[...document.querySelectorAll('#pmSongs .pmSong')].map(el=>({tier: el.dataset.tier, small: el.querySelector('small').textContent, span: el.querySelector('span').textContent}))")
+    check('选速门三张档位卡 慢/中/快', [c['tier'] for c in cards] == ['慢', '中', '快'] and [c['small'] for c in cards] in (['静 谧', '流 动', '律 动'], ['CALM', 'FLOWING', 'GROOVE']), cards)   # en 态 headless 默认 navigator.language=en → t() 出英文（v671 实锤：断言别写死单语）
+    draws = pg.evaluate("""()=>{const out={}; for(const t of ['慢','中','快']){const ids=new Set(); for(let k=0;k<80;k++) ids.add(window.challenge.pmPickTier(t)); out[t]=[...ids];} return out}""")
+    check('档内抽曲 80×3 全落对应档', all(all(SONGS[i]['tier'] == t for i in ids) for t, ids in draws.items()), {t: len(v) for t, v in draws.items()})
+    pg.evaluate("()=>[...document.querySelectorAll('#pmSongs .pmSong')].find(el=>el.dataset.tier==='中').click()"); pg.wait_for_timeout(1500)
+    sp = pg.evaluate("()=>({txt: document.getElementById('chSplash').textContent.replace(/\\s+/g, ''), hold: document.getElementById('chSplash').classList.contains('hold')})")
+    mid_names = [sg['name'].replace(' ', '') for sg in SONGS if sg['tier'] == '中']
+    check('点档开局 splash 揭晓曲名（档内随机）', ('本次曲目' in sp['txt'] or 'Nowplaying' in sp['txt']) and any(n in sp['txt'] for n in mid_names) and sp['hold'], sp['txt'][:60])
+    pg.close()
     # 1.7 v665 连击/断连反馈：auto 骑到连击≥8→关 auto 拉对侧漏币=大字「连击断了」+combo 清零+best 保留
-    pg = page("m=piano&pm=3&pmv=200&pmseg=0")
+    pg = page("m=piano&pm=10&pmv=200&pmseg=0")
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(300)
     st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
     check('连击读数口 combo/best', 'combo' in st and 'best' in st, {k: st.get(k) for k in ('combo', 'best')})
@@ -90,7 +102,7 @@ with sync_playwright() as p:
     check('漏币断连：大字「连击断了 ×N」+combo 清零+pill 藏+best 保留', 'brk' in fx['cls'] and ('断' in fx['txt'] or 'lost' in fx['txt']) and not fx['pill'] and best >= 8, {**fx, 'best': best})
     pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
-    pg = page("m=piano&pm=3&pmv=200&pmseg=0")   # 定速断言：关变速
+    pg = page("m=piano&pm=10&pmv=200&pmseg=0")   # 定速断言：关变速
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
     pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=170/3.6; st.lat=0;}")
     pg.wait_for_function("ride._dbg.state.camS > 2500", timeout=120000)
@@ -129,7 +141,7 @@ with sync_playwright() as p:
         check('结算屏 R=再弹同一首（待发门）', ag['on'] and not ag['done'] and ag['mi'] == 0 and ag['hold'], ag)
         pg.close()
         # 4. 可完美：纯方向键走线（与玩家同一套横移物理，无瞬移）@最慢原速 150km/h=横移最慢的最坏情况，最难一首全中
-        pg = page("m=piano&pm=3&pmv=150")
+        pg = page("m=piano&pm=10&pmv=150")
         pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
         pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=150/3.6; window.__pmc=ride._dbg.ci.pm.coins();}")
         pg.evaluate("""()=>{const d=ride._dbg, st=d.state, K=d.keys; const f=()=>{ if(d.ci.pm.st().done){K.ArrowLeft=K.ArrowRight=false; return;}
