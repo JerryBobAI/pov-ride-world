@@ -8,7 +8,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, existsSync } from 'node:fs';
 
-const src = execSync(`grep -m1 '__PRW_FACTORY_VER = ' index.html`).toString();
+const src = execSync(`grep -o '__PRW_FACTORY_VER = [0-9]*' index.html`).toString();   // -o 只取匹配片段——整行是 MB 级版本链,grep -m1 全行输出曾爆 execSync maxBuffer(ENOBUFS 实锤 v699 打包)
 const ver = (src.match(/= (\d+)/) || [])[1];
 if (!ver) { console.error('VER 提取失败'); process.exit(1); }
 
