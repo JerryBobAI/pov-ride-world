@@ -167,6 +167,20 @@ with sync_playwright() as p:
     sub = pg.evaluate("()=>({sub: document.getElementById('mgSub').textContent, lockq: !!document.getElementById('mgSub').dataset.lockq})")
     check('v691 回门快讯存活：mgSub「✦ 新解锁」不被常规文案覆盖（lockq 卫门）', ('新解锁' in (sub['sub'] or '') or 'unlocked' in (sub['sub'] or '')) and sub['lockq'], sub)
     ctx.close()
+    # 组 7b：结算态 ESC=回门页（v697：旧语义 restart=「立马开始某模式」两跳实锤）——再跑一遍结算态按 Escape
+    pg, ctx = fresh_page('gate=1', {'pov.onboarded': '1'})
+    boot_dismiss(pg)
+    pg.click('#mgChal')
+    pg.wait_for_timeout(400)
+    pg.click('#mgTime')
+    pg.wait_for_timeout(1200)
+    pg.evaluate("()=>{ challenge.finish('fall'); }")
+    pg.wait_for_timeout(600)
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(700)
+    esc = pg.evaluate("()=>({gate: !document.getElementById('modeGate').hidden, mask: document.getElementById('resultMask').classList.contains('on')})")
+    check('v697 结算态 ESC：回门页（不再 restart 立马开局）', esc['gate'] and not esc['mask'], esc)
+    ctx.close()
 
     # ===== 8. v692 持久化 seen diff：pulse 基准=pov.gateSeen（上次见锁这次开）而非 DOM class（reset 直进局回门卡从未上锁=pulse 不跑实锤） =====
     # 场景 A：存档全解锁+gateSeen 无档（=直进局回门首次见，本来就开无「变化」语义）→ 不 pulse+落档
