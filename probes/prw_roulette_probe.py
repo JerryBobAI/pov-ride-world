@@ -90,7 +90,7 @@ with sync_playwright() as p:
       const cur = (s.cur() || {}).txt || '', q = (s.q || []).map(x => x.txt || '').join('|'), dom = el ? el.textContent : '';
       return cur + '|' + q + '|' + dom;
     }""")
-    check("R3b 保底toast", "保底" in say_txt, f"say通道={say_txt!r}")
+    check("R3b 保底toast", "保底" in say_txt or "Pity roll" in say_txt, f"say通道={say_txt!r} (en/zh 双语对照,headless 默认 en=v588 i18n 后环境常态)")
 
     # ---- R4: ROLLING 中切挡/暂停 → FALLBACK ----
     n0 = page.evaluate("window.ride._dbg.roll.n")
@@ -139,7 +139,7 @@ with sync_playwright() as p:
       val: parseFloat(document.getElementById('rBld').textContent),
       tag: document.getElementById('rTag').textContent
     })""")
-    check("R6 构筑评分行", r6["vis"] is True and r6["val"] == rar * 100 and "轮盘" in r6["tag"].replace(" ", "").replace("　", ""), f"{r6} rarity={rar}")
+    check("R6 构筑评分行", r6["vis"] is True and r6["val"] == rar * 100 and ("轮盘" in r6["tag"].replace(" ", "").replace("　", "") or "ROULETTE" in r6["tag"]), f"{r6} rarity={rar}")
 
     # ---- R7 数值链抽查：h→档→乘子真写进 runMods ----
     load_roulette(page, 777)
@@ -182,7 +182,7 @@ with sync_playwright() as p:
         page.evaluate(f"window.ride.setS({anchor2 - 2}); window.ride.coins().resync()")
         page.wait_for_timeout(1600)
         r9 = page.evaluate("window.ride._dbg.luck")
-        check("R9 自动挡收币不蓄", r9 == 0, f"luck={r9} (gate !state.auto)")
+        check("R9 自动挡收币也蓄(v632 放开)", r9 >= 1, f"luck={r9} (v632 裁决「双挡循环哲学退役」:每币+1 基础蓄/speed≥75 极速+2,老断言「自动挡不蓄」作废)")
     else:
         check("R9 自动挡收币不蓄", False, "nextPlain 无锚")
 
@@ -205,14 +205,15 @@ with sync_playwright() as p:
     for i in range(3):
         page.evaluate(f"window.ride._dbg.rollStop({i})")
     page.wait_for_function("window.ride._dbg.roll.st === 'idle'", timeout=3000)
+    page.evaluate("window.ride._dbg.state.speed = 0")   # v632 后自动挡也蓄=apply 后立即停车防读数被新收币污染（arm 已放行车速快,100ms 间隔足够收币）
     r10 = page.evaluate("({coin: window.ride._dbg.runMods.coin.id, luck: window.ride._dbg.luck})")
-    check("R10b luck=80 偏移落档+apply清零", r10["coin"] == "coin_sup" and r10["luck"] == 0, f"{r10} (h=0.30 luck0→std/luck80→sup 同 h 偏移实锤)")
+    check("R10b luck=80 偏移落档+apply清零+手气回填", r10["coin"] == "coin_sup" and r10["luck"] == 10, f"{r10} (h=0.30 luck80→sup 偏移实锤;本构 rarity=2 → apply 清 0 后 v634 手气回填 +10=读 10;若清零失效会读 80+10=90=强区分)")
 
     # ---- R11 rollFall 保留 + rgLuck DOM 揭示 ----
     page.evaluate("window.ride._dbg.luckSet(45); window.ride._dbg.state.auto = true; window.ride._dbg.rollStart()")
     page.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
     r11a = page.evaluate("({txt: document.getElementById('rgLuck').textContent, on: document.getElementById('rgLuck').classList.contains('on')})")
-    check("R11a 浮窗揭示幸运45", "45" in r11a["txt"] and "1.45" in r11a["txt"] and r11a["on"] is True, f"{r11a}")
+    check("R11a 浮窗揭示幸运45", "45" in r11a["txt"] and ("1.45" in r11a["txt"] or "+45%" in r11a["txt"]) and r11a["on"] is True, f"{r11a}")
     page.evaluate("window.ride._dbg.rollFall()")
     page.wait_for_timeout(300)
     r11b = page.evaluate("window.ride._dbg.luck")
@@ -253,6 +254,22 @@ with sync_playwright() as p:
     auto_b = page.evaluate("window.ride._dbg.state.auto")
     check("R12d 落档后首触拉手动", auto_a is True and auto_b is False,
           f"arm后 auto={auto_a}(保持自动=搓轴期卫门裁决) 首触后 auto={auto_b}(拉手动=触屏操控生效)")
+
+    # ---- R13 v672 en rgVal 高度跳变（轮盘机高度闪根因）：rolling 轮换中长英文名 1↔2 行，机身高度必须恒定 ----
+    page13 = browser.new_page(viewport={"width": 1280, "height": 800})
+    page13.add_init_script("localStorage.setItem('pov.lang','en')")   # 强制 en 态（headless 默认 navigator.language 也是 en，显式设防语义漂移）
+    load_roulette(page13, 900)
+    page13.wait_for_function("window.ride._dbg.roll.st === 'rolling'", timeout=3000)
+    hs, names = [], set()
+    for _ in range(12):   # 1.44s 采样窗（3s 兜底前）
+        hs.append(page13.evaluate("document.getElementById('rollGate').offsetHeight"))
+        for t in page13.evaluate("[...document.querySelectorAll('#rollGate .rgVal')].map(e => e.textContent)"):
+            names.add(t)
+        page13.wait_for_timeout(120)
+    vis = page13.evaluate("document.getElementById('rollGate').hidden")
+    check("R13 en 滚动中机身高度恒定+候选轮换在跑", vis is False and len(set(hs)) == 1 and len(names) > 1,
+          f"高度集合={set(hs)} 候选数={len(names)} 例={sorted(names)[:6]}")
+    page13.close()
 
     # ---- R12+ 主探针 74 项回归(脚本外跑,此处仅占位提示) ----
 
