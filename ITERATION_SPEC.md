@@ -4835,3 +4835,45 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - **i18n**：EN 映射 +4（完成首局解锁/攒 {n} 金币解锁/新解锁/✦ 新解锁 · <b> 整串 key）；组装式 coinSay 的 t() key 带装饰前缀=**必须整串映射**（裸 key 查不到中文漏出实锤）
 - **坑实录×2**：①**行中 `//` 注释吃同行条目=静默死条目**（v686 fantaisie EN 映射条目被挤到行中注释后，node --check 过=语法合法，运行时 t() 查无中文漏出，pm_probe 抓到；机检对「合法但死」无能为力=对象字面量条目编辑必须核「注释后同行无条目」）②EN 映射锚点替换曾致重复 key（同 key 同值零行为差异但脏，grep 复核 key 唯一性入惯例）
 - **验证**：机检 8 块全过+新探针 `probes/onboard_probe.py` **20/20 全绿**（直进五连断言/一击开骑 hold 对照/回门锁态/gate=1 三锁/锁卡点击 toast/老玩家迁移三连/轮盘派生 99 锁 100 开/en 态条件行）+ pm_probe --quick **143/143 全绿** pageerror=0+844×390 双态截图（shots/gate-locks-new / gate-unlocked-veteran，不入库）
+
+### 10.239 v687 解锁链拆分+轮盘 500（2026-11-29）
+
+**触发**：用户双问「金币啊，不是一个气球或者一个金服就好多吗？随便跑不用一会儿就 100 了吧？会不会太少了？你再仔细算一下。然后挑战和弹琴是不是得稍微分开解锁？一口气解锁是不是太简单了呀？」
+
+**金币产出实测**（/tmp/coin_yield.py，?nogate=1+`ride._dbg.state.auto=true`+challenge.arm()，844×390）：
+- 60s=181 币 / 120s=351 币 / 180s=839 币 ≈ **3 币/秒**（后期气球密可达 4.7/s）
+- v686 设计文档估「3km 局 40~60 币」**严重低估 5~10 倍**（气球 +10、超级币 ×10）；100 币=开骑 30~35 秒即破，零门槛效果
+- 读数口径：`elCoinN`=coinN DOM id（elCoinN 是 JS 变量名！）；轮盘入场**不扣币**（coinTotal 扣减只有碰撞 −10/−5/−2）；coinTotal（总库）掉落不清零=解锁真实口径
+- **探针坑**：`state`/`coinRun`/`coinTotal` 是 let 块内声明不上 window，evaluate 裸名 ReferenceError——走 `ride._dbg.state`（_dbg 14933 行暴露）+DOM 读数
+
+**改动**（用户拍板：轮盘 500 币+弹琴分开解锁）：
+- **解锁链四层**：自由骑练手 → 挑战（回门即开，onboarded 派生不变）→ **弹琴（完成过一次挑战局）** → 轮盘（500 币）
+- 弹琴 `pianoOpen()`=`Object.keys(localStorage).some(kindexOf('pov.best.'))` 派生零新 key（挑战局 finish 落 bestKey() 16089，死亡/完赛都算；隐私异常=按已解锁降级同 onboardedNow）
+- 轮盘 100→500：GATE_LOCKS tip+lockOpen+rollUnlockedWatch 初始化+两处跨阈播报（10065/10088）四处同步；500=首局 2~3 分钟末解锁（实测口径）
+- 直进广播改单条「✦ 新解锁·挑战」（v686 合并「挑战 & 弹琴」退役）；弹琴解锁快讯**不加局内播报**——挑战 finish 落 best 后回门时 renderGateLocks mgSub「✦ 新解锁」快讯+卡片 pulse 链自行显形（避免与结算屏数字动画抢注意力）
+- EN +1「完成一次挑战解锁」='Finish a challenge to unlock'（fantaisie 活区纪律=插行中注释前）
+- onboard_probe 23 断言（v686 20+弹琴派生 2+门槛 499/500 改 2 组；老玩家迁移金币 150→600 保「全开」语义）
+
+**ESC 三问口头答**（用户 mid-turn）：①CG「键位避开 Escape」=**建议非硬性**（理由=浏览器 ESC 退全屏冲突，全屏态按 ESC 先退全屏游戏收不到；iframe 内 keydown 正常到达=窗口态可用，照用挂账不变）②触屏回门发现性**已有引导无需新设计**：tipsText 8473 开局前底部说明明确写「点左上角=暂停回门」（1.2s 显示 7.5s 窗口）+zoneGuide 呼吸引导+v509 biomeWrap 点击回门入口
+
+**锁态视觉确认**（用户 mid-turn「长啥样得确认好」）：三件套=整卡置灰降饱和（opacity .45+saturate .4）+左上圆角锁 badge（22px lucide）+副标换条件行「🔒 完成一次挑战解锁/攒 500 金币解锁」；截图 shots/gate-locks-v687-zh-844x390.png（zh 态首回门：自由骑+挑战亮金开、轮盘+弹琴灰锁）+gate-locks-fresh-all-844x390.png（?gate=1 全锁态；?lang=zh 参数不存在，zh 态走 context locale='zh-CN'）
+
+**验收**：onboard_probe 23/23+机检 6 块全过；截图双态核验
+
+### 10.239b v687 二轮：轮盘 1000+挑战毕业 60s（2026-11-29）
+
+**触发**：用户三轮追问「怎么算回门？如果随便骑一会算吗？弹琴是要跑完至少一局挑战对吧。轮盘如果前面3个都至少完成2分钟也还不错，大概会有多少金币，不会1+2就够500了吧」
+
+**算账**（coin_yield.py 实测口径）：500 币=1 局 3 分钟自由骑即破（180s=839）；「三模式各 2 分钟」自然产出 ~1050 币 → 用户拍板 **1000**。挑战「随便骑一会回门算吗」=算（v686 直进即落 onboarded）→ 用户拍板 **加 60 秒毕业门槛**。
+
+**改动**：
+- 轮盘 500→1000（tip/lockOpen/rollUnlockedWatch/两处跨阈播报四处同步）
+- 挑战 60s 毕业门槛：直进分支**不再落 onboarded**（v686 口径退役）；主循环每帧挂点（14669，zgOn toggle 同块）`onboardArm60 && !paused && !hold && state.time>=60` →落 key+「新解锁·挑战」广播同点；arm 咽喉 flag 链（onboardBroadcast+16038 消费点）退役；mgChal tip「骑满 1 分钟解锁」EN 'Ride for a minute to unlock'
+- **单局 60s 语义**：state.time 自由骑局内连续（掉落不清）；每局都 <60s 秒回门的玩家不解锁=门槛本意，tip 说清楚条件
+- 老玩家旁路不受影响（veteranSeen 判任意 pov.* key，迁移补写 onboarded 不走 60s）
+
+**坑实录**：探针 600ms 读数窗口抓不到广播（say='+2 pts'）——**不是广播被丢**：coinSay 是优先级队列（sayPri bad=3/wow=2.5/gold=2/bad2=1.5/默认=1），广播 gold pri2>吃币 1=入队即插队，但 sayBusy 播当前条（~1~2.6s）播完 animationend 才 pump 上屏；60s 毕业瞬间 auto 骑行吃币洪流中广播排队 1~2s 才显=真实玩家看得到，探针改 `wait_for_function` 轮询 coinSay 文本 8s 窗
+
+**最终解锁链**（v687 全口径）：自由骑（永开，首局直进）→挑战（骑满 60s 毕业）→弹琴（完成过一局挑战，摔了也算）→轮盘（1000 币≈三模式各 2 分钟）。金币实测口径/ESC 口径/锁态视觉见 10.239 主节。
+
+**验收**：onboard_probe 24/24（+60s 毕业广播上屏/直进不落 key/轮盘 999/1000 派生）+pm_probe 149/149（一轮改动后回归）+机检全过

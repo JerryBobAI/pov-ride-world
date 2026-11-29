@@ -36,20 +36,28 @@ with sync_playwright() as p:
     pre = pg.evaluate("()=>({gateHidden: document.getElementById('modeGate').hidden, hold: challenge.hold, mode: challenge.mode, freeBanner: !document.getElementById('freeBanner').hidden, key: localStorage.getItem('pov.onboarded'), bio: document.getElementById('biome').textContent})")
     check('新存档直进：门页不拦截（modeGate hidden）', pre['gateHidden'] is True, pre)
     check('新存档直进：待发门武装（hold+mode=free+横幅）', pre['hold'] is True and pre['mode'] == 'free' and pre['freeBanner'], pre)
-    check('新存档直进：pov.onboarded 已落 key', pre['key'] == '1', pre['key'])
+    check('新存档直进：onboarded 未落（v687 60s 毕业门槛，直进不落）', pre['key'] is None, pre['key'])
     check('新存档直进：首段=泰坦巨构（封面奇观预期兑现，zh/en 双语名）', pre['bio'] in ('泰坦巨构', 'Titan Works'), pre['bio'])
     boot_dismiss(pg)   # boot 轻触=同点 arm（hold true→false=一击真开骑）
-    pg.wait_for_timeout(1600)   # boot 淡出 1.15s + arm 咽喉 400ms 解锁广播
+    pg.wait_for_timeout(1600)   # boot 淡出 1.15s
     post = pg.evaluate("()=>({hold: challenge.hold, say: document.getElementById('coinSay').textContent})")
     check('新存档一击开骑：boot 轻触同点 arm（hold true→false）', post['hold'] is False, post)
-    check('新存档 arm 咽喉解锁广播（挑战&弹琴）', 'Newly unlocked' in (post['say'] or '') or '新解锁' in (post['say'] or ''), post['say'])
+    check('60s 前：无解锁广播（骑时未满=挑战未毕业）', 'Newly unlocked' not in (post['say'] or '') and '新解锁' not in (post['say'] or ''), post['say'])
+    pg.evaluate("()=>{ ride._dbg.state.time = 60.2; }")   # 快进骑时（免等 60s；主循环挂点下帧即触发）
+    try:   # 广播 pri=2（gold）>吃币 1=队列插队，但 sayBusy 播完当前条才上屏（coinSayPump 取 pri 最高）；轮询等上屏
+        pg.wait_for_function("(()=>{const s=document.getElementById('coinSay').textContent||'';return s.indexOf('Newly unlocked')>=0||s.indexOf('新解锁')>=0})()", timeout=8000)
+    except Exception:
+        pass
+    grad = pg.evaluate("()=>({key: localStorage.getItem('pov.onboarded'), say: document.getElementById('coinSay').textContent})")
+    check('骑满 60s：onboarded 落 key+「新解锁·挑战」广播上屏', grad['key'] == '1' and ('Newly unlocked' in (grad['say'] or '') or '新解锁' in (grad['say'] or '')), grad)
     # ESC 回门=锁态显形
     pg.keyboard.press('Escape')
     pg.wait_for_timeout(600)
     locks = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock'),tip:(b.querySelector('small')||{}).textContent||''}};return{gate:!document.getElementById('modeGate').hidden, chal:g('mgChal'), piano:g('mgPiano'), roll:g('mgRoll')}}""")
     check('直进局回门：门页显示', locks['gate'])
-    check('回门锁态：挑战/弹琴开（onboarded=1）', locks['chal']['lock'] is False and locks['piano']['lock'] is False, locks)
-    check('回门锁态：轮盘锁（金币 0<100）+条件行', locks['roll']['lock'] is True and '100' in locks['roll']['tip'], locks)
+    check('回门锁态：挑战开（60s 已毕业）', locks['chal']['lock'] is False, locks)
+    check('回门锁态：弹琴锁（未完成过挑战=pov.best.* 空）', locks['piano']['lock'] is True, locks)
+    check('回门锁态：轮盘锁（金币 0<1000）+条件行', locks['roll']['lock'] is True and '1000' in locks['roll']['tip'], locks)
     ctx.close()
 
     # ===== 2. ?gate=1 强制门页（新存档）：三模式全锁 =====
@@ -68,29 +76,37 @@ with sync_playwright() as p:
     ctx.close()
 
     # ===== 3. 老玩家旁路+迁移：有存档无 onboarded=门页照旧+自动补 key 全开 =====
-    pg, ctx = fresh_page('', {'pov.best.piano.gymno': '120', 'pov.coins': '150'})
+    pg, ctx = fresh_page('', {'pov.best.piano.gymno': '120', 'pov.coins': '1500'})
     pg.wait_for_timeout(800)
     mig = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock')}};return{gate:!document.getElementById('modeGate').hidden, key:localStorage.getItem('pov.onboarded'), chal:g('mgChal'), piano:g('mgPiano'), roll:g('mgRoll')}}""")
     check('老玩家旁路：门页照旧（零回归）', mig['gate'], mig)
     check('老玩家迁移：pov.onboarded 自动补写', mig['key'] == '1', mig['key'])
-    check('老玩家锁态：挑战/弹琴/轮盘全开（金币 150≥100）', mig['chal']['lock'] is False and mig['piano']['lock'] is False and mig['roll']['lock'] is False, mig)
+    check('老玩家锁态：挑战/弹琴/轮盘全开（best 已有+金币 1500≥1000）', mig['chal']['lock'] is False and mig['piano']['lock'] is False and mig['roll']['lock'] is False, mig)
     ctx.close()
 
-    # ===== 4. 轮盘派生解锁：金币 <100 锁、≥100 开（零新 key 派生）=====
-    pg, ctx = fresh_page('gate=1', {'pov.coins': '99'})
+    # ===== 4. 派生解锁（零新 key）：弹琴=完成过挑战（pov.best.*）、轮盘=金币 ≥500 =====
+    pg, ctx = fresh_page('gate=1')
     pg.wait_for_timeout(600)
-    check('轮盘派生：金币 99=锁', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is True)
+    check('弹琴派生：零 best key=锁', pg.evaluate("()=>document.getElementById('mgPiano').classList.contains('mgLock')") is True)
     ctx.close()
-    pg, ctx = fresh_page('gate=1', {'pov.coins': '100'})
+    pg, ctx = fresh_page('gate=1', {'pov.best.time.120.w': '1.23'})
     pg.wait_for_timeout(600)
-    check('轮盘派生：金币 100=开', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is False)
+    check('弹琴派生：有 best key=开（完成过挑战局）', pg.evaluate("()=>document.getElementById('mgPiano').classList.contains('mgLock')") is False)
+    ctx.close()
+    pg, ctx = fresh_page('gate=1', {'pov.coins': '999'})
+    pg.wait_for_timeout(600)
+    check('轮盘派生：金币 999=锁', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is True)
+    ctx.close()
+    pg, ctx = fresh_page('gate=1', {'pov.coins': '1000'})
+    pg.wait_for_timeout(600)
+    check('轮盘派生：金币 1000=开', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is False)
     ctx.close()
 
     # ===== 5. en 态门页：锁卡条件行英文 =====
     pg, ctx = fresh_page('gate=1&lang=en')
     pg.wait_for_timeout(600)
-    en = pg.evaluate("()=>({tip:(document.getElementById('mgChal').querySelector('small')||{}).textContent, roll:(document.getElementById('mgRoll').querySelector('small')||{}).textContent})")
-    check('en 态锁卡条件行英文', 'Finish' in (en['tip'] or '') and 'Collect' in (en['roll'] or ''), en)
+    en = pg.evaluate("()=>({tip:(document.getElementById('mgChal').querySelector('small')||{}).textContent, piano:(document.getElementById('mgPiano').querySelector('small')||{}).textContent, roll:(document.getElementById('mgRoll').querySelector('small')||{}).textContent})")
+    check('en 态锁卡条件行英文', 'minute' in (en['tip'] or '') and 'challenge' in (en['piano'] or '') and 'Collect' in (en['roll'] or ''), en)
     ctx.close()
 
     b.close()
