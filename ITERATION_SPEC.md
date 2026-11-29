@@ -4742,6 +4742,14 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 坑实录：EN 追加行手打出错两连（小写 workspace 路径误改 343 行+乱码替换）——长行 Edit 改走 python 脚本 replace
 - 验证：机检 9 块 0 fail + pm_probe --quick **254/254 全绿两连**（首跑 3 FAIL 未复现=flaky 挂账）
 
+## 10.228 v677 连击反馈收敛 coinSay toast 位（2026-11-29 用户「连续的 10 个 combo 或者 combo lost 的字是不是太大了？…位置都在 toast 那里，要不然感觉太干扰了」）
+- v665 top30% 大字（clamp 30~56px）退役：#pmComboFx 元素+CSS+keyframes 全删；里程碑/断连改走 `coinSay` 四档色板先例（道具局同源）——里程碑「×N 连击」=**gold 金板**、断连「连击断了 ×N」=**bad 红板**
+- 同位避让：coinSay 与 #pmCombo pill 同 63%（v667 落位）——里程碑浮字期间藏 pill、2.4s 后 pmComboHud 幂等恢复；断连侧 pill 因 combo=0 自动藏（pmComboHud combo<2→hidden）零冲突
+- EN 映射 v671 已在（'×{n} combo'/'Combo lost ×{n}'）零改动
+- 探针修缮三条：①1.7 节里程碑新断言（coinSay 金板+pill 避让）+断连改验 coinSay 红板（cls 含 'bad' 非=='bad'——漏 'ui bad go' 基础类实锤）②1.6 splash 断言补 en 对照（v676 映射后抽中'献给爱丽丝'=显示 Für Elise，中文对照必挂；前几轮全绿=档内随机碰巧抽中无翻译曲）③直入镜像上限改真上界（**换道空窗丢弃会让 last 指针不推进→后续伴奏音更易过 GAP→n 可超「无丢弃」镜像值 5 个**——v666 镜像把上限方向算反，pm23 偶发 432>427 实锤）
+- 验证：机检 9 块 0 fail + pm_probe --quick **255/255 全绿两连**
+
+
 
 
 

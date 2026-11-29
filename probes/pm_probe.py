@@ -36,17 +36,16 @@ with sync_playwright() as p:
         pg = page(f"m=piano&pm={i + 1}&pmv=200")
         st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
         sid = sg['id']
-        # v666 休止窗补伴奏币：PM.mel 流=旋律全量+选中的窗内伴奏币；python 端镜像 gap 挑币上限（不含换道空窗丢弃=几何随机），acc 恒等式=剔除数=流内伴奏币数
-        GAP = 0.36; last = -1e9; maxAcc = 0
+        # v666 休止窗补伴奏币：PM.mel 流=旋律全量+选中的窗内伴奏币；上限=全部窗内候选数（只按窗过滤，不模拟 gap 推进——v677 实锤：换道空窗丢弃会让 last 不推进→后续更易过 GAP→n 可超「无丢弃」镜像值 5 个）
+        GAP = 0.36; maxAcc = 0
         for j in range(len(sg['mel'])):
             t = sg['mel'][j][0]
-            if (t - last) / 1000 >= GAP: last = t
             t1 = sg['mel'][j + 1][0] if j + 1 < len(sg['mel']) else sg['len']
             if t1 - t > 1500:
                 for at, _m, _d in sg['acc']:
-                    if t < at < t1 and (at - last) / 1000 >= GAP: maxAcc += 1; last = at
+                    if t < at < t1: maxAcc += 1
         accB = st['n'] - len(sg['mel'])
-        check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and len(sg['mel']) <= st['n'] <= len(sg['mel']) + maxAcc and st['acc'] == len(sg['acc']) - accB, f"n={st['n']}(mel={len(sg['mel'])}+acc币≤{maxAcc}) acc={st['acc']}")
+        check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and len(sg['mel']) <= st['n'] <= len(sg['mel']) + maxAcc and st['acc'] == len(sg['acc']) - accB, f"n={st['n']}(mel={len(sg['mel'])}+acc候选≤{maxAcc}) acc={st['acc']}")
         check(f'pm{i + 1} 首段原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
         sg = st['segs']; ch = [abs(sg[k]['v'] / sg[k - 1]['v'] - 1) for k in range(1, len(sg))]
         check(f'pm{i + 1} 局中变速 2~3 次、150~250km/h、每次变 ≥12%、方向与快慢一致', 2 <= len(sg) - 1 <= 3 and all(149.9 <= g['v'] <= 250.1 for g in sg) and all(c >= 0.12 for c in ch) and all((sg[k]['v'] > sg[k - 1]['v']) == (sg[k]['dir'] > 0) for k in range(1, len(sg))), [(g['v'], g['dir']) for g in sg])
@@ -84,6 +83,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>[...document.querySelectorAll('#pmSongs .pmSong')].find(el=>el.dataset.tier==='中').click()"); pg.wait_for_timeout(1500)
     sp = pg.evaluate("()=>({txt: document.getElementById('chSplash').textContent.replace(/\\s+/g, ''), hold: document.getElementById('chSplash').classList.contains('hold')})")
     mid_names = [sg['name'].replace(' ', '') for sg in SONGS if sg['tier'] == '中']
+    mid_names += [re.sub(r'\s+', '', t) for si, t in enumerate(pg.evaluate("ns => ns.map(n => window.t(n))", [s['name'] for s in SONGS])) if SONGS[si]['tier'] == '中']   # v676 en 映射后 en 态显示译文（Für Elise 等），双语对照
     check('点档开局 splash 揭晓曲名（档内随机）', ('本次曲目' in sp['txt'] or 'Nowplaying' in sp['txt']) and any(n in sp['txt'] for n in mid_names) and sp['hold'], sp['txt'][:60])
     en_names = pg.evaluate("ns => ns.map(n => window.t(n))", [s['name'] for s in SONGS])
     bad = [f"{o}->" + t for o, t in zip([s['name'] for s in SONGS], en_names) if re.search(r'[^\x00-\xff]', t)]
@@ -95,14 +95,16 @@ with sync_playwright() as p:
     st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
     check('连击读数口 combo/best', 'combo' in st and 'best' in st, {k: st.get(k) for k in ('combo', 'best')})
     pg.evaluate("()=>ride._dbg.ci.pm.auto(true)")
-    pg.wait_for_function("ride._dbg.ci.pm.st().combo >= 8", timeout=60000)
+    pg.wait_for_function("ride._dbg.ci.pm.st().combo >= 10", timeout=60000)
+    ms = pg.evaluate("()=>({say: document.getElementById('coinSay').textContent, cls: document.getElementById('coinSay').className, pill: !document.getElementById('pmCombo').hidden})")
+    check('里程碑 ×10：coinSay 金板 toast+pill 同位避让（v677 大字退役）', ('连击' in ms['say'] or 'combo' in ms['say']) and 'gold' in ms['cls'].split() and not ms['pill'], ms)
     pg.evaluate("""()=>{ride._dbg.ci.pm.auto(false); const C=ride._dbg.ci.pm.coins(), s=ride._dbg.state.camS;
       let k=0; while(k<C.length && C[k].s<=s+5) k++;
       ride._dbg.state.lat = k<C.length && C[k].x >= 0 ? -3 : 3; ride._dbg.state.latVel = 0;}""")   # 拉到下一枚币对侧=必漏（判定半宽 1.4 vs 极道距 ~6m）
     pg.wait_for_function("ride._dbg.ci.pm.st().combo === 0", timeout=30000); pg.wait_for_timeout(200)
-    fx = pg.evaluate("()=>({cls: document.getElementById('pmComboFx').className, txt: document.getElementById('pmComboFx').textContent, pill: !document.getElementById('pmCombo').hidden})")
+    fx = pg.evaluate("()=>({say: document.getElementById('coinSay').textContent, cls: document.getElementById('coinSay').className, pill: !document.getElementById('pmCombo').hidden})")
     best = pg.evaluate("()=>ride._dbg.ci.pm.st().best")
-    check('漏币断连：大字「连击断了 ×N」+combo 清零+pill 藏+best 保留', 'brk' in fx['cls'] and ('断' in fx['txt'] or 'lost' in fx['txt']) and not fx['pill'] and best >= 8, {**fx, 'best': best})
+    check('漏币断连：coinSay 红板「连击断了 ×N」+combo 清零+pill 藏+best 保留', ('断' in fx['say'] or 'lost' in fx['say']) and 'bad' in fx['cls'].split() and 'gold' not in fx['cls'].split() and not fx['pill'] and best >= 10, {**fx, 'best': best})
     pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
     pg = page("m=piano&pm=10&pmv=200&pmseg=0")   # 定速断言：关变速
