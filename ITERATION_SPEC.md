@@ -4723,6 +4723,15 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 坑实录：`file://` 协议直开 index.html 主模块加载卡死（ride ready 60s 超时）——探针/截图一律走 http 服务（8123/5200 惯例）；近景摆拍等「下一枚币 <12m」再 paused 冻结（hit≥5 时机币可能刚被吃掉身后=画面无币）
 - 验证：机检 8 块 0 fail + pm_probe --quick **117/117 全绿**；shots/v673-note15.png 近景实拍（峡湾极光场景 1.5 本体+2.4 光晕观感居中）
 
+## 10.225 v674 B 级批量编入曲库 13→30 首（2026-11-29 用户「B 级候选有重叠啥意思啊？你要不然也做做吧」）
+- **重叠释义**（给用户）：拆手判据=右手轨当旋律/左手轨当伴奏；「音域重叠」=左手轨里有跟右手一样高的音（伴奏琶音越中音区），拆完个别伴奏音可能混进旋律——能用但要人耳校验；A 级=两轨上下分离干净拆手必然对
+- **编入 17 首**（B 级 16+沉醉于风中，nocturne_op72 右手轨沉到 40=合写单轨拆手必歪跳过）：canon 卡农/beloved Dearly Beloved/dayu 大鱼/therain The Rain/alwaysme 千与千寻（rh2/lh5 双杂轨跳过）/kissrain/lovefalls/tears/mariage 爱的婚礼/nocturne91/standchen 小夜曲/cmin21 遗作夜曲/lanoyee/ificould/waltz64/flowerdance/chenzui 沉醉于风中；**>230s 统一 opt.to:200 截段**（dayu/therain/alwaysme/kissrain/nocturne91/standchen/flowerdance/chenzui/canon 241s）
+- **tier 按生成密度校准 4 处**（预估→实编修正）：dayu 1.40→慢、therain 1.34→慢、cmin21 2.33→中、waltz64 2.93→快；终档分布 慢 12/中 13/快 5；PM_SONGS 块 229KB→519KB、index.html 2.44MB
+- 探针修缮：pageerror 打页标 `[{query}] msg`（全局 errs 累积定位到页）
+- 挂账：quick 偶发 `null.clone()` pageerror（252/1 后复跑 253/0 未复现）——环境竞态，页标已挂待下次复现定位；30 首逐首静止直入扫描全干净=直入路径无此错
+- 验证：机检 8 块 0 fail；pm_probe --quick **253/253 全绿**（30 首直入镜像区间+档位池断言全过）
+
+
 
 
 

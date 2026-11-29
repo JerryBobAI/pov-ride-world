@@ -87,6 +87,24 @@ const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --d
   { id: 'maple', name: 'Maple Leaf Rag', tier: '快', file: 'maple_leaf.mid', rh: [0], lh: [1] },
   { id: 'k545', name: '奏鸣曲 K.545 第一乐章', tier: '快', file: 'k545.mid', rh: [0], lh: [1], opt: { to: 130 } },
   { id: 'arabesque1', name: '阿拉伯风格曲 No.1', tier: '快', file: 'arabesque1.mid', rh: [0], lh: [1] },
+  // v674 B 级批量编入（音域有重叠=拆手需试听校验；>230s 统一 opt.to:200 截段）；nocturne_op72 右手轨沉到 40=合写单轨拆手必歪，跳过
+  { id: 'canon', name: '卡农 D 大调', tier: '中', file: 'Johann_Pachelbel_-_Canon_in_D.mid', rh: [0], lh: [1] },
+  { id: 'beloved', name: 'Dearly Beloved', tier: '慢', file: 'Kingdom_Hearts_-_Dearly_Beloved.mid', rh: [0], lh: [1] },
+  { id: 'dayu', name: '大鱼', tier: '慢', file: 'Zhou_Shen_-_Da_Yu_Big_Fish.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'therain', name: 'The Rain（久石让）', tier: '慢', file: 'Joe_Hisaishi_-_The_Rain.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'alwaysme', name: 'Always With Me（千与千寻）', tier: '中', file: 'Spirited_Away_-_Always_With_Me.mid', rh: [2], lh: [5], opt: { to: 200 } },
+  { id: 'kissrain', name: 'Kiss the Rain', tier: '慢', file: 'Yiruma_-_Kiss_the_rain.mid', rh: [1], lh: [2], opt: { to: 200 } },
+  { id: 'lovefalls', name: 'When the Love Falls', tier: '慢', file: 'Yiruma_-_When_The_Love_Falls.mid', rh: [0], lh: [1] },
+  { id: 'tears', name: 'Tears', tier: '慢', file: 'The_Daydream_-_Tears.mid', rh: [1], lh: [2] },
+  { id: 'mariage', name: "Mariage d'amour（爱的婚礼）", tier: '中', file: 'mariage_clayderman.mid', rh: [1], lh: [2] },
+  { id: 'nocturne91', name: '夜曲 Op.9 No.1', tier: '慢', file: 'nocturne_op9_1.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'standchen', name: '小夜曲（舒伯特）', tier: '慢', file: 'standchen.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'cmin21', name: '夜曲 C 小调（遗作）', tier: '中', file: 'Chopin_Nocturne_Cmin_21.mid', rh: [0], lh: [1] },
+  { id: 'lanoyee', name: 'La Noyée', tier: '中', file: 'Yann_Tiersen_-_La_Noyee.mid', rh: [0], lh: [1] },
+  { id: 'ificould', name: 'If I Could See You Again', tier: '中', file: 'Yiruma_-_If_I_Could_See_You_Again.mid', rh: [0], lh: [1] },
+  { id: 'waltz64', name: '圆舞曲', tier: '快', file: 'waltz64_2.mid', rh: [0], lh: [1] },
+  { id: 'flowerdance', name: 'Flower Dance', tier: '快', file: 'DJ_Okawari_-_Flower_Dance_ffxiv.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'chenzui', name: '沉醉于风中', tier: '慢', file: '沉醉于风中.mid', rh: [1], lh: [2], opt: { to: 200 } },
 ];
 
 const args = process.argv.slice(2);
