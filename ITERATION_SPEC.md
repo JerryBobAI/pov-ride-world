@@ -5025,3 +5025,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：①`html, body` 根链 `touch-action: manipulation`——touch-action 取命中元素→根祖先链交集，根 manipulation=全页禁 double-tap zoom、保留 pan（设置面板/dbgList 滑动照常，canvas `none` 交集不变）；②`gesturestart` preventDefault 封 Safari pinch 缩放通路（桌面无此事件空挂无害；双指「双手齐出扎气球」走 pointer 独立点按不受影响）。
 
 **验收**：机检 6 blocks OK + onboard_probe 41/41；真机复测=跳跃后快速连按两下扎，页面不应放大。
+
+### 10.249 v699 双击缩放三保险补刀（2026-11-30）
+
+**触发**：用户真机补充触发模式「左手一直在的时候没事儿，左手松开，右手点跳，再扎就会」——v698 后仍复现。
+
+**真因闭环**：连点的是右下 jumpBtn（v563 IS_TOUCH 显示）。旧防 zoom 手段=16277 `pointerdown` preventDefault——**无效**：iOS 双击缩放判定走 touch 手势层，pointer 系 preventDefault 拦不住（注释错误已纠正）；钮又无 touch-action=auto。「左手按住没事」=多指活跃时 Safari 不做 double-tap 判定。v698 根链 manipulation 理论已覆盖，真机仍触发=不赌 WebKit 实现差异（或旧 JS 标签未刷新）。
+
+**修法（三保险叠加）**：①jumpBtn `touch-action: none`（交互全自理，与 pad 轨道同法）；②全局 `touchend` 350ms 二连 preventDefault 兜底（UI 控件区 closest 放行不吞二连 click 合成；游戏点按逻辑全在 pointerdown/up，先于 touchend 派发不受影响）；③16277 注释纠正。
+
+**验收**：机检 6 blocks OK + onboard_probe 41/41。真机复测**必须先刷新页面**（Safari 标签不刷新 JS 一直是旧的，怎么修都白搭）：杀标签/主屏 App 上滑重进 → 左手不按屏幕，右手连点两下跳/扎钮 → 页面不放大。
