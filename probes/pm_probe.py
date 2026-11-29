@@ -27,7 +27,7 @@ errs = []
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])
     def page(q):
-        pg = b.new_page(viewport={"width": 1280, "height": 720}); pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+        pg = b.new_page(viewport={"width": 1280, "height": 720}); pg.on("pageerror", lambda e: errs.append(f"[{q}] {str(e)[:260]}"))
         pg.goto(f"{URL}?{q}", wait_until="domcontentloaded")
         pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000); pg.wait_for_timeout(1200)
         return pg
