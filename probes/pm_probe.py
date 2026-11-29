@@ -96,8 +96,8 @@ with sync_playwright() as p:
     check('连击读数口 combo/best', 'combo' in st and 'best' in st, {k: st.get(k) for k in ('combo', 'best')})
     pg.evaluate("()=>ride._dbg.ci.pm.auto(true)")
     pg.wait_for_function("ride._dbg.ci.pm.st().combo >= 10", timeout=60000)
-    ms = pg.evaluate("()=>({say: document.getElementById('coinSay').textContent, cls: document.getElementById('coinSay').className, pill: !document.getElementById('pmCombo').hidden, breath: document.getElementById('pmBreath').className})")
-    check('里程碑 ×10：coinSay 金板 toast+pill 同位避让+toast 金呼吸（v677 大字退役/v680 呼吸层）', ('连击' in ms['say'] or 'combo' in ms['say']) and 'gold' in ms['cls'].split() and not ms['pill'] and ms['breath'] == 'gold', ms)
+    ms = pg.evaluate("()=>({say: document.getElementById('coinSay').textContent, cls: document.getElementById('coinSay').className, pill: !document.getElementById('pmCombo').hidden, breath: document.getElementById('pmBreath').className, top: getComputedStyle(document.getElementById('coinSay')).top})")
+    check('里程碑 ×10：coinSay 金板 57% 上层+63% pill 恒显共存+金呼吸（v682 分层/v680 呼吸层）', ('连击' in ms['say'] or 'combo' in ms['say']) and 'gold' in ms['cls'].split() and ms['pill'] and ms['breath'] == 'gold' and abs(float(ms['top'].replace('px', '')) / 720 * 100 - 57) < 0.6, ms)
     pg.evaluate("""()=>{ride._dbg.ci.pm.auto(false); const C=ride._dbg.ci.pm.coins(), s=ride._dbg.state.camS;
       let k=0; while(k<C.length && C[k].s<=s+5) k++;
       ride._dbg.state.lat = k<C.length && C[k].x >= 0 ? -3 : 3; ride._dbg.state.latVel = 0;}""")   # 拉到下一枚币对侧=必漏（判定半宽 1.4 vs 极道距 ~6m）
