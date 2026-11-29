@@ -4964,3 +4964,17 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - mgSub 快讯+lockq 卫门（v691）保留
 
 **验收**：onboard_probe 36/36（+组 8 三场景：gateSeen 无档全开=不 pulse+落档；gateSeen 全 0→开=pulse×3+快讯+档更新；全 1 再 render=不重放）。
+
+### 10.244 v693/v694 ?setup=chal 复测场景注入口+seenIO 脏值防御（2026-11-30）
+
+**触发**：用户「那你帮我模拟一下，我挑战正在进行，要解锁钢琴和轮盘吧，我不想再从头开始了」——真机复测 v692 解锁动效需从 reset 重跑全链（骑 120s+打挑战局），用户不想；真机够不到 localStorage=按 ?reset=1 同款惯例加 URL 注入口。
+
+**改动**：
+- **?setup=chal**（URL 解析点 reset 分支后）：清 pov.*→写 `pov.onboarded=1`（挑战卡开）+`pov.coins=1600`（>800 弹琴线∧>1500 轮盘线）→location.replace 去参。best 不写=弹琴/轮盘锁；gateSeen 同清=门页 render 落 seen 0→打完挑战结算同帧解锁→播报×2+回门 pulse×2 全链条。**pov.seen 保留**（=seenMap 段访问记忆：护照场景页+arrangeOpening 新鲜感分池——保留=世界记忆不重置=「不想从头开始」语义）
+- **seenIO.read 非对象脏值防御**（v694 真 bug）：`JSON.parse('1')`=number 直通→`seenMap[pi]=…` 严格块 TypeError **每段越界炸**（探针 setup 组 pageerror 实锤，stack=onSegChange←animate）→type check 回 {}
+
+**坑实录×2**：
+1. **pov.seen 误称「教学标记」（v689/v693 两处）**：教学是会话级内存 flag（roll.seenTut）无持久化 key；pov.seen 实为段访问记忆 seenMap 持久化——setup 保留它注释曾写「教学不重播」错认，一并改正
+2. 探针 gateSeen 断言预期 None 错：setup 清档后门页 veteran 路径 render **必然落档** {mgChal:1,mgPiano:0,mgRoll:0}——这恰是回门 pulse×2 的前提（弹琴/轮盘 seen=0）
+
+**验收**：onboard_probe 40/40（+setup 组 4 断言：键值/seen 保留+gateSeen 落档/门页锁态/tip 800∧1500；脏值 '1' 预置→防御丢弃+骑行重落合法对象+pageerror=0=防御生效实证）+pm_probe 回归。

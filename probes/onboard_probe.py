@@ -188,6 +188,23 @@ with sync_playwright() as p:
     check('v692 seen 全 1 再 render：不重放 pulse', c['justN'] == 0 and c['lockq'] is False, c)
     ctx.close()
 
+    # ===== 9. v693 ?setup=chal 复测场景注入口：一键设「挑战已毕业+币 1600+弹琴/轮盘锁」存档（真机够不到 localStorage=?reset=1 同款惯例） =====
+    ctx = b.new_context(viewport={"width": 844, "height": 390})
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(f"[setup] {str(e)[:260]}"))
+    pg.goto(URL, wait_until="domcontentloaded")
+    pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000)
+    pg.evaluate("()=>{localStorage.setItem('pov.coins','999');localStorage.setItem('pov.best.time.120.w','1.23');localStorage.setItem('pov.onboarded','1');localStorage.setItem('pov.seen','1');localStorage.setItem('pov.gateSeen','{\"mgChal\":1}');}")
+    pg.goto(URL + '?setup=chal', wait_until="domcontentloaded")
+    pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000)
+    pg.wait_for_timeout(800)   # setup 清写+location.replace 去参重载
+    st = pg.evaluate("()=>({ob: localStorage.getItem('pov.onboarded'), coins: Math.round(+localStorage.getItem('pov.coins')), best: Object.keys(localStorage).some(k=>k.indexOf('pov.best.')===0), seenWorld: localStorage.getItem('pov.seen'), gs: localStorage.getItem('pov.gateSeen'), url: location.search, gateHidden: document.getElementById('modeGate').hidden, bio: document.getElementById('biome').textContent})")
+    check('?setup=chal：onboarded=1+coins=1600+best 清+URL 去参', st['ob'] == '1' and st['coins'] == 1600 and st['best'] is False and 'setup' not in (st['url'] or ''), st)
+    check('?setup=chal：pov.seen 段访问记忆保留/脏值无害化（防御丢弃+骑行重落合法对象）+gateSeen 落档（弹琴轮盘 seen=0=回门 pulse 前提）', isinstance(__import__('json').loads(st['seenWorld']), dict) and st['gs'] and __import__('json').loads(st['gs']) == {'mgChal': 1, 'mgPiano': 0, 'mgRoll': 0}, st)
+    check('?setup=chal：门页锁态=挑战开/弹琴轮盘锁（veteran 门页路径）', st['gateHidden'] is False, st)
+    lk = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock'),tip:(b.querySelector('small')||{}).textContent||''}};return{chal:g('mgChal'),piano:g('mgPiano'),roll:g('mgRoll')}}""")
+    check('?setup=chal 门页：挑战开+弹琴锁（800 线 tip）+轮盘锁（1500 线 tip）', lk['chal']['lock'] is False and lk['piano']['lock'] is True and '800' in lk['piano']['tip'] and lk['roll']['lock'] is True and '1500' in lk['roll']['tip'], lk)
+    ctx.close()
+
     b.close()
 
 check('pageerror=0', len(errs) == 0, errs[:3])
