@@ -1,6 +1,6 @@
 # 弹琴模式探针（docs/2026-11-27-弹琴模式-设计.md §4 验收）
 # 用法：python3 probes/pm_probe.py [--quick]   （--quick 跳过整曲自动走线，约 1 分钟；完整约 4 分钟）
-import threading, json, sys, os
+import threading, json, sys, os, re
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -85,6 +85,9 @@ with sync_playwright() as p:
     sp = pg.evaluate("()=>({txt: document.getElementById('chSplash').textContent.replace(/\\s+/g, ''), hold: document.getElementById('chSplash').classList.contains('hold')})")
     mid_names = [sg['name'].replace(' ', '') for sg in SONGS if sg['tier'] == '中']
     check('点档开局 splash 揭晓曲名（档内随机）', ('本次曲目' in sp['txt'] or 'Nowplaying' in sp['txt']) and any(n in sp['txt'] for n in mid_names) and sp['hold'], sp['txt'][:60])
+    en_names = pg.evaluate("ns => ns.map(n => window.t(n))", [s['name'] for s in SONGS])
+    bad = [f"{o}->" + t for o, t in zip([s['name'] for s in SONGS], en_names) if re.search(r'[^\x00-\xff]', t)]
+    check('30 首曲名 en 态 t() 后全非 CJK（v676 映射覆盖）', not bad, bad)
     pg.close()
     # 1.7 v665 连击/断连反馈：auto 骑到连击≥8→关 auto 拉对侧漏币=大字「连击断了」+combo 清零+best 保留
     pg = page("m=piano&pm=10&pmv=200&pmseg=0")
