@@ -4824,3 +4824,14 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - **坑实录×2**：①tiexue 条目行尾带中文注释（`},   // 密度…`），首删正则要求行尾即 `$` 失配断言中断（未写入污染）；②pm 语义=1-based（index.html:15644 `'?m=piano&pm=' + (si + 1)`），probe `pm=10` 指 entertainer 0-based 9，重排后 0-based 6→pm=7
 - **适配**：`probes/pm_probe.py` 三处 `pm=10`→`pm=7`+注释；SONGS[i]['tier'] 动态取自动适配
 - **验证**：机检 8 块 JS 全过（importmap 豁免）+ pm_probe --quick **143/143 全绿**（逐曲项随曲库减半 271→143，pageerror=0）；PM_SONGS/pm_songs.json 双侧 16 首一致、版权 id 双侧零残留
+
+## 10.238 Onboarding 重构：默认直进+渐进解锁（2026-11-29 用户「现在进来就是选择模式可能不知道怎么玩」+ AskUserQuestion「方案 A：只做 Onboarding 重构」）
+- **设计文档**：`~/.gstack/projects/Creation/baoxiehao-master-design-20261129-onboarding.md`（office-hours 会话 97680 产出，方案 A 范围=onboarding 单件；组合创新轮盘×弹琴/宠物×弹琴/每日一曲挂 Backlog v687+）
+- **默认直进（G1 一击进玩法）**：无参全新存档（localStorage 零 pov.* key）=init 期直接 `goFree()`+`pov.onboarded=1`；boot「轻触进入」点击=consume（淡出/开声/全屏）+armDown capture **同点双消费=真开骑**（待发门 armListen 在 boot 盖着时已武装）；老玩家（任意 pov.* key）+`?gate=1` 强制=门页照旧（零回归）
+- **奇观开场（G1b）**：直进局 `ride.setShuffle(true)`（band≥4 黄金池首轮既有机制）+`sceneOrder` 把泰坦巨构（`giant:'titanGate'`，BIOMES 物理序不动=硬对齐表安全）unshift 到虚拟位 0=首段金拱隧道开屏，与 v684 封面帧同源=预期兑现闭环；弯道极缓（x1 0.0004 最低档）天然避开 v453~v457 减速带挂账段
+- **渐进解锁（G2）**：挑战/弹琴解锁态=`pov.onboarded` 派生、轮盘=金币≥100 派生（**零新 key**，轮盘跨 100 走会话级 `rollUnlockedWatch` 边际播报）；锁卡=lucide lock badge+置灰 saturate(.4)+条件行替换副标（原副标存 data-sub 恢复用）；点锁卡=coinSay 条件 toast 不进模式（数字快捷键走 click() 委托同被卫门覆盖）；解锁瞬间卡片 mgUnlockPulse+mgSub 金色快讯（dataset.lockq 存原文 3.4s 后恢复=不踩 backToGate 动态 mgSub）
+- **老玩家迁移**：boot 后检测「任意 pov.* key 存在且无 onboarded」→自动补写 `pov.onboarded=1`（一次性，挑战/弹琴照旧全开）；隐私模式 localStorage 异常=按已解锁降级
+- **解锁广播挂 arm 咽喉**：直进落 key 时 setTimeout(900)+hold 条件**不播实锤**（boot 点击瞬间 arm，900ms 时 hold 已 false）→改 `window.onboardBroadcast` flag 挂 `challenge.arm()` 消费（v611 SDK 桥同咽喉），arm 后 400ms 播（开局 splash 退场后=币覆盖窗前）
+- **i18n**：EN 映射 +4（完成首局解锁/攒 {n} 金币解锁/新解锁/✦ 新解锁 · <b> 整串 key）；组装式 coinSay 的 t() key 带装饰前缀=**必须整串映射**（裸 key 查不到中文漏出实锤）
+- **坑实录×2**：①**行中 `//` 注释吃同行条目=静默死条目**（v686 fantaisie EN 映射条目被挤到行中注释后，node --check 过=语法合法，运行时 t() 查无中文漏出，pm_probe 抓到；机检对「合法但死」无能为力=对象字面量条目编辑必须核「注释后同行无条目」）②EN 映射锚点替换曾致重复 key（同 key 同值零行为差异但脏，grep 复核 key 唯一性入惯例）
+- **验证**：机检 8 块全过+新探针 `probes/onboard_probe.py` **20/20 全绿**（直进五连断言/一击开骑 hold 对照/回门锁态/gate=1 三锁/锁卡点击 toast/老玩家迁移三连/轮盘派生 99 锁 100 开/en 态条件行）+ pm_probe --quick **143/143 全绿** pageerror=0+844×390 双态截图（shots/gate-locks-new / gate-unlocked-veteran，不入库）
