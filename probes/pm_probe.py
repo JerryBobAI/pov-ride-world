@@ -34,7 +34,17 @@ with sync_playwright() as p:
         pg = page(f"m=piano&pm={i + 1}&pmv=200")
         st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
         sid = sg['id']
-        check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and st['n'] == len(sg['mel']) and st['acc'] == len(sg['acc']), f"n={st['n']} acc={st['acc']}")
+        # v666 休止窗补伴奏币：PM.mel 流=旋律全量+选中的窗内伴奏币；python 端镜像 gap 挑币上限（不含换道空窗丢弃=几何随机），acc 恒等式=剔除数=流内伴奏币数
+        GAP = 0.36; last = -1e9; maxAcc = 0
+        for j in range(len(sg['mel'])):
+            t = sg['mel'][j][0]
+            if (t - last) / 1000 >= GAP: last = t
+            t1 = sg['mel'][j + 1][0] if j + 1 < len(sg['mel']) else sg['len']
+            if t1 - t > 1500:
+                for at, _m, _d in sg['acc']:
+                    if t < at < t1 and (at - last) / 1000 >= GAP: maxAcc += 1; last = at
+        accB = st['n'] - len(sg['mel'])
+        check(f'pm{i + 1} 直入开局 {sg["id"]}', st['on'] and st['si'] == i and len(sg['mel']) <= st['n'] <= len(sg['mel']) + maxAcc and st['acc'] == len(sg['acc']) - accB, f"n={st['n']}(mel={len(sg['mel'])}+acc币≤{maxAcc}) acc={st['acc']}")
         check(f'pm{i + 1} 首段原速固定 200km/h + 缓弯 0.5', abs(st['v'] - 200) < 0.2 and st['xk'] == 0.5, st['v'])
         sg = st['segs']; ch = [abs(sg[k]['v'] / sg[k - 1]['v'] - 1) for k in range(1, len(sg))]
         check(f'pm{i + 1} 局中变速 2~3 次、150~250km/h、每次变 ≥12%、方向与快慢一致', 2 <= len(sg) - 1 <= 3 and all(149.9 <= g['v'] <= 250.1 for g in sg) and all(c >= 0.12 for c in ch) and all((sg[k]['v'] > sg[k - 1]['v']) == (sg[k]['dir'] > 0) for k in range(1, len(sg))), [(g['v'], g['dir']) for g in sg])
