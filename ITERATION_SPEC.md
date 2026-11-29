@@ -4699,5 +4699,17 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 场景总数勘误：v664 记录的「BIOMES 19」是初始块，实际 19+29 push=**48**（探针 assert 锁 48）
 - 验证：机检全过；pm_probe --quick **34/34 PASS**（三曲段序各自落在档位池内+相邻不同景+真资产组配套：慢=洞廊遗迹/无垠草海/极光冰原…、中=云上高桥/灯塔崖路/钟楼小镇/残骸星港…、快=烬海平原/时环荒漠/风暴云海…；探针 POOLS 镜像→TIER_BIOS 档池镜像+assert 48 全覆盖）
 
+## 10.222 v671 曲库 3→13 首 + 选速门（2026-11-29 用户「看看 colorfigures 里面有哪些曲子适合拿过来编排」+「开始只选快中慢，进局才知道是什么曲子；结束显示曲子分数，第一次弹提示第一次，弹过分数对比」）
+- **曲库扫描**：`--dump` 全量 46 首（排除已编 3 首），按轨结构/音域分离/时长三判据分级：**A 级（轨分离清晰直接编排）** 编入 10 首——慢 +3（gnossienne 萨蒂 Gnossienne No.1 rh0/lh1、airg G 弦上的咏叹调 rh0/lh1、nocturne92 肖邦降E夜曲 Op.9 No.2 rh1/lh2）；中 +4（summer 菊次郎的夏天 rh0/lh1、rivers Yiruma River Flows in You rh1/lh2、stareyes 星星的眼睛 rh1/lh2、liebestraum 李斯特爱之梦 No.3 rh1/lh2）；快 +3（maple Maple Leaf Rag rh0/lh1、k545 莫扎特奏鸣曲第一乐章 rh0/lh1 `opt:{to:130}` 截呈示部 264s→130s、arabesque1 德彪西阿拉伯风格 rh0/lh1）
+- **B 级候选（可跑需试听校验，音域有重叠或 tempo 乱）**：Canon_in_D、Dearly_Beloved、Da_Yu(大鱼 4 轨取 trk0/trk1)、The_Rain(335s 需截段)、Always_With_Me(4 轨取 trk2/trk5)、Kiss_the_rain、When_The_Love_Falls、Tears、mariage_clayderman、nocturne_op9_1、nocturne_op72、standchen、Chopin_Nocturne_Cmin_21、La_Noyee、If_I_Could_See_You_Again、Waltz64_2、Flower_Dance；**C 级（单轨合写现有管线不适配，需扩按音高拆手）**：bm_debussyclairdelune(1450)、bm_juneopus37(1484)、Van_Gogh(822)、Comptine(2036)；fantaisie_s3=Fantaisie_Impromptu 重复文件；Moonlight_Sonata_full 404s 超长+三轨复杂
+- **选速门改造**：pmOpenGate 三张曲目卡（档位+曲名+各曲最佳）→**三张档位卡**（慢=静谧/中=流动/快=律动，span=`{n} 首曲目 · 随机演奏`，不列曲名保持悬念）；点击/数字键 1~3 → `pmPickTier(tier)` 档内均匀随机抽曲（新 helper，challenge 暴露供探针）；pmGate pmTip=「选一档速度 · 进局揭晓本次曲目 · 车速就是演奏速度」
+- **揭晓**：pmSplashHTML 首行 small 插「本次曲目 · 曲名」（PM.si 已于 pmBuild 先设，ESC 回门恢复态 15779 同款复用）；结算屏「换 曲」→「换 一 首」（语义=回档位门重新随机）；EN 映射补 6 key（静谧/流动/律动/{n} 首曲目/本次曲目/pmTip +换一首 NEW TRACK）
+- **首次弹提示零改动**：pmShowResult `isRec && !r.prev`=「首次演奏！」分支 v656 已在；pmBestKey('pov.best.piano.'+song.id) 按曲落盘不变
+- **PM_META 退役**：tier 唯一真源=PM_SONGS 块自带字段（midi2piano SONGS.tier 写入）；唯一残留消费点 15687（选曲卡档位标签）随门重写消失；新曲接入流程=midi2piano SONGS 加一行（id/name/tier/file/rh/lh）→ 跑生成 → 零 JS 改动
+- 档位校准数据（mel 密度 n/s）：gymno 0.78/gnossienne 1.26/airg 1.43/nocturne92 1.73（慢）；stareyes 1.99/rivers 2.81/liebestraum 2.92/summer 3.14/elise 3.11（中）；maple 2.83/k545 2.83/arabesque1 2.83/entertainer 3.14（快）——密度非唯一判据（elise 3.11≈entertainer 3.14 但体感中/快），气质速度感优先，nocturne92/liebestraum 归档待试玩校准
+- 坑实录×2：①探针硬编码 `pm=3` 原指 entertainer（3 首时代第 3 首），13 首曲序下变 nocturne92——entertainer 新位次=10，3 处改 `pm=10` 保「可完美走线=最难一首」原意；②主脚本 `<script type="module">` 顶层 const 不达全局，探针 evaluate 读 `challenge` 直接 ReferenceError（window.ride 是显式挂载先例）——`window.challenge = challenge` 一行探针口；③探针新断言写死中文 key 两处 FAIL（'静 谧'/'本次曲目'）——headless Chromium 默认 navigator.language=en → t() 出 'CALM'/'Now playing: '，功能全对断言误判，改语言无关对照（en/zh 双语列表）
+- 验证：机检 8 块 0 fail；pm_probe 完整 **121 PASS / 2 FAIL→断言修正后 --quick 复跑全绿**（13 首直入镜像区间断言+档位池断言全过；新增 1.6 节：三张档位卡 慢/中/快、档内抽曲 80×3 全落对应档、点「中 速」开局 splash 揭晓档内曲名（实抽 Summer 菊次郎的夏天）；整曲自动走线 gymno 1000 分三星+可完美走线 entertainer@150km/h C=1.0 零回归）
+
+
 
 

@@ -73,10 +73,20 @@ export function split(smf, rh, lh, { from = 0, to = Infinity, minGap = 0.15, max
   return { mel: pack(mel), acc: pack(acc) };
 }
 
-const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --dump）
+const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --dump；tier 生成后按打印的旋律密度校准：<1.2/s 慢，1.2~2.5 中，>2.5 快）
   { id: 'gymno', name: 'Gymnopédie No.1', tier: '慢', file: 'bm_gymnopedieno1mid.mid', rh: [5, 7], lh: [6, 8], opt: { chordAccMax: 66 } },
+  { id: 'gnossienne', name: 'Gnossienne No.1', tier: '慢', file: 'gnossienne1.mid', rh: [0], lh: [1] },
+  { id: 'airg', name: 'Air on the G String', tier: '慢', file: 'Air_G_String.mid', rh: [0], lh: [1] },
+  { id: 'nocturne92', name: '夜曲 Op.9 No.2', tier: '慢', file: 'Chopin_-_Nocturne_Op9_No2.mid', rh: [1], lh: [2] },
   { id: 'elise', name: '献给爱丽丝', tier: '中', file: 'fur_Elise_WoO59.mid', rh: [1], lh: [2] },
+  { id: 'summer', name: 'Summer（菊次郎的夏天）', tier: '中', file: 'summer_fpt.mid', rh: [0], lh: [1] },
+  { id: 'rivers', name: 'River Flows in You', tier: '中', file: 'Yiruma_-_RiversFlowInYou.mid', rh: [1], lh: [2] },
+  { id: 'stareyes', name: '星星的眼睛', tier: '中', file: '星星的眼睛.mid', rh: [1], lh: [2] },
+  { id: 'liebestraum', name: '爱之梦 No.3', tier: '中', file: 'Liszt_-_Liebestraum_No3.mid', rh: [1], lh: [2] },
   { id: 'entertainer', name: 'The Entertainer', tier: '快', file: 'entertainer.mid', rh: [1], lh: [2] },
+  { id: 'maple', name: 'Maple Leaf Rag', tier: '快', file: 'maple_leaf.mid', rh: [0], lh: [1] },
+  { id: 'k545', name: '奏鸣曲 K.545 第一乐章', tier: '快', file: 'k545.mid', rh: [0], lh: [1], opt: { to: 130 } },
+  { id: 'arabesque1', name: '阿拉伯风格曲 No.1', tier: '快', file: 'arabesque1.mid', rh: [0], lh: [1] },
 ];
 
 const args = process.argv.slice(2);
