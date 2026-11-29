@@ -18,6 +18,7 @@
 | viewport-fit=cover | v503 已有;iOS 全屏铺装 | ✓ |
 | user-select: none | body 级 | ✓ |
 | 相对路径 | importmap/vendor/assets 全包内相对路径;外链仅 CG SDK(async,disabled 零副作用)与 X 分享 intent(用户主动点击) | ✓ |
+| Basic 禁内购 | PAYW 失败开放设计:CG 域 /access 404→catch→unlocked=true=购买门永不弹、全 48 景免费玩;付费墙仅同源服务部署生效(2026-11-29 用户确认口径) | ✓ |
 | Game covers(图+视频) | 未制作 | **待补(提交前唯一缺口)** |
 
 ## 1. v611 SDK 桥设计(全静默降级,不挡游戏)
