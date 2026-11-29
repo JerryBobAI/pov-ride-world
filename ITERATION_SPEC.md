@@ -5005,3 +5005,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **验收**：grep 残留 0 处+门页 computed 12/12/12（btit 20 保持）+onboard_probe 40/40。
 
 **坑**：python f-string 内嵌 raw 正则 `\\s` 双反斜杠=匹配字面反斜杠→计数 print 显示 0（替换本身顶层代码正则正确已生效）——grep 残留数为准。
+
+### 10.247 v697 结算态 ESC 回门页（2026-11-30）
+
+**触发**：用户「结算页的时候我按返回，它会跳到不知道是哪个模式的那个立马开始，然后我再返回，才返回到游戏模式」。
+
+**真因**：v417 把结算屏 ESC 语义实现成「同 rAgain 再来一局」（9161 `challenge.restart()`）——重开刚打完的局（挑战/轮盘/跑最远=「不知道哪个模式」观感）+立局直开；再按 ESC（新局 done=false）才落到 9163 `backToGate` 回门页=两跳实锤。
+
+**改动**：9161 `challenge.restart()` → `challenge.backToGate()`（对齐 Enter 结算态语义 9155）；「再来一局」入口=rAgain 按钮/R 键不变。
+
+**验收**：onboard_probe 41/41（+组 7b：finish 后按 Escape→门页显示+结算屏关，不再 restart）。
