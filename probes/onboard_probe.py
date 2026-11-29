@@ -168,6 +168,26 @@ with sync_playwright() as p:
     check('v691 回门快讯存活：mgSub「✦ 新解锁」不被常规文案覆盖（lockq 卫门）', ('新解锁' in (sub['sub'] or '') or 'unlocked' in (sub['sub'] or '')) and sub['lockq'], sub)
     ctx.close()
 
+    # ===== 8. v692 持久化 seen diff：pulse 基准=pov.gateSeen（上次见锁这次开）而非 DOM class（reset 直进局回门卡从未上锁=pulse 不跑实锤） =====
+    # 场景 A：存档全解锁+gateSeen 无档（=直进局回门首次见，本来就开无「变化」语义）→ 不 pulse+落档
+    pg, ctx = fresh_page('gate=1', {'pov.onboarded': '1', 'pov.best.time.120.w': '1.23', 'pov.coins': '1500'})
+    pg.wait_for_timeout(700)
+    a = pg.evaluate("""()=>({just: !!document.querySelector('.mgJustOpen'), sub: document.getElementById('mgSub').textContent, seen: localStorage.getItem('pov.gateSeen'), lockq: !!document.getElementById('mgSub').dataset.lockq})""")
+    check('v692 seen 无档全开：不 pulse（无变化语义）+gateSeen 落档全 1', a['just'] is False and a['lockq'] is False and a['seen'] and all(v == 1 for v in __import__('json').loads(a['seen']).values()), a)
+    ctx.close()
+    # 场景 B：gateSeen 预置全 0（上次见是锁）→ render=pulse×3+金色快讯+档更新
+    pg, ctx = fresh_page('gate=1', {'pov.onboarded': '1', 'pov.best.time.120.w': '1.23', 'pov.coins': '1500', 'pov.gateSeen': '{"mgChal":0,"mgPiano":0,"mgRoll":0}'})
+    pg.wait_for_timeout(700)
+    bb = pg.evaluate("""()=>({justN: document.querySelectorAll('.mgJustOpen').length, lockq: document.getElementById('mgSub').dataset.lockq !== undefined, sub: document.getElementById('mgSub').textContent, seen: localStorage.getItem('pov.gateSeen')})""")
+    check('v692 seen 全 0→开：pulse×3+mgSub 快讯+档更新全 1', bb['justN'] == 3 and bb['lockq'] and ('新解锁' in (bb['sub'] or '') or 'unlocked' in (bb['sub'] or '')) and all(v == 1 for v in __import__('json').loads(bb['seen']).values()), bb)
+    ctx.close()
+    # 场景 C：档已全 1 再 render → 不重放
+    pg, ctx = fresh_page('gate=1', {'pov.onboarded': '1', 'pov.best.time.120.w': '1.23', 'pov.coins': '1500', 'pov.gateSeen': '{"mgChal":1,"mgPiano":1,"mgRoll":1}'})
+    pg.wait_for_timeout(700)
+    c = pg.evaluate("""()=>({justN: document.querySelectorAll('.mgJustOpen').length, lockq: document.getElementById('mgSub').dataset.lockq !== undefined})""")
+    check('v692 seen 全 1 再 render：不重放 pulse', c['justN'] == 0 and c['lockq'] is False, c)
+    ctx.close()
+
     b.close()
 
 check('pageerror=0', len(errs) == 0, errs[:3])
