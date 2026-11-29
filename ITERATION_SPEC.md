@@ -4736,6 +4736,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - pmRender 单点改 `_pmS.set(1.8, 1.8, 1)`（halo），pmMark 1.2×3.4 不动
 - 验证：机检 9 块 0 fail + pm_probe --quick **253/253 全绿**；等用户非暂停态实拍定稿
 
+## 10.227 v676 曲名 en 映射 16 条（2026-11-29 用户「这个歌曲名应该也是英文吧？」带 en 态横幅截图）
+- 横幅/结算/splash 早已包 `window.t()`（v671 起），en 态漏译文只是 **PRW_EN 缺条目**：补 16 条（30 首里中文名+含中文注记者；纯西文名含 é/ä 重音照抄无需映射）——'阿拉伯风格曲 No.1'→'Arabesque No.1'、'献给爱丽丝'→'Für Elise'（v671 时代已有）、'大鱼'→'Big Fish'、'小夜曲（舒伯特）'→'Ständchen (Schubert)'、'沉醉于风中'→'Lost in the Wind' 等
+- 探针 1.6 节新增：30 首 `window.t(name)` 后全非 CJK 断言（`re.search(r'[^\x00-\xff]', t)`；é/ä 落 \xff 内正好排除西文重音误报）
+- 坑实录：EN 追加行手打出错两连（小写 workspace 路径误改 343 行+乱码替换）——长行 Edit 改走 python 脚本 replace
+- 验证：机检 9 块 0 fail + pm_probe --quick **254/254 全绿两连**（首跑 3 FAIL 未复现=flaky 挂账）
+
+
 
 
 
