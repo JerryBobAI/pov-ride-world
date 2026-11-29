@@ -5015,3 +5015,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **改动**：9161 `challenge.restart()` → `challenge.backToGate()`（对齐 Enter 结算态语义 9155）；「再来一局」入口=rAgain 按钮/R 键不变。
 
 **验收**：onboard_probe 41/41（+组 7b：finish 后按 Escape→门页显示+结算屏关，不再 restart）。
+
+### 10.248 v698 禁双击缩放+pinch 封路（2026-11-30）
+
+**触发**：用户真机「跳起来之后再按这个扎，有时候连续按两下就会被识别为放大。这时页面就没法缩小了，整个视图就不对了」。
+
+**真因**：`viewport user-scalable=no` iOS 10+ 起被忽略（无障碍策略）形同虚设；跳/扎是全屏点按（jumpBtn v505 手势化已退役），落点常被 overlay 层（zoneGuide/rgFlash 等默认 `touch-action: auto`）接住——canvas#view 的 `none` 只保护落在 canvas 自身上的触摸 → Safari 双击缩放放行；放大后用户无缩小手势认知=「视图全乱」。
+
+**修法**：①`html, body` 根链 `touch-action: manipulation`——touch-action 取命中元素→根祖先链交集，根 manipulation=全页禁 double-tap zoom、保留 pan（设置面板/dbgList 滑动照常，canvas `none` 交集不变）；②`gesturestart` preventDefault 封 Safari pinch 缩放通路（桌面无此事件空挂无害；双指「双手齐出扎气球」走 pointer 独立点按不受影响）。
+
+**验收**：机检 6 blocks OK + onboard_probe 41/41；真机复测=跳跃后快速连按两下扎，页面不应放大。
