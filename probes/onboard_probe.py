@@ -1,0 +1,100 @@
+# Onboarding 探针（设计文档 baoxiehao-master-design-20261129-onboarding.md §2 验收 / SPEC 10.238）
+# 用法：python3 probes/onboard_probe.py   （约 1 分钟；playwright 默认 locale=en → 文案断言按 en 态）
+import threading, sys, os
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class Q(SimpleHTTPRequestHandler):
+    def __init__(s, *a, **k): super().__init__(*a, directory=ROOT, **k)
+    def log_message(s, *a): pass
+srv = ThreadingHTTPServer(("127.0.0.1", 0), Q); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://localhost:{srv.server_port}/index.html"
+res = []
+def check(name, ok, info=''):
+    res.append(ok); print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info != '' else ''), flush=True)
+
+errs = []
+with sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])
+    def fresh_page(q, ls=None, vp={"width": 844, "height": 390}):   # 手机比例 viewport（v501 手机构图口径）；全新 context（localStorage 全空）+可选预注入存档
+        ctx = b.new_context(viewport=vp)
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(f"[{q}] {str(e)[:260]}"))
+        if ls:
+            for k, v in ls.items():
+                pg.add_init_script(f"try{{localStorage.setItem({k!r},{v!r})}}catch(e){{}}")
+        pg.goto(f"{URL}{('?'+q) if q else ''}", wait_until="domcontentloaded")
+        pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000)
+        return pg, ctx
+    def boot_dismiss(pg):   # boot 等待页消费（无豁免参数页面盖着；点击=consume+arm 同点双消费）
+        pg.wait_for_function("document.getElementById('btGo') && document.getElementById('btGo').hidden === false", timeout=60000)
+        pg.click('#btGo')
+
+    # ===== 1. 全新存档无参直进：一击进玩法 + 泰坦巨构首段 + 落 key + 解锁广播 =====
+    pg, ctx = fresh_page('')
+    pg.wait_for_timeout(400)
+    pre = pg.evaluate("()=>({gateHidden: document.getElementById('modeGate').hidden, hold: challenge.hold, mode: challenge.mode, freeBanner: !document.getElementById('freeBanner').hidden, key: localStorage.getItem('pov.onboarded'), bio: document.getElementById('biome').textContent})")
+    check('新存档直进：门页不拦截（modeGate hidden）', pre['gateHidden'] is True, pre)
+    check('新存档直进：待发门武装（hold+mode=free+横幅）', pre['hold'] is True and pre['mode'] == 'free' and pre['freeBanner'], pre)
+    check('新存档直进：pov.onboarded 已落 key', pre['key'] == '1', pre['key'])
+    check('新存档直进：首段=泰坦巨构（封面奇观预期兑现，zh/en 双语名）', pre['bio'] in ('泰坦巨构', 'Titan Works'), pre['bio'])
+    boot_dismiss(pg)   # boot 轻触=同点 arm（hold true→false=一击真开骑）
+    pg.wait_for_timeout(1600)   # boot 淡出 1.15s + arm 咽喉 400ms 解锁广播
+    post = pg.evaluate("()=>({hold: challenge.hold, say: document.getElementById('coinSay').textContent})")
+    check('新存档一击开骑：boot 轻触同点 arm（hold true→false）', post['hold'] is False, post)
+    check('新存档 arm 咽喉解锁广播（挑战&弹琴）', 'Newly unlocked' in (post['say'] or '') or '新解锁' in (post['say'] or ''), post['say'])
+    # ESC 回门=锁态显形
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(600)
+    locks = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock'),tip:(b.querySelector('small')||{}).textContent||''}};return{gate:!document.getElementById('modeGate').hidden, chal:g('mgChal'), piano:g('mgPiano'), roll:g('mgRoll')}}""")
+    check('直进局回门：门页显示', locks['gate'])
+    check('回门锁态：挑战/弹琴开（onboarded=1）', locks['chal']['lock'] is False and locks['piano']['lock'] is False, locks)
+    check('回门锁态：轮盘锁（金币 0<100）+条件行', locks['roll']['lock'] is True and '100' in locks['roll']['tip'], locks)
+    ctx.close()
+
+    # ===== 2. ?gate=1 强制门页（新存档）：三模式全锁 =====
+    pg, ctx = fresh_page('gate=1')
+    boot_dismiss(pg)   # ?gate=1 无豁免参数=boot 盖着，断言/点击前先消费
+    pg.wait_for_timeout(600)
+    locks = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock')}};return{gate:!document.getElementById('modeGate').hidden, hold: challenge.hold, free:!document.getElementById('mgFree').classList.contains('mgLock'), chal:g('mgChal'), piano:g('mgPiano'), roll:g('mgRoll')}}""")
+    check('?gate=1 新存档：门页显示（非直进）', locks['gate'] and locks['hold'] is False, locks)
+    check('?gate=1 新存档：挑战/弹琴/轮盘三卡全锁', locks['chal']['lock'] and locks['piano']['lock'] and locks['roll']['lock'], locks)
+    check('?gate=1 新存档：自由骑永不锁', locks['free'] is True, locks)
+    # 锁卡点击=条件 toast 不进模式
+    pg.click('#mgChal')
+    pg.wait_for_timeout(400)
+    lk = pg.evaluate("()=>({gate:!document.getElementById('modeGate').hidden, say:document.getElementById('coinSay').textContent, tg:!document.getElementById('timeGate').hidden})")
+    check('锁卡点击：条件 toast + 不进模式（挑战浮窗不开）', lk['gate'] and ('unlock' in (lk['say'] or '') or '解锁' in (lk['say'] or '')) and lk['tg'] is False, lk)
+    ctx.close()
+
+    # ===== 3. 老玩家旁路+迁移：有存档无 onboarded=门页照旧+自动补 key 全开 =====
+    pg, ctx = fresh_page('', {'pov.best.piano.gymno': '120', 'pov.coins': '150'})
+    pg.wait_for_timeout(800)
+    mig = pg.evaluate("""()=>{const g=id=>{const b=document.getElementById(id);return{lock:b.classList.contains('mgLock')}};return{gate:!document.getElementById('modeGate').hidden, key:localStorage.getItem('pov.onboarded'), chal:g('mgChal'), piano:g('mgPiano'), roll:g('mgRoll')}}""")
+    check('老玩家旁路：门页照旧（零回归）', mig['gate'], mig)
+    check('老玩家迁移：pov.onboarded 自动补写', mig['key'] == '1', mig['key'])
+    check('老玩家锁态：挑战/弹琴/轮盘全开（金币 150≥100）', mig['chal']['lock'] is False and mig['piano']['lock'] is False and mig['roll']['lock'] is False, mig)
+    ctx.close()
+
+    # ===== 4. 轮盘派生解锁：金币 <100 锁、≥100 开（零新 key 派生）=====
+    pg, ctx = fresh_page('gate=1', {'pov.coins': '99'})
+    pg.wait_for_timeout(600)
+    check('轮盘派生：金币 99=锁', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is True)
+    ctx.close()
+    pg, ctx = fresh_page('gate=1', {'pov.coins': '100'})
+    pg.wait_for_timeout(600)
+    check('轮盘派生：金币 100=开', pg.evaluate("()=>document.getElementById('mgRoll').classList.contains('mgLock')") is False)
+    ctx.close()
+
+    # ===== 5. en 态门页：锁卡条件行英文 =====
+    pg, ctx = fresh_page('gate=1&lang=en')
+    pg.wait_for_timeout(600)
+    en = pg.evaluate("()=>({tip:(document.getElementById('mgChal').querySelector('small')||{}).textContent, roll:(document.getElementById('mgRoll').querySelector('small')||{}).textContent})")
+    check('en 态锁卡条件行英文', 'Finish' in (en['tip'] or '') and 'Collect' in (en['roll'] or ''), en)
+    ctx.close()
+
+    b.close()
+
+check('pageerror=0', len(errs) == 0, errs[:3])
+print(f"\n{sum(res)} pass / {len(res) - sum(res)} fail")
+sys.exit(0 if all(res) else 1)
