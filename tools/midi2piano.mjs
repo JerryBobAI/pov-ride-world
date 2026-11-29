@@ -79,9 +79,9 @@ const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --d
   { id: 'airg', name: 'Air on the G String', tier: '慢', file: 'Air_G_String.mid', rh: [0], lh: [1] },
   { id: 'nocturne92', name: '夜曲 Op.9 No.2', tier: '慢', file: 'Chopin_-_Nocturne_Op9_No2.mid', rh: [1], lh: [2] },
   { id: 'elise', name: '献给爱丽丝', tier: '中', file: 'fur_Elise_WoO59.mid', rh: [1], lh: [2] },
-  { id: 'summer', name: 'Summer（菊次郎的夏天）', tier: '中', file: 'summer_fpt.mid', rh: [0], lh: [1] },
-  { id: 'rivers', name: 'River Flows in You', tier: '中', file: 'Yiruma_-_RiversFlowInYou.mid', rh: [1], lh: [2] },
-  { id: 'stareyes', name: '星星的眼睛', tier: '中', file: '星星的眼睛.mid', rh: [1], lh: [2] },
+
+
+
   { id: 'liebestraum', name: '爱之梦 No.3', tier: '中', file: 'Liszt_-_Liebestraum_No3.mid', rh: [1], lh: [2] },
   { id: 'entertainer', name: 'The Entertainer', tier: '快', file: 'entertainer.mid', rh: [1], lh: [2] },
   { id: 'maple', name: 'Maple Leaf Rag', tier: '快', file: 'maple_leaf.mid', rh: [0], lh: [1] },
@@ -89,25 +89,28 @@ const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --d
   { id: 'arabesque1', name: '阿拉伯风格曲 No.1', tier: '快', file: 'arabesque1.mid', rh: [0], lh: [1] },
   // v674 B 级批量编入（音域有重叠=拆手需试听校验；>230s 统一 opt.to:200 截段）；nocturne_op72 右手轨沉到 40=合写单轨拆手必歪，跳过
   { id: 'canon', name: '卡农 D 大调', tier: '中', file: 'Johann_Pachelbel_-_Canon_in_D.mid', rh: [0], lh: [1] },
-  { id: 'beloved', name: 'Dearly Beloved', tier: '慢', file: 'Kingdom_Hearts_-_Dearly_Beloved.mid', rh: [0], lh: [1] },
-  { id: 'dayu', name: '大鱼', tier: '慢', file: 'Zhou_Shen_-_Da_Yu_Big_Fish.mid', rh: [0], lh: [1], opt: { to: 200 } },
-  { id: 'therain', name: 'The Rain（久石让）', tier: '慢', file: 'Joe_Hisaishi_-_The_Rain.mid', rh: [0], lh: [1], opt: { to: 200 } },
-  { id: 'alwaysme', name: 'Always With Me（千与千寻）', tier: '中', file: 'Spirited_Away_-_Always_With_Me.mid', rh: [2], lh: [5], opt: { to: 200 } },
-  { id: 'kissrain', name: 'Kiss the Rain', tier: '慢', file: 'Yiruma_-_Kiss_the_rain.mid', rh: [1], lh: [2], opt: { to: 200 } },
-  { id: 'lovefalls', name: 'When the Love Falls', tier: '慢', file: 'Yiruma_-_When_The_Love_Falls.mid', rh: [0], lh: [1] },
-  { id: 'tears', name: 'Tears', tier: '慢', file: 'The_Daydream_-_Tears.mid', rh: [1], lh: [2] },
-  { id: 'mariage', name: "Mariage d'amour（爱的婚礼）", tier: '中', file: 'mariage_clayderman.mid', rh: [1], lh: [2] },
+
+
+
+
+
+
+
+
   { id: 'nocturne91', name: '夜曲 Op.9 No.1', tier: '慢', file: 'nocturne_op9_1.mid', rh: [0], lh: [1], opt: { to: 200 } },
   { id: 'standchen', name: '小夜曲（舒伯特）', tier: '慢', file: 'standchen.mid', rh: [0], lh: [1], opt: { to: 200 } },
   { id: 'cmin21', name: '夜曲 C 小调（遗作）', tier: '中', file: 'Chopin_Nocturne_Cmin_21.mid', rh: [0], lh: [1] },
-  { id: 'lanoyee', name: 'La Noyée', tier: '中', file: 'Yann_Tiersen_-_La_Noyee.mid', rh: [0], lh: [1] },
-  { id: 'ificould', name: 'If I Could See You Again', tier: '中', file: 'Yiruma_-_If_I_Could_See_You_Again.mid', rh: [0], lh: [1] },
+
+
   { id: 'waltz64', name: '圆舞曲', tier: '快', file: 'waltz64_2.mid', rh: [0], lh: [1] },
-  { id: 'flowerdance', name: 'Flower Dance', tier: '快', file: 'DJ_Okawari_-_Flower_Dance_ffxiv.mid', rh: [0], lh: [1], opt: { to: 200 } },
-  { id: 'chenzui', name: '沉醉于风中', tier: '慢', file: '沉醉于风中.mid', rh: [1], lh: [2], opt: { to: 200 } },
-  // v684 快档补强 6→8（用户「先补快档 2 首（幻想即兴曲+铁血丹心）」；Fantaisie 与 fantaisie_s3 同曲双版本只编前者）
+
+
+  // v685 版权下架 32→16（用户「有版权风险的曲子都下掉」2026-11-29；CG 拒审项「不原创」+Steam DMCA）：
+// 删 16 首现代版权曲（久石让×3/Yiruma×4/下村阳子/顾嘉辉铁血丹心/钱雷大鱼/DJ Okawari/Senneville/Tiersen/The Daydream 等）；
+// 留 16 首全公有领域（肖邦×5/萨蒂×2/巴赫/贝多芬/莫扎特/李斯特/德彪西/帕赫贝尔/舒伯特/Joplin×2），慢7/中3/快6 三档结构保住
+// v684 快档补强（Fantaisie 与 fantaisie_s3 同曲双版本只编前者；tiexue 曾入册 v684 同日版权下架）
   { id: 'fantaisie', name: '幻想即兴曲', tier: '快', file: 'Fantaisie_Impromptu.mid', rh: [0], lh: [1], opt: { to: 200 } },
-  { id: 'tiexue', name: '铁血丹心', tier: '中', file: '铁血丹心.mid', rh: [1], lh: [2] },   // 密度 1.80/s 按门槛归中（快档门槛 >2.5；用户点名快档但数据落在中，一句话可改回）
+
 ];
 
 const args = process.argv.slice(2);

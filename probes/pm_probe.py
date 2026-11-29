@@ -90,7 +90,7 @@ with sync_playwright() as p:
     check('30 首曲名 en 态 t() 后全非 CJK（v676 映射覆盖）', not bad, bad)
     pg.close()
     # 1.7 v665 连击/断连反馈：auto 骑到连击≥8→关 auto 拉对侧漏币=大字「连击断了」+combo 清零+best 保留
-    pg = page("m=piano&pm=10&pmv=200&pmseg=0")
+    pg = page("m=piano&pm=7&pmv=200&pmseg=0")   # v685 版权下架 32→16 后 entertainer 0-based 6→1-based 7(原 pm=10)
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(300)
     st = pg.evaluate("()=>ride._dbg.ci.pm.st()")
     check('连击读数口 combo/best', 'combo' in st and 'best' in st, {k: st.get(k) for k in ('combo', 'best')})
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     check('漏币断连：coinSay 红板「连击断了 ×N」+toast 红呼吸+combo 清零+pill 藏+best 保留', ('断' in fx['say'] or 'lost' in fx['say']) and 'bad' in fx['cls'].split() and 'gold' not in fx['cls'].split() and not fx['pill'] and fx['breath'] == 'bad' and best >= 10, {**fx, 'best': best})
     pg.close()
     # 2. 不对准走线+偏慢 15%：只踩中中间两道的键，速度偏差≈15%
-    pg = page("m=piano&pm=10&pmv=200&pmseg=0")   # 定速断言：关变速
+    pg = page("m=piano&pm=7&pmv=200&pmseg=0")   # v685 版权下架 32→16 后 entertainer 0-based 6→1-based 7(原 pm=10)   # 定速断言：关变速
     pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
     pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=170/3.6; st.lat=0;}")
     pg.wait_for_function("ride._dbg.state.camS > 2500", timeout=120000)
@@ -146,7 +146,7 @@ with sync_playwright() as p:
         check('结算屏 R=再弹同一首（待发门）', ag['on'] and not ag['done'] and ag['mi'] == 0 and ag['hold'], ag)
         pg.close()
         # 4. 可完美：纯方向键走线（与玩家同一套横移物理，无瞬移）@最慢原速 150km/h=横移最慢的最坏情况，最难一首全中
-        pg = page("m=piano&pm=10&pmv=150")
+        pg = page("m=piano&pm=7&pmv=150")
         pg.keyboard.press("KeyW"); pg.wait_for_timeout(200)
         pg.evaluate("()=>{const st=ride._dbg.state; st.targetSpeed=st.speed=150/3.6; window.__pmc=ride._dbg.ci.pm.coins();}")
         pg.evaluate("""()=>{const d=ride._dbg, st=d.state, K=d.keys; const f=()=>{ if(d.ci.pm.st().done){K.ArrowLeft=K.ArrowRight=false; return;}
