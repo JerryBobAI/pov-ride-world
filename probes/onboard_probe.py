@@ -140,6 +140,34 @@ with sync_playwright() as p:
     check('?reset=1 清档后：直进新玩家路径（门页不拦）', rst['gateHidden'] is True, rst['gateHidden'])
     ctx.close()
 
+    # ===== 7. v691 结算播报+回门快讯存活：挑战 finish 落 best=弹琴/轮盘解锁瞬间（币先攒满场景卫门拦局内播报=结算点 diff 补播） =====
+    # 走 ?gate=1 门页进局（卡片先带 mgLock=回门 pulse 分支可跑；?m= 直进局卡从未渲染锁态=探针场景失真）；探针默认 en 态=断言双语匹配
+    pg, ctx = fresh_page('gate=1', {'pov.onboarded': '1'})   # 预置毕业 key=挑战卡开（?gate=1 新存档下 mgChal 锁=点开是 toast 不是 tg 浮窗）
+    boot_dismiss(pg)
+    pg.click('#mgChal')   # 挑战开 → tg 时限浮窗
+    pg.wait_for_timeout(400)
+    pg.click('#mgTime')   # 120s 档开局
+    pg.wait_for_timeout(1200)
+    pg.evaluate("()=>{ ride._dbg.give(2300); }")   # 注币 2300（>1500）：弹琴 800 线+轮盘 1500 线全够=复现「币先攒满、best 未落」高产玩家场景
+    pg.wait_for_timeout(400)
+    pg.evaluate("()=>{ challenge.finish('fall'); }")   # 真入口结算（落 best=弹琴/轮盘解锁瞬间播报挂点）
+    seen = {}
+    for key, pats in [('piano', ['PIANO', '弹琴']), ('roll', ['ROULETTE RUN', '轮盘局'])]:
+        try:   # 两条 pri3 队列顺序播（弹琴先入队）；coinSay DOM 文本=当前显示条
+            cond = "(()=>{const s=document.getElementById('coinSay').textContent||'';const u=s.indexOf('Newly unlocked')>=0||s.indexOf('新解锁')>=0;return u&&(" + "||".join(f"s.indexOf('{p}')>=0" for p in pats) + ")})()"
+            pg.wait_for_function(cond, timeout=9000)
+            seen[key] = True
+        except Exception:
+            seen[key] = False
+    fin = pg.evaluate("()=>({best: Object.keys(localStorage).some(k=>k.indexOf('pov.best.')===0), pianoOpen: window.pianoOpen && window.pianoOpen()})")
+    check('v691 结算播报：落 best+弹琴解锁瞬间播报上屏', fin['best'] and fin['pianoOpen'] and seen['piano'], {**fin, 'seen': seen})
+    check('v691 结算播报：轮盘解锁瞬间播报上屏（pianoOpen∧1500 全齐）', seen['roll'], seen)
+    pg.evaluate("()=>{ challenge.backToGate(); }")   # 真入口回门（「继续骑」同路径）：renderGateLocks 设金色快讯
+    pg.wait_for_timeout(700)   # renderGateLocks 同步跑+15781 常规文案覆盖点已过
+    sub = pg.evaluate("()=>({sub: document.getElementById('mgSub').textContent, lockq: !!document.getElementById('mgSub').dataset.lockq})")
+    check('v691 回门快讯存活：mgSub「✦ 新解锁」不被常规文案覆盖（lockq 卫门）', ('新解锁' in (sub['sub'] or '') or 'unlocked' in (sub['sub'] or '')) and sub['lockq'], sub)
+    ctx.close()
+
     b.close()
 
 check('pageerror=0', len(errs) == 0, errs[:3])
