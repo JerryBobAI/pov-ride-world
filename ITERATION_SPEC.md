@@ -4933,3 +4933,21 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **验收**：onboard_probe 30/30（广播断言只查文本不受 pri/dur 影响）。
 
 **待真机复测**：`?reset=1` 清档重跑链条，验证「✦ 新解锁」驻留可见。
+
+### 10.242 v691 弹琴/轮盘派生解锁可见性双修（2026-11-30）
+
+**触发**：用户真机复测 v690：「解锁之后有提示新解锁挑战，但是挑战过程中没看到新解锁轮盘和钢琴，出来发现都已经解锁」+「出来的时候本来应该呼吸一下显示新解锁，但是没看到」——挑战播报（v690 pri3）可见 ✓，弹琴/轮盘双静默。
+
+**真因×2**：
+1. **高产玩家币在弹琴开之前已攒满 1500**：局内轮盘跨阈点（10065）`pianoOpen()` 卫门拦下（best 要等本次结算才落）+best 落盘发生在结算屏时机=无任何播报挂点→弹琴/轮盘同帧静默。解锁瞬间=challenge.finish 落 best 那一帧
+2. **回门金色快讯被常规文案立即吃掉**：backToGate 15780 `renderGateLocks()` 同步设「✦ 新解锁」mgSub 快讯（15909）→ 15781 紧跟 `mgSub.textContent=按ESC…` 立即覆盖→「继续骑」回门路径快讯 100% 不可见（首次加载门页路径 16002 后无覆盖=用户上轮看到的金色快讯来源）
+
+**改动**：
+- finish 落 best 前记 `wasPiano/wasRoll` 锁态基准（coinTotal 顶层 let 本块可达），落 best 后 diff 播报：`wasPiano && pianoOpen()` →「✦ 新解锁·弹琴」、`wasRoll && pianoOpen() && coinTotal>=1500` →「✦ 新解锁·轮盘局」=同款 pri3+4.5s+buzz（老玩家早已开=false 不误播；coinSay 在结算屏 62% 黑罩下金色底板仍可辨）
+- 15781 mgSub 覆盖加卫门 `if (!msub.dataset.lockq)`——快讯活动期（3.4s）不覆盖，恢复后正常
+
+**坑实录×2**（探针组 7 三连败）：
+1. `?m=time` 直进局门页从未显示=卡片无 mgLock class→回门 pulse 分支不跑=快讯断言失真→改走 ?gate=1 门页进局（点 mgChal 开 tg→mgTime）
+2. 探针默认 en 态：轮询中文「弹琴/轮盘局/新解锁」永不中（实际文案 'PIANO'/'ROULETTE RUN'/'Newly unlocked'）→断言一律双语匹配；另 ?gate=1 新存档 mgChal 是锁的（点开=toast 非 tg）→预置 pov.onboarded
+
+**验收**：onboard_probe 33/33（+组 7 三断言：落 best+弹琴播报上屏/轮盘播报上屏/回门快讯存活 lockq 卫门）。
