@@ -4814,3 +4814,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 
 
 
+
+## 10.237 弹琴曲库版权下架 32→16（2026-11-29 用户「有版权风险的曲子都下掉」+ AskUserQuestion「只留公有领域」）
+- **触发**：CG/Steam 完整审查发现曲库 32 首中约 16 首现代版权（CG 拒审项「不原创」+Steam DMCA 风险）=发布阻塞项；用户裁决全下只留公有领域
+- **删 16 首现代版权曲**：summer/therain/alwaysme（久石让×3）、rivers/kissrain/lovefalls/ificould（Yiruma×4）、beloved（下村陽子）、tiexue（顾嘉辉铁血丹心）、dayu（钱雷大鱼）、flowerdance（DJ Okawari）、mariage（Senneville）、lanoyee（Tiersen）、tears（The Daydream）、stareyes（星星的眼睛）、chenzui（沉醉于风中）
+- **留 16 首全公有领域**：gymno/gnossienne（萨蒂）、airg（巴赫）、nocturne92/nocturne91/cmin21/fantaisie/waltz64（肖邦×5）、elise（贝多芬）、k545（莫扎特）、liebestraum（李斯特）、arabesque1（德彪西）、canon（帕赫贝尔）、standchen（舒伯特）、entertainer/maple（Joplin×2）；tier 分布 慢6/中4/快6 三档结构保住
+- **复核修正**：liebestraum 爱之梦初判误标现代——李斯特 1886 逝=公有领域保留；mariage d'amour 常被误认肖邦，实为 Senneville 1978 作品（2023 逝）=确认删除
+- **改动**：`tools/midi2piano.mjs` SONGS 删 16 条+版权注释块；`node tools/midi2piano.mjs` 重生成 `tools/pm_songs.json`+回写 index.html PM_SONGS 区块（/*PM_SONGS_BEGIN*/ JSON 16 首）；EN 映射同步清 8 条死条目 30→22（rivers/beloved/kissrain/lovefalls/tears/lanoyee/ificould/flowerdance 纯西文名照抄惯例本就无映射条目）；指纹 bump v685
+- **坑实录×2**：①tiexue 条目行尾带中文注释（`},   // 密度…`），首删正则要求行尾即 `$` 失配断言中断（未写入污染）；②pm 语义=1-based（index.html:15644 `'?m=piano&pm=' + (si + 1)`），probe `pm=10` 指 entertainer 0-based 9，重排后 0-based 6→pm=7
+- **适配**：`probes/pm_probe.py` 三处 `pm=10`→`pm=7`+注释；SONGS[i]['tier'] 动态取自动适配
+- **验证**：机检 8 块 JS 全过（importmap 豁免）+ pm_probe --quick **143/143 全绿**（逐曲项随曲库减半 271→143，pageerror=0）；PM_SONGS/pm_songs.json 双侧 16 首一致、版权 id 双侧零残留
