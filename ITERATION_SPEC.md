@@ -4669,5 +4669,14 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 探针：1.7 节连击专项（auto 骑到 combo≥8→关 auto+拉下一枚币对侧极道=必漏→断言 brk 大字/combo 清零/pill 藏/best 保留；en locale 断言 'lost' 兜底）；既有整曲满分线断言不变（auto 全中=无断连）
 - 验证：机检全过（6 内联块 node --check）；pm_probe --quick 34/34 PASS（含 1.7 连击专项：brk 大字+清零+pill 藏+best 保留）；直驱轨迹 12 打点 combo 0→25 全中无断连（hit==combo==best，errs 无）；844×390 实拍三态（pill ×10/里程碑金色大字/断连暖红大字+pill display:none，shots/v665-combo-*.png，不入库）；截图脚本 wait_for_function 两次假超时=rAF 轮询卡（evaluate 轮询 500ms 直读 combo 一次过）
 
+## 10.217 v666 弹琴休止窗补伴奏币+连击 pill 下移（2026-11-29 用户「几连机应该放到下边 toast 的位置啊，放在顶部看不清。还有第一首歌，音符密度有点太稀疏了，感觉没什么难度。它这个音符和乐曲是相关的吗？是不是应该在尽量存在的地方，有足够的密度啊？」）
+- **密度诊断**（node 直读 PM_SONGS 静态表）：币=旋律音（v657 起）确实与乐曲相关，PM_COIN_GAP=0.36s 对慢曲不构成过滤（gymno 四分音符 0.66s 全过=120 币全放）——稀疏真因=gymno 原曲特性：**23 段休止窗（相邻旋律音间隔>1.5s）共 80s 空窗=全曲 154s 的 52% 路上没币**，最大 10.55s；对比爱丽丝 218 币/无休止、Entertainer 236 币/1 段 2s
+- **补币方案**：pmBuild 休止窗（>1.5s）内伴奏音按同一 PM_COIN_GAP 门槛入流候选（evs=旋律全量+窗内伴奏，k 标记 song.acc 原始 index）；统一走既有 map 循环=免费获得 v658 换道空窗/gap/时值形逻辑；**撞换道空窗的候选丢弃**（return null，在换道块之后=状态机零污染）→ PM.acc 自动弹接管（不空窗）；**选为币的伴奏音从自动弹流剔除**（accHit Set 过滤 PM.acc）=踩中才响全音量、没吃到空着，旋律币同语义，无双响
+- **效果**：gymno 120→179 币（+49%）、最大币空窗 10.55s→1.98s；爱丽丝 218 不变、Entertainer 236→238；伴奏币同计连击/速度偏差/完整度分母（PM.coins 含伴奏币）
+- **pill 下移**：`#pmCombo` top 64px→52%（=#toast 模式浮层同档语义；与 coinSay 63% 错位不叠，弹琴局 coinSay 不触发）
+- 坑实录：机检块索引漂移（v665 时块 2=importmap，本次块 2/3 都是 JSON）——按 `"imports":` 开头判定假阳性，不按固定索引跳
+- 探针：pm_probe 既有断言全量回归（POOLS 镜像/满分线/连击专项）；币数变化不影响断言（PM.coins.length 动态读）
+- 验证：机检 JS 块全过；pm_probe --quick **34/34 PASS**（直入断言改镜像区间式：mel≤n≤mel+maxAcc（python 端镜像 gap 挑币上限，换道空窗丢弃=几何随机不入镜像）+acc 恒等式剔除数=流内伴奏币数；实测 gymno n=174(+54 币)/elise n=405(+0)/entertainer n=439(+1)）；首跑 FAIL 2 项=旧断言硬编码 n==mel 长度，非功能回归
+
 
 
