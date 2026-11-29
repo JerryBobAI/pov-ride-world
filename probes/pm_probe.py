@@ -11,11 +11,13 @@ class Q(SimpleHTTPRequestHandler):
 srv = ThreadingHTTPServer(("127.0.0.1", 0), Q); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://localhost:{srv.server_port}/index.html"
 SONGS = json.load(open(os.path.join(ROOT, 'tools/pm_songs.json')))
-POOLS = {   # v664 PM_META 候选池镜像（与 index.html PM_META 同步维护）
-    'gymno': {'水墨江南', '深海之渊', '荧光菇林', '雪原灯柱'},
-    'elise': {'钟楼小镇', '方块村落', '银杏林道', '绯樱夜原'},
-    'entertainer': {'黄昏都市', '黄昏海滨', '潮汐栈桥', '齿轮巨构'},
+TIER_BIOS = {   # v670 档位场景大池镜像（与 index.html PM_TIER_BIOS 同步维护；曲子按 tier 查档池）
+    '慢': {'水墨江南', '深海之渊', '荧光菇林', '雪原灯柱', '极光冰原', '陨渊镜湖', '星环虚空', '无垠草海', '峡湾极光', '环雨圣域', '天空书库', '洞廊遗迹', '万骨葬原', '黑洞视界'},
+    '中': {'浮岛之海', '倒悬之城', '晶簇荒原', '巨树穹谷', '潘多拉林', '量子晶洞', '云上高桥', '翡翠光湾', '悬空瀑布', '绯樱夜原', '云海洄游', '残骸星港', '猩红庭园', '方块村落', '钟楼小镇', '折叠空间', '草茎巨林', '灯塔崖路', '银杏林道'},
+    '快': {'黄昏都市', '黄昏海滨', '潮汐栈桥', '齿轮巨构', '泰坦巨构', '螺旋天穹', '熔岩裂谷', '风暴云海', '烬海平原', '巨拱残阳', '暴风海崖', '时环荒漠', '发卡山脊', '深峡甬道', '跨渊长桥'},
 }
+TIERS = {sg['id']: sg['tier'] for sg in SONGS}   # 曲子→档位
+assert sum(len(v) for v in TIER_BIOS.values()) == 48, '档池应覆盖全 48 场景'
 QUICK = '--quick' in sys.argv
 res = []
 def check(name, ok, info=''):
@@ -55,7 +57,7 @@ with sync_playwright() as p:
           for(let s=1500;s<30000;s+=3000) if(ci.piano.roll(s)) ev++;
           return {step, seq, coins, ev}}""")
         check(f'pm{i + 1} 车道相邻步进≤1', lay['step'])
-        check(f'pm{i + 1} 场景段序全在候选池内', all(b in POOLS[sid] for b in lay['seq']), lay['seq'])
+        check(f'pm{i + 1} 场景段序全在档位池内（{TIERS[sid]}）', all(b in TIER_BIOS[TIERS[sid]] for b in lay['seq']), lay['seq'])
         check(f'pm{i + 1} 相邻段不同景（池内随机切换）', all(lay['seq'][k] != lay['seq'][k - 1] for k in range(1, len(lay['seq']))), lay['seq'])
         check(f'pm{i + 1} 全程零金币零事件', lay['coins'] == 0 and lay['ev'] == 0, lay)
         pg.evaluate("()=>ride.setS(3500)"); pg.wait_for_timeout(400)
