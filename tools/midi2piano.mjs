@@ -105,6 +105,9 @@ const SONGS = [   // id/曲名/档/文件/右手轨/左手轨（选轨依据 --d
   { id: 'waltz64', name: '圆舞曲', tier: '快', file: 'waltz64_2.mid', rh: [0], lh: [1] },
   { id: 'flowerdance', name: 'Flower Dance', tier: '快', file: 'DJ_Okawari_-_Flower_Dance_ffxiv.mid', rh: [0], lh: [1], opt: { to: 200 } },
   { id: 'chenzui', name: '沉醉于风中', tier: '慢', file: '沉醉于风中.mid', rh: [1], lh: [2], opt: { to: 200 } },
+  // v684 快档补强 6→8（用户「先补快档 2 首（幻想即兴曲+铁血丹心）」；Fantaisie 与 fantaisie_s3 同曲双版本只编前者）
+  { id: 'fantaisie', name: '幻想即兴曲', tier: '快', file: 'Fantaisie_Impromptu.mid', rh: [0], lh: [1], opt: { to: 200 } },
+  { id: 'tiexue', name: '铁血丹心', tier: '中', file: '铁血丹心.mid', rh: [1], lh: [2] },   // 密度 1.80/s 按门槛归中（快档门槛 >2.5；用户点名快档但数据落在中，一句话可改回）
 ];
 
 const args = process.argv.slice(2);
