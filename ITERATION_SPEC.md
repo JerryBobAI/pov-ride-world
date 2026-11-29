@@ -4710,6 +4710,14 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 坑实录×2：①探针硬编码 `pm=3` 原指 entertainer（3 首时代第 3 首），13 首曲序下变 nocturne92——entertainer 新位次=10，3 处改 `pm=10` 保「可完美走线=最难一首」原意；②主脚本 `<script type="module">` 顶层 const 不达全局，探针 evaluate 读 `challenge` 直接 ReferenceError（window.ride 是显式挂载先例）——`window.challenge = challenge` 一行探针口；③探针新断言写死中文 key 两处 FAIL（'静 谧'/'本次曲目'）——headless Chromium 默认 navigator.language=en → t() 出 'CALM'/'Now playing: '，功能全对断言误判，改语言无关对照（en/zh 双语列表）
 - 验证：机检 8 块 0 fail；pm_probe 完整 **121 PASS / 2 FAIL→断言修正后 --quick 复跑全绿**（13 首直入镜像区间断言+档位池断言全过；新增 1.6 节：三张档位卡 慢/中/快、档内抽曲 80×3 全落对应档、点「中 速」开局 splash 揭晓档内曲名（实抽 Summer 菊次郎的夏天）；整曲自动走线 gymno 1000 分三星+可完美走线 entertainer@150km/h C=1.0 零回归）
 
+## 10.223 v672 轮盘机 en 高度闪修复（2026-11-29 用户「英文下这个轮盘机高度会闪，一会儿高一会儿低」+实拍 en 态滚动浮窗）
+- **根因**：rgVal 24px+600 权重+0.1em 字距≈16.8px/字符——`SUPER COIN RAIN`（15 字符）≈252px、`Standard items`（14）≈235px，均超列文本区 ~206px（720 容器-28 padding-24 gap-16 卡 padding ÷3）=英文名滚动轮换 1↔2 行 → 列高 88↔118px 跳变 → 机身「一会儿高一会儿低」；中文 ≤5 字≈132px 恒 1 行无此病。**en 态 rgVal 恒 2 行占位**（`min-height:2.55em`+flex 居中）=v593 rgTip/v595 mgBtns small 同病同法第三犯；24px 大字不降档（v532 用户「要刺激感」裁决）
+- 顺带修缮：轮盘探针 5 条陈旧断言——3 条文案类（R3b'保底'/R6'轮盘'/R11a'1.45'写死中文，headless 默认 navigator.language=en → 'Pity roll'/'ROULETTE'/'+45%'）改 en/zh 双语对照；2 条 v632/v634 前旧语义（R9「自动挡不蓄」v632 已裁决放开=每币+1 基础蓄，改 `r9≥1`；R10b `luck==0` 未计 v634 rarity≥2 手气回填+10，本构 rarity=2 改断 `luck==10`=清零链强断言——清零失效会读 80+10=90）
+- 新增 R13：en 态 rolling 采样 12×120ms，断言 rollGate.offsetHeight 集合单值+候选轮换 >1（实跑高度恒 265px、11 候选）
+- 坑实录：**后台跑探针时不要改 index.html**（探针逐页 goto 读盘上最新版=中途改动污染运行中验证）；stdout 无 -u 全缓冲=后台探针进度不可见，一律 `python3 -u`
+- 验证：轮盘探针 **26/26 全绿**（R13 高度集合={265} 候选数=11；R9 luck=9≥1、R10b luck=10=清零+回填双链正确）
+
+
 
 
 
