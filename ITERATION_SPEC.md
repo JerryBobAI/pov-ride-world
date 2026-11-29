@@ -4906,3 +4906,18 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **坑实录×3**：EN 词条替换串**尾部带 `//` 注释**（`new` 串尾 `// v688 ...`）=新插入行中注释，吞掉锚点后同行 3 条既有条目（新解锁/✦新解锁/fantaisie 全死，pm_probe 抓到 fantaisie「幻想即兴曲->幻想即兴曲」149/1）=**v686 行中注释吞条目实锤二犯**（新机制：锚点不在行尾时 new 串一律不带行尾注释；记忆 js-line-comment-eats-same-line-entries 已更新）→注释移行尾修复，pm_probe 复跑 149/149
 
 **验收**：onboard_probe 28/28（+120s∧500 两步正交：时间齐币未齐=不落、全齐=落 key+广播上屏；派生边界 best+799 锁/800 开、弹琴开+1499 锁/1500 开、币够弹琴未开=链序锁）+锁卡 toast 断言适配（新 tip 无 'unlock' 词→'coins'/'金币'）+pm_probe 149/149（死条目修复后）
+
+### 10.240 v689 ?reset=1 清档入口+veteranSeen 收窄（2026-11-30）
+
+**触发**：用户「你帮我清下」——真机体验 v688 新解锁链需清存档；我够不到 iPhone Safari 存档=加 URL 清档口（onboarding 迭代复用）。真机用法：**`https://jerrybobs-m5.local:8443/?reset=1` 访问一次即回新存档**。
+
+**改动**：
+- URL 解析点最前（14990）：清 `pov.*` 全 key+pov.updated → stub 写口（`localStorage.setItem/removeItem=()=>{}`）→ `location.replace(pathname)` 去参重载
+- **veteranSeen 判定收窄**（15881）：「任意 pov.* key」→「进度 key 三家族」（pov.onboarded ∨ pov.best.* ∨ pov.coins>0）——v686 宽口径实锤 bug：教学 pov.seen/护照 pov.ppwx 非进度 key 也算 veteran=新玩家首局中途刷新即伪 veteran 被踢出门页路径（探针 reset 组暴露）
+
+**坑实录×3**（清档三连败一胜）：
+1. 首版清后本页 init 继续跑→护照/教学模块立即回写 pov.ppwx/pov.seen→重载=伪 veteran 走门页（探针抓到 keys 5 条回写）
+2. throw 中止主 script 块→其他异步回调踩 TDZ（`Cannot access 'waterStage' before initialization`）→改 stub 写口方案（后续落 key 全 no-op、页面照常半跑不炸、重载即弃）
+3. 探针 add_init_script 在 reset 重载后**把 keys 注回去**=伪回写第二现场（测量方法与被测机制打架）→reset 组改「先载入后 evaluate 注入+再 goto ?reset=1」
+
+**验收**：onboard_probe 30/30（+reset 组 2 断言：进度 key 全清+URL 去参（教学 key 可重落=新玩家路径正常）/清后直进门页不拦）

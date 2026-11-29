@@ -124,6 +124,22 @@ with sync_playwright() as p:
     check('en 态锁卡条件行英文', 'Ride 2 min' in (en['tip'] or '') and 'Finish a challenge' in (en['piano'] or '') and 'Unlock PIANO' in (en['roll'] or ''), en)
     ctx.close()
 
+    # ===== 6. ?reset=1 清档入口：pov.* 全清+URL 去参+回新玩家路径 =====
+    # 注入法=先载入后 evaluate 写 key（add_init_script 在 reset 重载后会把 keys 注回去=伪回写实锤）
+    ctx = b.new_context(viewport={"width": 844, "height": 390})
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(f"[reset] {str(e)[:260]}"))
+    pg.goto(URL, wait_until="domcontentloaded")
+    pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000)
+    pg.evaluate("()=>{localStorage.setItem('pov.coins','999');localStorage.setItem('pov.best.time.120.w','1.23');localStorage.setItem('pov.onboarded','1');}")
+    pg.goto(URL + '?reset=1', wait_until="domcontentloaded")
+    pg.wait_for_function("window.ride && window.ride._dbg && window.ride._dbg.ci", timeout=60000)
+    pg.wait_for_timeout(800)   # reset 清档+stub 写口+location.replace 去参重载
+    rst = pg.evaluate("()=>({keys: Object.keys(localStorage).filter(k=>k.indexOf('pov.')===0), url: location.search, gateHidden: document.getElementById('modeGate').hidden})")
+    prog = [k for k in rst['keys'] if k == 'pov.onboarded' or k.startswith('pov.best.') or k == 'pov.coins']   # pov.seen 教学标记=新玩家路径正常落盘不算（v689 veteranSeen 已收窄为进度 key 三家族）
+    check('?reset=1 清档：进度 key 全清+URL 去参（教学 key 可重落）', prog == [] and 'reset' not in (rst['url'] or ''), rst)
+    check('?reset=1 清档后：直进新玩家路径（门页不拦）', rst['gateHidden'] is True, rst['gateHidden'])
+    ctx.close()
+
     b.close()
 
 check('pageerror=0', len(errs) == 0, errs[:3])
