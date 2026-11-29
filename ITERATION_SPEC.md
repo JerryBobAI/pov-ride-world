@@ -4951,3 +4951,16 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 2. 探针默认 en 态：轮询中文「弹琴/轮盘局/新解锁」永不中（实际文案 'PIANO'/'ROULETTE RUN'/'Newly unlocked'）→断言一律双语匹配；另 ?gate=1 新存档 mgChal 是锁的（点开=toast 非 tg）→预置 pov.onboarded
 
 **验收**：onboard_probe 33/33（+组 7 三断言：落 best+弹琴播报上屏/轮盘播报上屏/回门快讯存活 lockq 卫门）。
+
+### 10.243 v692 门页解锁动效根治·持久化 seen diff（2026-11-30）
+
+**触发**：用户澄清 v691：「我指的是回到游戏模式选择的时候，之前没解锁的模式变成解锁，需要有一个变解锁的动效或明显的视觉变化，而不是回来就看到一个启用的状态」。
+
+**真因**：pulse 判定走 **DOM class diff**（`contains('mgLock')`）——mgLock 只在 renderGateLocks 跑过且当时锁着才在卡上。reset 后直进局回门=门页从未显示=卡从未上锁 → lockOpen=true 但无 diff 基准 → pulse 分支不跑 →「回来就看到启用状态」。结构缺陷：pulse 基准是「本会话曾渲染锁态」，不是「用户上次见过锁态」。
+
+**改动**：
+- **pulse 基准改持久化 `pov.gateSeen`**（JSON {mgChal,mgPiano,mgRoll}）：render 时 seen[id]===0 且 lockOpen=true → pulse+快讯+档更新 1；seen 无档（首次见本来就开）不 pulse（无「变化」语义）直接落档；锁态渲染时 seen[id]=0 落档。跨会话/跨直进成立；pov.* 全 reset 清档覆盖 ✓；不算 veteranSeen 进度 key（v689 三家族不动）
+- **动效加强**（用户「明显的视觉变化」）：mgUnlockPulse +scale 弹跳（.93→1.02）+光晕扩到 30px/2.4s；卡片基类 `transition: opacity .7s, filter .7s`=锁态解除灰暗(.45/去饱和)→鲜亮平滑过渡（原 remove class 瞬跳）；锁徽 mgLockBadge 淡出 .45s 后 remove（原瞬删）
+- mgSub 快讯+lockq 卫门（v691）保留
+
+**验收**：onboard_probe 36/36（+组 8 三场景：gateSeen 无档全开=不 pulse+落档；gateSeen 全 0→开=pulse×3+快讯+档更新；全 1 再 render=不重放）。
