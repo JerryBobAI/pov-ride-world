@@ -4763,6 +4763,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 探针 1.7 两处补 breath 断言（里程碑 gold/断连 bad）
 - 验证：机检 9 块 0 fail + pm_probe --quick **255/255 全绿**
 
+## 10.231 v681 选速门三卡描边 icon（2026-11-29 用户带 en 态选速门截图「是不是可以加一些 SVG 的描边 icon 更好看？」）
+- 三档 icon（lucide 风格细线 stroke 1.5 round cap，`stroke=currentColor` 继承卡金色）：慢=月牙（静谧）/中=双波线（流动）/快=闪电（律动）
+- 卡顶独立块行 26px+8px margin=**恒高**（svg 无文本折行，en 态高度纪律 v672 同源）
+- `PM_TIER_ICONS` 常量+pmOpenGate 模板加行+`.pmSong svg` CSS；探针 1.6 三卡断言不受扰（读 small/bspan 不涉 svg）
+- 验证：机检 9 块 0 fail + quick **255/255** + shots/v681-icons.png 三卡 icon 实拍
+
+
 
 
 
