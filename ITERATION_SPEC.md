@@ -4791,6 +4791,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 - 结论：最快车速满分理论可达且实证可达=排布合理；判定半宽固定 1.4m/腾空 2.8m 与币尺寸无关（v683 缩小不影响手感——用户确认件）
 - **补强：反应延迟版走线**（用户质疑「不止吧，最快是 250 横移会更难吧」——对，150 只是最坏**物理**情况，人的层面 250 更难）：控制器只对进入反应圈的币转向（圈内更远处不预判），60m 圈≈0.86s 反应窗 @250km/h → entertainer/fantaisie 仍 **C=1.000 双全中**；收紧到 40m≈0.58s → entertainer C=0.995（丢 1 枚）fantaisie 仍全中。结论：布点留的反应余量≈0.86s 覆盖人类反应时间（0.3~0.5s）+决策余量，满分不靠零延迟作弊；「150 最坏」只指物理横移上限（vSpd 随车速放大），体感难度 250>150 成立
 
+## 10.236 CrazyGames 发布准备审计（2026-11-29 用户「可以准备 CrazyGames 发布了吗，看看是否还有其他优化的，根据 CrazyGames 的要求」）
+- **审计口径**：`~/Skills/ship-html-game`（SKILL.md 差距清单+platform-reqs.md 平台要求真源）+ 本仓 `SUBMISSION-crazygames.md` v611 底账复审
+- **技术硬性全过**：初始下载 zip 6.9MB≪50MB（移动端资格 20MB 也过）/277 文件≪1500/解压 18MB≪250MB；viewport-fit=cover（v503）/user-select/body 级相对路径（vendor+assets 包内）；PEGI12；SDK 桥 v611 完好（gameplayStart=arm 咽喉全模式同源）；i18n 五批收官+弹琴专项审计 clean
+- **弹琴 en 残留专项审计**（新探针 /tmp/pm_i18n_audit.py，v596 i18n_audit.py 口径 TreeWalker）：选速门→splash 揭晓→里程碑/断连 toast→暂停→结算屏六阶段全 DOM 中文残留=0；唯一「简体中文」=设置面板语言段按钮语言本名（v596 白名单惯例「语言本名不翻」，非残留）
+- **坑实录：打包脚本漏 assets/audio（修复）**：v444 音频外置化（2026-11-15）后 `tools/pack-crazygames.mjs` 一直只打 index.html+vendor/，assets/audio 3.7MB 从未入包——**上线全程无声**；v444 加载端注释自己写着「console.warn=漏传目录 404 静音不再无痕」但打包侧没跟上；v615 时代 itch 包同漏。修复：zip 命令加 `assets`（1.6MB→6.9MB，67 音频文件+icon-512 入包），归总档 zip 替换，SUBMISSION 七处更新；**itch 侧同 zip 复用必须带 assets/**
+- **挂账不动**：ESC 键位（暂停/回门核心导航）与 CG「键位避开 Escape」建议项冲突——建议非硬性，CG iframe 内 ESC keydown 正常到达，真机 QA 反馈再调；lockBtn「横屏并全屏」按钮（Android 手势内 requestFullscreen+方向锁，iOS 静默降级转屏遮罩）接近「禁自定义全屏按钮」字面——但语义是转屏引导非全屏开关，且 boot 消费点击全屏同属移动端横屏体验必需，QA 反馈再定；payment 通道 CG 域 404 静默（3s abort 兜底）=Basic 禁内购环境行为安全；covers 三件套 1920×1080/800×1200/800×800 **提交前唯一缺口**
+
 
 
 
