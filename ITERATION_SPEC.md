@@ -5055,3 +5055,15 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **滞空实证**（probes/v701_strike_airtime.py）：纯跳 1023ms vs 跳+中途扎 1024ms，差 **+1ms**——jumpY 积分 dt 制（13551），扎=纯动画零物理代价，桌面 F/手机钮同函数。「扎完快落地」=扎窗（jumpY 1.6-6.0m）天然在跳跃弧线后半段，扎完剩余滞空本就零点几秒，两平台时间线一致（非 bug）。
 
 **验收**：机检 6 blocks OK + onboard_probe 41/41 + 滞空探针 PASS + 844×390 hold 实测（teach 档挂、JUMP POP 两行、深影生效）——shots/cg-hold-844-en-v701.png。
+
+### 10.252 v702 引导 toast 底板+jumpBtn 左移翻倍+行中注释吞 CSS 实锤（2026-11-30）
+
+**触发**：用户「引导的文字是不是有个背景色框，类似 toast 那种，且要一直显示到开始动手操作为止才渐隐。另外，跳跃的按钮要稍微再往左一点，相当于现在按钮离屏幕右边距离要翻倍」。
+
+**改动**：①zHint（849）与 tips.teach（877）加 toast 底板——`rgba(10,14,22,.70)` 深底+1px 白描边+blur(10px)+14px 圆角（配方抄 #toast）；zHint 加 padding 10px 16px，tips.teach 加 `width: fit-content; margin: 0 auto` 居中胶囊；常显档不受影响。「显示到动手为止」v700 已做（hold 期不超时+armDown 咽喉退场），本轮只补视觉。②jumpBtn `right: 14px→28px`（距右翻倍）。
+
+**坑实录（第三次注释事故）**：898 行 Edit 用行中插注释拼接——`/* v702 距右边…翻倍）` **丢闭合 `*/`**，吞掉规则内剩余声明+行尾 v699/v563 整段注释，声明块没了 `}` → 后续 portrait/landscape 两个 @media 全被 CSS Nesting 解析成 `#jumpBtn` 嵌套（`& #chBanner` 永不命中）→链式错位吞掉 #boot 等大片顶层规则。**机检只查 JS 不查 CSS，CSS 破坏要 CSSOM 验证**：Playwright 遍历 styleSheets——嵌套 `&` 形态计数+顶层 @media 计数+锚点规则存在性三件套。修复前 323 条规则/嵌套形态遍布/`#boot: static` h=983，修复后 825 条/嵌套 0/boot 正常走完移除。与 v695 同款、累计三犯——**行中插注释必须当场配对检查 `/*` 与 `*/` 数量**。
+
+**已知可接受**：zSpd 引导卡（left 83.3% v561 区中心语义）右缘与左移后的 jumpBtn 重叠 ~15px——引导卡 z-30 临时层首触摸即淡出，按钮 z-44 盖其上文字无遮挡，不动区中心语义。
+
+**验收**：CSSOM 三件套全绿 + 机检 6 blocks OK + onboard_probe 41/41 + v701 滞空探针 PASS（差 +2ms）+ 844×390 实测截图（zHint/tips 底板 bg .70/边 1px/圆角 14、jumpBtn right=28px、JUMP POP 两行）——shots/v702-{hold,ride}-844.png。
