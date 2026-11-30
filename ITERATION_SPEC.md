@@ -5087,3 +5087,15 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：①`* { touch-action: manipulation }` 全域兜底——任何落点目标链交集恒非 auto（pan 保留：tipsDetail 滚动/滑动手势走 pointer 不受影响；#jumpBtn none 特异性更高不受扰）；②v699 兜底放行列表里 **jumpBtn 摘出**——双击钮 `touchend` 照拦（实锤钮只绑 pointerdown：jumpKick/strike 分流都在 pointerdown 里，touchend preventDefault 只断 click 合成=零副作用；其余 UI 钮二连 click 合成照旧放行）；③pinch 侧 `gesturestart` 全拦维持=放大缩小双向锁死（用户拍板语义）。
 
 **验收**：机检 6 blocks OK + touch-action 全覆盖审计（16 类触点元素 computed ∈ {manipulation,none} 零 auto）+ jumpBtn pointerdown 跳跃回归 + onboard_probe 41/41。真机复测先刷新页面：左手不按、右手连点跳跃钮/钮边缘外——页面不放大。
+
+### 10.255 v705 双击缩放第二时点拦截：touchstart 判定前直接断（2026-11-30）
+
+**触发**：用户真机 v704 后仍复现「左边没按，右手反复点跳跃那个按钮→放大」——四道防线（全域 manipulation+jumpBtn none+touchend 拦+gesturestart 拦 pinch）全被击穿。
+
+**新根因假设（强候选）**：WebKit double-tap zoom 的判定发生在**第二 tap 的 `touchstart` 时点**（zoom 动画随第二指落下立即启动），v699/v704 拦的都是 `touchend`——**永远晚一步**。这同时解释：touch-action:none 失效（判定不查它/查的时点不同）、touchend 拦截两次真机击穿（时点错后）。
+
+**修法**：新段 600ms 窗内第二 `touchstart` 落 jumpBtn 即 `preventDefault`——判定前直接断。**范围只圈 jumpBtn**：钮只绑 pointerdown（jumpKick/strike 直驱），touchstart preventDefault 只断该 tap 的 click 合成=零功能风险；**canvas 区刻意不加**——touchstart preventDefault 在 WebKit 可能取消后续 pointerup=tap 手势丢第二跳，风险不可控，canvas 区纵深仍靠 touchend 拦截+全域 manipulation（历史上无「点画面被放大」反馈，重灾区一直是按钮）。
+
+**验证**：Playwright 触屏双 tap 事件序列——第二 tap touchstart/touchend `defaultPrevented` 双 true+跳跃 pointerdown 回归+onboard_probe 41/41+机检 6 blocks。
+
+**真机注意**：测试前**强刷**（Safari 会缓存旧 HTML——v699 时已实锤「标签不刷新 JS 一直旧的」；无痕窗最干净）。若真机仍放大：下一刀=canvas 区 touchstart 拦截+tap 手势去 click 化（大改，先确诊再动）。
