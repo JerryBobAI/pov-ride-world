@@ -5035,3 +5035,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法（三保险叠加）**：①jumpBtn `touch-action: none`（交互全自理，与 pad 轨道同法）；②全局 `touchend` 350ms 二连 preventDefault 兜底（UI 控件区 closest 放行不吞二连 click 合成；游戏点按逻辑全在 pointerdown/up，先于 touchend 派发不受影响）；③16277 注释纠正。
 
 **验收**：机检 6 blocks OK + onboard_probe 41/41。真机复测**必须先刷新页面**（Safari 标签不刷新 JS 一直是旧的，怎么修都白搭）：杀标签/主屏 App 上滑重进 → 左手不按屏幕，右手连点两下跳/扎钮 → 页面不放大。
+
+### 10.250 v700 待发门三修：引导 hold 常驻+标题避让+字号平衡（2026-11-30）
+
+**触发**：用户真机 IMG_2190（zh）/IMG_2191（en）「没看到引导」「开始的文字跟顶部打架了」「好像太大了吧，中文大」「英文也大，下面的描述却又太小」。
+
+**真因**：①zoneGuide 超时退场=进门起算 7.5s 固定窗——真人观察超时引导先灭，但 TAP TO START（hold）还亮着=「开始之前有说明」（v505 裁决）被固定窗打破；②手机横屏档 `#chSplash` 顶部起排 22px 的 30px 大字直撞顶部模式胶囊（胶囊底≈46px）；③b 30px 大 / small 12px 小 + **en small=.22em×26px≈5.7px 超小**（607 en 档 em 相对、手机 b 收档后跟着塌）。
+
+**修法**：①超时回调 `if (challenge.hold) return`——待发门引导陪跑到玩家点开始（armDown 咽喉退场）为止，开始后场景 7.5s 兜底照旧；②手机横屏档 padding-top 22→62px（b 底≈98 与胶囊留缝）；③b 30→26px（与桌面 clamp 下限对齐）；④small 12→14px + 新增 `html[lang="en"] #chSplash small{font-size:14px}` 同特异性源序压 607。
+
+**验收**：机检 6 blocks OK + onboard_probe 41/41 + 844×390 手机视口双语 hold 态实测（9s 后 zg 仍 on、b=26/small=14/pt=62、标题与胶囊不撞）——截图 shots/cg-hold-844-{zh,en}.png。
