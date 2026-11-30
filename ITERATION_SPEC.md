@@ -5077,3 +5077,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：①`body.touch #zoneGuide .zSpd { left: auto; right: 104px; transform: none }`（钮占右缘 28+58=86px+18px 缝；fit-content 在 right 定位下向左展开不再折三行；桌面无钮保留 v561 区中心语义）；②zHint/tips.teach 底板 `.70→.85`+描边 `.22→.30`；③zBreathe 谷值 `.35→.5`+峰值 `→1`（谷值底板 `.85×.5=.42` 恒有感，幅度 1↔.5 闪烁仍显著）。
 
 **验收**：CSSOM 实测 `gap=16px`（卡右缘↔钮左缘）+双卡底板 .85+844×390 截图（一行展开、不叠、对比清晰，shots/v703-ride-844.png）+onboard_probe 41/41。
+
+### 10.254 v704 双击缩放锁死补刀：全域 manipulation+jumpBtn 摘出放行（2026-11-30）
+
+**触发**：用户真机 v699 三保险后仍复现「点击跳跃按钮导致画面放大局部且没法恢复」+拍板「不是让可以缩小，是就不应该能放大能缩小，就锁死页面呀」。
+
+**击穿路径还原**：v698 的 `html,body manipulation` 只护自身——**第二 tap 落按钮边缘外/overlay 落点**（`:active scale(.92)` 缩小+连点偏移）时目标链交集含 `auto` 即放行 double-tap zoom；jumpBtn 是 `button` 被 v699 touchend 兜底 closest **放行**不拦。canvas 虽自身 none 但落点不在 canvas 交集救不了。**「没法恢复」非独立故障**：v698 `gesturestart` 全拦 pinch 本就是双向锁死——放大入口堵死后不存在「进入放大态」，无需恢复通道。
+
+**修法**：①`* { touch-action: manipulation }` 全域兜底——任何落点目标链交集恒非 auto（pan 保留：tipsDetail 滚动/滑动手势走 pointer 不受影响；#jumpBtn none 特异性更高不受扰）；②v699 兜底放行列表里 **jumpBtn 摘出**——双击钮 `touchend` 照拦（实锤钮只绑 pointerdown：jumpKick/strike 分流都在 pointerdown 里，touchend preventDefault 只断 click 合成=零副作用；其余 UI 钮二连 click 合成照旧放行）；③pinch 侧 `gesturestart` 全拦维持=放大缩小双向锁死（用户拍板语义）。
+
+**验收**：机检 6 blocks OK + touch-action 全覆盖审计（16 类触点元素 computed ∈ {manipulation,none} 零 auto）+ jumpBtn pointerdown 跳跃回归 + onboard_probe 41/41。真机复测先刷新页面：左手不按、右手连点跳跃钮/钮边缘外——页面不放大。
