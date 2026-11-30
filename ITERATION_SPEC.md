@@ -5045,3 +5045,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：①超时回调 `if (challenge.hold) return`——待发门引导陪跑到玩家点开始（armDown 咽喉退场）为止，开始后场景 7.5s 兜底照旧；②手机横屏档 padding-top 22→62px（b 底≈98 与胶囊留缝）；③b 30→26px（与桌面 clamp 下限对齐）；④small 12→14px + 新增 `html[lang="en"] #chSplash small{font-size:14px}` 同特异性源序压 607。
 
 **验收**：机检 6 blocks OK + onboard_probe 41/41 + 844×390 手机视口双语 hold 态实测（9s 后 zg 仍 on、b=26/small=14/pt=62、标题与胶囊不撞）——截图 shots/cg-hold-844-{zh,en}.png。
+
+### 10.251 v701 引导对比度+en 钮文案+滞空实证（2026-11-30）
+
+**触发**：用户真机三连「引导文字融合背景，分区闪烁要更显著，文字要更清晰对比度」「英文 JUMP POP 按钮文字乱了」「跳完要扎很快就落地，滞空跟电脑不一样？」
+
+**改动**：①zZoneBreathe 谷值 .3→.15+zZone 峰值 alpha .09/.10→.17/.19（闪烁显著）；②zHint 与 tips 新增 `teach` 教学档=.95 白+字重 600+双层深影（原 .45 白裸压浅色场景必糊；tipsGoneNow/arm 退场摘、tipsSet 临时消息摘、tipsRestore 触屏未退场挂）；③词条「跳 / 扎」en `JUMP / POP`→`JUMP POP`（58px 钮内折行斜杠悬尾——空格自然折两行）；④traps 探针口补 `strike`（扎真入口）。
+
+**滞空实证**（probes/v701_strike_airtime.py）：纯跳 1023ms vs 跳+中途扎 1024ms，差 **+1ms**——jumpY 积分 dt 制（13551），扎=纯动画零物理代价，桌面 F/手机钮同函数。「扎完快落地」=扎窗（jumpY 1.6-6.0m）天然在跳跃弧线后半段，扎完剩余滞空本就零点几秒，两平台时间线一致（非 bug）。
+
+**验收**：机检 6 blocks OK + onboard_probe 41/41 + 滞空探针 PASS + 844×390 hold 实测（teach 档挂、JUMP POP 两行、深影生效）——shots/cg-hold-844-en-v701.png。
