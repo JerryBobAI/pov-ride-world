@@ -5099,3 +5099,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **验证**：Playwright 触屏双 tap 事件序列——第二 tap touchstart/touchend `defaultPrevented` 双 true+跳跃 pointerdown 回归+onboard_probe 41/41+机检 6 blocks。
 
 **真机注意**：测试前**强刷**（Safari 会缓存旧 HTML——v699 时已实锤「标签不刷新 JS 一直旧的」；无痕窗最干净）。若真机仍放大：下一刀=canvas 区 touchstart 拦截+tap 手势去 click 化（大改，先确诊再动）。
+
+### 10.256 v706 引导无操作常驻：7.5s 超时退场删除（2026-11-30）
+
+**触发**：用户裁决「引导文案在开始操作屏幕的时候要消失，且没有操作的时候要一直呼吸存在」。
+
+**现状差距**：首触摸退场已有两入口（armDown 咽喉 16092=点开始；canvas pointerdown 8586=骑行首触）——**唯一差距是 zoneGuideShow 的 7.5s 超时退场**：v700 只豁免了 hold 期，骑行态超时仍在——观察型玩家无操作 7.5s 引导就没了=违反「无操作常驻」语义。
+
+**修法**：zoneGuideShow 的 `setTimeout(zoneGuideHide, 7500)` 整句删除（v700 的 hold 豁免注释一并退役）；退场入口只剩操作沿两处；8512 tipsGone/14702 帧收敛两处注释口径同步（「7.5s 总窗/剩余窗」→「无超时常驻」）；暂停压灭/恢复继续（v422 帧收敛）不变。
+
+**验收**：骑行态无操作 9s（超旧窗）引导仍 on+首触摸 `#view` pointerdown 后 off+onboard_probe 41/41+机检 6 blocks。
