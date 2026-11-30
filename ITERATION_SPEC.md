@@ -5109,3 +5109,13 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：zoneGuideShow 的 `setTimeout(zoneGuideHide, 7500)` 整句删除（v700 的 hold 豁免注释一并退役）；退场入口只剩操作沿两处；8512 tipsGone/14702 帧收敛两处注释口径同步（「7.5s 总窗/剩余窗」→「无超时常驻」）；暂停压灭/恢复继续（v422 帧收敛）不变。
 
 **验收**：骑行态无操作 9s（超旧窗）引导仍 on+首触摸 `#view` pointerdown 后 off+onboard_probe 41/41+机检 6 blocks。
+
+### 10.257 v707 渲染循环停摆自愈：帧心跳监护+contextlost 刷新（2026-11-30）
+
+**触发**：用户真机「手机页面卡死，但是 toast 还在变化，画面静止不动」。
+
+**诊断（症状反推）**：toast 文字更新走 `setTimeout` 链——还在变=**JS 主线程活着**；画面渲染走 `renderer.setAnimationLoop`（three 内部 rAF）——静止=**渲染链死了**。两个强候选：①iOS 内存压力/低电量下 rAF 被系统丢弃（setTimeout 不受影响）；②WebGL context lost（canvas 冻结最后帧，JS 照跑）。两者症状完全一致，无法远程分辨——**两个都防**。
+
+**修法**：①帧心跳打点（animate 首行 lastFrameAt）+独立 1s interval 监护：可见态 3s 无帧=停摆——第一级**重设 setAnimationLoop**（传同函数重挂=rAF 链重启，被系统丢弃的场景靠它捡回）；再 3s 仍无帧=第二级 **location.reload()** 自动刷新（localStorage 存档无损优于卡死；sessionStorage 记时间戳 60s 内≥2 次不再刷=防 crash loop）。②`canvas webglcontextlost` 监听：preventDefault+pov.glLost 记账+1.2s 后 reload（three 内部状态脏，重建不如刷新）。误报审查：暂停态 setAnimationLoop 照 render（帧照打点）、切后台 hidden 跳过、低电量 rAF 降频不停摆——3s 阈值全不误报。
+
+**验收**：Playwright 合成 webglcontextlost 事件→页面 1.2s 后真实导航 reload（执行上下文销毁实锤）+监护前 5s 零误报+onboard_probe 41/41+机检 6 blocks。真机若再卡死：自愈应在 ~3s（重启）或 ~7s（刷新）内接管——再遇到卡死超过 10s 的实例=监护也停摆的新病，带 ver 截图报。
