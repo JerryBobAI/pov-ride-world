@@ -12,3 +12,12 @@ shots/
 
 # CrazyGames 提交 zip(打包产物不入库,tools/pack-crazygames.mjs 随时可重出)
 release/
+
+# 发布物料二进制不进备份仓库（视频/zip/截图封面——可重新生成或从平台后台取回）
+publish-assets/**/*.mp4
+publish-assets/**/*.zip
+publish-assets/**/*.png
+publish-assets/**/*.jpg
+publish-assets/**/*.jpeg
+publish-assets/**/*.webp
+publish-assets/**/*.gif
