@@ -1,30 +1,41 @@
 #!/usr/bin/env python3
-"""OTHERWORLD RIDE 封面三件套:从 itch 截图帧出 CrazyGames 三件套(管线同构 die-daily/make_covers.py)。
+"""OTHERWORLD RIDE 封面三件套:从游戏实机高清帧出 CrazyGames 三件套(管线同构 die-daily/make_covers.py)。
 
-素材源:../itch/screenshots/01-sky-whale.png(Sea of Isles 鲸岛穿环帧,3200x1800)
-裁切纪律:CG 封面禁标题以外文字——裁掉帧内顶部 FREE RIDE pill/左上场景名(顶 140px)与
-底部按键提示行(底 120px);仪表盘表盘数字属游戏 UI 截图内容(die-daily 章先例)保留。
+素材源(2026-12-01 用户裁决:猩红庭园双宠帧替代金拱隧道帧;probes/shots/cover-scan/hd3/):
+  横版 ← s35-1.png(粉猪+橙鹦鹉双宠同框+橙拱+Trick toast,3200x1800)
+  竖/方 ← s35-3.png(粉猪+大拱完整+Waterfall toast,3200x1800)
+英文 UI 帧(locale 默认 en-US,dsf2.5);宠物经 _dbg.ci.pet 锚点枚举+setS 对齐自然上车。
+
+裁窗几何(2026-12-01 用户反馈「左右的宠物都要完整」后实测原图坐标):
+  双宠 bbox = 粉猪 x 835-1065 / 橙鹦鹉 x 2090-2330(跨 1490,坐在后视镜杆上);
+  顶部 UI = 左上标题 x≤620 / 中央 FREE RIDE pill y≤62 / 右上计数器 x≥2790;
+  底部键位提示 y≥1685。
+  横版:16:9 全高窗(194-2807),天然含双宠,T=210(窗口含左上标题)。
+  竖/方:2:3 与 1:1 全幅窗物理装不下 1490 宠物跨度 → 共用 1576 方窗 x 797-2373
+  (横向跨双宠各留 ~40px,且避开左上标题与右上计数器 → 顶带收窄 T=104 只清中央 pill,pill 实测底缘 y≈95);
+  方版直出;竖版方窗置底,顶部 400px = 窗口顶带(纯天空区)垂直镜像+强模糊延展,标题落延展区。
 
 产出:
   cover-1920x1080.png  横版:场景 + 左上标题白字黑描边
-  cover-800x1200.png   竖版:上黑底标题 / 下场景(裁窗主体=金环中心)
-  cover-800x800.png    方版:上黑底标题 / 下场景
+  cover-800x1200.png   竖版:天空延展(标题)/ 方窗场景(双宠完整)
+  cover-800x800.png    方版:方窗场景(双宠完整)+ 标题叠印顶部
 """
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FRAME = os.path.join(HERE, "frames", "cover-titan-works-3200x1800.png")   # 2026-11-29 用户裁决:金拱隧道(带金币+道具)替代鲸岛帧
+HD = "/Users/baoxiehao/Workspace/Creation/pov-ride-world/probes/shots/cover-scan/hd3"
+LAND_FRAME = os.path.join(HD, "s35-1.png")   # 横版源:双宠+拱门+Trick toast
+PORT_FRAME = os.path.join(HD, "s35-3.png")   # 竖/方源:大拱完整+粉猪
+LAND_SX = 1500                                # s35-1 拱门中心(原图 x)
+PET_MID = 1585                                # 双宠跨 835-2330 的中点(s35-3)
 
-INK = (10, 12, 18)          # 夜色路面深蓝黑(贴游戏暗部)
+INK = (26, 14, 10)          # 猩红庭园暖暗色(贴游戏暗部,替换旧夜色蓝黑)
 WHITE = (255, 255, 255)
 FONT_PATH = "/System/Library/Fonts/Menlo.ttc"
 BOLD_INDEX = 1              # Menlo.ttc: 0=Regular 1=Bold
 
-SRC = Image.open(FRAME).convert("RGB")
-W, H = SRC.size             # 3200x1800
-T, B = 140, 120             # 顶部文字带(FREE RIDE/场景名) / 底部按键提示行+左下天气 pill
-SUBJECT_X = 1600            # 金拱隧道中心(构图对称主体),原图坐标
+T, B = 210, 120             # 横版文字带(左上标题+FREE RIDE pill / 底部键位提示行)
 
 
 def font(size):
@@ -44,45 +55,48 @@ def spaced_text(draw, xy, text, f, fill, tracking=0, anchor_center=False, stroke
     return total
 
 
-def strip_bands(subject_x):
-    """裁掉顶/底文字带 → 返回(图, 新坐标系主体 x)。"""
-    img = SRC.crop((0, T, W, H - B))
-    return img, subject_x
-
-
-def crop_center(img, target_ratio, subject_x):
-    """按目标宽高比裁满高度,窗口中心对准主体。"""
-    w, h = img.size
-    cw = int(h * target_ratio)
-    left = max(0, min(w - cw, subject_x - cw // 2))
-    return img.crop((left, 0, left + cw, h))
-
-
-BANDS, SX = strip_bands(SUBJECT_X)   # 3200x1540,主体 x=1440
+LAND = Image.open(LAND_FRAME).convert("RGB")
+PORT = Image.open(PORT_FRAME).convert("RGB")
 
 # ---- 1920x1080 横版:16:9 裁窗对准主体 + 左上标题白字黑描边 ----
-land = crop_center(BANDS, 16 / 9, SX).resize((1920, 1080), Image.LANCZOS)
+land_src = LAND.crop((0, T, LAND.size[0], LAND.size[1] - B))       # 3200x1470
+cw = int(land_src.size[1] * 16 / 9)
+left = max(0, min(LAND.size[0] - cw, LAND_SX - cw // 2))
+land = land_src.crop((left, 0, left + cw, land_src.size[1])).resize((1920, 1080), Image.LANCZOS)
 d = ImageDraw.Draw(land)
 spaced_text(d, (44, 46), "OTHERWORLD RIDE", font(72), WHITE, tracking=6, stroke_width=9, stroke_fill=INK)
 land.save(os.path.join(HERE, "cover-1920x1080.png"))
 print("cover-1920x1080.png", land.size)
 
-# ---- 800x1200 竖版:上黑底标题 / 下场景(800:720 窗) ----
-v = Image.new("RGB", (800, 1200), INK)
-dv = ImageDraw.Draw(v)
-spaced_text(dv, (400, 190), "OTHERWORLD", font(76), WHITE, tracking=6, anchor_center=True)
-spaced_text(dv, (400, 300), "RIDE", font(76), WHITE, tracking=10, anchor_center=True)
-scene_v = crop_center(BANDS, 800 / 720, SX).resize((800, 720), Image.LANCZOS)
-v.paste(scene_v, (0, 480))
-v.save(os.path.join(HERE, "cover-800x1200.png"))
-print("cover-800x1200.png", v.size)
+# ---- 竖/方共用方窗:1576x1576(横向跨双宠,顶带只清中央 pill) ----
+# pill 实测 y 25-140 且压在拱顶(y≈158)上方,顶带不能加深到 150(会切拱顶)→
+# 窗顶留 y=104,残留的 pill 底缘(y 104-140)逐列用下方干净天空带(y 144-148)拉伸覆盖
+PT, PB = 104, 120
+pw = PORT.size[1] - PT - PB                     # 1576
+pleft = PET_MID - pw // 2                       # 797
+win = PORT.crop((pleft, PT, pleft + pw, PORT.size[1] - PB))        # 1576x1576
+PX0, PX1, PROW = 560, 1056, 42                  # pill x 1370-1830 → win 坐标 573-1033(留边)
+patch = win.crop((PX0, PROW, PX1, PROW + 4)).resize((PX1 - PX0, PROW), Image.LANCZOS)
+win.paste(patch, (PX0, 0))
 
-# ---- 800x800 方版:上黑底标题 / 下场景(800:580 窗) ----
-s = Image.new("RGB", (800, 800), INK)
+# ---- 800x800 方版:方窗直出 + 标题叠印顶部 ----
+s = win.resize((800, 800), Image.LANCZOS)
 ds = ImageDraw.Draw(s)
-spaced_text(ds, (400, 78), "OTHERWORLD", font(58), WHITE, tracking=5, anchor_center=True)
-spaced_text(ds, (400, 152), "RIDE", font(58), WHITE, tracking=8, anchor_center=True)
-scene_s = crop_center(BANDS, 800 / 580, SX).resize((800, 580), Image.LANCZOS)
-s.paste(scene_s, (0, 220))
+spaced_text(ds, (400, 86), "OTHERWORLD", font(64), WHITE, tracking=5, anchor_center=True, stroke_width=7, stroke_fill=INK)
+spaced_text(ds, (400, 176), "RIDE", font(64), WHITE, tracking=8, anchor_center=True, stroke_width=7, stroke_fill=INK)
 s.save(os.path.join(HERE, "cover-800x800.png"))
 print("cover-800x800.png", s.size)
+
+# ---- 800x1200 竖版:方窗置底;顶部 400px = 窗顶纯天空带镜像+强模糊延展 + 标题 ----
+v = Image.new("RGB", (800, 1200))
+ext = (win.crop((0, 0, pw, 420))
+       .resize((800, 400), Image.LANCZOS)
+       .transpose(Image.FLIP_TOP_BOTTOM)
+       .filter(ImageFilter.GaussianBlur(14)))
+v.paste(ext, (0, 0))
+v.paste(win.resize((800, 800), Image.LANCZOS), (0, 400))
+dv = ImageDraw.Draw(v)
+spaced_text(dv, (400, 150), "OTHERWORLD", font(76), WHITE, tracking=6, anchor_center=True, stroke_width=8, stroke_fill=INK)
+spaced_text(dv, (400, 262), "RIDE", font(76), WHITE, tracking=10, anchor_center=True, stroke_width=8, stroke_fill=INK)
+v.save(os.path.join(HERE, "cover-800x1200.png"))
+print("cover-800x1200.png", v.size)

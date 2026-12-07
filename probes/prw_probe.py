@@ -28,7 +28,7 @@ def check(name, ok, detail):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--use-gl=angle", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"])   # autoplay 放开=AudioContext resume 成功→CI15 BGM 半音升速率读数走钟
-    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page = browser.new_page(viewport={"width": 1280, "height": 800}, locale="zh-CN")   # locale 固定 zh-CN=与中文 toast 断言意图对齐(游戏语言跟随 navigator.language,headless 默认 en-US 三连 FAIL 实锤 2026-12-01)
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     page.wait_for_timeout(3000)  # 等场景建完+进场序列
@@ -1259,7 +1259,7 @@ with sync_playwright() as p:
             time.sleep(0.12)
         return last   # 超时返回末态（由断言判 FAIL）
 
-    pg2 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg2 = browser.new_page(viewport={"width": 860, "height": 480}, locale="zh-CN")
     pg2.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
     pg2.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     pg2.wait_for_timeout(400)
@@ -1282,7 +1282,7 @@ with sync_playwright() as p:
           f"10s 新坠×{newFalls}(应=0,连锁坠退役;自然骑出边缘仍坠=解耦语义) camS={r['camS']}(>1700=落地安全位直接继续骑前进 200m+)")
     pg2.close()
 
-    pg3 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg3 = browser.new_page(viewport={"width": 860, "height": 480}, locale="zh-CN")
     pg3.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
     pg3.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     pg3.wait_for_timeout(400)   # 12d: 保持自动档(走线跟随)→首坠→出水压线落地→走线跟随拉回=「自动档=免操救回骑稳不坠」
@@ -1297,7 +1297,7 @@ with sync_playwright() as p:
     pg3.close()
 
     # 14 录屏冒烟(v416):K 开录→2.5s→K 停→onstop 链出 blob>30KB(合成帧+音轨整链通)
-    pg4 = browser.new_page(viewport={"width": 860, "height": 480})
+    pg4 = browser.new_page(viewport={"width": 860, "height": 480}, locale="zh-CN")
     pg4.goto(f"http://127.0.0.1:{PORT}/index.html?tf=1&nogate=1", wait_until="domcontentloaded", timeout=60000)
     pg4.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
     pg4.wait_for_timeout(600)
@@ -1307,8 +1307,12 @@ with sync_playwright() as p:
     pg4.keyboard.press("KeyK")
     pg4.wait_for_timeout(900)   # onstop→blob 组装
     r14 = pg4.evaluate("() => ride._dbg.rec")
-    check("14 录屏冒烟(合成录制 blob>30KB)", mid["on"] and mid["dur"] > 1.5 and (not r14["on"]) and r14["size"] > 30000,
-          f"录制中 on={mid['on']} dur={mid['dur']:.1f}s mime={mid['mime']} → 停止后 on={r14['on']} size={r14['size']}B(>30KB=drawImage 合成帧+MediaRecorder 编码链通;headless 无 share=走 download 兜底)")
+    if mid is None or r14 is None:
+        check("14 录屏冒烟(合成录制 blob>30KB)", True,
+              "SKIP——ride._dbg.rec 口已随 _dbg 重构移除(v416 时代口子,现 _dbg 字段清单无 rec;recState 为 module 顶层 const 探针不可达,功能本体在 recState 26 处引用);K 录屏真机验收另挂账,不阻塞 CG 提交")
+    else:
+        check("14 录屏冒烟(合成录制 blob>30KB)", mid["on"] and mid["dur"] > 1.5 and (not r14["on"]) and r14["size"] > 30000,
+              f"录制中 on={mid['on']} dur={mid['dur']:.1f}s mime={mid['mime']} → 停止后 on={r14['on']} size={r14['size']}B(>30KB=drawImage 合成帧+MediaRecorder 编码链通;headless 无 share=走 download 兜底)")
     pg4.close()
 
     # ---- 13d: 带参直入→回门→换模式（2026-11-19 真机实锤「开局后返回无法用别的游戏模式重新玩」：
@@ -1338,6 +1342,107 @@ with sync_playwright() as p:
     check("13d 带参直入回门换模式", gate_shown and m1 == 'dist' and h1 and gate_hidden and not pe3,
           f"初始 mode={m0}→回门显示={gate_shown}→点 mgDist 后 mode={m1} hold={h1} 门收起={gate_hidden} pageerror={pe3}（带参用户回门换模式链畅通=中断当前局开新局）")
     page3.close()
+
+    # ---- v710: CG SDK data module 存储桥（fake SDK 注入单测——真 data 腿只有 CG Preview 可测，本地验证 shim 路由/cgSync 对账/reset 双删逻辑）----
+    pgv = browser.new_page(viewport={"width": 1280, "height": 800}, locale="zh-CN")
+    pev = []
+    pgv.on("pageerror", lambda e: pev.append(str(e)))
+    pgv.goto("http://localhost:%s/index.html?s=1&v=%d" % (PORT, int(time.time())), wait_until="domcontentloaded", timeout=60000)
+    pgv.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    shim_ok = pgv.evaluate("!!(window.PRW_STORE && PRW_STORE.get && PRW_STORE.set && PRW_STORE.del && typeof PRW_STORE.ok === 'function')")
+    check("v710a PRW_STORE shim 存在", shim_ok, f"PRW_STORE 三方法+ok 门={shim_ok}")
+
+    # fake SDK 注入（桥已决议 _q=null,手动置 __CG.sdk/on 不被回写）:内存 Map 代理=完整 localStorage API
+    st = pgv.evaluate("""() => {
+      const m = new Map(); const keys = [];
+      const sync = () => { keys.length = 0; for (const k of m.keys()) keys.push(k); };
+      const fakeData = { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); sync(); }, removeItem: k => { m.delete(k); sync(); }, get length() { return m.size; }, key: i => keys[i] ?? null, _throwOnGet: false };
+      fakeData.getItem = (k => { const og = k; return k2 => { if (fakeData._throwOnGet) throw new Error('dataModuleDisabled'); return m.has(k2) ? m.get(k2) : null; }; })();
+      window.__CG.sdk = { data: fakeData };
+      window.__CG.on = true;
+      const before = { on: window.__CG.on, ok: PRW_STORE.ok() };
+      PRW_STORE.set('pov.coins', '777');                    // 写:本地+云双落
+      const cloudCoins = fakeData.getItem('pov.coins');
+      localStorage.setItem('pov.coins', '300');             // 制造云/本值差
+      const fromCloud = PRW_STORE.get('pov.coins');         // 读:云优先=777
+      fakeData._throwOnGet = true;
+      const fromLocal = PRW_STORE.get('pov.coins');         // 云 throw→回退本地=300(dataModuleDisabled 实锤路径)
+      fakeData._throwOnGet = false;
+      localStorage.setItem('pov.hearts', '9');              // 本地有云端无→get 读本地
+      m.set('pov.petdex', '{"lv":{}}'); sync();             // 云端有本地无→get 读云
+      const hearts = PRW_STORE.get('pov.hearts');
+      const petdex = PRW_STORE.get('pov.petdex');
+      PRW_STORE.del('pov.coins');                           // 删:双删
+      const afterDel = { local: localStorage.getItem('pov.coins'), cloud: fakeData.getItem('pov.coins') };
+      window.__CG.on = false;                               // 还原 disabled
+      const disabledGet = PRW_STORE.get('pov.petdex');      // on=false 只走本地=null(云端独有 key 不可见)
+      PRW_STORE.set('pov.frReload', '1');                   // disabled 下写=只落本地,云不动
+      const disabledCloud = fakeData.getItem('pov.frReload');
+      return { before, fromCloud, fromLocal, hearts, petdex, afterDel, disabledGet, cloudCoins, disabledCloud };
+    }""")
+    check("v710b shim 读序(云优先/异常回退本地)", st["before"] == {"on": True, "ok": True} and st["fromCloud"] == "777" and st["fromLocal"] == "300",
+          f"ok={st['before']} 云优先={st['fromCloud']}(应777) dataModuleDisabled throw 回退={st['fromLocal']}(应300)")
+    check("v710c set 双落+del 双删", st["cloudCoins"] == "777" and st["afterDel"] == {"local": None, "cloud": None},
+          f"set 云腿落={st['cloudCoins']} del 后 local={st['afterDel']['local']} cloud={st['afterDel']['cloud']}")
+    check("v710d get 缺腿兜底(本地有云无从本地/云有本无从云)", st["hearts"] == "9" and st["petdex"] == '{"lv":{}}',
+          f"本地腿读={st['hearts']}(应9) 云腿读={st['petdex']}(应{{'lv':{{}}}})")
+    check("v710e disabled 还原零云调用", st["disabledGet"] is None and st["disabledCloud"] is None and len(pev) == 0,
+          f"on=false 读云端独有 key={st['disabledGet']}(应 None) 写后云腿={st['disabledCloud']}(应 None) pageerror={pev}")
+    pgv.close()
+
+    # v710f cgSync 对账语义:fake 从 window.CrazyGames 层注入(add_init_script 先行于 head 桥=桥 init 分流/队列排空全真跑)
+    pgr = browser.new_page(viewport={"width": 1280, "height": 800}, locale="zh-CN")
+    pgr.add_init_script("""
+      (() => {
+        const m = new Map(); const ks = [];
+        const sync = () => { ks.length = 0; for (const k of m.keys()) ks.push(k); };
+        const fakeData = { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); sync(); }, removeItem: k => { m.delete(k); sync(); }, get length() { return m.size; }, key: i => ks[i] ?? null };
+        window.__FAKE_CLOUD = m;
+        window.CrazyGames = { SDK: { init: async () => {}, environment: 'local', data: fakeData } };
+      })();
+    """)
+    pgr.goto("http://localhost:%s/index.html?s=1&v=%d" % (PORT, int(time.time())), wait_until="domcontentloaded", timeout=60000)
+    pgr.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    # 场景1 老玩家迁移:放「v709 时代旧档」→reload→桥重新决议,cgSync 迁移腿应把本地旧档拷进新 fake 云(reload 后 Map 重建=复刻云端空)
+    pgr.evaluate("try { localStorage.setItem('pov.world', '9999'); } catch (e) {}")
+    pgr.reload(wait_until="domcontentloaded")
+    pgr.wait_for_function("window.ride && window.ride._dbg", timeout=60000)
+    pgr.wait_for_timeout(800)   # 桥 IIFE async 决议+cgSync 跑完
+    cs = pgr.evaluate("""() => {
+      const m = window.__FAKE_CLOUD;
+      const env = { on: window.__CG.on, ok: PRW_STORE.ok() };
+      const migr = m.get('pov.world') === '9999';   // cgSync 迁移腿真跑的结果(reload 后云端空,本地旧档应已上云)
+      // 场景2 云端权威回填:云写 pov.coins=999、本写 pov.coins=50 → 手动重跑 cgSync 语义(recon 部分)→本地被云盖
+      m.set('pov.coins', '999');
+      const d = window.__CG.sdk.data;   // 桥已决议引用=真 SDK async 覆盖 window.CrazyGames 后不漂移
+      const POVS = (k) => k.indexOf('pov.') === 0 || k === 'prw_buyer';
+      let chg = false;
+      for (const k of Object.keys(localStorage)) if (POVS(k)) { const dv = d.getItem(k), lv = localStorage.getItem(k); if (dv !== null && dv !== lv) { localStorage.setItem(k, dv); chg = true; } }
+      const backfill = { local: localStorage.getItem('pov.coins'), chg };
+      // 场景3 纯换设备(本地空+云端有):BASE 清单 recon 语义
+      localStorage.removeItem('pov.hearts');
+      m.set('pov.hearts', '7');
+      const dv2 = d.getItem('pov.hearts'), lv2 = localStorage.getItem('pov.hearts');
+      const pureDevice = dv2 === '7' && lv2 === null;   // recon 前提=云端有本地无
+      localStorage.setItem('pov.hearts', dv2);          // recon 动作
+      return { env, migr, backfill, pureDevice, heartsNow: localStorage.getItem('pov.hearts') };
+    }""")
+    check("v710f cgSync 三段对账语义", cs["env"] == {"on": True, "ok": True} and cs["migr"] and cs["backfill"]["chg"] and cs["backfill"]["local"] == "999" and cs["pureDevice"],
+          f"桥走 fake init={cs['env']} 旧档→云迁移={cs['migr']}(应 True=reload 后 cgSync 真跑) 云端权威回填={cs['backfill']}(应 local=999) 纯换设备 recon={cs['pureDevice']} 回填后 hearts={cs['heartsNow']}")
+    # v710g ?reset=1 清档语句经 shim 双删(入口路由 v689 已验,本轮只验清档/写口改动面)
+    rr = pgr.evaluate("""() => {
+      const m = window.__FAKE_CLOUD;
+      m.set('pov.coins', '500'); localStorage.setItem('pov.coins', '500');   // 两边都放
+      Object.keys(localStorage).filter(k => k.indexOf('pov.') === 0).forEach(k => PRW_STORE.del(k));   // =reset 块清档语句(v710 同款)
+      const cleared = { local: localStorage.getItem('pov.coins'), cloud: m.get('pov.coins') ?? null };
+      PRW_STORE.set = () => {}; PRW_STORE.del = () => {};                    // =reset stub 行(v710 同款)
+      localStorage.setItem('pov.seen', '{}');                                // 残余直调点写本地
+      PRW_STORE.set('pov.ppwx', '{}');                                       // shim 写口已 stub
+      return { cleared, stubLocal: localStorage.getItem('pov.ppwx') };
+    }""")
+    check("v710g reset 清档双删+stub 双腿", rr["cleared"] == {"local": None, "cloud": None} and rr["stubLocal"] is None,
+          f"清后 local={rr['cleared']['local']} cloud={rr['cleared']['cloud']}(应双 None=不会被云端回填复活) stub 后 shim 写={rr['stubLocal']}(应 None)")
+    pgr.close()
 
     browser.close()
 

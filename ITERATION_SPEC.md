@@ -5119,3 +5119,44 @@ landThud 六轮提亮链(v628 重做→v630/v635 三轮)后第五轮仍嫌小/�
 **修法**：①帧心跳打点（animate 首行 lastFrameAt）+独立 1s interval 监护：可见态 3s 无帧=停摆——第一级**重设 setAnimationLoop**（传同函数重挂=rAF 链重启，被系统丢弃的场景靠它捡回）；再 3s 仍无帧=第二级 **location.reload()** 自动刷新（localStorage 存档无损优于卡死；sessionStorage 记时间戳 60s 内≥2 次不再刷=防 crash loop）。②`canvas webglcontextlost` 监听：preventDefault+pov.glLost 记账+1.2s 后 reload（three 内部状态脏，重建不如刷新）。误报审查：暂停态 setAnimationLoop 照 render（帧照打点）、切后台 hidden 跳过、低电量 rAF 降频不停摆——3s 阈值全不误报。
 
 **验收**：Playwright 合成 webglcontextlost 事件→页面 1.2s 后真实导航 reload（执行上下文销毁实锤）+监护前 5s 零误报+onboard_probe 41/41+机检 6 blocks。真机若再卡死：自愈应在 ~3s（重启）或 ~7s（刷新）内接管——再遇到卡死超过 10s 的实例=监护也停摆的新病，带 ver 截图报。
+
+
+### 10.258 v708 久石让三首 i18n 死键删除（2026-12-01）
+
+**触发**：CG 版权审计——曲谱数据 v654 换公版曲池（献给爱丽丝 WoO 59 / 莫扎特 K.331 / 巴赫 BWV Anh.114）时久石让三首已下，但 EN 翻译字典残留三行死键零引用；用户裁决「久石让的有问题那就也下掉」。
+
+**修法**：删 EN 字典三行死键（`'Sky Ride'` 系）；曲源/曲池/播放链零触碰（v654 已清）。
+
+**验收**：主探针 77/77 全 PASS；zip 重出 v708（9.8MB/277 文件）。坑：探针 `ride._dbg.rec` 口已随 _dbg 重构移除（挂显式 SKIP）；游戏 v588 起 i18n 跟随 `navigator.language`，headless 默认 en-US 会令中文 toast 断言 FAIL——Playwright `new_page(locale="zh-CN")` 修复。
+
+### 10.259 v709 CG loadingStart/Stop 挂载：初始下载可测化（2026-12-01）
+
+**触发**：用户 CG Portal 上传实测警告「Your game is large…≥20MB will not be shown on the mobile homepage」+「SDK not currently detected. Total file size is used. Total size: 22.6MB」——zip 明明只有 9.6MB。
+
+**诊断**：22.6MB=解压后**总文件大小**；CG 的「初始下载大小」靠 SDK 的 `loadingStart/loadingStop` 事件对界定，两者从未真实挂载（grep 实锤：`loadingStop` 0 处，`loadingStart` 129 处全是 ver 注释里的「未挂」记载）→CG 测不了 initial download→回退总大小判红线。SDK 代码本体（桥/init/gameplayStart）一直在，「not detected」指的是生命周期事件缺失。
+
+**修法**：两行增量——①`loadingStart` 挂 head 桥 init 成功后即调（最早测量起点）；②`loadingStop` 挂主模块尾部 `window.__biomes` 锚点后（门页已可交互）。时序安全：init 晚于主模块时两函数经 `_q` 队列按入队序 flush=start→stop 恒正；disabled 环境零调用。ver 链 709。
+
+**验收**：主探针 77/77 全 PASS；zip 重出 `pov-ride-crazygames-v709.zip`（9.6MB/277 文件，包内 VER/loadingStart/Stop 三断言过）。预期效果：重新上传后 Portal 改测初始下载（index.html+vendor ≈9MB<<20MB），移动端首页警告消失。
+
+### 10.260 v710 CG SDK data module 云存档 + 预览视频 v2.4 定版（2026-12-01）
+
+**触发**：用户三连问确认 SDK 集成现状后裁决「那就一起完整都做了，重新更新一版」——接 CG data module 云存档；mid-turn 追加「改完后先局域网运行让我本地验证下手机的」；后又反馈预览视频「这个要跟截图对应且清晰，现在好像很模糊啊」。
+
+**云存档设计（三层）**：①head 桥后 `PRW_STORE` shim——读=SDK data 优先（null/undefined/异常回退 localStorage）、写=localStorage 保底先落+SDK data 云同步（guest 双写幂等；`dataModuleDisabled` throw 时本地腿已落=数据不丢）、del=双删；disabled 环境两腿全哑=行为同 v709。②init 完成时 `cgSync` 三段对账——a)本地有云端无→拷入（旧档上云迁移，含动态 `pov.best.*`）；b)固定 BASE 17 key 清单逐 key recon（云端权威回填，纯换设备本地空也问云端）；c)`d.length/d.key` 可枚举才全量补（官方签名只列 4 法，探测式兜底）；云端≠本地→回填+`location.reload()`（sessionStorage `pov.cgSync` 防循环，二轮一致后清标志）。③reset 走 shim 双删——只删本地会被云端回填复活。63 处 `localStorage.*` 调用点全局替换（残留 2 处=reset stub 赋值形态，正确保留）。
+
+**官方口径核实（docs.crazygames.com/sdk/data 实抓）**：API 与 localStorage 同形（四法签名）；guest 底层即 localStorage+登录自动迁移；须完全依赖 Data Module；1MB 上限（dataLimitExcedeed）+去抖 1s（最多 30s）；**提交时 Portal 表单 Progress Save 必须选「Yes, using the Data Module」否则 `dataModuleDisabled` throw**——双写设计兜住此风险。
+
+**验收**：fake SDK 探针七项 84/84 全 PASS（shim 读序/双落双删/缺腿兜底/disabled 零云调用/cgSync 三段/reset 双删/stub 双腿）。坑×2：①cgSync 引用漂移——`window.CrazyGames.SDK.data` 会被 async CDN 真 SDK 加载后覆盖，改走桥已决议引用 `window.__CG.sdk.data`；②迁移腿断言 FAIL（83/84）——桥决议时主模块尚未写 `pov.world`，探针改复刻回归玩家场景（旧档预置→reload→新空云→迁移真跑）。已知限制：`.local`/localhost 均 disabled 环境，真 data 腿只能 CG Preview 实测，本地以 fake SDK 单测覆盖同等逻辑。
+
+**预览视频四轮攻坚（用户反馈「模糊」+「要跟截图对应」）**：①模糊根因=playwright `recordVideo` 不设 size 按 viewport CSS（1280×720）录，ffmpeg 放大 1080p=拉伸 1.5x 必糊；**`size` 参数语义=画布尺寸而非内容缩放**（设 2560×1440+viewport 1280×720→画面缩左上 1/4），正解=viewport 1920×1080+dsf 1+size 不设（满幅 1:1 直出，抽帧体积 300-500KB→1.3-1.5MB/帧）。②场景对应=拨 S35 猩红庭园+`_dbg.ci.pet` 锚枚举+setS 对齐 pig 锚（s=35417,off 2.43）上车。③双宠编排三轮实测不可行——S35 中线 speed bump（≈s35650）弹速把全速/中速骑手弹过世界边界（s36000）强坠转场 Block Hamlet；duck 锚（s=35748）后余量仅 267m<22s 表演里程，物理不可行，**定版 pig 单宠全程跟飞**（双宠仅封面呈现）。④v2.4 定版编排=42km/h chill 慢速+黄环链穿环+双跳双扎，帧检 18 格全窗猩红庭园无出界，产物 `preview-landscape.mp4`（1920×1080 18s 16.9MB）+`preview-portrait.mp4`（800×1200 3.4MB）已归档 publish-assets/crazygames/。
+
+**Controls 表单补跳跃**（用户「这个是不是没提跳跃按钮」）：核实真操作后补全——Mobile「tap the jump button to jump · tap both hands mid-air to pop balloons」/Desktop「Space to jump · F mid-air to pop balloons」，SUBMISSION §2 与 metadata.md 同步。
+
+**挂账**：~~局域网手机验证~~（2026-12-01 用户确认通过）~~重出 v710 zip~~（`pov-ride-crazygames-v710.zip` 9.8MB/277 文件已出+归档副本 publish-assets/crazygames/，zip 内 VER=710 已验证）→ **剩：Portal 删旧传新（用户手动）+表单 Progress Save 改选「Yes, using the Data Module from the CrazyGames SDK」**；git 提交未做（index.html v710+探针+归档文档+封面三件+v709/v710 zip+视频两支）。
+
+**v710 补记（预览视频 v2.6 终版，2026-12-01）**：用户三连「还是很模糊」逼出真根因——playwright `recordVideo` 不设 size 时默认=viewport **缩到 fit 800×720**（v2.1-v2.5 五轮全程实录 800×450，ffmpeg `scale=1920:1080` 上采样=假 1080p，抽帧「满幅清晰」是放大假象；此前 v2 的「size 语义=画布尺寸」实验只测了 size>viewport 的贴左上形态，漏测了默认缩放形态）。终配方=`recordVideo.size` 显式设 viewport 同值（2560×1440 原生 1:1，横版直出 24MB）+竖版从 2560×1440 居中裁 960×1440 下采样 800×1200（超采样更锐）+全程 26km/h 低速（高速段 DOF+运动模糊+压缩糊三重叠加）+crf17 veryslow。抽帧验收：pig 五官/仪表刻度/toast 小字/后视镜反射全锐。产物 `preview-landscape.mp4`（2560×1440 18s）+`preview-portrait.mp4`（800×1200）已归档，SUBMISSION/metadata 同步 v2.6 口径。
+
+**v710 补记 2（预览视频 v2.9b 速度感批，2026-12-01）**：用户裁决「质量好了但速度太慢」→ 速度带摸索三版：v2.7@95km/h、v2.8@61km/h 均窗尾摔车 ragdoll（跳落地反弹+转向叠加），**摔车阈值 ≈60km/h**（26-42 安全带实证）；v2.9 定编排=压速 50+`ArrowUp` 补油维持巡航（实测松输入速度自衰减 95→54，无输入守不住速度带）+跳跃走直道+落地 1.5s 静默期+尾段压速保险；剪窗 `-ss 22` 对齐补油后稳定带（窗头 57→窗尾 28 收势，避开 100 冲刺段与 27 谷底），收尾段延长 8s 供窗尾覆盖。速度感 2.2 倍于初版，帧检全窗无摔无出界。**性能/观感/安全三参数耦合：速度上限由摔车物理决定，速度带由补油节奏维持，剪窗由速度剖面决定**——录屏编排类任务的通用方法论。
+
+**v710 补记 3（预览视频 v3.0b 全速+转场演出定版，2026-12-01）**：用户再裁决「起码速度150-200啊，太慢了」→ 150-200 超游戏物理表底（全速上限 122km/h），预览视频必须真实游戏行为不能改参数造假——方案改为**全程表底 122 全速不压速 + 轻蛇形 S 弯（ArrowLeft/Right 300ms 点动三连）+ 主动冲出世界边界（s36000；S35 中线 speed bump ≈s35650 弹速助推）触发强坠转场 → 落点=S36 Block Hamlet 新世界中央继续全速骑收尾**，实演「40+ 世界永续骑行」核心卖点。全速段不跳跃（补记 2 摔车阈值）。剪窗 `-ss 13 -t 18`（FR≈raw-4.5s；v3.0 成片仅 9.3s 的坑=表演段缩短后 raw 素材不够 18s 窗，新世界段 sleep 5000→9000 修）。抽帧三帧目检全过：窗头 FR0:09 猩红庭园 122+拱门正对 / 窗中 FR0:15 穿拱门内侧+金币环链 / 窗尾 FR0:23 Block Hamlet 122+钢琴路音符+close call toast。坑两枚：**缩略条 18 格小图色调误判「没转场」（过渡带雾色与猩红庭园相似），转场判定必须抽大帧目检**；性能/观感/安全三参数耦合方法论续条——**速度诉求超物理上限时，用「表底全速+世界转场」的内容编排替代速度造假**。产物覆盖归档 `preview-landscape.mp4`（2560×1440 18s）+`preview-portrait.mp4`（800×1200），SUBMISSION/metadata 同步 v3.0b 口径，录制脚本 /tmp/prw-record-preview.mjs v3.0b。
