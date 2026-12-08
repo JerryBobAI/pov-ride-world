@@ -2,7 +2,7 @@
 
 第一人称 POV 穿行 40+ 手工调校的浮空异世界：金币串连击、宠物组合技、每日挑战与一命模式。无失败压力——掉下去弹回来，永远骑不到头。
 
-线上版本：[onemac.fun/otherworld-ride/](https://onemac.fun/otherworld-ride/)
+在线玩：[onemac.fun/game/otherworld-ride/](https://onemac.fun/game/otherworld-ride/) ｜ 档案页：[onemac.fun/works/otherworld-ride/](https://onemac.fun/works/otherworld-ride/)
 
 ## 本地运行
 
