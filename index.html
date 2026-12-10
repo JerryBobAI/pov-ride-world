@@ -85,6 +85,8 @@ window.PRW_STORE = {
 </script>
 <script>   // v588 i18n 内核——双语化(中/英,SPEC-i18n):「原文即 key」=EN 单字典 zh 零搬运,t() miss 回落原文=分批渐进覆盖不破功能;语言档 pov.lang→navigator.language 检测,设置面板语言段切档 reload 生效(世界态全持久化零损失);en 态 boot TreeWalker 替换静态文本节点+title 属性,<html lang>/document.title 同步;zh 态全链路直通零开销
 window.PRW_LANG = (() => {
+  const u = new URLSearchParams(location.search).get('lang');   // ?lang=en/zh 显式档（one-mac 英文档案页 Play now 直达），优先于存储档
+  if (u === 'en' || u === 'zh') return u;
   try { const v = PRW_STORE.get('pov.lang'); if (v === 'en' || v === 'zh') return v; } catch (e) {}
   return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
 })();
