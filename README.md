@@ -4,12 +4,12 @@
 
 在线玩：[onemac.fun/game/otherworld-ride/](https://onemac.fun/game/otherworld-ride/) ｜ 档案页：[onemac.fun/works/otherworld-ride/](https://onemac.fun/works/otherworld-ride/)
 
-![异界骑行首页，月光下的倒悬之城与公路](docs/screenshots/home.jpg)
+![自由骑行，沿着金币穿过巨环](docs/screenshots/play.jpg)
 
 <details>
-<summary>自由骑行，沿着金币穿过巨环</summary>
+<summary>查看游戏启动页</summary>
 
-![自由骑行，沿着金币穿过巨环](docs/screenshots/play.jpg)
+![异界骑行首页，月光下的倒悬之城与公路](docs/screenshots/home.jpg)
 
 </details>
 
