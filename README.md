@@ -4,6 +4,15 @@
 
 在线玩：[onemac.fun/game/otherworld-ride/](https://onemac.fun/game/otherworld-ride/) ｜ 档案页：[onemac.fun/works/otherworld-ride/](https://onemac.fun/works/otherworld-ride/)
 
+![自由骑行，沿着金币穿过巨环](docs/screenshots/play.jpg)
+
+<details>
+<summary>查看游戏启动页</summary>
+
+![异界骑行首页，月光下的倒悬之城与公路](docs/screenshots/home.jpg)
+
+</details>
+
 ## 本地运行
 
 零构建单页，任何静态服务器伺服根目录即可：
